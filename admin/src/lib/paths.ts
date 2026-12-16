@@ -87,6 +87,11 @@ export function usePaths() {
         account: `${root}/account`,
         activity: `${root}/activity`,
         mail: `${root}/mail`,
+        // AI in the editor (ADR 0053): its settings and the tasks.
+        ai: `${root}/ai`,
+        aiModels: `${root}/ai/models`,
+        aiTranslate: `${root}/ai/translate`,
+        aiAltText: `${root}/ai/alt-text`,
         system: `${root}/system`,
         notifications: `${root}/notifications`,
         reviews: `${root}/reviews`,

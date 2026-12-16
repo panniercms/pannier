@@ -69,6 +69,7 @@ func auditParams() []Object {
 		queryParam("subject_id", "string", "One record, user or token."),
 		queryParam("changeset", "string", "The versions of one changeset."),
 		queryParam("failed", "boolean", "Only events that failed or were denied, and the versions that record a failure: a schedule or a scheduled release that could not be carried out."),
+		queryParam("ai", "boolean", "Only the record versions saved with suggestions AI made in the admin's form (ADR 0053), whose cause has ai; no events."),
 	}
 }
 

@@ -57,7 +57,7 @@ var LogGroups = map[string][]string{
 	"auth":       {"auth.*", "token.*", "password.*", "passkey.*", "agent.*"},
 	"schema": {
 		"schema.*", "backup.*", "audit.*", "mail.*", "accounts.*", "notifications.*", "webhook.*", "webhooks.*",
-		"dashboard.*",
+		"dashboard.*", "ai.*",
 	},
 	// Reviews and releases (ADR 0031): comments, workflows, stage moves,
 	// reviews and releases.
@@ -96,6 +96,9 @@ type LogQuery struct {
 	// versions that record a failure: a schedule or a scheduled release
 	// that could not be carried out.
 	FailedOnly bool
+	// AIOnly keeps the record versions saved with AI suggestions, whose
+	// cause has "ai" (ADR 0053), and no events.
+	AIOnly bool
 	// Cursor continues after a page's NextCursor.
 	Cursor string
 	// After goes back instead: the page of entries just newer than a
@@ -702,7 +705,15 @@ func (s *Store) logQueries(scope LogScope, q LogQuery) (version.FeedQuery, audit
 		subjectsOf["release"] = []string{ReleaseTable}
 	}
 	var matches []version.Match
-	if q.FailedOnly {
+	if q.AIOnly {
+		subjects := subjectsOf["record"]
+		if q.Subject != "" {
+			subjects = slices.DeleteFunc(slices.Clone(subjects), func(s string) bool { return s != q.Subject })
+		}
+		if len(subjects) > 0 && q.wanted(eventName("record", version.Updated)) {
+			matches = append(matches, version.Match{Subjects: subjects, Ops: []version.Op{version.Updated}, Within: scope.within, Where: aiAssisted})
+		}
+	} else if q.FailedOnly {
 		// The versions that record a failure: a schedule, or a scheduled
 		// release, that could not be carried out.
 		for _, f := range []struct {
@@ -748,7 +759,7 @@ func (s *Store) logQueries(scope LogScope, q LogQuery) (version.FeedQuery, audit
 		SubjectID: q.SubjectID, ChangesetID: q.ChangesetID,
 	}
 	var names, perForm []string
-	if scope.Audit && q.ChangesetID == "" {
+	if scope.Audit && q.ChangesetID == "" && !q.AIOnly {
 		for _, name := range audit.Events {
 			switch {
 			case !q.wanted(name):
@@ -773,6 +784,11 @@ func (s *Store) logQueries(scope LogScope, q LogQuery) (version.FeedQuery, audit
 		events.Scoped = []audit.Scoped{{Events: perForm, Subjects: scope.SubmissionForms}}
 	}
 	return versions, events, len(names) > 0 || len(events.Scoped) > 0
+}
+
+// aiAssisted keeps the versions saved with AI suggestions (ADR 0053).
+func aiAssisted(g *db.Query) *db.Query {
+	return g.WhereJSONContainsKey("cause->ai")
 }
 
 // failedSchedule keeps a schedule's versions that record its failure: the
@@ -889,6 +905,9 @@ func (s *Store) versionEntry(ctx context.Context, scope LogScope, v version.Vers
 		}
 		if c := s.reg.Collection(v.Subject); c != nil {
 			e.Changed = scope.views[c.Name].omitChanged(v.Changed)
+			if e.Cause != nil {
+				e.Cause.AI = scope.views[c.Name].omitAI(e.Cause.AI)
+			}
 			if f := c.Field(c.TitleField); !scope.views[c.Name].hides(f) {
 				// A localized title is kept per locale (ADR 0029); a record
 				// with a title in Greek only is not untitled.
@@ -904,6 +923,11 @@ func (s *Store) versionEntry(ctx context.Context, scope LogScope, v version.Vers
 		}
 	case "media":
 		e.Title = text("filename")
+		// Alt text AI wrote (ADR 0053).
+		if v.Cause.AI != nil {
+			cause := v.Cause
+			e.Cause = &cause
+		}
 		// Where a file moved to (ADR 0044): its folder's path then, or
 		// the top level.
 		if slices.Contains(v.Changed, "folder") {

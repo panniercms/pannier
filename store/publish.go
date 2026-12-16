@@ -277,7 +277,7 @@ func (s *Store) publish(ctx context.Context, p access.Principal, c *schema.Colle
 		}
 	}
 	slices.Sort(changed)
-	v, err := version.Append(causedBy(ctx, &event), p, c.Name, id, version.Published, changed, clean(record))
+	v, err := version.Append(causedBy(ctx, &event, changed), p, c.Name, id, version.Published, changed, clean(record))
 	if err != nil {
 		return nil, err
 	}
@@ -353,7 +353,7 @@ func (s *Store) unpublish(ctx context.Context, p access.Principal, c *schema.Col
 	if _, err := db.Table(c.Name).WhereEq("id", id).Update(ctx, db.Values{"version": next, publishedVersionColumn: nil}); err != nil {
 		return nil, err
 	}
-	v, err := version.Append(causedBy(ctx, &event), p, c.Name, id, version.Unpublished, nil, snap)
+	v, err := version.Append(causedBy(ctx, &event, nil), p, c.Name, id, version.Unpublished, nil, snap)
 	if err != nil {
 		return nil, err
 	}
@@ -471,7 +471,7 @@ func (s *Store) publishLocalized(ctx context.Context, p access.Principal, c *sch
 		}
 	}
 	slices.Sort(changed)
-	v, err := version.Append(causedBy(ctx, &event), p, c.Name, id, version.Published, changed, s.fullSnapshot(c, record, rows))
+	v, err := version.Append(causedBy(ctx, &event, changed), p, c.Name, id, version.Published, changed, s.fullSnapshot(c, record, rows))
 	if err != nil {
 		return nil, err
 	}

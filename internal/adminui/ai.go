@@ -1,0 +1,298 @@
+package adminui
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+
+	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/ai"
+	"github.com/panniercms/pannier/internal/jsonbody"
+	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/version"
+)
+
+// AI in the editor (ADR 0053): the AI settings screen beside Mail, the two
+// tasks of phase 1 (Translate and Alt text), answered with JSON for the
+// form to fill in unsaved, and the System page's section. The key never
+// reaches the page: it gets whether one is saved, when and by whom, and the
+// last four characters of a long one.
+
+// aiPerMinute is how many AI requests one person may make a minute, on top
+// of the site's own limits: a burst of clicks, not a day's work.
+const aiPerMinute = 20
+
+// aiPage is the AI settings screen. Whoever may read the mail settings
+// sees it; whoever may change them may change it.
+func (h *Handlers) aiPage(r *web.Request) *web.Response {
+	if h.AI == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err := h.guard(r, access.Read, access.Mail); err != nil {
+		return h.fail(r, err)
+	}
+	s, err := h.AI.Settings(r)
+	if err != nil {
+		return h.fail(r, err)
+	}
+	month, err := ai.MonthUsage(r, time.Now())
+	if err != nil {
+		return h.fail(r, err)
+	}
+	return inertia.Render("AI", inertia.Props{
+		"ai": h.aiSettingsProps(r, s),
+		"usage": map[string]any{
+			"tokens": month.Tokens, "requests": month.Request, "start": month.Start,
+		},
+		"providers":    ai.Providers,
+		"defaultModel": ai.DefaultModel,
+		"edge":         ai.AltTextEdge,
+		"can":          map[string]any{"update": h.decision(r, h.Store.Can(r, principal(r), access.Update, access.Mail))},
+	})
+}
+
+// aiSettingsProps are the settings as the page shows them, without the key.
+func (h *Handlers) aiSettingsProps(r *web.Request, s ai.Settings) map[string]any {
+	return map[string]any{
+		"provider": s.ProviderOrDefault(), "model": s.Model, "modelInUse": s.ModelOrDefault(), "base_url": s.BaseURL,
+		"monthly_tokens": s.MonthlyTokens, "daily_requests": s.DailyRequests,
+		"key": map[string]any{
+			"state": s.KeyState(r), "hint": s.KeyHint, "setAt": s.KeySetAt, "setBy": s.KeySetBy,
+		},
+		"locked": s.Locked, "on": s.On(r), "updatedAt": s.UpdatedAt, "updatedBy": s.UpdatedBy,
+	}
+}
+
+// updateAI saves the AI settings.
+func (h *Handlers) updateAI(r *web.Request) *web.Response {
+	if h.AI == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	in, err := jsonbody.Decode[ai.Input](r)
+	if err != nil {
+		return web.Abort(http.StatusBadRequest)
+	}
+	if _, err := ai.Save(r, h.Store.Authorizer(), principal(r), h.AI.Env, in); err != nil {
+		var denied *store.DeniedError
+		if errors.As(err, &denied) {
+			recordDenied(r, access.Update, access.Mail, denied.Decision.Reason)
+		}
+		return h.fail(r, err)
+	}
+	h.flash(r, i18n.M("server.ai.saved"))
+	return web.Back()
+}
+
+// aiModels lists the models the saved key may use, from the provider's
+// models endpoint, for the model picker.
+func (h *Handlers) aiModels(r *web.Request) *web.Response {
+	if h.AI == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err := h.guard(r, access.Update, access.Mail); err != nil {
+		return h.aiFailed(r, err)
+	}
+	s, err := h.AI.Settings(r)
+	if err != nil {
+		return h.aiFailed(r, err)
+	}
+	provider, err := s.Open(r, h.AI.HTTP)
+	if err != nil {
+		return h.aiFailed(r, err)
+	}
+	models, err := provider.Models(r)
+	if err != nil {
+		return h.aiFailed(r, err)
+	}
+	if models == nil {
+		models = []ai.Model{}
+	}
+	return web.JSON(map[string]any{"models": models})
+}
+
+type translateInput struct {
+	Collection string `json:"collection"`
+	ID         string `json:"id"`
+	// From is the source locale, and Locale the one being edited.
+	From   string `json:"from"`
+	Locale string `json:"locale"`
+}
+
+// aiTranslate is "Translate from <locale>" on a record in another locale:
+// the target locale's values, which the form fills in unsaved.
+func (h *Handlers) aiTranslate(r *web.Request) *web.Response {
+	if h.AI == nil || h.viewingAs(r) {
+		return web.Abort(http.StatusNotFound)
+	}
+	in, err := jsonbody.Decode[translateInput](r)
+	if err != nil {
+		return web.Abort(http.StatusBadRequest)
+	}
+	out, err := h.AI.Translate(r, principal(r), in.Collection, in.ID, in.From, in.Locale)
+	if err != nil {
+		return h.aiFailed(r, err)
+	}
+	return web.JSON(out)
+}
+
+type altTextInput struct {
+	Media string `json:"media"`
+	// Collection and ID name the record whose image field asked, for its
+	// title; empty in the media library.
+	Collection string `json:"collection"`
+	ID         string `json:"id"`
+	Locale     string `json:"locale"`
+}
+
+// aiAltText is "Write alt text" in the media library and an image field's
+// menu: one alt text, which the form fills in unsaved.
+func (h *Handlers) aiAltText(r *web.Request) *web.Response {
+	if h.AI == nil || h.viewingAs(r) {
+		return web.Abort(http.StatusNotFound)
+	}
+	in, err := jsonbody.Decode[altTextInput](r)
+	if err != nil {
+		return web.Abort(http.StatusBadRequest)
+	}
+	out, err := h.AI.AltTextFor(r, principal(r), in.Media, in.Collection, in.ID, in.Locale)
+	if err != nil {
+		return h.aiFailed(r, err)
+	}
+	return web.JSON(out)
+}
+
+// aiFailed answers a task that did not run with one sentence: a refusal,
+// a limit, a provider's failure in plain words, never its response.
+func (h *Handlers) aiFailed(r *web.Request, err error) *web.Response {
+	var (
+		provider *ai.Error
+		limit    *ai.LimitError
+		invalid  *store.InvalidError
+		denied   *store.DeniedError
+	)
+	switch {
+	case errors.Is(err, store.ErrUnknownCollection), errors.Is(err, store.ErrNotFound), errors.Is(err, store.ErrNoMedia):
+		return bulkProblem(http.StatusNotFound, h.text(r, i18n.M("server.bulk.gone")))
+	case errors.Is(err, store.ErrNotImage):
+		return bulkProblem(http.StatusUnprocessableEntity, h.text(r, i18n.M("server.ai.notImage")))
+	case errors.As(err, &provider):
+		if provider.Kind != ai.Unset {
+			// The cause stays in the server's log, never on the page.
+			laravel.Report(r, err)
+		}
+		return bulkProblem(provider.StatusCode(), h.text(r, provider.Message()))
+	case errors.As(err, &limit):
+		return bulkProblem(limit.StatusCode(), h.text(r, limit.Text))
+	case errors.As(err, &invalid):
+		return bulkProblem(http.StatusUnprocessableEntity, h.refusal(r, err))
+	case errors.As(err, &denied):
+		return bulkProblem(http.StatusForbidden, h.reason(r, denied.Decision))
+	}
+	laravel.Report(r, err)
+	return bulkProblem(http.StatusInternalServerError, h.text(r, i18n.M("server.ai.unavailable")))
+}
+
+// viewingAs reports whether an administrator is viewing the admin as
+// someone else, which is read-only (ADR 0043): no AI then.
+func (h *Handlers) viewingAs(r *web.Request) bool {
+	shown, _ := h.viewing(r)
+	return shown != nil
+}
+
+// sharedAI is what every page knows of AI for the person: whether its
+// controls show, and the model. Nil when AI is off or not theirs.
+func (h *Handlers) sharedAI(r *web.Request, p access.Principal) any {
+	if h.AI == nil || h.viewingAs(r) || !h.Store.Can(r, p, access.Use, access.AI).Allowed {
+		return nil
+	}
+	s, err := h.AI.Settings(r)
+	if err != nil || !s.On(r) {
+		return nil
+	}
+	// edge is the longer side of the copy Alt text sends, which the
+	// admin says beside its button.
+	return map[string]any{"model": s.ModelRef(), "edge": ai.AltTextEdge}
+}
+
+// aiNote reads the "_ai" a form sends with a save (ADR 0053, section 7):
+// the tasks, the fields AI filled that the person did not edit, and the
+// model. It returns the zero cause when there is none to keep.
+func aiNote(input map[string]any) version.AICause {
+	raw, _ := input["_ai"].(map[string]any)
+	delete(input, "_ai")
+	if raw == nil {
+		return version.AICause{}
+	}
+	strs := func(v any, keep func(string) bool) []string {
+		list, _ := v.([]any)
+		var out []string
+		for _, item := range list {
+			if s, ok := item.(string); ok && keep(s) && !slices.Contains(out, s) && len(out) < 200 {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	tasks := strs(raw["tasks"], func(s string) bool { return slices.Contains(ai.Tasks, s) })
+	fields := strs(raw["fields"], func(s string) bool { return s != "" && len(s) <= 100 && !strings.HasPrefix(s, "_") })
+	model, _ := raw["model"].(string)
+	model = strings.TrimSpace(model)
+	if len(model) > 200 || len(tasks) == 0 || len(fields) == 0 {
+		return version.AICause{}
+	}
+	return version.AICause{Tasks: tasks, Fields: fields, Model: model}
+}
+
+// withAI returns ctx carrying the form's AI note for the record id of
+// subject, when it has one.
+func withAI(ctx context.Context, subject, id string, note version.AICause) context.Context {
+	if len(note.Fields) == 0 {
+		return ctx
+	}
+	return store.WithAI(ctx, subject, id, note)
+}
+
+// aiSystem is the System page's section on AI: the provider and model, the
+// limits and this month's usage per model and per person (the page is for
+// full access only). Nil without AI.
+func (h *Handlers) aiSystem(r *web.Request) any {
+	if h.AI == nil {
+		return nil
+	}
+	s, err := h.AI.Settings(r)
+	if err != nil {
+		laravel.Report(r, err)
+		return nil
+	}
+	month, err := ai.MonthUsage(r, time.Now())
+	if err != nil {
+		laravel.Report(r, err)
+		return nil
+	}
+	return map[string]any{
+		"on": s.On(r), "provider": s.ProviderOrDefault(), "model": s.ModelOrDefault(), "baseURL": s.BaseURL,
+		"monthlyTokens": s.MonthlyTokens, "dailyRequests": s.DailyRequests, "usage": month, "edge": ai.AltTextEdge,
+		"locked": s.Locked,
+	}
+}
+
+// aiFilter reports whether Activity offers its "AI assisted" filter: on a
+// site with a provider key, or when the URL asks for it.
+func (h *Handlers) aiFilter(r *web.Request) bool {
+	if q := r.URL.Query().Get("ai"); q == "1" || q == "true" {
+		return true
+	}
+	if h.AI == nil {
+		return false
+	}
+	s, err := h.AI.Settings(r)
+	return err == nil && s.HasKey()
+}

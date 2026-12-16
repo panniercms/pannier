@@ -373,7 +373,7 @@ export interface Can {
 }
 
 // run is a record action's only one (ADR 0050); the matrix has no column for it.
-export type Action = 'read' | 'create' | 'update' | 'delete' | 'publish' | 'preview' | 'approve' | 'run';
+export type Action = 'read' | 'create' | 'update' | 'delete' | 'publish' | 'preview' | 'approve' | 'run' | 'use';
 
 export type Op = 'create' | 'update' | 'delete' | 'publish' | 'unpublish';
 
@@ -457,6 +457,9 @@ export interface HistoryCause {
     // The locale whose translation was removed, and its name.
     removedLocale?: string;
     removedLocaleLabel?: string;
+    // The save included suggestions AI made in the form (ADR 0053): the
+    // tasks and the model ("anthropic/claude-opus-5-5").
+    ai?: { tasks: string[]; model: string };
 }
 
 // Titles of related records: field name → record ID → title.
@@ -612,7 +615,7 @@ export interface DocumentProps {
     // Library items the record's media fields point at, by ID.
     media?: Record<string, MediaItem>;
     // What the media pickers may do, when the collection has media fields.
-    library: (MediaLimits & { canRead: boolean; canUpload: boolean }) | null;
+    library: (MediaLimits & { canRead: boolean; canUpload: boolean; canUpdate?: boolean }) | null;
     // The collections a rich text link may point at: the routed ones the
     // user may read, for a collection with rich text.
     linkTargets?: RefTarget[];
@@ -1011,6 +1014,8 @@ export interface SharedProps {
             webhooks: boolean;
             // Releases (ADR 0031, section 3).
             releases: boolean;
+            // Settings → AI (ADR 0053).
+            ai: boolean;
         };
         // The content locales, the default first among them; empty for a
         // site in one language.
@@ -1032,6 +1037,10 @@ export interface SharedProps {
         // The site strings collection, whose links open the string
         // translation screen (ADR 0046); '' without one.
         strings: string;
+        // AI in the editor for this person (ADR 0053): the model, and the
+        // longer side of the image copy Alt text sends; null when no AI
+        // control shows.
+        ai?: { model: string; edge: number } | null;
     };
     auth: { user: CurrentUser | null };
     // token is a new API token, and link a new invite or reset link (ADR
@@ -1291,7 +1300,7 @@ export interface Subject {
     name: string;
     label: string;
     // Submissions are the forms' (ADR 0034): every form, then each form.
-    group: 'content' | 'system' | 'submissions' | 'actions';
+    group: 'content' | 'system' | 'submissions' | 'actions' | 'ai';
     // Publish and Read drafts apply to it.
     drafts: boolean;
     // A collection's fields, as the roles matrix unfolds them (ADR 0043).
@@ -1546,6 +1555,54 @@ export interface VersionCause {
     reverted?: boolean;
     without_approval?: boolean;
     removed_locale?: string;
+    // A save with AI's suggestions (ADR 0053), as the form reported them.
+    ai?: { tasks: string[]; fields: string[]; model: string };
+}
+
+// The AI settings screen (ADR 0053). The key never comes to the page.
+export interface AISettings {
+    provider: string;
+    model: string;
+    modelInUse: string;
+    base_url: string;
+    monthly_tokens: number | null;
+    daily_requests: number | null;
+    key: {
+        state: 'none' | 'set' | 'env' | 'unreadable' | 'previous_key';
+        hint: string;
+        setAt: string | null;
+        setBy: string;
+    };
+    locked: Record<string, string>;
+    on: boolean;
+    updatedAt: string | null;
+    updatedBy: string;
+}
+
+// The System page's AI section (ADR 0053).
+export interface AISystem {
+    on: boolean;
+    provider: string;
+    model: string;
+    baseURL: string;
+    monthlyTokens: number | null;
+    dailyRequests: number | null;
+    edge: number;
+    locked: Record<string, string>;
+    usage: {
+        start: string;
+        tokens: number;
+        requests: number;
+        models: {
+            provider: string;
+            model: string;
+            requests: number;
+            failed: number;
+            input_tokens: number;
+            output_tokens: number;
+        }[];
+        people: { user_id: string; name: string; requests: number; input_tokens: number; output_tokens: number }[];
+    };
 }
 
 // One line of the Activity view: the versions of one changeset, or one
@@ -1586,6 +1643,8 @@ export interface ActivityFilters {
     after: string;
     limit: string;
     failed: boolean;
+    // Only saves with AI's suggestions (ADR 0053).
+    ai: boolean;
 }
 
 // An entry of the Account page's recent sign-ins: an audit event.

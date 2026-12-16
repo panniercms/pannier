@@ -428,9 +428,13 @@ func releaseOf(ctx context.Context) string {
 // says why the version was saved (ADR 0052), from the restore or the copy
 // e is, and for a publish or an unpublish the release whose publish or
 // revert made it. Only that Append gets it: the hooks, and the versions of
-// Pannier's own tables written beside it, run with ctx.
-func causedBy(ctx context.Context, e *Event) context.Context {
+// Pannier's own tables written beside it, run with ctx. changed are the
+// fields the version records as changed.
+func causedBy(ctx context.Context, e *Event, changed []string) context.Context {
 	cause := version.Cause{RestoredFrom: e.RestoredFrom, CopyOf: e.CopyOf}
+	if n, ok := ctx.Value(aiNoteKey{}).(aiNote); ok && e.Op == version.Updated && e.Collection != nil && n.collection == e.Collection.Name && n.id == e.ID {
+		cause.AI = aiSaved(n.cause, changed)
+	}
 	if e.Op == version.Published || e.Op == version.Unpublished {
 		r, _ := ctx.Value(releaseKey{}).(releaseWrite)
 		cause.Release, cause.Reverted = r.id, r.id != "" && r.reverted
@@ -461,6 +465,46 @@ type causeNote struct {
 // id of collection that causedBy describes.
 func noteCause(ctx context.Context, collection, id string, cause version.Cause) context.Context {
 	return context.WithValue(ctx, causeNoteKey{}, causeNote{collection: collection, id: id, cause: cause})
+}
+
+type aiNoteKey struct{}
+
+// aiNote is what a form reports of the AI suggestions in a save of one
+// record (ADR 0053, section 7).
+type aiNote struct {
+	collection, id string
+	cause          version.AICause
+}
+
+// WithAI returns ctx carrying the AI suggestions that the form saving the
+// record id of collection reports (ADR 0053, section 7): the fields AI
+// filled that the person did not edit, the tasks and the model. The
+// update's version gets an "ai" cause with the fields among them that it
+// changes, or none when it changes none of them. It is the person's own
+// client reporting on itself, and is shown as such.
+func WithAI(ctx context.Context, collection, id string, cause version.AICause) context.Context {
+	return context.WithValue(ctx, aiNoteKey{}, aiNote{collection: collection, id: id, cause: cause})
+}
+
+// aiSaved returns the cause of an AI note for a version that changed
+// changed: the noted fields it changed, a localized field named alone
+// although changed names it with its locale ("title.de"); nil when it
+// changed none.
+func aiSaved(note version.AICause, changed []string) *version.AICause {
+	var fields []string
+	for _, f := range note.Fields {
+		hit := slices.ContainsFunc(changed, func(c string) bool { return c == f || strings.HasPrefix(c, f+".") })
+		if hit && !slices.Contains(fields, f) {
+			fields = append(fields, f)
+		}
+	}
+	if len(fields) == 0 || len(note.Tasks) == 0 {
+		return nil
+	}
+	slices.Sort(fields)
+	tasks := slices.Clone(note.Tasks)
+	slices.Sort(tasks)
+	return &version.AICause{Tasks: slices.Compact(tasks), Fields: fields, Model: note.Model}
 }
 
 // releasesReady reports whether the releases' tables exist, so a store used

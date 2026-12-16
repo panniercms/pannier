@@ -1,5 +1,16 @@
 import { Link } from '@inertiajs/react';
-import { Check, ChevronDown, ClipboardPaste, Columns2, Copy, Globe, Languages, LockKeyhole, X } from 'lucide-react';
+import {
+    Check,
+    ChevronDown,
+    ClipboardPaste,
+    Columns2,
+    Copy,
+    Globe,
+    Languages,
+    LockKeyhole,
+    Sparkles,
+    X,
+} from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 
 import type { FillMode } from '@/lib/fill';
@@ -63,6 +74,7 @@ export function LocaleSwitcher({
     fieldLabel,
     disabled,
     onFill,
+    onTranslate,
 }: {
     locales: ContentLocales;
     doc?: DocumentLocale;
@@ -74,6 +86,9 @@ export function LocaleSwitcher({
     // Opens the dialog that fills this locale from another (FillDialog),
     // where the editor may change this locale now.
     onFill?: () => void;
+    // Translates the default locale into this one with AI (ADR 0053):
+    // "Translate from English", where AI is on for the editor.
+    onTranslate?: () => void;
 }) {
     const current = doc?.current ?? locales.defaultCode;
     const currentState = doc?.locales[current];
@@ -184,6 +199,24 @@ export function LocaleSwitcher({
                             >
                                 <ClipboardPaste className="size-4 shrink-0 text-subtle" aria-hidden />
                                 <span className="min-w-0 flex-1 truncate">{t('locale.fillAction')}</span>
+                            </button>
+                        </>
+                    )}
+                    {onTranslate && (
+                        <>
+                            {!onFill && <div role="separator" className="my-1 h-px bg-line" />}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    close();
+                                    onTranslate();
+                                }}
+                                className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[13px] hover:bg-hover focus:bg-hover focus:outline-none"
+                            >
+                                <Sparkles className="size-4 shrink-0 text-subtle" aria-hidden />
+                                <span className="min-w-0 flex-1 truncate">
+                                    {t('ai.translate.action', { locale: defaultLabel })}
+                                </span>
                             </button>
                         </>
                     )}

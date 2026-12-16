@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { admin } from './account';
+import { startFakeAI } from './fake-ai';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, '../../app');
@@ -63,6 +64,10 @@ export default async function globalSetup(_config: FullConfig) {
     binary = path.resolve(binary);
 
     const port = await freePort();
+    // AI in the editor (ADR 0053) talks to a stand-in on loopback, never a
+    // real provider (fake-ai.ts). The address is locked by the
+    // environment; ai.e2e.ts saves a made-up key in the admin.
+    const ai = await startFakeAI();
     // The server listens on 127.0.0.1, but the tests use "localhost": a
     // passkey belongs to a host name, and WebAuthn refuses an IP address as
     // one (ADR 0038, phase 2a). Chromium resolves localhost to the loopback
@@ -87,6 +92,7 @@ export default async function globalSetup(_config: FullConfig) {
         // Webhooks may call the tests' own receiver on loopback
         // (webhooks.e2e.ts); never the internet.
         PANNIER_WEBHOOKS_PRIVATE_HOSTS: 'allow',
+        PANNIER_AI_BASE_URL: ai.url,
     };
     // The working directory is the temporary one, so storage/ (uploads,
     // logs) is created there and app/storage is left alone.
@@ -371,12 +377,40 @@ export default async function globalSetup(_config: FullConfig) {
         admin.password,
     );
 
+    // AI in the editor (ADR 0053, ai.e2e.ts): an administrator of her own
+    // who saves the key, and a translator whose role may use AI on
+    // articles and the media library.
+    run('pannier:user', 'aria@example.com', '--name', 'Aria Admin', '--role', 'admin', '--password', admin.password);
+    run(
+        'pannier:role',
+        'translator',
+        '--label',
+        'Translator',
+        '--allow',
+        'articles=read,update,preview',
+        '--allow',
+        '@media=read,update',
+        '--allow',
+        '@ai=use',
+    );
+    run(
+        'pannier:user',
+        'ivy@example.com',
+        '--name',
+        'Ivy Translator',
+        '--role',
+        'translator',
+        '--password',
+        admin.password,
+    );
+
     let output = '';
     const server = spawn(binary, [], { cwd: work, env, stdio: ['ignore', 'pipe', 'pipe'] });
     server.stdout.on('data', (d) => (output += d));
     server.stderr.on('data', (d) => (output += d));
     const stop = () => {
         server.kill();
+        ai.close();
         fs.rmSync(work, { recursive: true, force: true });
     };
     try {

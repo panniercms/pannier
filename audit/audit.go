@@ -138,6 +138,13 @@ const (
 	// 0046): the subject is the strings' collection and record; data has
 	// the locale and the names.
 	StringsConfirmed = "strings.confirmed"
+
+	// AI in the editor (ADR 0053). AISettingsChanged names the settings
+	// that changed, never the key. AIRefused is a request refused for a
+	// limit or a permission: the task and the reason, at most once per
+	// person and reason an hour.
+	AISettingsChanged = "ai.settings_changed"
+	AIRefused         = "ai.refused"
 )
 
 // Events lists the names of the events in pannier_audit.
@@ -152,6 +159,7 @@ var Events = []string{
 	SubmissionListed, SubmissionViewed, SubmissionExported, SubmissionUpdated, SubmissionDeleted, SubmissionErased,
 	SubmissionPruned, SubmissionMailResent,
 	MailLogPruned, MailLogDeleted, MailResent, StringsConfirmed,
+	AISettingsChanged, AIRefused,
 }
 
 // Outcome says how an event ended.

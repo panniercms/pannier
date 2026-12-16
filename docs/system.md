@@ -42,6 +42,9 @@ the ⌘K palette.
   recorded in the audit log ([backups](backups.md)).
 - **Mail:** one line on how the site sends email, with a link to the Mail page
   ([mail](mail.md)).
+- **AI:** whether AI in the editor is on, with which provider and model, the limits,
+  this month's usage per model and per person, what each task sends and whose terms apply
+  ([AI in the editor](ai.md)), with a link to the AI settings.
 
 Each value says where it comes from:
 

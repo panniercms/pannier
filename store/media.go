@@ -727,7 +727,7 @@ func (s *Store) updateMedia(ctx context.Context, p access.Principal, id string, 
 	if err != nil {
 		return nil, false, err
 	}
-	v, err := version.Append(ctx, p, access.Media, id, version.Updated, changed, s.mediaSnapshotIn(ctx, r, folders))
+	v, err := version.Append(mediaCause(ctx, id, changed), p, access.Media, id, version.Updated, changed, s.mediaSnapshotIn(ctx, r, folders))
 	if err != nil {
 		return nil, false, err
 	}
@@ -1084,4 +1084,71 @@ func formatSize(n int64) string {
 		return fmt.Sprintf("%d KB", n>>10)
 	}
 	return fmt.Sprintf("%d bytes", n)
+}
+
+// ImageCopy is a resized copy of a media library image, made to be sent
+// somewhere the original should not go (ADR 0053, section 4).
+type ImageCopy struct {
+	// Data is the copy, encoded as MediaType: image/jpeg, or image/png for
+	// an image that may be transparent.
+	Data      []byte
+	MediaType string
+	// Width and Height are the copy's.
+	Width, Height int
+}
+
+// ErrNotImage is a media item that is not an image Pannier can resize.
+var ErrNotImage = errors.New("store: the file is not an image Pannier can resize")
+
+// ImageForAI returns a copy of the image id that fits within longEdge
+// pixels on its longer side (it is never enlarged), for alt text (ADR
+// 0053). It needs read on the media library; the original file is read
+// only here and never leaves the server.
+func (s *Store) ImageForAI(ctx context.Context, p access.Principal, id string, longEdge int) (ImageCopy, error) {
+	if s.media == nil {
+		return ImageCopy{}, ErrNoMedia
+	}
+	if _, err := s.readMedia(ctx, p); err != nil {
+		return ImageCopy{}, err
+	}
+	r, err := findMedia(ctx, id)
+	if err != nil {
+		return ImageCopy{}, err
+	}
+	if !resizable(r.MimeType) {
+		return ImageCopy{}, ErrNotImage
+	}
+	data, err := s.readOriginal(ctx, r)
+	if err != nil {
+		return ImageCopy{}, err
+	}
+	img, err := decodeImage(data, r.MimeType, s.media.MaxPixels)
+	if err != nil {
+		return ImageCopy{}, fmt.Errorf("%w: %w", ErrNotImage, err)
+	}
+	format := FormatJPEG
+	if canBeTransparent(r.MimeType) && hasTransparency(img) {
+		format = FormatPNG
+	}
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if m := max(w, h); m > longEdge {
+		w, h = max(1, w*longEdge/m), max(1, h*longEdge/m)
+	}
+	out, err := render(img, ImagePreset{Width: w, Height: h, Fit: FitWithin, Quality: 80}, nil, format, nil)
+	if err != nil {
+		return ImageCopy{}, fmt.Errorf("%w: %w", ErrNotImage, err)
+	}
+	return ImageCopy{Data: out, MediaType: format.ContentType(), Width: w, Height: h}, nil
+}
+
+// mediaCause returns ctx for the version of an update to the media item
+// id: with an "ai" cause when the form that saved it reports AI's alt
+// text, kept as long as the update changes it (ADR 0053).
+func mediaCause(ctx context.Context, id string, changed []string) context.Context {
+	n, ok := ctx.Value(aiNoteKey{}).(aiNote)
+	if !ok || n.collection != access.Media || n.id != id {
+		return ctx
+	}
+	return version.WithCause(ctx, version.Cause{AI: aiSaved(n.cause, changed)})
 }

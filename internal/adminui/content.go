@@ -428,6 +428,10 @@ func historyCause(cause version.Cause, titles store.CauseTitles) map[string]any 
 	if cause.RemovedLocale != "" {
 		out["removedLocale"] = cause.RemovedLocale
 	}
+	if cause.AI != nil {
+		// Which tasks and model; the fields stay with the API (ADR 0053).
+		out["ai"] = map[string]any{"tasks": cause.AI.Tasks, "model": cause.AI.Model}
+	}
 	return out
 }
 
@@ -717,6 +721,8 @@ func (h *Handlers) store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusBadRequest)
 	}
+	// AI fills only records already saved (ADR 0053): nothing to keep.
+	delete(input, "_ai")
 	record, err := h.Store.Create(r, principal(r), c.Name, input)
 	if err != nil {
 		return h.fail(r, err)
@@ -751,9 +757,11 @@ func (h *Handlers) update(r *web.Request) *web.Response {
 		redirect = &v
 	}
 	delete(input, "_redirect")
+	// The fields AI filled that the person saved unedited (ADR 0053).
+	ctx := withAI(h.withoutRedirect(r, redirect), c.Name, r.PathValue("id"), aiNote(input))
 	// In another locale, localized fields in input are that locale's
 	// values; shared fields are shared (ADR 0029).
-	if _, err := h.Store.UpdateIn(h.withoutRedirect(r, redirect), principal(r), c.Name, r.PathValue("id"), h.contentLocale(r), input); err != nil {
+	if _, err := h.Store.UpdateIn(ctx, principal(r), c.Name, r.PathValue("id"), h.contentLocale(r), input); err != nil {
 		return h.fail(r, err)
 	}
 	h.flash(r, savedAs(c, input, "server.document.saved", "server.document.savedPublished"))

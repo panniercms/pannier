@@ -56,6 +56,9 @@ function publicLock(subject: Subject, action: Action): string | null {
     if (subject.name === '@webhooks') {
         return t('server.access.publicWebhooks');
     }
+    if (subject.name === '@ai') {
+        return t('server.access.publicAI');
+    }
     if (subject.group === 'system') {
         return t('roles.lock.publicSystem');
     }

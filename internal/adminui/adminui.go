@@ -35,6 +35,7 @@ import (
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/actions"
+	"github.com/panniercms/pannier/internal/ai"
 	"github.com/panniercms/pannier/internal/api"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/dashboard"
@@ -99,6 +100,9 @@ type Handlers struct {
 	Mail *mailsettings.Tester
 	// MailLog sends the email log's rows again (ADR 0035, section 5).
 	MailLog MailLog
+	// AI is AI in the editor (ADR 0053): the AI settings screen, the
+	// tasks and the System page's section; nil leaves them out.
+	AI *ai.Service
 	// Webhooks is the Webhooks tool's service (ADR 0045); nil leaves the
 	// tool out.
 	Webhooks Webhooks
@@ -433,6 +437,15 @@ func (h *Handlers) Routes(route *routing.Router) {
 	signedIn.Post("/mail/log/{id}/resend", h.resendLogged).Name("mail.log.resend")
 	signedIn.Delete("/mail/log", h.destroyLogged).Name("mail.log.destroy")
 
+	// AI in the editor (ADR 0053): its settings beside Mail, and the
+	// tasks, limited per person a minute besides the site's own limits.
+	signedIn.Get("/ai", h.aiPage).Name("ai")
+	signedIn.Put("/ai", h.updateAI).Name("ai.update")
+	tasks := signedIn.Middleware(middleware.ThrottlePerMinute(aiPerMinute).WithBucket("pannier-ai"))
+	tasks.Get("/ai/models", h.aiModels).Name("ai.models")
+	tasks.Post("/ai/translate", h.aiTranslate).Name("ai.translate")
+	tasks.Post("/ai/alt-text", h.aiAltText).Name("ai.altText")
+
 	signedIn.Get("/system", h.systemPage).Name("system")
 
 	// A form's submissions (ADR 0034).
@@ -481,10 +494,10 @@ func (h *Handlers) share(r *web.Request) (inertia.Props, error) {
 	// The collections the user may read, for the sidebar and the command
 	// palette, with whether they may create in each. Guests get none.
 	nav := []map[string]any{}
-	var user, bell any
+	var user, bell, aiShared any
 	// Activity is open to everyone signed in: each sees the changes their
 	// roles let them read, and the audit log with @audit (ADR 0031).
-	tools := map[string]bool{"users": false, "roles": false, "media": false, "activity": false, "mail": false, "system": false, "submissions": false, "workflows": false, "reviews": false, "webhooks": false, "releases": false}
+	tools := map[string]bool{"users": false, "roles": false, "media": false, "activity": false, "mail": false, "system": false, "submissions": false, "workflows": false, "reviews": false, "webhooks": false, "releases": false, "ai": false}
 	// While an administrator views as a user (ADR 0043), every page is the
 	// user's: the sidebar and tools are theirs, and the bell is left out.
 	viewing := h.sharedViewing(r)
@@ -506,6 +519,7 @@ func (h *Handlers) share(r *web.Request) (inertia.Props, error) {
 		}
 		p := u.Principal()
 		tools["activity"] = h.Store.LogScope(r, p).Any()
+		aiShared = h.sharedAI(r, p)
 		lb := h.labels(r)
 		for _, c := range h.Store.Registry().Collections() {
 			// A collection read for one's own records only is listed too
@@ -528,6 +542,9 @@ func (h *Handlers) share(r *web.Request) (inertia.Props, error) {
 		tools["users"] = h.Store.Can(r, p, access.Read, access.Users).Allowed
 		tools["roles"] = h.Store.Can(r, p, access.Read, access.Roles).Allowed
 		tools["mail"] = h.Mail != nil && h.Store.Can(r, p, access.Read, access.Mail).Allowed
+		// The AI settings (ADR 0053), for whoever may read the mail
+		// settings.
+		tools["ai"] = h.AI != nil && h.Store.Can(r, p, access.Read, access.Mail).Allowed
 		// Review workflows (ADR 0031): the tool that sets them up, and My
 		// reviews for whoever may approve in a collection that has one.
 		tools["workflows"] = h.Store.Can(r, p, access.Read, access.Workflows).Allowed
@@ -571,6 +588,9 @@ func (h *Handlers) share(r *web.Request) (inertia.Props, error) {
 			// offered: to full-access administrators.
 			"viewingAs": optional(viewing),
 			"viewAs":    viewing == nil && mayViewAs(r, accounts.Current(r)),
+			// AI in the editor for this person (ADR 0053): its model, or
+			// nil when no AI control shows.
+			"ai": aiShared,
 		},
 		"auth":  map[string]any{"user": user},
 		"flash": map[string]string{"status": status, "error": problem, "token": token, "tokenAudience": tokenAudience, "link": link, "recoveryCodes": recoveryCodes},

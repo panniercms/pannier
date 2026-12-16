@@ -58,6 +58,7 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/actions"
 	"github.com/panniercms/pannier/internal/adminui"
+	"github.com/panniercms/pannier/internal/ai"
 	"github.com/panniercms/pannier/internal/api"
 	"github.com/panniercms/pannier/internal/backup"
 	"github.com/panniercms/pannier/internal/brand"
@@ -271,6 +272,11 @@ type Config struct {
 	// set up in the admin. See docs/webhooks.md.
 	Webhooks WebhooksConfig
 
+	// AI sets what AI in the editor may send (ADR 0053): the collections
+	// whose private fields it may send, none by default. AI itself is
+	// turned on in the admin's AI settings. See docs/ai.md.
+	AI AIConfig
+
 	// Authorization changes how permissions are decided. It receives the
 	// default authorizer, which uses the roles edited in the admin, and
 	// returns the one to use. Wrap it to add rules such as "authors may
@@ -328,6 +334,8 @@ type Pannier struct {
 	mailLog *maillog.Log
 	// mailAlerts raises the mail alerts (ADR 0035, section 6).
 	mailAlerts *mailsettings.Alerts
+	// ai is AI in the editor (ADR 0053, ai.go).
+	ai *ai.Service
 	// raw is the Config as the application gave it, before defaults, and
 	// env the environment Register read: the System page says which
 	// values the application set (system.go).
@@ -412,6 +420,9 @@ func New(cfg Config) (*Pannier, error) {
 		return nil, err
 	}
 	if err := checkWidgets(cfg.Widgets); err != nil {
+		return nil, err
+	}
+	if err := checkAIConfig(reg, cfg.AI); err != nil {
 		return nil, err
 	}
 	routes, err := checkSite(reg, cfg.Site)
@@ -598,6 +609,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	if err := g.registerWebhooks(env); err != nil {
 		return err
 	}
+	g.registerAI(app)
 	if g.hasForms {
 		g.captcha, g.captchaSetup = resolveCaptcha(g.formsCfg.Captcha, env)
 	}
@@ -614,6 +626,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		Languages:  g.languages(),
 		SEOPreview: g.adminSEO,
 		Mail:       g.mailTester,
+		AI:         g.ai,
 		MailLog:    adminMailLog{g},
 		System:     g.systemPage(),
 		Notify:     queueNotice,
@@ -863,7 +876,7 @@ func (g *Pannier) commands() *commands.Install {
 // them with the application's migrations; pannier:migrate runs them too, so
 // an application without migrations of its own needs only pannier:migrate.
 func systemMigrations() []db.Migration {
-	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, webhooks.Migration, webhooks.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, webhooks.ReadsAsMigration, webhooks.URLMigration, sitestrings.Migration, dashboard.Migration, webhooks.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration)
+	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, webhooks.Migration, webhooks.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, webhooks.ReadsAsMigration, webhooks.URLMigration, sitestrings.Migration, dashboard.Migration, webhooks.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration)
 }
 
 // seedDevAdmin creates an admin account when db:seed runs in a local

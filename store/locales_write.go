@@ -583,7 +583,7 @@ func (s *Store) createLocalized(ctx context.Context, p access.Principal, c *sche
 		return nil, err
 	}
 	changed := s.changedNames(c, slices.Collect(maps.Keys(main)), changedSide)
-	v, err := version.Append(causedBy(ctx, &event), p, c.Name, id, version.Created, changed, historySnapshot(c, s.fullSnapshot(c, record, rows)))
+	v, err := version.Append(causedBy(ctx, &event, changed), p, c.Name, id, version.Created, changed, historySnapshot(c, s.fullSnapshot(c, record, rows)))
 	if err != nil {
 		return nil, err
 	}
@@ -655,7 +655,7 @@ func (s *Store) updateLocalized(ctx context.Context, p access.Principal, c *sche
 		return nil, err
 	}
 	changed := s.changedNames(c, slices.Collect(maps.Keys(changes)), changedSide)
-	v, err := version.Append(causedBy(ctx, &event), p, c.Name, id, version.Updated, changed, historySnapshot(c, s.fullSnapshot(c, record, rows)))
+	v, err := version.Append(causedBy(ctx, &event, changed), p, c.Name, id, version.Updated, changed, historySnapshot(c, s.fullSnapshot(c, record, rows)))
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,7 @@ import { Columns2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import { historyCauseKey, historyEventKey } from '@/lib/activity';
+import { modelLabel } from '@/lib/ai';
 import { versionRows, type VersionRow } from '@/lib/versions';
 import { draftInfo, overdue, scheduleText, statusTitle } from '@/lib/drafts';
 import { display, formatDate, timeAgo } from '@/lib/format';
@@ -637,6 +638,7 @@ function entryText(v: HistoryEntry, fieldLabel: (name: string) => string): strin
             number: v.cause?.restoredFrom ?? 0,
             title: v.cause?.original || t('activity.untitled'),
             release: v.cause?.releaseTitle ?? '',
+            model: modelLabel(v.cause?.ai?.model ?? ''),
         });
     }
     if (v.op === 'update' && v.changed.length === 0) {

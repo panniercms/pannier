@@ -92,6 +92,15 @@ internal/mailsettings The mail settings (ADR 0035): pannier_mail_settings and
                   environment's locks, the pannier mailer (SMTP, Resend, SES,
                   Postmark, Mailgun or an offered application mailer) and the test
                   email.
+internal/ai       AI in the editor (ADR 0053): the Provider interface (text, image
+                  and text, text to JSON with a schema) and its two providers,
+                  Anthropic on the official Go SDK (the only package that imports
+                  it) and OpenAI-compatible services over plain HTTP; the
+                  settings (pannier_ai_settings, the key encrypted with APP_KEY,
+                  PANNIER_AI_* locks); pannier_ai_usage and the limits; and the
+                  tasks, Translate and Alt text, which read records and images
+                  through the store as the person and return values for the
+                  form. internal/adminui serves them; nothing here saves content.
 internal/maillog  The email log (ADR 0035, phase 2): pannier_mail_log and
                   pannier_mail_log_recipients, a row per email updated on each
                   attempt, the sending cap, the prune. The pannier mailer and

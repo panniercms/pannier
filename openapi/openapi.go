@@ -998,6 +998,16 @@ func versionCauseSchema() Object {
 			"reverted":         Object{"type": "boolean", "description": "Set, with release, when a release's revert put the record back as it was before the release."},
 			"without_approval": Object{"type": "boolean", "description": "Set on a publish a review workflow had not approved, by someone allowed to skip it. The reason they gave is the changeset's note."},
 			"removed_locale":   Object{"type": "string", "description": "The locale whose translation this update removed, so its localized fields fall back again."},
+			"ai": Object{
+				"type":        "object",
+				"description": "Set on a save that included suggestions AI made in the admin's form (ADR 0053), as the person's own client reported them.",
+				"properties": Object{
+					"tasks":  Object{"type": "array", "items": Object{"type": "string"}, "description": "The tasks that made them, such as translate or alt_text."},
+					"fields": Object{"type": "array", "items": Object{"type": "string"}, "description": "The fields AI filled that the person saved without editing them."},
+					"model":  Object{"type": "string", "description": "The provider and model, such as anthropic/claude-opus-5-5."},
+				},
+				"required": []string{"tasks", "fields", "model"},
+			},
 		},
 	}
 }

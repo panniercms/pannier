@@ -19,6 +19,7 @@ import (
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/ai"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
@@ -233,7 +234,8 @@ func codeText(code int) string {
 }
 
 // reencryptCommand encrypts again with the current APP_KEY every value
-// Pannier encrypts: the mail settings' password or API key, and the
+// Pannier encrypts: the mail settings' password or API key, the AI
+// provider's key (ADR 0053), and the
 // webhooks' secrets and custom headers (ADR 0045), and the TOTP secrets of
 // people's authenticator apps (ADR 0038).
 type Reencrypt struct{}
@@ -257,6 +259,14 @@ func (*Reencrypt) Run(ctx context.Context, c *console.Console) error {
 	if err != nil {
 		return err
 	}
+	// The AI provider's key (ADR 0053).
+	aiMoved, aiUnreadable, err := ai.Reencrypt(ctx)
+	if err != nil {
+		return err
+	}
+	if aiMoved {
+		moved++
+	}
 	c.Successf("Moved %d value(s) to the current key.", moved+hooksMoved+factorsMoved)
 	if unreadable > 0 {
 		c.Warnf("%d value(s) cannot be read with APP_KEY or APP_PREVIOUS_KEYS; enter them again in the Mail tool.", unreadable)
@@ -267,7 +277,10 @@ func (*Reencrypt) Run(ctx context.Context, c *console.Console) error {
 	if factorsUnreadable > 0 {
 		c.Warnf("%s cannot be read with APP_KEY or APP_PREVIOUS_KEYS; those people sign in with a recovery code or a passkey and set it up again on Account, or an administrator removes it on Users.", cli.Counted(factorsUnreadable, "authenticator app secret", "authenticator app secrets"))
 	}
-	if unreadable > 0 || hooksUnreadable > 0 || factorsUnreadable > 0 {
+	if aiUnreadable {
+		c.Warnf("The AI provider key cannot be read with APP_KEY or APP_PREVIOUS_KEYS; enter it again in Settings → AI.")
+	}
+	if unreadable > 0 || hooksUnreadable > 0 || factorsUnreadable > 0 || aiUnreadable {
 		return console.Exit(1)
 	}
 	return nil

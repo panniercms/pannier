@@ -538,7 +538,10 @@ func (h *Handlers) permissionSubjects(r *web.Request) []map[string]any {
 		map[string]any{"name": access.Dashboard, "label": h.text(r, i18n.M("server.roles.subject.dashboard")), "group": "system", "drafts": false},
 	)
 	subjects = append(subjects, h.submissionSubjects(r)...)
-	return append(subjects, h.actionSubjects(r)...)
+	subjects = append(subjects, h.actionSubjects(r)...)
+	// AI in the editor (ADR 0053): one row, Use, which full access does
+	// not include.
+	return append(subjects, map[string]any{"name": access.AI, "label": h.text(r, i18n.M("server.roles.subject.ai")), "group": "ai", "drafts": false})
 }
 
 // actionSubjects are the Roles editor's rows under Actions (ADR 0050):

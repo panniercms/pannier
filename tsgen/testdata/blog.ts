@@ -832,6 +832,15 @@ export interface VersionCause {
     without_approval?: boolean;
     /** The locale whose translation this update removed, so its localized fields fall back again. */
     removed_locale?: string;
+    /** Set on a save that included suggestions AI made in the admin's form (ADR 0053), as the person's own client reported them. */
+    ai?: {
+        /** The tasks that made them, such as translate or alt_text. */
+        tasks: string[];
+        /** The fields AI filled that the person saved without editing them. */
+        fields: string[];
+        /** The provider and model, such as anthropic/claude-opus-5-5. */
+        model: string;
+    };
 }
 
 /** A page of the activity log, newest first. */

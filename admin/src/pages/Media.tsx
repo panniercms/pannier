@@ -52,6 +52,7 @@ import {
     type MediaDrag,
 } from '@/components/MediaFolders';
 import Studio from '@/components/Studio';
+import { AIButton, AIMark, altTextNote, useAI, useAltText } from '@/components/AI';
 import { useToast } from '@/components/Toasts';
 import {
     Avatar,
@@ -75,6 +76,7 @@ import { changeLabeler } from '@/lib/changes';
 import { useDelayedFlag, useReloading } from '@/lib/delayed';
 import { inlineArrow, isRtl } from '@/lib/direction';
 import { display, formatDate, opVerb, timeAgo } from '@/lib/format';
+import { aiNote, isSuggested, noSuggestions, suggest } from '@/lib/ai';
 import { formatList, formatNumber, t } from '@/lib/i18n';
 import { isTyping, modKey, useHotkey } from '@/lib/keys';
 import { formatBytes, thumbnailURL, typeFilters, typeLabel } from '@/lib/media';
@@ -1585,12 +1587,33 @@ function MediaDetails({
 
     useEffect(() => onDirty(form.isDirty), [form.isDirty]);
 
+    // Alt text from AI (ADR 0053): filled in unsaved, marked until edited
+    // or saved; the save says AI wrote it.
+    const ai = useAI();
+    const altText = useAltText();
+    const [suggestions, setSuggestions] = useState(noSuggestions);
+    const canWriteAlt = !!ai && editable && image && item.variants !== null;
+    async function writeAlt() {
+        const answer = await altText.write({ media: item.id });
+        if (answer) {
+            form.setData('alt', answer.alt);
+            setSuggestions((s) => suggest(s, 'alt_text', answer.model, { alt: answer.alt }));
+            document.getElementById('media-alt')?.focus();
+        }
+    }
+
     function save(e?: FormEvent) {
         e?.preventDefault();
         if (!editable || form.processing || !form.isDirty) {
             return;
         }
-        form.submit({ preserveScroll: true, preserveState: true });
+        const note = aiNote(suggestions, { alt: form.data.alt }, ['alt']);
+        form.transform((data) => (note ? { ...data, _ai: note } : data));
+        form.submit({
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => setSuggestions(noSuggestions),
+        });
     }
     useHotkey('s', () => save());
 
@@ -1716,6 +1739,7 @@ function MediaDetails({
                             label={t('media.altText')}
                             help={t('media.altHelp')}
                             error={form.errors.alt}
+                            hint={isSuggested(suggestions, 'alt', form.data.alt) ? <AIMark /> : undefined}
                         >
                             <textarea
                                 id="media-alt"
@@ -1729,6 +1753,21 @@ function MediaDetails({
                                 className={`${inputClass} resize-y [field-sizing:content]`}
                             />
                         </Field>
+                    )}
+                    {canWriteAlt && ai && (
+                        <div className="space-y-1.5">
+                            <AIButton
+                                label={t('ai.altText.write')}
+                                busyLabel={t('ai.altText.writing')}
+                                busy={altText.busy}
+                                disabled={form.processing}
+                                onClick={() => void writeAlt()}
+                                describedById="media-alt-ai-note"
+                            />
+                            <p id="media-alt-ai-note" className="text-[12px] text-muted">
+                                {altTextNote(ai.model, ai.edge, false)}
+                            </p>
+                        </div>
                     )}
                     <Field
                         id="media-filename"

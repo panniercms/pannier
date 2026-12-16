@@ -14,6 +14,26 @@ release may break the public API; a patch release never does. See
   description, then the pages the sitemap lists, a section per collection and locale;
   only while the site is indexed, off with `Site.NoLLMsTxt`, and in the API at
   `/api/v1/seo/llms.txt` ([docs/seo.md](docs/seo.md#llmstxt)).
+- AI in the editor, phase 1 ([ADR 0053](docs/adr/0053-ai-in-the-admin.md),
+  [docs/ai.md](docs/ai.md)): **Translate from English** on a record in another language,
+  and **Write with AI** for an image's alt text in the media library and an image field.
+  Each suggestion fills the form unsaved, marked "Suggested by AI" until edited or saved.
+  Off until an administrator saves a key in Settings → AI (Anthropic, by default
+  `claude-opus-5-5` at low effort, or any OpenAI-compatible service, a server of your own
+  included), and until a role is given **Use** under **AI** in Roles, which no role has by
+  default. `PANNIER_AI_PROVIDER`, `PANNIER_AI_API_KEY`, `PANNIER_AI_MODEL` and
+  `PANNIER_AI_BASE_URL` lock their fields. Only what each task needs is sent, never private
+  fields (unless `Config.AI.Private` names the collection) or fields the person may not read.
+- A monthly token allowance for the site and a daily request count per person, a usage row
+  per request (no content), and the System page's AI section with this month's usage per
+  model and per person.
+- The `ai` version cause (ADR 0052): a save with AI's suggestions says so in History and
+  Activity ("translated this with AI (Claude Opus 5.5)"), and Activity and `/api/v1/audit`
+  can keep only those (`?ai=true`). Audit events `ai.settings_changed` and `ai.refused`.
+- `pannier:doctor` reports a saved AI key that cannot be decrypted, and AI on in production
+  without HTTPS; `pannier:reencrypt` moves the AI key too.
+- A new dependency, the official Anthropic Go SDK (`github.com/anthropics/anthropic-sdk-go/v2`
+  v2.17.0), used only in `internal/ai`.
 
 ## [0.1.0] - 2026-12-16
 

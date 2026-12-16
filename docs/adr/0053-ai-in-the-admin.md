@@ -244,3 +244,51 @@ Every recommendation is accepted: the official Anthropic Go SDK for Anthropic, c
 `claude-opus-5-5` at low effort by default; no role has `@ai use` until an administrator
 ticks it; private fields never sent unless a site opts a collection in, in code; limits in
 tokens and requests, both off by default; phase 1 is Translate and Alt text.
+
+## Note, 2026-12-16: phase 1 as built
+
+Phase 1 is built as decided ([docs/ai.md](../ai.md)). Where this record left a choice
+open, or the build met something it did not say:
+
+- **The SDK** is `github.com/anthropics/anthropic-sdk-go/v2` v2.17.0, published 2026-12-01,
+  the newest release at least two weeks old. It brings nine indirect modules (among them
+  tidwall's gjson and sjson, invopop/jsonschema and a YAML v4 release candidate). It is
+  called with `option.WithoutEnvironmentDefaults`, so `ANTHROPIC_API_KEY`, a profile on disk
+  or `ANTHROPIC_BASE_URL` never replace the settings; at most two retries, inside the 60
+  seconds. Requests go to the beta Messages endpoint, because the refusal fallback
+  (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) is only there; it is
+  sent only for models that have it (Claude Opus 5 and 5.5, Sonnet 5.5, Fable and Mythos
+  5.x), since a Haiku refuses it. Effort is `low`; no `thinking`, `temperature` or `top_p`;
+  JSON through `output_config.format`. The pinned SDK sends the key as `Authorization:
+  Bearer`. The model picker keeps the models that take images, structured outputs and low
+  effort and are not retired.
+- **`PANNIER_AI_BASE_URL` applies to Anthropic too**, optional, for a proxy. Requests dial
+  through the address guard with private addresses allowed (a self-hosted server is the
+  point) and cloud metadata refused, and follow no redirect.
+- **Settings changes are audit events, not versions.** Section 7 names
+  `ai.settings_changed`; the settings have no history of their own, unlike mail's.
+- **The limits are set on the AI settings screen**, because the System page shows and
+  never changes anything. The monthly sentence therefore ends "An administrator can raise
+  it in the AI settings." Months and days are counted in UTC. Each person also has 20 task
+  requests a minute, against runaway clicks.
+- **Translate** sends the default locale's saved values (never unsaved ones from the
+  form), of the localized top-level text, long text and rich text fields the person may
+  read and change; a slug is left out (it follows the title). An image or a link the
+  answer adds is taken off; a field whose answer cannot be read is left as it was and
+  named. Replacing text a locale already has asks first.
+- **Alt text** sends a copy at most 1,024 pixels on its longer side (JPEG at quality 80,
+  PNG when it may be transparent; never enlarged). The library's alt text is one value per
+  file, so the image field's **Alt text** opens a dialog that edits the library's alt
+  text, filled in unsaved, in the locale being edited, with the record's title for
+  context; in the media library there is no record, and the alt text is in the site's
+  default locale. Neither control shows without AI, so a site without it is unchanged.
+- **The cause** is written on updates (Translate works on saved records) and on media
+  updates, with only the reported fields the save changed. History shows the tasks and the
+  model; the API's cause lists the fields, without those the reader's role hides.
+  Activity's "AI assisted only" filter shows once a key is saved.
+- **Full access does not include `@ai`**, as decided; a full-access role may still tick it
+  for any role, its own included.
+- **`pannier:doctor`** warns about AI on in production with an `APP_URL` that is not HTTPS,
+  or with a provider on another machine at an `http://` address.
+- **Usage rows are not pruned** in phase 1; they hold no content, only who, what and how
+  many tokens.

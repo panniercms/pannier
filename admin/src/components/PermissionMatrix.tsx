@@ -295,6 +295,9 @@ export function PermissionMatrix({
     const system = subjects.filter((s) => s.group === 'system');
     const submissions = subjects.filter((s) => s.group === 'submissions');
     const actionRows = subjects.filter((s) => s.group === 'actions');
+    // AI in the editor (ADR 0053): full access does not include it, so its
+    // row stays open for a full-access role, apart from the rest.
+    const aiRows = subjects.filter((s) => s.group === 'ai');
     const lockOf = (s: Subject, a: Action) => locked?.(s, a) ?? builtInLock(s, a);
     const grants = (s: Subject, a: Action) => reachAt(s, a) !== 'none';
     const unfolds = (s: Subject) =>
@@ -401,8 +404,42 @@ export function PermissionMatrix({
                     ))}
                 </tbody>
             </table>
+            {aiRows.length > 0 && (
+                <table
+                    aria-labelledby={labelledBy}
+                    className={`mt-2 w-full text-[13px] [&_tr>*:first-child]:ps-4 sm:[&_tr>*:first-child]:ps-5 [&_tr>*:last-child]:pe-4 sm:[&_tr>*:last-child]:pe-5`}
+                >
+                    <tbody className="divide-y divide-line">
+                        <GroupRow label={t('roles.groupAI')} />
+                        {aiRows.map((s) => (
+                            <RunRow
+                                key={s.name}
+                                subject={s}
+                                action="use"
+                                disabled={disabled}
+                                checked={permissions[s.name]?.includes('use') ?? false}
+                                inherited={false}
+                                locked={locked?.(s, 'use') ?? null}
+                                note={t('roles.aiHelp')}
+                                onToggle={(on) => onChange(toggleUse(permissions, s.name, on))}
+                            />
+                        ))}
+                    </tbody>
+                </table>
+            )}
         </div>
     );
+}
+
+// toggleUse gives or takes use on AI in the editor (ADR 0053).
+export function toggleUse(perms: Permissions, subject: string, on: boolean): Permissions {
+    const next = { ...perms };
+    if (on) {
+        next[subject] = ['use'];
+    } else {
+        delete next[subject];
+    }
+    return next;
 }
 
 // The subjects' column stays in view while a narrow matrix scrolls
@@ -537,20 +574,26 @@ function PermissionRow({
 // the columns, since none of the others applies to an action.
 function RunRow({
     subject,
+    action = 'run',
     disabled,
     checked,
     inherited,
     locked,
+    note,
     onToggle,
 }: {
     subject: Subject;
+    // The one action the row holds: run for a record action, use for AI.
+    action?: 'run' | 'use';
     disabled: boolean;
     checked: boolean;
     inherited: boolean;
     locked: string | null;
+    // A line after the checkbox that explains the row.
+    note?: string;
     onToggle: (on: boolean) => void;
 }) {
-    const id = `run-${subject.name}`.replace(/[^a-zA-Z0-9_-]/g, '-');
+    const id = `${action}-${subject.name}`.replace(/[^a-zA-Z0-9_-]/g, '-');
     return (
         <tr className="hover:bg-hover/50">
             <th
@@ -564,7 +607,10 @@ function RunRow({
                     <input
                         id={id}
                         type="checkbox"
-                        aria-label={t('roles.cellLabel', { action: t('roles.action.run'), subject: subject.label })}
+                        aria-label={t('roles.cellLabel', {
+                            action: t(`roles.action.${action}`),
+                            subject: subject.label,
+                        })}
                         title={locked ?? (inherited ? t('roles.grantedByEveryAction') : undefined)}
                         checked={locked === null && (checked || inherited)}
                         disabled={disabled || inherited || locked !== null}
@@ -572,9 +618,10 @@ function RunRow({
                         className={`size-4 accent-[var(--accent)] ${locked !== null ? 'disabled:opacity-25' : 'disabled:opacity-60'}`}
                     />
                     <span aria-hidden className="text-muted">
-                        {t('roles.action.run')}
+                        {t(`roles.action.${action}`)}
                     </span>
                 </label>
+                {note && <span className="ms-3 text-[12px] text-subtle">{note}</span>}
             </td>
         </tr>
     );

@@ -8,6 +8,7 @@ import {
     Package,
     ServerCog,
     ShieldCheck,
+    Sparkles,
     UsersRound,
     Webhook,
     Workflow,
@@ -142,6 +143,17 @@ export function useTools(): Tool[] {
             pages: ['MailLog'],
             group: 'settings',
             enabled: pannier.tools.mail,
+        },
+        {
+            // AI in the editor (ADR 0053), beside Mail: who may set up mail
+            // sets it up.
+            id: 'ai',
+            label: t('nav.ai'),
+            icon: Sparkles,
+            href: paths.ai,
+            page: 'AI',
+            group: 'settings',
+            enabled: pannier.tools.ai,
         },
         {
             id: 'system',

@@ -13,6 +13,10 @@ const changedOnly = (entry: LogEntry, field: string) => entry.changed?.length ==
 // a duplicate, a release's publish or revert.
 export function causeKey(entry: LogEntry): MessageKey | null {
     const cause = entry.cause;
+    if (cause?.ai && entry.event === 'media.updated') {
+        // Alt text AI wrote, saved from the media library (ADR 0053).
+        return 'activity.e.media.altTextAI';
+    }
     if (!cause || !entry.event.startsWith('record.')) {
         return null;
     }
@@ -27,6 +31,10 @@ export function causeKey(entry: LogEntry): MessageKey | null {
     }
     if (cause.removed_locale && entry.op === 'update') {
         return 'activity.e.record.translationRemoved';
+    }
+    if (cause.ai && entry.op === 'update') {
+        // A save with AI's suggestions (ADR 0053).
+        return cause.ai.tasks.includes('translate') ? 'activity.e.record.translatedAI' : 'activity.e.record.editedAI';
     }
     if (cause.release && (entry.op === 'publish' || entry.op === 'unpublish')) {
         // The release may since have been deleted: then it has no title.
@@ -338,6 +346,9 @@ export function historyCauseKey(v: HistoryEntry): MessageKey | null {
     }
     if (cause.removedLocale && v.op === 'update') {
         return 'history.cause.translationRemoved';
+    }
+    if (cause.ai && v.op === 'update') {
+        return cause.ai.tasks.includes('translate') ? 'history.cause.translatedAI' : 'history.cause.editedAI';
     }
     if (cause.withoutApproval && v.op === 'publish' && !cause.release) {
         return 'history.cause.withoutApproval';

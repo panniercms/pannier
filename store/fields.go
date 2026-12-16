@@ -281,6 +281,18 @@ func omitVersion(v *fieldView, ver *version.Version) {
 	}
 	v.omit(ver.Snapshot)
 	ver.Changed = v.omitChanged(ver.Changed)
+	ver.Cause.AI = v.omitAI(ver.Cause.AI)
+}
+
+// omitAI removes from an "ai" cause (ADR 0053) the fields the view hides;
+// the cause stays, saying AI helped, when it names none the reader sees.
+func (v *fieldView) omitAI(cause *version.AICause) *version.AICause {
+	if v == nil || cause == nil {
+		return cause
+	}
+	out := *cause
+	out.Fields = v.omitChanged(cause.Fields)
+	return &out
 }
 
 // --- Where the rules come from ------------------------------------------------

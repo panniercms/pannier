@@ -597,7 +597,7 @@ func (s *Store) create(ctx context.Context, p access.Principal, c *schema.Collec
 		return nil, err
 	}
 	changed := slices.Sorted(maps.Keys(values))
-	v, err := version.Append(causedBy(ctx, &event), p, c.Name, id, version.Created, changed, historySnapshot(c, clean(record)))
+	v, err := version.Append(causedBy(ctx, &event, changed), p, c.Name, id, version.Created, changed, historySnapshot(c, clean(record)))
 	if err != nil {
 		return nil, err
 	}
@@ -779,7 +779,7 @@ func (s *Store) update(ctx context.Context, p access.Principal, c *schema.Collec
 		}
 	}
 	changed := slices.Sorted(maps.Keys(changes))
-	v, err := version.Append(causedBy(ctx, &event), p, c.Name, id, version.Updated, changed, historySnapshot(c, clean(record)))
+	v, err := version.Append(causedBy(ctx, &event, changed), p, c.Name, id, version.Updated, changed, historySnapshot(c, clean(record)))
 	if err != nil {
 		return nil, err
 	}

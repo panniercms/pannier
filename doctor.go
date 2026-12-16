@@ -57,6 +57,7 @@ func (g *Pannier) doctorChecks() []doctor.Check {
 		{Title: "passkeys", Run: g.checkPasskeys},
 		{Title: "second factors", Run: g.checkSecondFactors},
 		{Title: "agents", Run: g.checkAgents},
+		{Title: "ai", Run: g.checkAI},
 		{Title: "demo content", Run: doctor.DemoContent},
 		{Title: "go types", Run: g.checkGoTypes},
 	}

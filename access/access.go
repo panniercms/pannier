@@ -71,6 +71,10 @@ const (
 	// RecordActions and one action's subject (RecordActionOf). It applies to nothing else, so the
 	// permission matrix has no column for it: action rows hold it alone.
 	Run Action = "run"
+	// Use uses AI in the editor (ADR 0053): it applies to AI only, and no
+	// role holds it until an administrator ticks it, full access
+	// included, so a key saved by mistake sends nothing.
+	Use Action = "use"
 )
 
 // Actions lists every action in display order. Publish, Preview and
@@ -137,6 +141,12 @@ const (
 	// permissions as any other write does. AllCollections does not cover
 	// them, and the Public role can never hold them.
 	RecordActions = "@actions"
+	// AI is AI in the editor (ADR 0053): use asks the site's AI provider
+	// for suggestions in a form. Each task also needs the permission its
+	// save needs. No role holds it until an administrator ticks it, full
+	// access included; AllCollections does not cover it, and the Public
+	// role can never hold it.
+	AI = "@ai"
 	// AllCollections grants an action on every collection, including ones
 	// added later, and on the media library. It does not cover Users,
 	// Roles, Audit or Mail.
@@ -168,6 +178,10 @@ type RoleDef struct {
 // Allows reports whether the role grants action on subject, without
 // reasons. Decide is the version for people.
 func (r RoleDef) Allows(action Action, subject string) bool {
+	if subject == AI {
+		// Full access does not include AI (ADR 0053): it is ticked.
+		return action == Use && slices.Contains(r.Permissions[AI], Use)
+	}
 	if r.Super {
 		return true
 	}
@@ -199,6 +213,9 @@ var WebhookActions = []Action{Read, Update}
 
 // DashboardActions are the actions that apply to Dashboard.
 var DashboardActions = []Action{Update}
+
+// AIActions are the actions that apply to AI.
+var AIActions = []Action{Use}
 
 // RunActions are the actions that apply to RecordActions and to one
 // record action's subject.
@@ -254,6 +271,8 @@ func IsFormSubmissions(subject string) bool {
 // that hides or locks a field covers only roles that restrict it as much
 // (ADR 0043).
 func (r RoleDef) Covers(other RoleDef) bool {
+	// A full-access role covers AI too, which it does not hold itself, so
+	// whoever manages roles may tick it (ADR 0053).
 	if r.Super {
 		return true
 	}
@@ -305,6 +324,13 @@ func (r RoleDef) Normalize() RoleDef {
 			}
 			if len(kept) > 0 {
 				clean[subject] = kept
+			}
+			continue
+		}
+		if subject == AI {
+			// Only use applies to AI, and never for the Public role.
+			if slices.Contains(actions, Use) && r.Name != Public {
+				clean[subject] = []Action{Use}
 			}
 			continue
 		}
@@ -385,6 +411,8 @@ func PublicRefusal(action Action, subject string) i18n.Message {
 		return i18n.M("server.access.publicSystem")
 	case subject == Mail:
 		return i18n.M("server.access.publicMail")
+	case subject == AI:
+		return i18n.M("server.access.publicAI")
 	case subject == Webhooks:
 		return i18n.M("server.access.publicWebhooks")
 	case IsSubmissions(subject):
@@ -647,6 +675,8 @@ func SubjectText(subject string) any {
 		return i18n.M("server.subject.releases")
 	case Dashboard:
 		return i18n.M("server.subject.dashboard")
+	case AI:
+		return i18n.M("server.subject.ai")
 	case AllCollections:
 		return i18n.M("server.subject.all")
 	case Submissions:
@@ -687,6 +717,8 @@ func ActionText(a Action) any {
 		return i18n.M("server.action.approve")
 	case Run:
 		return i18n.M("server.action.run")
+	case Use:
+		return i18n.M("server.action.use")
 	}
 	return string(a)
 }

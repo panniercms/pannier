@@ -87,6 +87,13 @@ func ParseLogQuery(q url.Values) (store.LogQuery, validation.Errors) {
 	default:
 		errs.Add("failed", "The failed parameter must be true or false.")
 	}
+	switch strings.ToLower(q.Get("ai")) {
+	case "", "0", "false":
+	case "1", "true":
+		lq.AIOnly = true
+	default:
+		errs.Add("ai", "The ai parameter must be true or false.")
+	}
 	if raw := q.Get("limit"); raw != "" {
 		n, err := strconv.Atoi(raw)
 		if err != nil || n < 1 {
@@ -296,6 +303,9 @@ func filters(q store.LogQuery) map[string]any {
 	add("changeset", q.ChangesetID)
 	if q.FailedOnly {
 		out["failed"] = true
+	}
+	if q.AIOnly {
+		out["ai"] = true
 	}
 	return out
 }

@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/x509"
 
+	"github.com/panniercms/pannier/internal/ai"
 	"github.com/panniercms/pannier/internal/clock"
+	"github.com/panniercms/pannier/internal/doctor"
 	"github.com/panniercms/pannier/internal/mailsettings"
 	"github.com/panniercms/pannier/internal/webhooksvc"
 	"github.com/panniercms/pannier/store"
@@ -36,3 +38,10 @@ func (g *Pannier) SetMailAlertRoots(pool *x509.CertPool) { g.mailAlerts.Webhook.
 
 // SetMailResolver makes the Domain check read DNS from r.
 func (g *Pannier) SetMailResolver(r mailsettings.Resolver) { g.mailTester.Resolver = r }
+
+// CheckAI is pannier:doctor's look at AI (ADR 0053).
+func (g *Pannier) CheckAI(e *doctor.Env) []doctor.Result { return g.checkAI(e) }
+
+// SetAIEnv replaces the environment AI reads (ADR 0053), for a test of
+// its locks and checks.
+func (g *Pannier) SetAIEnv(env *ai.Env) { g.ai.Env = env }

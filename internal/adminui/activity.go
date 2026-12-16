@@ -233,6 +233,9 @@ func (h *Handlers) activity(r *web.Request) *web.Response {
 		"whatOptions": groups,
 		"people":      people,
 		"canAudit":    scope.Audit,
+		// The "AI assisted" filter (ADR 0053), once AI has a key or a
+		// link asks for it.
+		"aiFilter": h.aiFilter(r),
 	})
 }
 
@@ -262,6 +265,7 @@ func activityFilters(r *web.Request) map[string]any {
 		out[k] = q.Get(k)
 	}
 	out["failed"] = q.Get("failed") == "true" || q.Get("failed") == "1"
+	out["ai"] = q.Get("ai") == "true" || q.Get("ai") == "1"
 	return out
 }
 

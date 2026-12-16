@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ArrowUpRight, ImagePlus, Lock, Plus, WandSparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, ImagePlus, Lock, Plus, Sparkles, WandSparkles, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 
 import { display, formatDay, formatNumber } from '@/lib/format';
@@ -10,6 +10,7 @@ import { announce } from '@/lib/navigation';
 import { usePaths } from '@/lib/paths';
 import { useTreeField, useTreePath, type TreeField } from '@/lib/tree';
 import type {
+    CollectionMeta,
     DocumentProps,
     FieldKind,
     FieldMeta,
@@ -20,6 +21,7 @@ import type {
     Value,
 } from '@/types';
 
+import { AltTextDialog, useAI } from './AI';
 import type { ListCompare } from './Compare';
 import { LinkInput } from './LinkInput';
 import { CannotOpen, useUnreachable } from './CannotOpen';
@@ -973,7 +975,10 @@ function RowButton({
 // file. Dropping a file on the field uploads it and picks it.
 function MediaInput(props: FieldInputProps) {
     const { field, value, onChange, error, disabled } = props;
-    const { document } = usePage<{ document?: DocumentProps }>().props;
+    const { document, collection } = usePage<{ document?: DocumentProps; collection?: CollectionMeta }>().props;
+    // Alt text from AI (ADR 0053), for an image the server can resize.
+    const ai = useAI();
+    const [altOpen, setAltOpen] = useState(false);
     const library = document?.library ?? null;
     const paths = usePaths();
     const current = text(value);
@@ -1060,6 +1065,22 @@ function MediaInput(props: FieldInputProps) {
                                     pending={pending}
                                 />
                             )}
+                            {current !== '' &&
+                                item &&
+                                ai &&
+                                library?.canRead &&
+                                item.mime_type.startsWith('image/') &&
+                                item.variants !== null && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setAltOpen(true)}
+                                        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[13px] font-medium text-muted hover:bg-hover hover:text-fg"
+                                        aria-label={t('ai.altText.actionFor', { label: field.label.toLowerCase() })}
+                                    >
+                                        <Sparkles className="size-3.5" aria-hidden />
+                                        {t('ai.altText.action')}
+                                    </button>
+                                )}
                             {current !== '' && item && (
                                 <Link
                                     href={`${paths.media}/${current}`}
@@ -1099,6 +1120,23 @@ function MediaInput(props: FieldInputProps) {
                     canUpload={canUpload}
                     uploadFolder={field.uploadFolder}
                     selected={current}
+                />
+            )}
+            {item && ai && (
+                <AltTextDialog
+                    item={item}
+                    open={altOpen}
+                    onClose={() => setAltOpen(false)}
+                    canEdit={!disabled && !!library?.canUpdate}
+                    record={
+                        document?.record && collection
+                            ? {
+                                  collection: collection.name,
+                                  id: document.record.id,
+                                  locale: document.locale?.current,
+                              }
+                            : undefined
+                    }
                 />
             )}
         </Labelled>

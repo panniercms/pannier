@@ -32,6 +32,7 @@ import { changeLabeler } from '@/lib/changes';
 import { formatDate } from '@/lib/format';
 import { formatList, formatLocale, formatNumber, t, type MessageKey, type Params } from '@/lib/i18n';
 import { useContentLocales } from '@/lib/locales';
+import { modelLabel } from '@/lib/ai';
 import { usePaths } from '@/lib/paths';
 import { en } from '@/locales/en';
 import type { ActivityFilters, FieldNames, LogEntry, LogGroup, SharedProps } from '@/types';
@@ -71,6 +72,8 @@ interface Props {
     // Everyone who can sign in, when the role may read the audit log.
     people: { value: string; label: string }[];
     canAudit: boolean;
+    // Whether the "AI assisted" filter shows (ADR 0053): once AI has a key.
+    aiFilter: boolean;
     // The IDs of the users among the actors and people who are deactivated
     // now (ADR 0038).
     deactivated: string[];
@@ -101,6 +104,7 @@ export default function Activity({
     whatOptions,
     people,
     canAudit,
+    aiFilter,
     deactivated,
 }: Props) {
     const { pannier, auth } = usePage<SharedProps>().props;
@@ -158,6 +162,7 @@ export default function Activity({
         filters.since !== '' ||
         filters.until !== '' ||
         filters.failed ||
+        filters.ai ||
         chips.length > 0;
 
     // Lines under one heading per day.
@@ -276,6 +281,17 @@ export default function Activity({
                                     className="size-4 accent-[var(--accent)]"
                                 />
                                 {t('activity.failedOnly')}
+                            </label>
+                        )}
+                        {aiFilter && (
+                            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted">
+                                <input
+                                    type="checkbox"
+                                    checked={filters.ai}
+                                    onChange={(e) => go({ ai: e.target.checked })}
+                                    className="size-4 accent-[var(--accent)]"
+                                />
+                                {t('activity.aiOnly')}
                             </label>
                         )}
                         {chips.map((chip) => (
@@ -659,6 +675,7 @@ function Sentence({ entry, collections }: { entry: LogEntry; collections: Collec
         key = caused;
         params.number = entry.cause?.restored_from ?? 0;
         params.release = text('release_title');
+        params.model = modelLabel(entry.cause?.ai?.model ?? '');
         const original = data.original;
         if (
             caused === 'activity.e.record.duplicated' &&
@@ -1021,9 +1038,9 @@ function subjectLabel(subject: string, collections: CollectionOption[]): string 
 function query(f: ActivityFilters): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(f)) {
-        if (k === 'failed') {
+        if (k === 'failed' || k === 'ai') {
             if (v) {
-                out.failed = '1';
+                out[k] = '1';
             }
         } else if (typeof v === 'string' && v !== '') {
             out[k] = v;

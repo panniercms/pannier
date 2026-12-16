@@ -227,6 +227,7 @@ func (h *Handlers) userAccess(r *web.Request) *web.Response {
 		{access.Workflows, access.WorkflowActions},
 		{access.Webhooks, access.WebhookActions},
 		{access.Dashboard, access.DashboardActions},
+		{access.AI, access.AIActions},
 		{access.Submissions, access.SubmissionActions},
 	} {
 		var actions []map[string]any

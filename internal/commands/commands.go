@@ -517,7 +517,7 @@ func (rc *roleCommand) Flags(flags *flag.FlagSet) {
 	flags.BoolVar(&rc.super, "super", false, "Allow everything, including managing users and roles")
 	flags.StringVar(&rc.locales, "locales", "", "Limit writes to these `locales`, such as de,el (ADR 0029); the default is every locale")
 	flags.Var(&rc.requireSecondFactor, "require-second-factor", "Require two-step sign-in (an authenticator app or a passkey) for the role's people; --require-second-factor=false turns it off. Off by default; API tokens are not affected")
-	flags.Var(&rc.allow, "allow", "Grant `subject=actions`, such as articles=read,create,update or *=read, or for own records only, such as articles=read,update:own; repeat for more subjects ("+access.Users+" and "+access.Roles+" are Pannier's users and roles, "+access.Workflows+" its review workflows, "+access.Webhooks+" its webhooks, "+access.Dashboard+"=update sets the default dashboard, "+access.RecordActions+"=run runs every record action and "+access.RecordActions+"/<id>=run one)")
+	flags.Var(&rc.allow, "allow", "Grant `subject=actions`, such as articles=read,create,update or *=read, or for own records only, such as articles=read,update:own; repeat for more subjects ("+access.Users+" and "+access.Roles+" are Pannier's users and roles, "+access.Workflows+" its review workflows, "+access.Webhooks+" its webhooks, "+access.Dashboard+"=update sets the default dashboard, "+access.RecordActions+"=run runs every record action, "+access.RecordActions+"/<id>=run one and "+access.AI+"=use uses AI in the editor)")
 }
 
 func (rc *roleCommand) Run(ctx context.Context, c *console.Console) error {
@@ -619,6 +619,11 @@ func (p *permissionFlag) Set(v string) error {
 			// Record actions (ADR 0050) are run, and only run.
 			if action != access.Run {
 				return fmt.Errorf("%q does not apply to %s; record actions take run", a, subject)
+			}
+		} else if subject == access.AI {
+			// AI in the editor (ADR 0053) is used, and only used.
+			if action != access.Use {
+				return fmt.Errorf("%q does not apply to %s; it takes use", a, subject)
 			}
 		} else if _, own := access.Owned(action); !own && !slices.Contains(access.Actions, action) {
 			return fmt.Errorf("%q is not an action; use read, create, update, delete, publish, preview or approve, or one of them with :own (all but create and approve)", a)

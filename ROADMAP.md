@@ -753,11 +753,18 @@ preview first, then the rest below.
 
 ## 0.2 (planned)
 
-- AI inside the admin ([ADR 0053](docs/adr/0053-ai-in-the-admin.md), accepted 2026-12-16): phase 1
-  Translate and Alt text, phase 2 text actions and search engine suggestions.
+- AI inside the admin ([ADR 0053](docs/adr/0053-ai-in-the-admin.md), accepted 2026-12-16): phase 2,
+  text actions and search engine suggestions.
 
-Done so far: `llms.txt` ([ideas #30](docs/ideas.md#30-llmstxt),
-[docs/seo.md](docs/seo.md#llmstxt)).
+Done so far:
+
+- `llms.txt` ([ideas #30](docs/ideas.md#30-llmstxt), [docs/seo.md](docs/seo.md#llmstxt)).
+- AI inside the admin, phase 1 ([docs/ai.md](docs/ai.md)): `internal/ai` with Anthropic
+  (official Go SDK) and OpenAI-compatible providers; Settings → AI with the key encrypted
+  and `PANNIER_AI_*` locks; the `@ai` subject's Use, which no role has by default; usage
+  rows, a monthly token allowance and a daily request count; Translate and Alt text, filled
+  in unsaved and marked until edited; the `ai` version cause and Activity's AI filter; the
+  audit events, the System page section and `pannier:doctor`'s checks.
 
 After 0.1, not yet given a release:
 

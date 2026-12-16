@@ -2,12 +2,14 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CircleCheck, CircleX, ClipboardCopy, Gauge, RefreshCw, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
+import { SentList, Terms } from '@/components/AI';
 import Studio from '@/components/Studio';
 import { useToast } from '@/components/Toasts';
 import { Trans } from '@/components/Trans';
 import { Button, Page, SkeletonText, cardClass } from '@/components/ui';
 import { useDelayedFlag, useReloading } from '@/lib/delayed';
 import { formatDate } from '@/lib/format';
+import { modelLabel, providerLabel } from '@/lib/ai';
 import { formatNumber, t, type MessageKey } from '@/lib/i18n';
 import { formatBytes } from '@/lib/media';
 import { usePaths } from '@/lib/paths';
@@ -17,6 +19,7 @@ import type {
     SystemBackup,
     SystemCheck,
     SystemCheckGroup,
+    AISystem,
     SystemItem,
     SystemMail,
     SystemPerformance,
@@ -26,6 +29,8 @@ import type {
 interface Props {
     sections: SystemSection[];
     mail: SystemMail | null;
+    // AI in the editor (ADR 0053), or null without it.
+    ai: AISystem | null;
     // pannier:doctor's checks, deferred: undefined until they have run.
     checks?: SystemCheckGroup[];
     // Index suggestions (ADR 0049), deferred like the checks. Absent when
@@ -40,7 +45,7 @@ interface Props {
 // environment, so nothing here can be changed; "Copy diagnostics" puts a
 // plain-text summary, without secrets, on the clipboard for a support
 // request.
-export default function System({ sections, mail, checks, performance }: Props) {
+export default function System({ sections, mail, ai, checks, performance }: Props) {
     const { pannier } = usePage<SharedProps>().props;
     const toast = useToast();
     const reloading = useReloading('checks');
@@ -51,7 +56,7 @@ export default function System({ sections, mail, checks, performance }: Props) {
     }
 
     function copy() {
-        const text = diagnostics(pannier.name, sections, mail, checks, performance);
+        const text = diagnostics(pannier.name, sections, mail, checks, performance, ai);
         if (!navigator.clipboard) {
             toast(t('system.copyFailed'), 'error');
             return;
@@ -83,6 +88,7 @@ export default function System({ sections, mail, checks, performance }: Props) {
                     </Section>
                 ))}
                 {mail && <MailLine mail={mail} />}
+                {ai && <AISection ai={ai} />}
             </div>
         </Page>
     );
@@ -318,6 +324,131 @@ function plainSource(source: SystemItem['source']): string {
     return t('system.source.default');
 }
 
+// aiText says in one sentence whether AI is on, and with what.
+function aiText(ai: AISystem): string {
+    if (!ai.on) {
+        return t('system.ai.off');
+    }
+    return t('system.ai.on', { model: modelLabel(ai.model), provider: providerLabel(ai.provider) });
+}
+
+// AISection is AI in the editor (ADR 0053): the provider and model, the
+// limits, this month's usage per model and per person, what each task
+// sends, and whose terms govern what the provider keeps.
+function AISection({ ai }: { ai: AISystem }) {
+    const { pannier } = usePage<SharedProps>().props;
+    const paths = usePaths();
+    const u = ai.usage;
+    const limit = (n: number | null) => (n === null ? t('system.ai.noLimit') : formatNumber(n));
+    return (
+        <Section
+            id="ai"
+            title={t('system.section.ai')}
+            intro={aiText(ai)}
+            actions={
+                pannier.tools.ai ? (
+                    <Link
+                        href={paths.ai}
+                        className="text-[13px] font-medium text-accent-text underline-offset-2 hover:underline"
+                    >
+                        {t('system.ai.open')}
+                    </Link>
+                ) : undefined
+            }
+        >
+            <div className="space-y-4 text-[13px]">
+                <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[max-content_1fr]">
+                    <dt className="text-muted">{t('system.ai.monthly')}</dt>
+                    <dd>{limit(ai.monthlyTokens)}</dd>
+                    <dt className="text-muted">{t('system.ai.daily')}</dt>
+                    <dd>{limit(ai.dailyRequests)}</dd>
+                    <dt className="text-muted">{t('system.ai.thisMonth')}</dt>
+                    <dd>{t('ai.usageThisMonth', { tokens: formatNumber(u.tokens), count: u.requests })}</dd>
+                </dl>
+                {u.models.length > 0 && (
+                    <UsageTable
+                        caption={t('system.ai.byModel')}
+                        head={t('system.ai.model')}
+                        rows={u.models.map((m) => ({
+                            key: `${m.provider}/${m.model}`,
+                            name: `${modelLabel(m.model)} · ${providerLabel(m.provider)}`,
+                            requests: m.requests,
+                            input: m.input_tokens,
+                            output: m.output_tokens,
+                        }))}
+                    />
+                )}
+                {u.people.length > 0 && (
+                    <UsageTable
+                        caption={t('system.ai.byPerson')}
+                        head={t('system.ai.person')}
+                        rows={u.people.map((p) => ({
+                            key: p.user_id || p.name,
+                            name: p.name,
+                            requests: p.requests,
+                            input: p.input_tokens,
+                            output: p.output_tokens,
+                        }))}
+                    />
+                )}
+                <div className="space-y-2">
+                    <h3 className="text-[13px] font-semibold">{t('ai.sent')}</h3>
+                    <SentList edge={ai.edge} />
+                    <Terms provider={ai.provider} />
+                </div>
+            </div>
+        </Section>
+    );
+}
+
+function UsageTable({
+    caption,
+    head,
+    rows,
+}: {
+    caption: string;
+    head: string;
+    rows: { key: string; name: string; requests: number; input: number; output: number }[];
+}) {
+    return (
+        <div className="-mx-4 overflow-x-auto sm:-mx-5">
+            <table className="w-full text-[13px] [&_tr>*:first-child]:ps-4 sm:[&_tr>*:first-child]:ps-5 [&_tr>*:last-child]:pe-4 sm:[&_tr>*:last-child]:pe-5">
+                <caption className="px-4 pb-1 text-start text-[12px] font-medium text-subtle sm:px-5">
+                    {caption}
+                </caption>
+                <thead>
+                    <tr className="border-b border-line text-[12px] text-muted">
+                        <th scope="col" className="py-1.5 text-start font-medium">
+                            {head}
+                        </th>
+                        <th scope="col" className="px-2 py-1.5 text-end font-medium">
+                            {t('system.ai.requests')}
+                        </th>
+                        <th scope="col" className="px-2 py-1.5 text-end font-medium">
+                            {t('system.ai.input')}
+                        </th>
+                        <th scope="col" className="py-1.5 text-end font-medium">
+                            {t('system.ai.output')}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                    {rows.map((r) => (
+                        <tr key={r.key}>
+                            <th scope="row" className="py-1.5 text-start font-normal">
+                                {r.name}
+                            </th>
+                            <td className="px-2 py-1.5 text-end tabular-nums">{formatNumber(r.requests)}</td>
+                            <td className="px-2 py-1.5 text-end tabular-nums">{formatNumber(r.input)}</td>
+                            <td className="py-1.5 text-end tabular-nums">{formatNumber(r.output)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
 // MailLine says in one sentence how the site sends email, and links to
 // the Mail page.
 function MailLine({ mail }: { mail: SystemMail }) {
@@ -535,6 +666,7 @@ function diagnostics(
     mail: SystemMail | null,
     checks?: SystemCheckGroup[],
     performance?: SystemPerformance,
+    ai?: AISystem | null,
 ): string {
     const lines = [t('system.diagnostics.heading', { site, when: new Date().toISOString() }), ''];
     for (const section of sections) {
@@ -546,6 +678,9 @@ function diagnostics(
     }
     if (mail) {
         lines.push(t('system.section.mail'), `  ${mailText(mail)}`, '');
+    }
+    if (ai) {
+        lines.push(t('system.section.ai'), `  ${aiText(ai)}`, '');
     }
     if (checks) {
         lines.push(t('system.section.health'));

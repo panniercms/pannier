@@ -118,6 +118,7 @@ func (h *Handlers) systemPage(r *web.Request) *web.Response {
 	props := inertia.Props{
 		"sections": sections,
 		"mail":     h.mailStatus(r),
+		"ai":       h.aiSystem(r),
 		// The checks take a moment (they reach the database and try the
 		// directories), so they come in a request of their own after the
 		// page shows; "Run checks again" reloads only them.

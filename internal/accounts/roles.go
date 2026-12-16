@@ -401,7 +401,7 @@ func checkRole(name access.Role, in RoleInput) i18n.Problems {
 		}
 	}
 	for subject := range in.Permissions {
-		if subject != access.AllCollections && subject != access.Users && subject != access.Roles && subject != access.Media && subject != access.Audit && subject != access.Mail && subject != access.Workflows && subject != access.Webhooks && subject != access.Releases && subject != access.Dashboard && !access.IsSubmissions(subject) && !access.IsRecordActions(subject) &&
+		if subject != access.AllCollections && subject != access.Users && subject != access.Roles && subject != access.Media && subject != access.Audit && subject != access.Mail && subject != access.Workflows && subject != access.Webhooks && subject != access.Releases && subject != access.Dashboard && subject != access.AI && !access.IsSubmissions(subject) && !access.IsRecordActions(subject) &&
 			!regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`).MatchString(subject) {
 			errs.Add("permissions", i18n.M("server.roles.notCollection", "subject", subject))
 		}

@@ -20,11 +20,13 @@ import {
     LockKeyhole,
     PanelRight,
     RotateCcw,
+    Sparkles,
     Trash2,
     TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
+import { AIButton, AIMark, useAI } from '@/components/AI';
 import { CommentMarker, CommentsView } from '@/components/Comments';
 import {
     CompareCell,
@@ -80,6 +82,7 @@ import {
     buttonClass,
     optionTone,
 } from '@/components/ui';
+import { AIError, aiNote, askAI, isSuggested, noSuggestions, suggest, type TranslateAnswer } from '@/lib/ai';
 import { itemErrors } from '@/lib/blocks';
 import { changeLabeler } from '@/lib/changes';
 import { CommentsContext, commentsAPI, markerPath, openCounts, useThreads, type CommentsHere } from '@/lib/comments';
@@ -504,6 +507,15 @@ function Editor({
     const redirecting = useRef(true);
     const [leaving, setLeaving] = useState<string | null>(null);
     const leaveAnyway = useRef(false);
+    // AI in the editor (ADR 0053): what AI filled, marked until edited or
+    // saved; a translation running, and one waiting for the person to
+    // agree to replace what the locale already has.
+    const ai = useAI();
+    const [suggestions, setSuggestions] = useState(noSuggestions);
+    const [translating, setTranslating] = useState(false);
+    const [confirmTranslate, setConfirmTranslate] = useState<string[] | null>(null);
+    const translateAbort = useRef<AbortController | null>(null);
+    useEffect(() => () => translateAbort.current?.abort(), []);
 
     const initial = useMemo(() => {
         // A record's fields start as saved (lib/versions.ts): a localized
@@ -638,10 +650,18 @@ function Editor({
             return keepDecorative({ ...sent, ...extra });
         }
         const fields = (stale ? changed : collection.fields).filter((f) => sendable(f) && f.name in sent);
+        // The fields AI filled that the person saves unedited (ADR 0053):
+        // the server writes them into the version's cause.
+        const note = aiNote(
+            suggestions,
+            data,
+            fields.map((f) => f.name),
+        );
         return keepDecorative({
             ...Object.fromEntries(fields.map((f) => [f.name, outgoing(f, sent[f.name] ?? null)])),
             _version: stale ? record._version : base,
             ...extra,
+            ...(note ? { _ai: note } : {}),
         });
     });
 
@@ -1424,6 +1444,8 @@ function Editor({
                     labelHint={
                         localized && !field.localized ? (
                             <SharedMark locked={!readOnly && fieldLocked(field) ? lockedReason : undefined} />
+                        ) : isSuggested(suggestions, field.name, form.data[field.name] ?? null) ? (
+                            <AIMark />
                         ) : undefined
                     }
                 />
@@ -1597,6 +1619,9 @@ function Editor({
     // Beside the title: a select field's value (collections without drafts)
     // and a deleted record's mark. The publishing status is in the details
     // rail and on the publish button, so it is not repeated here.
+    // A title AI filled is marked beside it: it has no label of its own.
+    const titleSuggested =
+        !!titleField && isSuggested(suggestions, titleField.name, form.data[titleField.name] ?? null);
     const chips = (
         <>
             {statusField && status && (
@@ -1616,9 +1641,10 @@ function Editor({
                 );
             })}
             {deleted && <Badge tone="danger">{t('document.deleted')}</Badge>}
+            {titleSuggested && <AIMark />}
         </>
     );
-    const hasChips = !!status || deleted || references.some((f) => display(form.data[f.name]) !== '');
+    const hasChips = !!status || deleted || titleSuggested || references.some((f) => display(form.data[f.name]) !== '');
     // Filling this locale from another (lib/fill.ts): every localized
     // field the editor may change, as unsaved changes to review and save.
     const canFill =
@@ -1677,6 +1703,75 @@ function Editor({
     }
     const fillPrompt = mayPrompt && (fillSources.find((s) => s.code === locales.defaultCode)?.count ?? 0) > 0;
 
+    // Translate from the default locale with AI (ADR 0053): the server reads
+    // the saved source values the editor may read and change, and the
+    // answer fills the form unsaved, each field marked until edited.
+    const translatable = (f: FieldMeta) =>
+        f.localized &&
+        (f.kind === 'text' || f.kind === 'longtext' || f.kind === 'richtext') &&
+        !fieldLocked(f) &&
+        !f.locked &&
+        !f.readOnly &&
+        !hidden.has(f.name) &&
+        hasValue(loc?.values[f.name]?.[locales.defaultCode] ?? null);
+    const canTranslate = !!ai && canFill && !inDefault && collection.fields.some(translatable);
+    function startTranslate() {
+        if (translating) {
+            return;
+        }
+        // Fields that already have text here are replaced only once the
+        // editor agrees.
+        const replaced = collection.fields.filter((f) => translatable(f) && hasValue(form.data[f.name] ?? null));
+        if (replaced.length > 0) {
+            setConfirmTranslate(replaced.map((f) => f.label));
+            return;
+        }
+        void runTranslate();
+    }
+    async function runTranslate() {
+        setConfirmTranslate(null);
+        translateAbort.current?.abort();
+        const controller = new AbortController();
+        translateAbort.current = controller;
+        setTranslating(true);
+        const from = locales.label(locales.defaultCode);
+        try {
+            const answer = await askAI<TranslateAnswer>(
+                paths.aiTranslate,
+                { collection: collection.name, id: record?.id, from: locales.defaultCode, locale: viewLocale },
+                controller.signal,
+            );
+            if (answer.fields.length === 0) {
+                toast(t('ai.translate.nothing', { locale: from }));
+                return;
+            }
+            form.setData((data) => ({ ...data, ...answer.values }));
+            setSuggestions((s) => suggest(s, 'translate', answer.model, answer.values));
+            const skipped = answer.skipped.map((name) => collection.fields.find((f) => f.name === name)?.label ?? name);
+            toast(
+                skipped.length > 0
+                    ? t('ai.translate.doneSkipped', {
+                          count: answer.fields.length,
+                          locale: from,
+                          fields: formatList(skipped),
+                      })
+                    : t('ai.translate.done', { count: answer.fields.length, locale: from }),
+            );
+            const first = answer.fields[0];
+            if (first) {
+                reveal(first);
+            }
+        } catch (e) {
+            if (e instanceof AIError) {
+                toast(e.message, 'error');
+            }
+        } finally {
+            if (translateAbort.current === controller) {
+                setTranslating(false);
+            }
+        }
+    }
+
     // The content locale, with the actions in the header's first row.
     const localeControls = localized && (
         <>
@@ -1688,6 +1783,7 @@ function Editor({
                 fieldLabel={fieldLabel}
                 disabled={isNew ? t('locale.newRecord', { locale: locales.label(locales.defaultCode) }) : undefined}
                 onFill={canFill && !form.processing ? () => setFilling(fillDefault()) : undefined}
+                onTranslate={canTranslate && !form.processing && !translating ? startTranslate : undefined}
             />
             {comparing && !sideBySide && <CompareChip label={locales.label(compare)} onStop={() => setCompare(null)} />}
         </>
@@ -3094,7 +3190,29 @@ function Editor({
                                                         locale: locales.label(locales.defaultCode),
                                                     })}
                                                 </Button>
+                                                {canTranslate && (
+                                                    <AIButton
+                                                        label={t('ai.translate.action', {
+                                                            locale: locales.label(locales.defaultCode),
+                                                        })}
+                                                        busyLabel={t('ai.translate.busy', {
+                                                            locale: locales.label(locales.defaultCode),
+                                                        })}
+                                                        busy={translating}
+                                                        disabled={form.processing}
+                                                        onClick={startTranslate}
+                                                    />
+                                                )}
                                             </div>
+                                        </Banner>
+                                    )}
+                                    {translating && !fillPrompt && (
+                                        <Banner tone="neutral" icon={Sparkles}>
+                                            <p role="status">
+                                                {t('ai.translate.busy', {
+                                                    locale: locales.label(locales.defaultCode),
+                                                })}
+                                            </p>
                                         </Banner>
                                     )}
                                     {loc && !inDefault && viewing === 0 && !deleted && outdated.length > 0 && (
@@ -3171,6 +3289,22 @@ function Editor({
                                 </Page>
                             </form>
                             {previewOver && previewColumn}
+
+                            <ConfirmDialog
+                                open={confirmTranslate !== null}
+                                onClose={() => setConfirmTranslate(null)}
+                                onConfirm={() => void runTranslate()}
+                                title={t('ai.translate.replaceTitle', { locale: locales.label(viewLocale) })}
+                                confirm={t('ai.translate.replaceConfirm')}
+                                tone="primary"
+                            >
+                                <p>
+                                    {t('ai.translate.replaceBody', {
+                                        fields: formatList(confirmTranslate ?? []),
+                                        locale: locales.label(locales.defaultCode),
+                                    })}
+                                </p>
+                            </ConfirmDialog>
 
                             {filling !== null && canFill && (
                                 <FillDialog

@@ -3784,6 +3784,35 @@
       "VersionCause": {
         "description": "Why the version was saved, when it was more than an edit (ADR 0052). Absent for a plain edit and for versions saved before Pannier kept it. More keys may be added; ignore the ones you do not know.",
         "properties": {
+          "ai": {
+            "description": "Set on a save that included suggestions AI made in the admin's form (ADR 0053), as the person's own client reported them.",
+            "properties": {
+              "fields": {
+                "description": "The fields AI filled that the person saved without editing them.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "model": {
+                "description": "The provider and model, such as anthropic/claude-opus-5-5.",
+                "type": "string"
+              },
+              "tasks": {
+                "description": "The tasks that made them, such as translate or alt_text.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "tasks",
+              "fields",
+              "model"
+            ],
+            "type": "object"
+          },
           "copy_of": {
             "description": "The record a duplicate copies.",
             "format": "uuid",
@@ -5523,6 +5552,14 @@
             }
           },
           {
+            "description": "Only the record versions saved with suggestions AI made in the admin's form (ADR 0053), whose cause has ai; no events.",
+            "in": "query",
+            "name": "ai",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "The next_cursor of the page before.",
             "in": "query",
             "name": "cursor",
@@ -5670,6 +5707,14 @@
             "description": "Only events that failed or were denied, and the versions that record a failure: a schedule or a scheduled release that could not be carried out.",
             "in": "query",
             "name": "failed",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only the record versions saved with suggestions AI made in the admin's form (ADR 0053), whose cause has ai; no events.",
+            "in": "query",
+            "name": "ai",
             "schema": {
               "type": "boolean"
             }

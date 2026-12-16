@@ -116,6 +116,22 @@ type Cause struct {
 	// RemovedLocale is the locale whose translation an update removed
 	// (store.DeleteLocale), so its localized fields fall back again.
 	RemovedLocale string `json:"removed_locale,omitempty"`
+	// AI says the save included suggestions AI made in the form (ADR
+	// 0053): the person's own client reports which fields, and the store
+	// keeps those the save changed.
+	AI *AICause `json:"ai,omitempty"`
+}
+
+// AICause names the AI suggestions a save included (ADR 0053, section 7).
+type AICause struct {
+	// Tasks are the tasks that made them, such as "translate".
+	Tasks []string `json:"tasks"`
+	// Fields are the fields AI filled that the person saved without
+	// editing them; a localized field by its name alone.
+	Fields []string `json:"fields"`
+	// Model is the provider and model, such as
+	// "anthropic/claude-opus-5-5".
+	Model string `json:"model"`
 }
 
 // IsZero reports whether c says nothing: a version saved by plain editing.

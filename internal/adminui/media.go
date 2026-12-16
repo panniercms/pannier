@@ -268,7 +268,9 @@ func (h *Handlers) updateMedia(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusBadRequest)
 	}
-	item, err := h.Store.UpdateMedia(r, principal(r), r.PathValue("id"), input)
+	// The alt text AI wrote, saved unedited (ADR 0053).
+	ctx := withAI(r, access.Media, r.PathValue("id"), aiNote(input))
+	item, err := h.Store.UpdateMedia(ctx, principal(r), r.PathValue("id"), input)
 	if err != nil {
 		return h.fail(r, err)
 	}
@@ -473,6 +475,8 @@ func (h *Handlers) libraryProps(r *web.Request, c *schema.Collection) any {
 		"types": types, "maxSize": maxSize,
 		"canRead":   h.Store.Can(r, p, access.Read, access.Media).Allowed,
 		"canUpload": h.Store.Can(r, p, access.Create, access.Media).Allowed,
+		// An image field's Alt text changes the library's item (ADR 0053).
+		"canUpdate": h.Store.Can(r, p, access.Update, access.Media).Allowed,
 	}
 }
 

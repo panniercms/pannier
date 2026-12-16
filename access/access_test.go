@@ -236,3 +236,33 @@ func TestPublicRoleNeverPublishesOrPreviews(t *testing.T) {
 		t.Fatalf("viewer publish: %+v", d)
 	}
 }
+
+// access.AI in the editor (ADR 0053): no role holds use on @ai until it is
+// ticked, full access included; access.Public never does; use is its only
+// action; a full-access role still covers a role that holds it, so whoever
+// manages roles may tick it.
+func TestAIIsTickedNeverImplied(t *testing.T) {
+	admin := access.RoleDef{Name: access.Admin, Super: true}.Normalize()
+	if admin.Allows(access.Use, access.AI) || admin.Allows(access.Read, access.AI) {
+		t.Fatal("full access includes access.AI")
+	}
+	editor := access.RoleDef{Name: access.Editor, Permissions: map[string][]access.Action{access.AllCollections: {access.Read, access.Update}}}.Normalize()
+	if editor.Allows(access.Use, access.AI) {
+		t.Fatal("every collection includes access.AI")
+	}
+	ticked := access.RoleDef{Name: "translator", Permissions: map[string][]access.Action{access.AI: {access.Use, access.Read, access.Update}}}.Normalize()
+	if got := ticked.Permissions[access.AI]; len(got) != 1 || got[0] != access.Use || !ticked.Allows(access.Use, access.AI) {
+		t.Fatalf("permissions on @ai = %v", got)
+	}
+	superTicked := access.RoleDef{Name: access.Admin, Super: true, Permissions: map[string][]access.Action{access.AI: {access.Use}}}.Normalize()
+	if !superTicked.Allows(access.Use, access.AI) || !admin.Covers(ticked) {
+		t.Fatal("a ticked full-access role, or a full-access role covering a ticked one")
+	}
+	if editor.Covers(ticked) {
+		t.Fatal("a role without access.AI covers one with it")
+	}
+	public := access.RoleDef{Name: access.Public, Permissions: map[string][]access.Action{access.AI: {access.Use}}}.Normalize()
+	if public.Allows(access.Use, access.AI) || access.PublicAllows(access.Use, access.AI) == "" {
+		t.Fatal("the access.Public role holds access.AI")
+	}
+}
