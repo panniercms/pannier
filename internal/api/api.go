@@ -67,9 +67,9 @@ type Handlers struct {
 	// SiteSEO returns the site's own search engine metadata in a locale
 	// (ADR 0033), for GET /seo/site.
 	SiteSEO func(ctx context.Context, locale string) (any, error)
-	// SEOFiles serves the site's sitemaps and robots.txt (ADR 0033), for
-	// a front end to proxy. Without it, the site has no routes and the
-	// API none of these.
+	// SEOFiles serves the site's sitemaps, robots.txt and llms.txt (ADR
+	// 0033), for a front end to proxy. Without it, the site has no routes
+	// and the API none of these.
 	SEOFiles SEOFiles
 	// Redirects answers the site's redirects (ADR 0033), for a front end
 	// elsewhere. Without it, the application has no redirects collection.
@@ -99,13 +99,15 @@ type Redirects interface {
 	Redirects(r *web.Request, p access.Principal) *web.Response
 }
 
-// SEOFiles serves the site's sitemaps and robots.txt for the API. The
-// sitemaps list what the caller p may read.
+// SEOFiles serves the site's sitemaps, robots.txt and llms.txt for the
+// API. The sitemaps and llms.txt list what the caller p may read.
 type SEOFiles interface {
 	// Robots answers GET /seo/robots.txt.
 	Robots(r *web.Request) *web.Response
 	// SitemapIndex answers GET /seo/sitemap.xml.
 	SitemapIndex(r *web.Request, p access.Principal) *web.Response
+	// LLMs answers GET /seo/llms.txt.
+	LLMs(r *web.Request, p access.Principal) *web.Response
 	// Sitemaps names the collections that have sitemap files.
 	Sitemaps() []string
 	// SitemapFile answers GET /seo/sitemaps/{collection}.xml.
@@ -186,6 +188,9 @@ func (h Handlers) Routes(route *routing.Router) {
 	// JSON, for one that renders its own.
 	if h.SEOFiles != nil {
 		read.Get("/seo/robots.txt", h.SEOFiles.Robots).Name("seo.robots")
+		read.Get("/seo/llms.txt", func(r *web.Request) *web.Response {
+			return h.SEOFiles.LLMs(r, principal(r))
+		}).Name("seo.llms")
 		read.Get("/seo/sitemap.xml", func(r *web.Request) *web.Response {
 			return h.SEOFiles.SitemapIndex(r, principal(r))
 		}).Name("seo.sitemap.index")

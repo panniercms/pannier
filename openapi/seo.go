@@ -187,8 +187,9 @@ func sitemapSchemas() Object {
 	}
 }
 
-// sitemapPaths returns the sitemaps and robots.txt: the documents the
-// site serves, for a front end to proxy, and a file's entries as JSON.
+// sitemapPaths returns the sitemaps, robots.txt and llms.txt: the
+// documents the site serves, for a front end to proxy, and a file's
+// entries as JSON.
 func sitemapPaths(basePath string, collections []*schema.Collection) Object {
 	tags := []string{"Search engines"}
 	var names []string
@@ -212,6 +213,9 @@ func sitemapPaths(basePath string, collections []*schema.Collection) Object {
 		basePath + "/seo/sitemap.xml": Object{"get": document("getSitemapIndex", "Get the sitemap index",
 			"The site's /sitemap.xml, for a front end to serve as its own: the files of every routed collection the caller may read, linked on the site's host.",
 			"application/xml", []Object{}, "401", "403")},
+		basePath + "/seo/llms.txt": Object{"get": document("getLlmsTxt", "Get llms.txt",
+			"The site's /llms.txt (llmstxt.org), for a front end to serve as its own: the site's name and description, then the pages the sitemap lists that the caller may read, a section per collection and locale. A 404 when the site is not indexed or Site.NoLLMsTxt is set.",
+			"text/plain", []Object{}, "401", "403", "404")},
 	}
 	sitemap := publicRead(Object{
 		"operationId": "getSitemap",

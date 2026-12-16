@@ -98,10 +98,14 @@ func (g *Pannier) checkSearchEngines(e *doctor.Env) []doctor.Result {
 	default:
 		results = append(results, doctor.OK("indexing", "off: APP_ENV is %q, so robots.txt disallows everything", e.Config.App.Env))
 	}
-	for _, path := range []string{"/robots.txt", "/sitemap.xml", "/sitemaps"} {
+	for _, path := range []string{"/robots.txt", "/sitemap.xml", "/sitemaps", "/llms.txt"} {
 		switch {
 		case g.siteURL == "":
 			results = append(results, doctor.OK(path, "not served: the site has no address (Site.URL or APP_URL)"))
+		case path == "/llms.txt" && g.served[path] && g.cfg.Site.NoLLMsTxt:
+			results = append(results, doctor.OK(path, "off: Site.NoLLMsTxt is set"))
+		case path == "/llms.txt" && g.served[path] && !g.indexed:
+			results = append(results, doctor.OK(path, "not served while the site is not indexed"))
 		case g.served[path]:
 			results = append(results, doctor.OK(path, "served by %s", brand.Name))
 		default:

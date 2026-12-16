@@ -67,6 +67,18 @@ type sitemapEntry struct {
 	LastMod    string         `json:"lastmod"`
 	Alternates []SEOAlternate `json:"alternates"`
 	Images     []string       `json:"images"`
+
+	// locale is the locale the entry is in, and record the record as read
+	// there, with the fields sitemapRead asked for (llms.go).
+	locale string
+	record store.Record
+}
+
+// sitemapRead says what sitemapEntries reads of each record besides what
+// a sitemap needs: more fields, and whether to read its images.
+type sitemapRead struct {
+	fields   []string
+	noImages bool
 }
 
 // sitemapPage is the JSON form of a sitemap file.
@@ -167,7 +179,7 @@ func (g *Pannier) writeSitemapFile(ctx context.Context, w io.Writer, p access.Pr
 	put := func(s string) { _, _ = bw.WriteString(s) }
 	put(xml.Header)
 	put(`<urlset xmlns="` + sitemapNS + `" xmlns:xhtml="` + xhtmlNS + `" xmlns:image="` + imageNS + `">` + "\n")
-	_, err := g.sitemapEntries(ctx, p, c, after, g.sitemapSize(c), func(e sitemapEntry) error {
+	_, err := g.sitemapEntries(ctx, p, c, after, g.sitemapSize(c), sitemapRead{}, func(e sitemapEntry) error {
 		put("<url><loc>")
 		escapeXML(bw, e.Loc)
 		put("</loc>")
@@ -205,7 +217,7 @@ func (g *Pannier) sitemapJSON(ctx context.Context, p access.Principal, collectio
 		return page, store.ErrUnknownCollection
 	}
 	size := g.sitemapSize(rt.collection)
-	last, err := g.sitemapEntries(ctx, p, rt.collection, after, size, func(e sitemapEntry) error {
+	last, err := g.sitemapEntries(ctx, p, rt.collection, after, size, sitemapRead{}, func(e sitemapEntry) error {
 		page.Data = append(page.Data, e)
 		return nil
 	})
@@ -222,8 +234,9 @@ func (g *Pannier) sitemapJSON(ctx context.Context, p access.Principal, collectio
 // sitemapEntries calls yield with the entries of up to size records of c
 // after the ID after, read sitemapChunk at a time, and returns the ID of
 // the last record it read, or "" when it read none. The records are the
-// ones p may list; they are read as the site reads them.
-func (g *Pannier) sitemapEntries(ctx context.Context, p access.Principal, c *schema.Collection, after string, size int, yield func(sitemapEntry) error) (string, error) {
+// ones p may list; they are read as the site reads them, with what also
+// says.
+func (g *Pannier) sitemapEntries(ctx context.Context, p access.Principal, c *schema.Collection, after string, size int, also sitemapRead, yield func(sitemapEntry) error) (string, error) {
 	cursor := after
 	for read := 0; read < size; {
 		want := min(sitemapChunk, size-read)
@@ -234,7 +247,7 @@ func (g *Pannier) sitemapEntries(ctx context.Context, p access.Principal, c *sch
 		if len(items) == 0 {
 			break
 		}
-		entries, err := g.sitemapChunk(ctx, c, items)
+		entries, err := g.sitemapChunk(ctx, c, items, also)
 		if err != nil {
 			return cursor, err
 		}
@@ -258,12 +271,17 @@ func (g *Pannier) sitemapEntries(ctx context.Context, p access.Principal, c *sch
 // sitemapChunk returns the entries of a few records: each record in every
 // locale it has, unless it has no URL there, is hidden from search
 // engines, or names another page as canonical.
-func (g *Pannier) sitemapChunk(ctx context.Context, c *schema.Collection, items []store.SitemapItem) ([]sitemapEntry, error) {
+func (g *Pannier) sitemapChunk(ctx context.Context, c *schema.Collection, items []store.SitemapItem, also sitemapRead) ([]sitemapEntry, error) {
 	ids := make([]string, len(items))
 	for i, it := range items {
 		ids[i] = it.ID
 	}
 	fields := g.sitemapFields(c)
+	for _, f := range also.fields {
+		if !slices.Contains(fields, f) {
+			fields = append(fields, f)
+		}
+	}
 	read := func(locale string, ids []string) (map[string]store.Record, error) {
 		out := map[string]store.Record{}
 		if len(ids) == 0 {
@@ -310,9 +328,11 @@ func (g *Pannier) sitemapChunk(ctx context.Context, c *schema.Collection, items 
 		}
 	}
 
-	images, err := g.sitemapImages(ctx, c, byLocale)
-	if err != nil {
-		return nil, err
+	images := func(store.Record) []string { return nil }
+	if !also.noImages {
+		if images, err = g.sitemapImages(ctx, c, byLocale); err != nil {
+			return nil, err
+		}
 	}
 	var out []sitemapEntry
 	for _, it := range items {
@@ -340,7 +360,7 @@ func (g *Pannier) sitemapChunk(ctx context.Context, c *schema.Collection, items 
 			if canonical := seoText(lr[schema.SEOCanonical]); canonical != "" && canonical != loc {
 				continue
 			}
-			out = append(out, sitemapEntry{Loc: loc, LastMod: w3cTime(it.LastMod), Alternates: alternates, Images: orNone(images(lr))})
+			out = append(out, sitemapEntry{Loc: loc, LastMod: w3cTime(it.LastMod), Alternates: alternates, Images: orNone(images(lr)), locale: code, record: lr})
 		}
 	}
 	return out, nil
@@ -602,8 +622,8 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 	return b.Buffer.Write(p)
 }
 
-// seoFiles serves the API's copies of the sitemaps and robots.txt
-// (api.SEOFiles), read as the caller.
+// seoFiles serves the API's copies of the sitemaps, robots.txt and
+// llms.txt (api.SEOFiles), read as the caller.
 type seoFiles struct{ g *Pannier }
 
 func (s seoFiles) Robots(r *web.Request) *web.Response {
@@ -620,6 +640,10 @@ func (s seoFiles) SitemapIndex(r *web.Request, p access.Principal) *web.Response
 
 func (s seoFiles) Sitemaps() []string { return s.g.sitemapNames() }
 
+func (s seoFiles) LLMs(r *web.Request, p access.Principal) *web.Response {
+	return s.g.serveLLMs(r, p, p.Kind == access.Guest)
+}
+
 func (s seoFiles) SitemapFile(r *web.Request, p access.Principal, collection string) *web.Response {
 	return s.g.serveSitemapFile(r, p, p.Kind == access.Guest, collection)
 }
@@ -632,11 +656,11 @@ func (s seoFiles) Sitemap(r *web.Request, p access.Principal, collection, after 
 	return web.JSON(page)
 }
 
-// siteFiles registers the monolith's /robots.txt, /sitemap.xml and
-// /sitemaps/{collection}.xml when the site has an address, each unless the
-// application has a route or a public file there, which wins. They are
-// bare routes, so they come after the application's own and skip the web
-// group's session and CSRF middleware.
+// siteFiles registers the monolith's /robots.txt, /sitemap.xml,
+// /sitemaps/{collection}.xml and /llms.txt when the site has an address,
+// each unless the application has a route or a public file there, which
+// wins. They are bare routes, so they come after the application's own and
+// skip the web group's session and CSRF middleware.
 func (g *Pannier) siteFiles(route *routing.Router, cfg *config.Config) {
 	g.served = map[string]bool{}
 	if g.siteURL == "" || len(g.routes) == 0 {
@@ -682,6 +706,14 @@ func (g *Pannier) siteFiles(route *routing.Router, cfg *config.Config) {
 			}).Name("pannier.sitemaps." + name)
 		}
 		g.served["/sitemaps"] = true
+	}
+	// Registered even when the site has none, so it answers 404 rather
+	// than reaching the application's pages.
+	if !owned("/llms.txt") {
+		route.Get("/llms.txt", func(r *web.Request) *web.Response {
+			return g.serveLLMs(r, siteReader, true)
+		}).Name("pannier.llms")
+		g.served["/llms.txt"] = true
 	}
 }
 

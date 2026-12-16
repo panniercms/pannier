@@ -498,7 +498,8 @@ comparison recommends moving them to Milestone 2.
 
 ### 30. `llms.txt`
 
-- **Status:** planned for 0.2 (owner, 2026-12-16).
+- **Status:** built for 0.2 (2026-12-16; [docs/seo.md](seo.md#llmstxt), a note on
+  ADR 0033).
 - **Problem:** AI tools look for `/llms.txt` the way search engines look for
   `sitemap.xml`; Pannier writes the sitemap but not this.
 - **Idea:** Serve `/llms.txt` (title, tagline, then the sitemap's pages per collection, in

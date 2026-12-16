@@ -67,6 +67,10 @@ type Site struct {
 	// SitemapMaxAge is how long a browser or CDN may keep a sitemap or
 	// robots.txt (Cache-Control: max-age). It defaults to an hour.
 	SitemapMaxAge time.Duration
+	// NoLLMsTxt turns /llms.txt off (docs/seo.md#llmstxt). Pannier
+	// serves it while the site is indexed: the site's name and
+	// description, then the pages the sitemap lists, for AI tools.
+	NoLLMsTxt bool
 
 	// AutoRedirects says whether publishing a record at a new address adds
 	// a redirect from the old one (ADR 0033), when the application has

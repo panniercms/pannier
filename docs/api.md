@@ -985,6 +985,7 @@ serves what a site needs for search engines, for a front end on another host:
 ```
 GET /api/v1/seo/site?locale=fr                         the site's own metadata, for pages that are not records
 GET /api/v1/seo/robots.txt                             the site's robots.txt
+GET /api/v1/seo/llms.txt                               the site's llms.txt, for AI tools
 GET /api/v1/seo/sitemap.xml                            the sitemap index
 GET /api/v1/seo/sitemaps/articles.xml?after=0193…      a sitemap file
 GET /api/v1/seo/sitemap?collection=articles&after=…    a sitemap file's entries as JSON
@@ -993,8 +994,9 @@ GET /api/v1/seo/redirects                              every redirect, with page
 ```
 
 The XML and text are the documents the site itself would serve, with the site's URLs in
-them: proxy the front end's `/robots.txt`, `/sitemap.xml` and `/sitemaps/*` to them and
-every link in the index stays on the site's own host. The sitemaps list what the caller
+them: proxy the front end's `/robots.txt`, `/llms.txt`, `/sitemap.xml` and `/sitemaps/*`
+to them and every link in the index stays on the site's own host. The sitemaps and
+`llms.txt` list what the caller
 may read: a guest, the collections the Public role may read. A guest's copy is
 `Cache-Control: public, max-age=3600` (`Site.SitemapMaxAge`); a token's is not cached.
 Each file has an ETag, so an unchanged file is a 304.

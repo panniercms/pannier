@@ -8,6 +8,13 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Added
+
+- `/llms.txt` for AI tools ([llmstxt.org](https://llmstxt.org)): the site's name and
+  description, then the pages the sitemap lists, a section per collection and locale;
+  only while the site is indexed, off with `Site.NoLLMsTxt`, and in the API at
+  `/api/v1/seo/llms.txt` ([docs/seo.md](docs/seo.md#llmstxt)).
+
 ## [0.1.0] - 2026-12-16
 
 Pannier's first release. Pannier is an open-source content and data platform in one Go

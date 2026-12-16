@@ -71,7 +71,14 @@ type sitemapSite struct {
 
 func newSitemapSite(t *testing.T) sitemapSite {
 	t.Helper()
-	client, cms := newApp(t, withSitemaps, nil)
+	return newSitemapSiteWith(t, withSitemaps)
+}
+
+// newSitemapSiteWith makes newSitemapSite's records on a site configured
+// like withSitemaps, or with more.
+func newSitemapSiteWith(t *testing.T, configure func(*pannier.Config)) sitemapSite {
+	t.Helper()
+	client, cms := newApp(t, configure, nil)
 	ctx := client.Context()
 	sys := cms.System("test")
 	posts := sys.Collection("posts")

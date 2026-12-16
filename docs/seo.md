@@ -4,11 +4,11 @@ Pannier knows where each record lives on your site, and works out the tags searc
 and shared links read: the title, the description, the share image, the canonical URL and
 the links between a page's locales. A site rendered by Pannier's application writes them
 with `{{seo .SEO}}`; a front end elsewhere reads them as `_seo` from the API. It also
-serves the site's sitemaps and `robots.txt`, keeps a site that is not in production
-out of search results, and redirects addresses that moved, adding a redirect itself when
-a published page's address changes. The design is [ADR 0033](adr/0033-seo.md); this page
-covers phases 1 to 3. The editor's checks, the shared-link preview and structured data
-come later.
+serves the site's sitemaps, `robots.txt` and `llms.txt`, keeps a site that is not in
+production out of search results, and redirects addresses that moved, adding a redirect
+itself when a published page's address changes. The design is
+[ADR 0033](adr/0033-seo.md); this page covers phases 1 to 3. The editor's checks, the
+shared-link preview and structured data come later.
 
 ## Where records live: `Config.Site`
 
@@ -390,27 +390,71 @@ crawler and a `User-agent` line starts a rule of its own. Editors do not edit it
 wrong line can take a site out of search results, and each record has its own "Hide from
 search engines".
 
+## `llms.txt`
+
+AI tools look for `/llms.txt` ([llmstxt.org](https://llmstxt.org)) the way search engines
+look for `sitemap.xml`. Pannier writes it from the sitemap: the same pages, read the same
+way, as Markdown a model can read whole.
+
+```
+# Harbour Notes
+
+> Stories from the coast.
+
+## Articles
+
+- [The harbour at dawn](https://example.com/articles/the-harbour-at-dawn): Fishing boats leave before the light.
+- [Winter tides](https://example.com/articles/winter-tides)
+
+## Articles (Français)
+
+- [Le port à l'aube](https://example.com/fr/articles/le-port-a-l-aube): Les bateaux partent avant le jour.
+```
+
+- **The heading** is the site's name (the `SiteSEO` name field, else `APP_NAME`), and the
+  quote its search description, when it has one.
+- **A section per collection** the sitemap lists, labelled with the collection's `Label`,
+  holds exactly the pages its sitemap does: published, indexable, not canonical elsewhere,
+  not in a `NoSitemap` route. A collection with no such page has no section.
+- **Locales.** The sitemap lists a page once per locale it has; `llms.txt` lists the
+  default locale's pages under the collection's label, then each other locale's under the
+  label and the locale's name, so each section is in one language.
+- **Each page** is a link titled with its title field (else its search title), then its
+  search description (`seo_description`, else the start of the field `SEO.Description`
+  names), when it has one.
+- **Size.** A section lists about 500 pages, fewer in a localized collection (500 shared
+  between its locales), oldest first as in the sitemap, so the file stays small enough
+  for a model to read. A section with more says so and links to the sitemap.
+- **When.** Only while the site is indexed ([below](#not-indexed-outside-production)):
+  otherwise `/llms.txt` is a 404. `Site.NoLLMsTxt: true` turns it off. `robots.txt` does
+  not name it, since it is not a robots directive.
+- **Caching** follows the sitemap: `text/plain; charset=utf-8`, an ETag made from its
+  records' count and latest change, the site's name and description and the site's
+  configuration, `Cache-Control: public, max-age=3600` (`Site.SitemapMaxAge`), and the
+  document kept in the cache store under its ETag.
+
 ## On the site and for a front end elsewhere
 
 When the site has an address (`Site.URL`, or `APP_URL`) and at least one route, Pannier
-serves `GET /robots.txt`, `/sitemap.xml` and `/sitemaps/{collection}.xml` on the
-application, read as the site reads (`Site()`). A route of the application's own at one
-of these paths, or a file there in `public/`, wins; `pannier:doctor` says which is served
-by whom.
+serves `GET /robots.txt`, `/llms.txt`, `/sitemap.xml` and `/sitemaps/{collection}.xml` on
+the application, read as the site reads (`Site()`). A route of the application's own at
+one of these paths, or a file there in `public/`, wins; `pannier:doctor` says which is
+served by whom.
 
-A front end on another host proxies its `/robots.txt`, `/sitemap.xml` and `/sitemaps/*`
-to the same documents in the API, which keep the site's URLs, or renders its own from
-the JSON form:
+A front end on another host proxies its `/robots.txt`, `/llms.txt`, `/sitemap.xml` and
+`/sitemaps/*` to the same documents in the API, which keep the site's URLs, or renders its
+own from the JSON form:
 
 ```
 GET /api/v1/seo/robots.txt
+GET /api/v1/seo/llms.txt
 GET /api/v1/seo/sitemap.xml
 GET /api/v1/seo/sitemaps/articles.xml?after=…
 GET /api/v1/seo/sitemap?collection=articles&after=…   {"data": [{loc, lastmod, alternates, images}], "next": …}
 ```
 
-The API's sitemaps list what the caller may read, as any API read: a guest sees the
-collections the Public role may read. See [api.md](api.md#search-engines).
+The API's sitemaps and `llms.txt` list what the caller may read, as any API read: a guest
+sees the collections the Public role may read. See [api.md](api.md#search-engines).
 
 ## Not indexed outside production
 
@@ -418,6 +462,7 @@ collections the Public role may read. See [api.md](api.md#search-engines).
 not end up in search results. When it is false:
 
 - `robots.txt` is `User-agent: *` and `Disallow: /`, with no sitemap;
+- `/llms.txt` is a 404;
 - every `_seo.robots` is `noindex, nofollow`, and so is `{{seo}}`'s robots tag;
 - the pages the application renders send `X-Robots-Tag: noindex`;
 - the editor's search-result preview says "This site asks search engines not to index

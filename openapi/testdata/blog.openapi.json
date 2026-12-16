@@ -26621,6 +26621,78 @@
         ]
       }
     },
+    "/api/v1/seo/llms.txt": {
+      "get": {
+        "description": "The site's /llms.txt (llmstxt.org), for a front end to serve as its own: the site's name and description, then the pages the sitemap lists that the caller may read, a section per collection and locale. A 404 when the site is not indexed or Site.NoLLMsTxt is set.",
+        "operationId": "getLlmsTxt",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The document."
+          },
+          "304": {
+            "description": "Not modified: the response still matches the ETag sent in If-None-Match."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API token sent is wrong, revoked or expired, or its user is deactivated. Send none to read as a guest."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The role may not do this: the token's role or the Public role, or without a token the Public role alone."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No record has this ID."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many requests: without a token, from this IP address; with one, from this token when tokens are limited. Retry after the seconds in the Retry-After header."
+          }
+        },
+        "security": [
+          {},
+          {
+            "token": []
+          }
+        ],
+        "summary": "Get llms.txt",
+        "tags": [
+          "Search engines"
+        ]
+      }
+    },
     "/api/v1/seo/redirect": {
       "get": {
         "description": "For a front end's not-found handler or edge middleware: the redirect for a path, following chains of exact rules, or 404. Needs read permission on Redirects.",
