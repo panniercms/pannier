@@ -48,7 +48,8 @@ run one of the four parts locally, as CI does: `npm run test:e2e -- --shard=2/4`
 
 CI also spreads the Go tests on SQLite over four jobs: three take a third each of the
 `tests` package (`scripts/go-test-part.sh`, which deals its tests out by name), and one
-runs every other package and `app/`. The "CI result" check passes only when every job
+runs every other package and `app/`. The PostgreSQL tests run in two jobs the same way:
+the `tests` package, and the rest. The "CI result" check passes only when every job
 did.
 
 - Add or update tests for what you change. Core packages are tested without HTTP,

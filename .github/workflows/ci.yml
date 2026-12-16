@@ -111,10 +111,16 @@ jobs:
           go test -count=1 -race -timeout 30m $packages
       - run: cd app && go test -count=1 -race -timeout 30m ./...
 
+  # Two jobs, each with its own PostgreSQL: the tests package, and every
+  # other package with app/. Each takes about four minutes of tests.
   test-postgres:
-    name: Test (postgres)
+    name: Test (postgres, ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, other packages and app]
     services:
       postgres:
         image: postgres:18-alpine
@@ -134,16 +140,24 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      # This job builds every package with the race detector, so it is the
-      # one that saves that cache.
+      # The second part builds nearly every package with the race detector,
+      # so it is the one that saves that cache.
       - id: go
         uses: ./.github/actions/setup-go
         with:
           kind: race
       # Postgres tests share one server, so packages run one at a time.
-      - run: go test -p 1 -count=1 -race -timeout 30m ./...
-      - run: cd app && go test -p 1 -count=1 -race -timeout 30m ./...
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go.outputs.hit != 'true'
+      - if: matrix.part == 'tests'
+        run: go test -p 1 -count=1 -race -timeout 30m ./tests
+      - if: matrix.part != 'tests'
+        name: go test (every package but tests)
+        run: |
+          packages=$(go list ./... | grep -vx 'github.com/panniercms/pannier/tests')
+          # shellcheck disable=SC2086 # one package per word
+          go test -p 1 -count=1 -race -timeout 30m $packages
+      - if: matrix.part != 'tests'
+        run: cd app && go test -p 1 -count=1 -race -timeout 30m ./...
+      - if: matrix.part != 'tests' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go.outputs.hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.go.outputs.paths }}
