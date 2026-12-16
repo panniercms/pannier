@@ -753,7 +753,7 @@ preview first, then the rest below.
 
 ## 0.2 (planned)
 
-- AI inside the admin ([ideas #42](docs/ideas.md#42-ai-inside-the-admin)), an ADR first.
+- AI inside the admin ([ADR 0053](docs/adr/0053-ai-in-the-admin.md), accepted 2026-12-16): phase 1 Translate and Alt text, phase 2 text actions and search engine suggestions.
 - `llms.txt` ([ideas #30](docs/ideas.md#30-llmstxt)).
 
 After 0.1, not yet given a release:

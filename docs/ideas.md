@@ -665,7 +665,7 @@ comparison recommends moving them to Milestone 2.
 
 ### 42. AI inside the admin
 
-- **Status:** planned for 0.2 (owner, 2026-12-16); an ADR first.
+- **Status:** planned for 0.2; [ADR 0053](adr/0053-ai-in-the-admin.md) accepted 2026-12-16.
 - **Problem:** editors already use AI tools to translate, write alt text and tighten copy,
   but they do it in another window: they copy text out and paste it back, nothing records
   that AI was involved, and the site's content goes to whatever service each person uses.
