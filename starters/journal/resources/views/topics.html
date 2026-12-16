@@ -1,0 +1,16 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+<header class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">{{.Settings.site_name}}</p>
+    <h1>{{str "topics"}}</h1>
+    <p class="page-sub">{{str "topics_intro"}}</p>
+  </div>
+</header>
+<section class="section listing" aria-label="{{str "topics"}}">
+  <div class="wrap">
+    {{with .Topics}}{{template "partials.topics" .}}{{else}}<p class="empty">{{str "no_articles"}}</p>{{end}}
+  </div>
+</section>
+{{- end -}}

@@ -1,0 +1,13 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+{{- $p := .Page -}}
+<article class="page">
+  <div class="wrap narrow">
+    <h1{{editable $p "title"}}>{{$p.title}}</h1>
+    {{with $p.intro}}<p class="lead"{{editable $p "intro"}}>{{.}}</p>{{end}}
+    {{with $p.image}}<div class="page-photo">{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 48rem) 46rem, 100vw" "Load" "high" "Wide" true)}}</div>{{end}}
+    {{with $p.body}}<div class="prose"{{editable $p "body"}}>{{richtext .}}</div>{{end}}
+  </div>
+</article>
+{{- end -}}

@@ -1,0 +1,65 @@
+[
+  {
+    "_handle": "main",
+    "title": "Main menu",
+    "key": "main",
+    "items": [
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "services"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "work"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "about"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact"
+        }
+      }
+    ]
+  },
+  {
+    "_handle": "footer",
+    "title": "Footer menu",
+    "key": "footer",
+    "items": [
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "about"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "how-we-work"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "privacy"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,87 @@
+/* Bold: dark with a lime accent, oversized type with one outlined word, a
+   strip of figures, services as numbered rows, work as tiles. It is dark
+   unless Site settings choose light (or the visitor's device). Its font is
+   Manrope (public/fonts, SIL OFL 1.1), in one file. */
+@font-face{font-family:"Manrope";src:url(../fonts/manrope-var.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{
+  --font:"Manrope",ui-sans-serif,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --bg:light-dark(#f4f3ee,#0e0f0d);--surface:light-dark(#fff,#181a17);--surface-2:light-dark(#e9e8e1,#20231f);
+  --ink:light-dark(#10120c,#f2f1ec);--muted:light-dark(#53564d,#a3a69c);
+  --line:light-dark(#d6d5cc,#2a2d28);--line-strong:light-dark(#bdbcb2,#3a3e37);
+  --accent:light-dark(var(--brand,#c6f24e),#c6f24e);--accent-hover:light-dark(var(--brand,#b5e23a),#d4f76f);
+  --on-accent:light-dark(var(--on-brand,#10120c),#10120c);--accent-text:light-dark(#466200,#c6f24e);
+  --lime:#c6f24e;
+  --band:#c6f24e;--on-band:#10120c;--band-btn:#10120c;--on-band-btn:#c6f24e;
+  --danger:light-dark(#b42318,#ff8a80);
+  --art-bg:radial-gradient(circle at 30% 30%,#3a4a1a,#10120c 75%);
+  --art-a:#c6f24e;--art-b:#2e5d74;--art-c:#a3462b;--art-ink:#10120c;
+  --hw:800;--hls:-.045em;--h1:8rem;--h1ls:-.06em;--h2:3.5rem;
+  --r-btn:.75rem;--r-card:1.25rem;--r-band:1.5rem;--r-art:1.25rem;--r-input:.6rem;--r-chip:.6rem;--r-portrait:1.25rem;
+  --star:light-dark(#466200,#c6f24e);
+}
+.site-header{border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:-.03em}
+.mark{display:none}
+.brand-name::after{content:".";color:var(--accent-text)}
+.primary>ul{gap:1rem}
+.primary a{padding-inline:.5rem}
+.primary a[aria-current]{text-decoration:underline;text-decoration-color:var(--accent-text);text-decoration-thickness:2px;text-underline-offset:.5em}
+.eyebrow{color:var(--accent-text)}
+.dot{background:var(--accent-text)}
+
+/* Hero: oversized type, the emphasis outlined. Its colour stays the ink
+   (what contrast checkers read); only the fill is cleared. */
+.hero--bold{padding-top:clamp(2.5rem,7vw,4.5rem);padding-bottom:0}
+.hero--bold h1,.hero--bold .h1{font-size:clamp(3.25rem,10.6vw,var(--h1));line-height:.9;max-width:12ch;margin-top:.25rem}
+/* A variable font's letters are drawn from overlapping shapes, which an
+   outline shows; the system's static sans has none. */
+.hero--bold em{font-family:"Helvetica Neue",Arial,ui-sans-serif,sans-serif;font-weight:800;letter-spacing:-.05em;-webkit-text-fill-color:transparent;-webkit-text-stroke:2px var(--ink)}
+.hero-row{display:flex;flex-wrap:wrap;gap:1.5rem 2rem;align-items:end;justify-content:space-between;margin-top:clamp(1.5rem,4vw,2.25rem)}
+.hero--bold .lead{margin:0;max-width:34ch}
+.hero-media{margin-top:2.5rem;border-radius:var(--r-card);overflow:hidden}
+.hero-media img{width:100%;aspect-ratio:21/9;object-fit:cover}
+.figures{display:grid;grid-template-columns:repeat(2,1fr);margin-top:clamp(2.5rem,6vw,3.5rem);padding-inline:max(1rem,calc((100% - 75rem)/2));border-block:1px solid var(--line)}
+.figures li{padding:1.5rem 1rem 1.5rem 1.25rem;border-inline-start:1px solid var(--line)}
+.figures li:nth-child(2n+1){border-inline-start:0;padding-left:0}
+@media (max-width:47.99rem){.figures li:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+@media (min-width:48rem){.figures{grid-template-columns:repeat(4,1fr)}.figures li{padding:1.75rem 1.5rem 1.75rem 2rem}.figures li:nth-child(2n+1){border-inline-start:1px solid var(--line);padding-left:2rem}.figures li:first-child{border-inline-start:0;padding-left:0}}
+.figures b{display:block;font-size:clamp(2rem,4vw,2.875rem);letter-spacing:-.04em;line-height:1.1}
+.figures span{color:var(--muted);font-size:.875rem}
+
+/* Services: numbered rows */
+.svc-list{gap:0;border-top:1px solid var(--line)}
+.svc{display:grid;grid-template-columns:2.5rem 1fr 2.75rem;gap:.25rem 1rem;align-items:center;padding:1.5rem .5rem;border-bottom:1px solid var(--line);transition:background-color .15s}
+.svc:hover{background:var(--surface)}
+.svc-icon{display:none}
+.svc-n{display:block;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9375rem}
+.svc-arrow{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;border:1px solid var(--line)}
+.svc:hover .svc-arrow{background:var(--lime);color:#10120c;border-color:var(--lime)}
+.svc h2,.svc h3{font-size:clamp(1.5rem,3vw,2.125rem);letter-spacing:-.03em}
+@media (min-width:56rem){
+  .svc{grid-template-columns:5rem 1fr 1.2fr 3rem;padding:1.75rem .5rem}
+  .svc-text{display:contents}
+  .svc p{margin:0}
+}
+@media (max-width:55.99rem){.svc-arrow{grid-column:3;grid-row:1}}
+
+/* Work: tiles with the caption on them */
+.gallery figure{display:grid;border-radius:var(--r-card)}
+.gallery figure img,.gallery figure figcaption{grid-area:1/1}
+.gallery img{aspect-ratio:16/10}
+.gallery figcaption{align-self:end;justify-self:start;margin:1.25rem;padding:.5rem .9rem;border-radius:.6rem;background:rgb(14 15 13/.82);color:#f2f1ec}
+
+/* Testimonials: large, with lime marks */
+.quote-main{grid-template-columns:1fr!important}
+.quote-main .avatar{display:none}
+.quote-main blockquote p{font-size:clamp(1.75rem,4vw,2.75rem);line-height:1.15;letter-spacing:-.035em;font-weight:700}
+.quote-main blockquote p::before{content:"“";color:var(--accent-text)}
+.quote-main blockquote p::after{content:"”";color:var(--accent-text)}
+.feature,.quote-card,.contact-details>div,.includes,.facts div{background:var(--surface)}
+
+/* Call to action: a lime band */
+.cta h2{font-size:clamp(2rem,5vw,3.5rem)}
+
+/* Team: square portraits */
+.person .ph{color:var(--accent-text);background:var(--surface-2);font-family:var(--font);font-weight:800}
+.clients ul{color:var(--muted)}
+.notfound .code{color:var(--accent-text)}

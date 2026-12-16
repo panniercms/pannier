@@ -1,0 +1,18 @@
+{{/* Services as a list of links: (dict "P" page data "List" services
+     "Level" "h3"). Warm sets them as a grid of cards with the one marked
+     "Set large" first and large, Bold as numbered rows, Calm in two
+     columns; each shows the parts it needs. */}}
+{{- $p := .P}}{{$level := .Level -}}
+<ul class="svc-list">
+  {{- range $j, $v := .List}}
+  <li class="svc{{if $v.featured}} is-featured{{end}}">
+    <span class="svc-icon" aria-hidden="true">{{template "partials.icon" (or $v.icon "spark")}}</span>
+    <span class="svc-n" aria-hidden="true">{{two (add $j 1)}}</span>
+    <div class="svc-text">
+      {{if eq $level "h2"}}<h2>{{else}}<h3>{{end}}<a href="{{$v._url}}"{{with lang $v "title"}} lang="{{.}}"{{end}}>{{$v.title}}</a>{{if eq $level "h2"}}</h2>{{else}}</h3>{{end}}
+      {{with $v.summary}}<p{{with lang $v "summary"}} lang="{{.}}"{{end}}>{{.}}</p>{{end}}
+    </div>
+    <span class="svc-arrow" aria-hidden="true">{{template "partials.icon" "out"}}</span>
+  </li>
+  {{- end}}
+</ul>

@@ -1,0 +1,57 @@
+/* Warm: cream and terracotta, rounded cards, a pill menu, a hero beside a
+   painted panel with figures on it, a grid of services with one large. Its
+   font is Inter (public/fonts, SIL OFL 1.1), in a Latin file. */
+@font-face{font-family:"Inter";src:url(../fonts/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  --font:"Inter",ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#f6f1ea,#16120f);--surface:light-dark(#fffaf4,#211c18);--surface-2:light-dark(#efe5d8,#2c251f);
+  --ink:light-dark(#1d1a17,#f4ede4);--muted:light-dark(#655d54,#bcae9f);
+  --line:light-dark(#e6dccf,#352d26);--line-strong:light-dark(#d9cdbd,#4a3f35);
+  --accent:light-dark(var(--brand,#b9461f),#ec8a62);--accent-hover:light-dark(var(--brand,#a23c1a),#f19c78);
+  --on-accent:light-dark(var(--on-brand,#fff),#1d1a17);--accent-text:light-dark(#a83e1b,#f09a72);
+  --band:var(--accent);--on-band:var(--on-accent);--band-btn:light-dark(#fffaf4,#1d1a17);--on-band-btn:light-dark(#1d1a17,#fffaf4);
+  --danger:light-dark(#b42318,#ff8a80);
+  --art-bg:linear-gradient(160deg,#f3c9a8,#e98c62 55%,#c9502b);
+  --art-a:#fbe3cf;--art-b:#b4441f;--art-c:#8f3416;--art-ink:#fffaf4;
+  --hw:700;--hls:-.035em;--h1:4.75rem;--h2:2.75rem;
+  --r-card:1.6rem;--r-band:2rem;--r-art:2rem;
+}
+.art-a{opacity:.55}.art-b{opacity:.45}.art-c{opacity:.55}
+.mark{background:conic-gradient(var(--accent-text),#f0a36b,var(--accent-text))}
+
+/* The pill menu */
+@media (min-width:64rem){
+  .primary>ul{background:var(--surface);padding:.35rem;border-radius:999px;box-shadow:0 1px 0 rgb(0 0 0/.04),inset 0 0 0 1px var(--line)}
+  .primary a[aria-current],.primary .active{background:var(--ink);color:var(--bg)}
+  .primary a:hover{background:var(--surface-2)}
+  .primary a[aria-current]:hover{background:var(--ink)}
+}
+
+/* Hero: the copy beside a painted panel, figures on it as chips */
+.hero--warm{padding-top:clamp(1.5rem,4vw,2.5rem)}
+.hero--warm em{color:var(--accent-text)}
+.hero--warm .hero-art{border-radius:var(--r-art);min-height:clamp(20rem,42vw,28rem)}
+.chip{position:absolute;background:var(--surface);color:var(--ink);border-radius:1.1rem;padding:.8rem 1rem;font-size:.875rem;line-height:1.35;box-shadow:0 12px 30px rgb(80 40 10/.18);max-width:13rem}
+.chip b{display:block;font-size:1.375rem;letter-spacing:-.02em}
+.chip-0{left:1.25rem;top:1.25rem}
+.chip-1{right:1.25rem;bottom:1.25rem}
+
+/* Services: a bento grid, the large one dark */
+.svc-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.svc{display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem;min-height:clamp(9rem,20vw,12.5rem);padding:1.6rem;border-radius:var(--r-card);background:var(--surface)}
+.svc.is-featured{background:var(--ink);color:var(--bg)}
+.svc.is-featured p{color:light-dark(#c9bfb3,#5a5048)}
+.svc.is-featured .svc-icon{background:light-dark(#2f2a25,#e4d8ca);color:var(--bg)}
+.svc.is-featured h2,.svc.is-featured h3{font-size:1.875rem}
+@media (min-width:56rem){
+  .services .svc-list:has(.is-featured){grid-template-columns:1.3fr 1fr 1fr;grid-auto-rows:minmax(12.5rem,auto)}
+  .services .svc.is-featured{grid-row:span 2;order:-1}
+}
+
+/* Testimonial: a soft card with initials */
+.quotes .quote-main{padding:clamp(1.75rem,5vw,3rem);border-radius:var(--r-band);background:var(--surface-2)}
+.quotes .avatar{background:linear-gradient(135deg,#c9b39a,#8c735a);color:#fffaf4}
+.quotes-title{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Clients */
+.clients ul{color:light-dark(#8a7d6e,#a39684)}

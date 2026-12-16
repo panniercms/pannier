@@ -1,0 +1,19 @@
+{{/* The body of the home page and of every page built from blocks. . is
+     the page's data (handlers.PagePage). */}}
+{{- with .Page -}}
+<div class="page"{{with lang . "sections"}} lang="{{.}}"{{end}}>
+  {{if $.Untranslated}}<p class="notice"><span class="wrap">{{str "untranslated_notice"}}</span></p>{{end}}
+  {{/* A page under another shows the way to it (docs/trees.md). */}}
+  {{with ._breadcrumbs}}{{if gt (len .) 1}}<div class="wrap crumbs">{{breadcrumbs . (str "breadcrumb")}}</div>{{end}}{{end}}
+  {{/* A page that starts with a hero shows its heading as the title. The
+       home page's title is for the admin and search engines, so without a
+       hero its heading is the site's name, for screen readers. */}}
+  {{- if not (and .sections (eq (index .sections 0)._type "hero")) -}}
+  {{if $.IsHome}}<h1 class="visually-hidden">{{$.Settings.site_name}}</h1>
+  {{- else}}<header class="page-head"><div class="wrap"><h1{{editable . "title"}}>{{.title}}</h1></div></header>{{end}}
+  {{- end -}}
+  {{template "partials.blocks" $}}
+</div>
+{{- else -}}
+<h1 class="visually-hidden">{{$.Settings.site_name}}</h1>
+{{- end -}}

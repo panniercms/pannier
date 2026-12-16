@@ -1,0 +1,20 @@
+{{/* An article in a feed, with a larger picture beside or above its
+     text: a handlers.Card of size "post". */}}
+{{$c := .}}
+{{$href := .Article._url}}
+{{- with .Article -}}
+<article class="post{{if $c.Compact}} post--compact{{end}}">
+  {{- with .cover}}
+  <div class="post-media"><a href="{{$href}}" tabindex="-1" aria-hidden="true">
+    {{- template "partials.picture" (dict "M" . "Alt" "" "Load" (or (and $c.First "high") "lazy") "Sizes" $c.Sizes "Kind" (or (and $c.Compact "row") "")) -}}
+  </a></div>
+  {{- end}}
+  <div class="post-body">
+    {{template "partials.tags" (dict "T" .tags "N" 2)}}
+    {{if eq $c.Heading "h3"}}<h3 class="post-title"{{with lang . "title"}} lang="{{.}}"{{end}}><a href="{{$href}}">{{.title}}</a></h3>
+    {{- else}}<h2 class="post-title"{{with lang . "title"}} lang="{{.}}"{{end}}><a href="{{$href}}">{{.title}}</a></h2>{{end}}
+    {{template "partials.byline" (dict "C" $c "Avatar" 32)}}
+    {{with .standfirst}}<p class="post-excerpt"{{with lang $c.Article "standfirst"}} lang="{{.}}"{{end}}>{{.}}</p>{{end}}
+  </div>
+</article>
+{{- end -}}

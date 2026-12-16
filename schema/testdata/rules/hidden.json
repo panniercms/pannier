@@ -1,0 +1,21 @@
+[
+  {"name": "a field hidden by its own rule reads as empty",
+   "fields": {"type": {"kind": "select", "options": ["article", "video"]},
+              "video_url": {"kind": "url", "when": {"field": "type", "op": "eq", "value": "video"}}},
+   "rule": {"field": "video_url", "op": "null", "value": false},
+   "cases": [{"values": {"type": "video", "video_url": "https://example.com/v"}, "holds": true},
+             {"values": {"type": "article", "video_url": "https://example.com/v"}, "holds": false}]},
+  {"name": "hidden fields chain",
+   "fields": {"on_sale": {"kind": "boolean"},
+              "sale_price": {"kind": "decimal", "places": 2, "when": {"field": "on_sale", "op": "eq", "value": true}},
+              "offer_code": {"kind": "text", "when": {"field": "sale_price", "op": "gt", "value": "0"}}},
+   "rule": {"field": "offer_code", "op": "eq", "value": "SPRING"},
+   "cases": [{"values": {"on_sale": true, "sale_price": "5.00", "offer_code": "SPRING"}, "holds": true},
+             {"values": {"on_sale": false, "sale_price": "5.00", "offer_code": "SPRING"}, "holds": false},
+             {"values": {"on_sale": true, "sale_price": "0.00", "offer_code": "SPRING"}, "holds": false}]},
+  {"name": "a slash name from the top level is a sibling",
+   "fields": {"type": {"kind": "select", "options": ["article", "video"]}},
+   "rule": {"field": "/type", "op": "eq", "value": "video"},
+   "cases": [{"values": {"type": "video"}, "holds": true},
+             {"values": {"type": "article"}, "holds": false}]}
+]

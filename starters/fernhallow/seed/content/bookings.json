@@ -1,0 +1,331 @@
+[
+  {
+    "_handle": "booking-01",
+    "room": "orchard",
+    "check_in": "-9d",
+    "check_out": "-6d",
+    "guests": 2,
+    "status": "checked_out",
+    "guest_name": "Eleanor Price",
+    "guest_email": "eleanor.price@example.com"
+  },
+  {
+    "_handle": "booking-02",
+    "room": "orchard",
+    "check_in": "-1d",
+    "check_out": "+2d",
+    "guests": 2,
+    "status": "checked_in",
+    "guest_name": "Tom and Priya Whitlock",
+    "guest_email": "priya.whitlock@example.org",
+    "arrival_note": "We will arrive by train at about four."
+  },
+  {
+    "_handle": "booking-03",
+    "room": "orchard",
+    "check_in": "+4d",
+    "check_out": "+7d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Margaret Oyelaran",
+    "guest_email": "m.oyelaran@example.com"
+  },
+  {
+    "_handle": "booking-04",
+    "room": "orchard",
+    "check_in": "+9d",
+    "check_out": "+11d",
+    "guests": 2,
+    "status": "cancelled",
+    "guest_name": "Daniel Fisk",
+    "guest_email": "dan.fisk@example.net"
+  },
+  {
+    "_handle": "booking-05",
+    "room": "orchard",
+    "check_in": "+10d",
+    "check_out": "+13d",
+    "guests": 1,
+    "status": "confirmed",
+    "guest_name": "Hugh Penrose",
+    "guest_email": "hugh.penrose@example.com",
+    "arrival_note": "Walking the Two Moors Way; may be muddy!"
+  },
+  {
+    "_handle": "booking-06",
+    "room": "orchard",
+    "check_in": "+18d",
+    "check_out": "+21d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Sophie Larkin",
+    "guest_email": "sophie.larkin@example.org",
+    "arrival_note": "It is our anniversary."
+  },
+  {
+    "_handle": "booking-07",
+    "room": "orchard",
+    "check_in": "+30d",
+    "check_out": "+33d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Aled Morgan",
+    "guest_email": "aled.morgan@example.com"
+  },
+  {
+    "_handle": "booking-08",
+    "room": "garden",
+    "check_in": "-4d",
+    "check_out": "-2d",
+    "guests": 2,
+    "status": "checked_out",
+    "guest_name": "Ruth Kendrick",
+    "guest_email": "ruth.kendrick@example.com"
+  },
+  {
+    "_handle": "booking-09",
+    "room": "garden",
+    "check_in": "-2d",
+    "check_out": "+1d",
+    "guests": 2,
+    "status": "checked_in",
+    "guest_name": "James and Ann Collier",
+    "guest_email": "ann.collier@example.org",
+    "arrival_note": "Ann uses a wheelchair, so the step-free room is perfect."
+  },
+  {
+    "_handle": "booking-10",
+    "room": "garden",
+    "check_in": "+3d",
+    "check_out": "+5d",
+    "guests": 1,
+    "status": "confirmed",
+    "guest_name": "Fatima Hussain",
+    "guest_email": "fatima.hussain@example.com"
+  },
+  {
+    "_handle": "booking-11",
+    "room": "garden",
+    "check_in": "+6d",
+    "check_out": "+9d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Oliver Brandt",
+    "guest_email": "oliver.brandt@example.net",
+    "arrival_note": "Arriving late, around nine."
+  },
+  {
+    "_handle": "booking-12",
+    "room": "garden",
+    "check_in": "+14d",
+    "check_out": "+17d",
+    "guests": 2,
+    "status": "cancelled",
+    "guest_name": "Grace Ellery",
+    "guest_email": "grace.ellery@example.com"
+  },
+  {
+    "_handle": "booking-13",
+    "room": "garden",
+    "check_in": "+15d",
+    "check_out": "+16d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Mei Lin Tan",
+    "guest_email": "meilin.tan@example.org"
+  },
+  {
+    "_handle": "booking-14",
+    "room": "garden",
+    "check_in": "+24d",
+    "check_out": "+28d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Patrick Doyle",
+    "guest_email": "patrick.doyle@example.net"
+  },
+  {
+    "_handle": "booking-15",
+    "room": "mill",
+    "check_in": "-1d",
+    "check_out": "+3d",
+    "guests": 3,
+    "status": "checked_in",
+    "guest_name": "The Ashworth family",
+    "guest_email": "kate.ashworth@example.com",
+    "arrival_note": "Our daughter is seven; could we have the single by the window?"
+  },
+  {
+    "_handle": "booking-16",
+    "room": "mill",
+    "check_in": "+5d",
+    "check_out": "+8d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Lucy Trevelyan",
+    "guest_email": "lucy.trevelyan@example.com"
+  },
+  {
+    "_handle": "booking-17",
+    "room": "mill",
+    "check_in": "+12d",
+    "check_out": "+15d",
+    "guests": 3,
+    "status": "confirmed",
+    "guest_name": "Samuel Okafor",
+    "guest_email": "sam.okafor@example.org"
+  },
+  {
+    "_handle": "booking-18",
+    "room": "mill",
+    "check_in": "+22d",
+    "check_out": "+26d",
+    "guests": 2,
+    "status": "cancelled",
+    "guest_name": "Claire Dubois",
+    "guest_email": "claire.dubois@example.net"
+  },
+  {
+    "_handle": "booking-19",
+    "room": "mill",
+    "check_in": "+27d",
+    "check_out": "+29d",
+    "guests": 3,
+    "status": "confirmed",
+    "guest_name": "Ben Harlow",
+    "guest_email": "ben.harlow@example.com"
+  },
+  {
+    "_handle": "booking-20",
+    "room": "hayloft",
+    "check_in": "+1d",
+    "check_out": "+4d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Isla McKenzie",
+    "guest_email": "isla.mckenzie@example.org",
+    "arrival_note": "Vegetarian breakfast, please."
+  },
+  {
+    "_handle": "booking-21",
+    "room": "hayloft",
+    "check_in": "+7d",
+    "check_out": "+9d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Arjun Mehta",
+    "guest_email": "arjun.mehta@example.com"
+  },
+  {
+    "_handle": "booking-22",
+    "room": "hayloft",
+    "check_in": "+16d",
+    "check_out": "+19d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Hannah Webb",
+    "guest_email": "hannah.webb@example.org"
+  },
+  {
+    "_handle": "booking-23",
+    "room": "hayloft",
+    "check_in": "+35d",
+    "check_out": "+38d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Joe and Martha Pike",
+    "guest_email": "martha.pike@example.com"
+  },
+  {
+    "_handle": "booking-24",
+    "room": "dovecote",
+    "check_in": "-5d",
+    "check_out": "-2d",
+    "guests": 1,
+    "status": "checked_out",
+    "guest_name": "Nina Kowalski",
+    "guest_email": "nina.kowalski@example.net"
+  },
+  {
+    "_handle": "booking-25",
+    "room": "dovecote",
+    "check_in": "+2d",
+    "check_out": "+5d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Rhys Bowen",
+    "guest_email": "rhys.bowen@example.com"
+  },
+  {
+    "_handle": "booking-26",
+    "room": "dovecote",
+    "check_in": "+11d",
+    "check_out": "+14d",
+    "guests": 2,
+    "status": "cancelled",
+    "guest_name": "Laura Finch",
+    "guest_email": "laura.finch@example.com"
+  },
+  {
+    "_handle": "booking-27",
+    "room": "dovecote",
+    "check_in": "+20d",
+    "check_out": "+23d",
+    "guests": 1,
+    "status": "confirmed",
+    "guest_name": "Edward Sato",
+    "guest_email": "edward.sato@example.org",
+    "arrival_note": "Here for the Dartmoor walking festival."
+  },
+  {
+    "_handle": "booking-28",
+    "room": "riverside",
+    "check_in": "-2d",
+    "check_out": "+2d",
+    "guests": 4,
+    "status": "checked_in",
+    "guest_name": "The Hartley family",
+    "guest_email": "jo.hartley@example.com",
+    "arrival_note": "Two children, eight and ten; a travel cot is not needed."
+  },
+  {
+    "_handle": "booking-29",
+    "room": "riverside",
+    "check_in": "+6d",
+    "check_out": "+10d",
+    "guests": 3,
+    "status": "confirmed",
+    "guest_name": "Chloe Barnes",
+    "guest_email": "chloe.barnes@example.com"
+  },
+  {
+    "_handle": "booking-30",
+    "room": "riverside",
+    "check_in": "+13d",
+    "check_out": "+17d",
+    "guests": 4,
+    "status": "confirmed",
+    "guest_name": "Marcus and Leah Reid",
+    "guest_email": "leah.reid@example.org"
+  },
+  {
+    "_handle": "booking-31",
+    "room": "riverside",
+    "check_in": "+25d",
+    "check_out": "+28d",
+    "guests": 4,
+    "status": "cancelled",
+    "guest_name": "Owen Pritchard",
+    "guest_email": "owen.pritchard@example.com"
+  },
+  {
+    "_handle": "booking-32",
+    "room": "riverside",
+    "check_in": "+29d",
+    "check_out": "+33d",
+    "guests": 2,
+    "status": "confirmed",
+    "guest_name": "Ingrid Holm",
+    "guest_email": "ingrid.holm@example.net"
+  }
+]

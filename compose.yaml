@@ -1,0 +1,78 @@
+# Docker is optional. Two ways to use this file:
+#
+#   docker compose up -d --wait db   Start only PostgreSQL, for `make test-postgres`
+#                                    or for running Pannier with `go run` against it.
+#   docker compose up                Run Pannier with PostgreSQL on http://localhost:8000.
+#                                    The first admin account is created with the setup
+#                                    link printed in the logs (docker compose logs pannier).
+#
+# The credentials below are for local development only.
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: pannier
+      POSTGRES_PASSWORD: pannier
+      POSTGRES_DB: pannier
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pannier -d pannier"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Laravel Go's migrations: Pannier's users, tokens and versions tables.
+  migrate:
+    build: .
+    command: ["migrate", "--force"]
+    environment: &pannier-env
+      DATABASE_URL: postgres://pannier:pannier@db:5432/pannier?sslmode=disable
+    volumes:
+      - data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Collection tables, planned from the models. Refuses to drop data.
+  collections:
+    build: .
+    command: ["pannier:migrate"]
+    environment: *pannier-env
+    volumes:
+      - data:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  pannier:
+    build: .
+    environment:
+      <<: *pannier-env
+      APP_URL: http://localhost:8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - data:/data
+    depends_on:
+      collections:
+        condition: service_completed_successfully
+
+  # Laravel Go's scheduler: carries out scheduled publishing every minute.
+  scheduler:
+    build: .
+    command: ["schedule:work"]
+    environment: *pannier-env
+    volumes:
+      - data:/data
+    depends_on:
+      collections:
+        condition: service_completed_successfully
+
+volumes:
+  postgres:
+  data:

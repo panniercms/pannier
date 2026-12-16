@@ -1,0 +1,8 @@
+{{/* Links to the site elsewhere, from Site settings, and its feed, as
+     icons with names for screen readers. . is the page's data. */}}
+<ul class="social">
+  {{- with .Settings.github}}<li><a href="{{.}}" rel="me" aria-label="GitHub">{{template "partials.icon" "github"}}</a></li>{{end -}}
+  {{- with .Settings.mastodon}}<li><a href="{{.}}" rel="me" aria-label="Mastodon">{{template "partials.icon" "mastodon"}}</a></li>{{end -}}
+  <li><a href="{{.Path "/feed.xml"}}" aria-label="{{str "feed"}}">{{template "partials.icon" "feed"}}</a></li>
+</ul>
+{{- /**/ -}}

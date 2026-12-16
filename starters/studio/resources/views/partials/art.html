@@ -1,0 +1,22 @@
+{{/* The theme's own drawing, where a hero or a service has no picture:
+     abstract shapes in the theme's colours (public/themes/<theme>.css sets
+     .art-a to .art-c), so it follows the light and dark schemes and the
+     brand colour. (dict "K" kind "Icon" icon): kind is "hero" or
+     "service"; a service's drawing carries its icon. Decorative, so hidden
+     from screen readers. */}}
+{{- if eq .K "service"}}
+<svg class="art" viewBox="0 0 480 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <circle class="art-a" cx="350" cy="96" r="118"/>
+  <circle class="art-b" cx="96" cy="300" r="150"/>
+  <path class="art-c" d="M0 268c96-58 214 52 480-26v118H0z"/>
+  <g class="art-icon" transform="translate(186 126) scale(4.5)">{{template "partials.icon" .Icon}}</g>
+</svg>
+{{- else}}
+<svg class="art" viewBox="0 0 500 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <circle class="art-a" cx="330" cy="150" r="120"/>
+  <circle class="art-b" cx="170" cy="320" r="160"/>
+  <path class="art-c" d="M0 330c120-70 260 70 500-30v140H0z"/>
+  <path class="art-d" d="M0 380c150-50 250 30 500-10v70H0z"/>
+</svg>
+{{- end}}
+{{- /**/ -}}

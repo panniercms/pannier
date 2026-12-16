@@ -1,0 +1,14 @@
+{{/* The head of a block: its note above, heading, introduction and
+     button, each when it has one. (dict "P" page data "S" block "Link"
+     button). */}}
+{{- $p := .P}}{{$s := .S -}}
+{{- if or $s.eyebrow $s.heading $s.intro .Link}}
+<div class="sec-head">
+  <div>
+    {{with $s.eyebrow}}<p class="eyebrow"{{editable $p.Page "sections" $s._key "eyebrow"}}>{{.}}</p>{{end}}
+    {{with $s.heading}}<h2{{editable $p.Page "sections" $s._key "heading"}}>{{.}}</h2>{{end}}
+    {{with $s.intro}}<p class="intro"{{editable $p.Page "sections" $s._key "intro"}}>{{.}}</p>{{end}}
+  </div>
+  {{with .Link}}{{template "partials.button" (dict "L" . "Class" "btn btn--ghost")}}{{end}}
+</div>
+{{- end}}

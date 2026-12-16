@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none">
+  <rect x="12" y="12" width="136" height="96" rx="6" stroke="#8b8f98" stroke-opacity=".55" stroke-width="1.5"/>
+  <rect x="24" y="22" width="52" height="8" rx="3" fill="#8b8f98" fill-opacity=".8"/>
+  <g stroke="#8b8f98" stroke-opacity=".4">
+    <rect x="24.5" y="40.5" width="111" height="17" rx="3"/>
+    <rect x="24.5" y="62.5" width="111" height="17" rx="3"/>
+    <rect x="24.5" y="84.5" width="111" height="17" rx="3"/>
+  </g>
+  <g fill="#8b8f98" fill-opacity=".3">
+    <rect x="29" y="45" width="14" height="8" rx="2"/>
+    <rect x="29" y="67" width="14" height="8" rx="2"/>
+    <rect x="29" y="89" width="14" height="8" rx="2"/>
+  </g>
+  <g fill="#8b8f98" fill-opacity=".55">
+    <rect x="50" y="45" width="60" height="4" rx="2"/>
+    <rect x="50" y="67" width="48" height="4" rx="2"/>
+    <rect x="50" y="89" width="66" height="4" rx="2"/>
+  </g>
+  <g fill="#8b8f98" fill-opacity=".35">
+    <rect x="50" y="51.5" width="36" height="2.5" rx="1.25"/>
+    <rect x="50" y="73.5" width="40" height="2.5" rx="1.25"/>
+    <rect x="50" y="95.5" width="30" height="2.5" rx="1.25"/>
+  </g>
+</svg>

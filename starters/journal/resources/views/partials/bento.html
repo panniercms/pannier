@@ -1,0 +1,20 @@
+{{/* A card of Signal's grid: the lead spans two rows and two columns,
+     with its summary; the others are small. A handlers.Card. */}}
+{{$c := .}}
+{{$lead := eq .Size "lead"}}
+{{$href := .Article._url}}
+{{- with .Article -}}
+<article class="card bento-item{{if $lead}} bento-item--lead card--lead{{end}}">
+  {{- with .cover}}
+  <div class="card-media">
+    {{template "partials.picture" (dict "M" . "Alt" "" "Load" (or (and $lead "high") "lazy") "Sizes" (or (and $lead "(min-width: 76rem) 36rem, (min-width: 64rem) 46vw, 92vw") "(min-width: 76rem) 17rem, (min-width: 64rem) 22vw, (min-width: 40rem) 46vw, 92vw"))}}
+  </div>
+  {{- end}}
+  <div class="card-body">
+    {{template "partials.tags" (dict "T" .tags "N" (or (and $lead 2) 1))}}
+    <h3 class="card-title"{{with lang . "title"}} lang="{{.}}"{{end}}><a href="{{$href}}">{{.title}}</a></h3>
+    {{if $lead}}{{with .standfirst}}<p class="card-excerpt"{{with lang $c.Article "standfirst"}} lang="{{.}}"{{end}}>{{.}}</p>{{end}}{{end}}
+    {{template "partials.byline" (dict "C" $c "Avatar" (or (and $lead 24) 0))}}
+  </div>
+</article>
+{{- end -}}

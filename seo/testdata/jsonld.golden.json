@@ -1,0 +1,85 @@
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "The engine \u003c/script\u003e\u003cscript\u003ealert(1)\u003c/script\u003e \u0026 \u003c!-- more",
+  "description": "Babbage's design, line\u2028by line.",
+  "url": "https://example.com/articles/the-engine",
+  "image": [
+    "https://example.com/storage/media/a/share.jpg?v=1\u0026x=2"
+  ],
+  "datePublished": "1843-10-05T09:30:00Z",
+  "dateModified": "2026-12-08T10:00:00+02:00",
+  "author": {
+    "@type": "Person",
+    "name": "Ada Lovelace",
+    "url": "https://example.com/authors/ada"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://example.com/#organization",
+    "name": "The Journal",
+    "url": "https://example.com/",
+    "logo": "https://example.com/logo.png"
+  },
+  "inLanguage": "en"
+}
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://example.com/#website",
+      "name": "The Journal",
+      "url": "https://example.com/",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://example.com/#organization"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://example.com/#organization",
+      "name": "The Journal",
+      "url": "https://example.com/",
+      "logo": "https://example.com/logo.png",
+      "sameAs": [
+        "https://mastodon.social/@journal",
+        "https://github.com/journal"
+      ]
+    }
+  ]
+}
+{
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  "mainEntity": {
+    "@type": "Person",
+    "name": "Ada Lovelace",
+    "url": "https://example.com/authors/ada",
+    "sameAs": [
+      "https://example.org/ada"
+    ]
+  }
+}
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Articles",
+      "item": "https://example.com/articles"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "The engine"
+    }
+  ]
+}
+{
+  "@context": "https://schema.org",
+  "@type": "Event",
+  "name": "Launch"
+}

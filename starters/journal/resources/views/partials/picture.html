@@ -1,0 +1,36 @@
+{{/* An image sized for its place on the page: (dict "M" media "Alt" alt
+     "Sizes" sizes "Load" "high" or "lazy" "Kind" kind). Kind is "" for a
+     3:2 picture in a grid, "wide" for one as wide as the page, "tall" for a
+     3:4 portrait, "hero" for a picture that is 3:2 on phones and tall
+     beside the text on wide screens (Bureau's lead), and "backdrop" for
+     one behind text, tall on phones and wide elsewhere (Studio's hero,
+     which a dark scrim covers, so phones get the small file at every
+     density). "row" is a grid picture that is a small square on phones,
+     beside the text of a compact card.
+     Phones get each at most at twice its size (a 3× screen takes the same
+     file as a 2× one), which keeps a page within its 300 KB budget; wider
+     screens pick by the width it fills (the presets in content/content.go). */}}
+{{- $m := .M -}}{{- $k := .Kind -}}
+{{- $tall := or (eq $k "tall") (eq $k "backdrop") -}}
+<picture>
+  {{- if eq $k "hero"}}
+  <source media="(min-width: 64rem)" srcset="{{srcset $m "portrait" "portrait_lg" | local}}" sizes="34rem">
+  {{- end}}
+  {{- if eq $k "backdrop"}}
+  <source media="(max-width: 39.99rem)" srcset="{{variant $m "backdrop" | local}}">
+  {{- else if eq $k "row"}}
+  <source media="(max-width: 39.99rem)" srcset="{{variant $m "avatar" | local}} 1x, {{variant $m "square" | local}} 2x">
+  {{- else if $tall}}
+  <source media="(max-width: 39.99rem)" srcset="{{variant $m "portrait" | local}} 1x, {{variant $m "portrait_lg" | local}} 2x">
+  {{- else}}
+  <source media="(max-width: 39.99rem)" srcset="{{variant $m "small" | local}} 1x, {{variant $m "thumb" | local}} 2x">
+  {{- end}}
+  {{- if eq $k "tall"}}
+  <img src="{{variant $m "portrait" | local}}" srcset="{{srcset $m "portrait" "portrait_lg" | local}}" sizes="{{.Sizes}}"
+       width="360" height="480"
+  {{- else}}
+  <img src="{{variant $m "thumb" | local}}" srcset="{{if or (eq $k "wide") (eq $k "backdrop")}}{{srcset $m "small" "thumb" "card" "wide" | local}}{{else}}{{srcset $m "small" "thumb" "card" | local}}{{end}}" sizes="{{.Sizes}}"
+       width="540" height="360"
+  {{- end}} alt="{{.Alt}}" style="object-position: {{focal $m}}"{{if eq .Load "high"}} fetchpriority="high"{{else}} loading="lazy" decoding="async"{{end}}>
+</picture>
+{{- /**/ -}}

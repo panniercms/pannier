@@ -1,0 +1,93 @@
+[
+  {
+    "_handle": "main",
+    "title": "Main menu",
+    "key": "main",
+    "items": [
+      {
+        "link": {
+          "type": "url",
+          "url": "/articles",
+          "label": "Articles"
+        }
+      },
+      {
+        "link": {
+          "type": "url",
+          "url": "/tags",
+          "label": "Topics"
+        }
+      },
+      {
+        "link": {
+          "type": "url",
+          "url": "/authors",
+          "label": "Authors"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "about"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact"
+        }
+      }
+    ]
+  },
+  {
+    "_handle": "footer",
+    "title": "Footer menu",
+    "key": "footer",
+    "items": [
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "about"
+        }
+      },
+      {
+        "link": {
+          "type": "url",
+          "url": "/authors",
+          "label": "Authors"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "newsletter"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "image-credits"
+        }
+      },
+      {
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "privacy"
+        }
+      }
+    ]
+  }
+]

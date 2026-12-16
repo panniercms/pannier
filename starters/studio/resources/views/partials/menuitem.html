@@ -1,0 +1,2 @@
+{{/* A menu entry's link: a pannier.MenuLink. */}}
+<a href="{{.URL}}"{{if .Current}} aria-current="page"{{else if .Active}} class="active"{{end}}{{if .NewTab}} target="_blank" rel="noopener"{{end}}>{{.Label}}</a>

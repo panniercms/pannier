@@ -1,0 +1,418 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+
+/* Dark mode follows the .dark class on <html>, which the root view sets
+   before the page draws (from the saved choice, or the system setting). */
+@custom-variant dark (&:where(.dark, .dark *));
+/* Focus while someone moves with the keyboard (lib/inputMode.ts): the
+   strong ring. key-focus is for text fields, which a click focuses too;
+   key-visible for everything else. */
+@custom-variant key-focus (html[data-nav='keys'] &:focus);
+@custom-variant key-focus-within (html[data-nav='keys'] &:focus-within);
+@custom-variant key-visible (html[data-nav='keys'] &:focus-visible);
+
+/* Colours are tokens, so the whole studio switches theme by redefining
+   them, and a contributor can restyle it in one place.
+
+   The identity is monochrome (ADR 0022, 2026-12-09): neutral greys with no
+   tint, the foreground colour as the accent (near-black buttons in light,
+   near-white in dark), and colour only where it means something: danger,
+   success and warning. Links and the focus ring are the foreground too.
+   Ratios are WCAG 2.2 contrast against the surfaces each token sits on;
+   `npm run contrast:check` (scripts/check-contrast.mjs) checks them. */
+:root {
+    --canvas: oklch(0.975 0 0);
+    --surface: oklch(1 0 0);
+    --raised: oklch(0.985 0 0);
+    --hover: oklch(0.96 0 0);
+    --line: oklch(0.92 0 0);
+    --line-strong: oklch(0.86 0 0);
+    /* 18:1 on a card, 14.5:1 on the shell's hover. */
+    --fg: oklch(0.2 0 0);
+    /* 7.8:1 on a card, 6.2:1 on the shell's hover. */
+    --muted: oklch(0.44 0 0);
+    /* Hints, counts, captions and placeholders still carry information:
+       6:1 on a card, 4.8:1 on the shell's hover (its darkest surface). */
+    --subtle: oklch(0.5 0 0);
+    /* The primary action is the foreground: white on it is 18:1, and 11.8:1
+       on the lighter hover. Also the focus ring, at 13.6:1 or more. */
+    --accent: oklch(0.2 0 0);
+    --accent-hover: oklch(0.34 0 0);
+    --accent-fg: oklch(1 0 0);
+    /* Selection is a grey step, its text the foreground (15:1). */
+    --accent-soft: oklch(0.94 0 0);
+    --accent-text: oklch(0.2 0 0);
+    /* Status text, alone or on its own badge: 5.4:1 or more. */
+    --danger: oklch(0.52 0.2 25);
+    --danger-soft: oklch(0.965 0.02 25);
+    /* A danger button: white on it is 6.1:1. */
+    --danger-solid: var(--danger);
+    --success: oklch(0.48 0.12 155);
+    --success-soft: oklch(0.965 0.03 155);
+    --warning: oklch(0.5 0.11 65);
+    --warning-soft: oklch(0.97 0.035 85);
+    /* Chart series: the foreground, and a mid grey at 3.9:1 on a card and
+       4.6:1 from the first series (the second is also hatched). */
+    --chart-1: var(--fg);
+    --chart-2: oklch(0.6 0 0);
+    /* Collection tiles keep a quiet hue from the name, as "L C" for
+       oklch(L C hue): the letter is 6.5:1 or more on the tile at any hue.
+       Avatars put white initials on --avatar-bg: 5.7:1 or more. */
+    --tile-bg: 0.94 0.03;
+    --tile-fg: 0.43 0.08;
+    --avatar-bg: 0.5 0.08;
+    --shadow: 0 1px 2px oklch(0 0 0 / 0.05), 0 4px 16px oklch(0 0 0 / 0.06);
+    /* The shell: the sidebar and the margin around the page's panel, one
+       step below the canvas, so the panel stands out by colour, not a line.
+       The sidebar's active item is one grey step darker again. */
+    --shell: oklch(0.96 0 0);
+    --shell-hover: oklch(0.93 0 0);
+    --shell-active: oklch(0.91 0 0);
+    /* The edge of a text input or select, and a switch that is off:
+       3.6:1 against a card (WCAG 1.4.11). */
+    --line-field: oklch(0.62 0 0);
+    /* Cards: a faint ring and a soft shadow instead of a grey border. */
+    --card-shadow: 0 0 0 1px oklch(0 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.07);
+    /* A skeleton (something still loading) is a grey block a step darker
+       than a card, with a lighter band sweeping across it. It is drawn,
+       hidden from screen readers and carries no information, so it has no
+       contrast threshold; it only needs to show on a card and on --raised. */
+    --skeleton: oklch(0.935 0 0);
+    --skeleton-shine: oklch(0.975 0 0);
+    /* A QR code (two-step sign-in) is dark on light in both themes:
+       scanners expect it, and the light quiet zone frames it in the dark. */
+    --qr-dark: oklch(0 0 0);
+    --qr-light: oklch(1 0 0);
+}
+
+.dark {
+    --canvas: oklch(0.185 0 0);
+    --surface: oklch(0.23 0 0);
+    --raised: oklch(0.255 0 0);
+    --hover: oklch(0.275 0 0);
+    --line: oklch(0.3 0 0);
+    --line-strong: oklch(0.37 0 0);
+    /* 15:1 on a card, 13.2:1 on a hovered row. */
+    --fg: oklch(0.96 0 0);
+    /* 8.4:1 on a card, 6.1:1 on a selected row. */
+    --muted: oklch(0.78 0 0);
+    /* 5.6:1 on a card, 4.9:1 on a hovered row (its lightest surface). */
+    --subtle: oklch(0.67 0 0);
+    /* Near-white buttons with near-black text (16:1, 11:1 on hover), and
+       the focus ring, at 10.9:1 or more. */
+    --accent: oklch(0.96 0 0);
+    --accent-hover: oklch(0.84 0 0);
+    --accent-fg: oklch(0.2 0 0);
+    --accent-soft: oklch(0.33 0 0);
+    --accent-text: oklch(0.96 0 0);
+    /* Status text, alone or on its own badge: 5.1:1 or more. */
+    --danger: oklch(0.7 0.17 25);
+    --danger-soft: oklch(0.3 0.07 25 / 0.5);
+    /* The light --danger is too light for white text (2.9:1); a danger
+       button uses a deeper red, with white at 5.6:1. */
+    --danger-solid: oklch(0.54 0.19 25);
+    --success: oklch(0.75 0.13 155);
+    --success-soft: oklch(0.3 0.05 155 / 0.5);
+    --warning: oklch(0.82 0.13 80);
+    --warning-soft: oklch(0.32 0.05 80 / 0.5);
+    /* The foreground, and a mid grey at 4.3:1 on a card and 3.5:1 from the
+       first series. */
+    --chart-1: var(--fg);
+    --chart-2: oklch(0.6 0 0);
+    /* The letter is 7.9:1 or more on the tile at any hue. */
+    --tile-bg: 0.33 0.04;
+    --tile-fg: 0.86 0.07;
+    --avatar-bg: 0.5 0.08;
+    --shadow: 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 24px oklch(0 0 0 / 0.35);
+    /* In the dark, shadows barely show, so each layer is a clear step
+       lighter instead (about 0.05 in lightness): shell, canvas, card. */
+    --shell: oklch(0.13 0 0);
+    --shell-hover: oklch(0.205 0 0);
+    --shell-active: oklch(0.27 0 0);
+    /* 3.9:1 against a card. */
+    --line-field: oklch(0.58 0 0);
+    /* A faint light ring and a lit top edge, over a shadow that grounds it. */
+    --card-shadow: 0 0 0 1px oklch(1 0 0 / 0.07), inset 0 1px 0 oklch(1 0 0 / 0.04), 0 1px 3px oklch(0 0 0 / 0.35);
+    /* A step lighter than a card, with a lighter band again. */
+    --skeleton: oklch(0.29 0 0);
+    --skeleton-shine: oklch(0.34 0 0);
+}
+
+@theme inline {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    /* IDs, slugs, versions and code. */
+    --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+    --color-canvas: var(--canvas);
+    --color-surface: var(--surface);
+    --color-raised: var(--raised);
+    --color-hover: var(--hover);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-line-field: var(--line-field);
+    --color-shell: var(--shell);
+    --color-shell-hover: var(--shell-hover);
+    --color-shell-active: var(--shell-active);
+    --color-fg: var(--fg);
+    --color-muted: var(--muted);
+    --color-subtle: var(--subtle);
+    --color-accent: var(--accent);
+    --color-accent-hover: var(--accent-hover);
+    --color-accent-fg: var(--accent-fg);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-text: var(--accent-text);
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
+    --color-danger-solid: var(--danger-solid);
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-skeleton: var(--skeleton);
+    --shadow-pop: var(--shadow);
+    --shadow-card: var(--card-shadow);
+}
+
+@layer base {
+    /* Icons that point a way (back, next, a fold, breadcrumbs, a reply, sign
+       out) point the other way right to left (ADR 0036, section 7). Lucide
+       names each svg after its icon. Icons that do not point a way along the
+       line (up, down, an external link, the Enter key, play) stay as they
+       are. A chevron that turns to show it is open adds rtl:-rotate-90 to its
+       rotate-90, and an icon that must not turn adds rtl:scale-100. */
+    [dir='rtl']
+        :is(
+            .lucide-arrow-left,
+            .lucide-arrow-right,
+            .lucide-chevron-left,
+            .lucide-chevron-right,
+            .lucide-chevrons-left,
+            .lucide-chevrons-right,
+            .lucide-panel-left-open,
+            .lucide-panel-left-close,
+            .lucide-panel-right,
+            .lucide-move-right,
+            .lucide-corner-down-right,
+            .lucide-undo-2,
+            .lucide-redo-2,
+            .lucide-log-out,
+            .lucide-send
+        ) {
+        scale: -1 1;
+    }
+    /* An email or a web address reads left to right in every language, so
+       right to left its input still runs left to right (review finding 36). */
+    input:is([type='email'], [type='url']) {
+        direction: ltr;
+    }
+    html {
+        color-scheme: light;
+        font-feature-settings: 'cv11', 'ss01';
+    }
+    html.dark {
+        color-scheme: dark;
+    }
+    body {
+        @apply bg-canvas text-[14px] text-fg antialiased;
+    }
+    /* Only while moving with the keyboard (lib/inputMode.ts), so a click,
+       or the admin moving the cursor after typing, draws no ring. */
+    html[data-nav='keys'] :focus-visible {
+        @apply outline-2 outline-offset-2 outline-accent;
+    }
+    html:not([data-nav='keys']) :focus-visible {
+        outline: none;
+    }
+    ::selection {
+        background: color-mix(in oklab, var(--fg) 18%, transparent);
+    }
+    dialog::backdrop {
+        background: oklch(0 0 0 / 0.4);
+        backdrop-filter: blur(2px);
+    }
+}
+
+@layer utilities {
+    .scrollbar-thin {
+        scrollbar-width: thin;
+        scrollbar-color: var(--line-strong) transparent;
+    }
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+}
+
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+}
+
+.animate-toast {
+    animation: toast-in 180ms ease-out;
+}
+
+/* The drawer comes in from the inline start: the left, or the right right
+   to left. */
+@keyframes drawer-in {
+    from {
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes drawer-in-rtl {
+    from {
+        transform: translateX(100%);
+    }
+}
+
+.animate-pop {
+    animation: pop-in 120ms ease-out;
+}
+
+.animate-drawer {
+    animation: drawer-in 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [dir='rtl'] .animate-drawer {
+        animation-name: drawer-in-rtl;
+    }
+}
+
+/* A field a rule shows (ADR 0041) fades in where it will stay, so nothing
+   around it moves twice. */
+@keyframes field-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.animate-field-in {
+    animation: field-in 160ms ease-out;
+}
+
+/* A skeleton stands in for something that is loading (Skeleton in
+   components/ui.tsx). The band is laid out against the window, not each
+   shape, so it sweeps across every shape of a list at once, as one light,
+   about every 1.4 seconds. */
+.skeleton {
+    background-color: var(--skeleton);
+    background-image: linear-gradient(90deg, transparent 35%, var(--skeleton-shine) 50%, transparent 65%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+[dir='rtl'] .skeleton {
+    animation-direction: reverse;
+}
+
+@keyframes skeleton-sweep {
+    from {
+        background-position: 150% 0;
+    }
+    to {
+        background-position: -50% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* No sweep: a still tint. */
+    .skeleton {
+        animation: none;
+        background-image: none;
+    }
+    .animate-toast,
+    .animate-pop,
+    .animate-drawer,
+    .animate-field-in {
+        animation: none;
+    }
+}
+
+/* Rich text in the editor. Pannier ships no typography plugin, so these few
+   rules give headings, lists, quotes and code their shape. */
+.rich-text {
+    font-size: 15px;
+    line-height: 1.65;
+    & > * + * {
+        margin-top: 0.75em;
+    }
+    & h2 {
+        font-size: 1.35em;
+        font-weight: 650;
+        line-height: 1.3;
+        margin-top: 1.25em;
+    }
+    & h3 {
+        font-size: 1.15em;
+        font-weight: 650;
+        line-height: 1.35;
+        margin-top: 1.1em;
+    }
+    & h4 {
+        font-weight: 650;
+        margin-top: 1em;
+    }
+    & > :first-child {
+        margin-top: 0;
+    }
+    & ul {
+        list-style: disc;
+        padding-inline-start: 1.4em;
+    }
+    & ol {
+        list-style: decimal;
+        padding-inline-start: 1.4em;
+    }
+    & li > * + * {
+        margin-top: 0.35em;
+    }
+    & blockquote {
+        border-inline-start: 3px solid var(--line-strong);
+        padding-inline-start: 0.9em;
+        color: var(--muted);
+    }
+    & a {
+        color: var(--accent-text);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    & code {
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+        background: var(--hover);
+        border-radius: 4px;
+        padding: 0.1em 0.3em;
+    }
+    & pre {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.55;
+        background: var(--raised);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0.7em 0.9em;
+        overflow-x: auto;
+        & code {
+            background: none;
+            padding: 0;
+            font-size: inherit;
+        }
+    }
+    & hr {
+        border: 0;
+        border-top: 1px solid var(--line-strong);
+        margin: 1.25em 0;
+    }
+    & hr.ProseMirror-selectednode {
+        border-top-color: var(--accent);
+    }
+}

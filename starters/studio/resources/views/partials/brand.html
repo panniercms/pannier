@@ -1,0 +1,8 @@
+{{/* The site's name with its logo (Site settings), or the theme's mark,
+     linking home. . is the page's data. */}}
+<a class="brand" href="{{.Path "/"}}"{{if .IsHome}} aria-current="page"{{end}}>
+  {{- with .Settings.logo}}<img class="logo-img" src="{{variant . "avatar" | local}}" width="32" height="32" alt="">
+  {{- else}}<span class="mark" aria-hidden="true"></span>{{end -}}
+  <span class="brand-name">{{with .Settings.site_name}}{{.}}{{else}}Studio{{end}}</span>
+</a>
+{{- /**/ -}}

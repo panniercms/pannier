@@ -1,0 +1,48 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+{{- $a := .Ask}}{{$e := .Errors -}}
+<section class="book">
+  <div class="wrap">
+    <p class="kicker">{{str "book_kicker"}}</p>
+    <h1>{{str "book_title"}}</h1>
+    {{template "partials.steps" .Steps}}
+    <div class="book-grid">
+      <div class="card stepcard">
+        <form class="stepform" method="get" action="/book/details" data-rooms>
+          <input type="hidden" name="check_in" value="{{$a.CheckIn.Format "2006-01-02"}}">
+          <input type="hidden" name="check_out" value="{{$a.CheckOut.Format "2006-01-02"}}">
+          <input type="hidden" name="guests" value="{{$a.Guests}}">
+          <fieldset aria-describedby="rooms-sub{{if $e.room}} room-error{{end}}">
+            <legend><h2 class="h2">{{str "room_heading"}}</h2></legend>
+            <p class="step-sub" id="rooms-sub">{{template "partials.nights" $a.Nights}}, {{template "partials.guests" $a.Guests}} · {{day $a.CheckIn}} – {{day $a.CheckOut}}
+              <span class="step-sub-n">{{str "rooms_free" "n" .FreeCount "total" (len .Options)}}</span></p>
+            {{with .Notice}}<p class="alert" role="alert">{{.}}</p>{{end}}
+            {{template "partials.field-error" (dict "ID" "room" "E" $e.room)}}
+            {{if eq .FreeCount 0}}<p class="alert alert--soft">{{str "rooms_none"}}</p>{{end}}
+            {{- if gt .FreeCount 0}}
+            <ul class="options">
+              {{- range .Options}}{{if .Free}}{{template "partials.option" (dict "O" . "A" $a)}}{{end}}{{end}}
+            </ul>
+            {{- end}}
+            {{- if lt .FreeCount (len .Options)}}
+            <h3 class="options-h">{{str "rooms_off"}}</h3>
+            <ul class="options">
+              {{- range .Options}}{{if not .Free}}{{template "partials.option" (dict "O" . "A" $a)}}{{end}}{{end}}
+            </ul>
+            {{- end}}
+          </fieldset>
+          <div class="actions">
+            <a class="btn btn--ghost" href="{{$a.Link "/book"}}"><span aria-hidden="true">←</span> {{str "back"}}</a>
+            <p class="bar-sum" data-live="bar">{{with $a.Chosen}}<b>{{.name}}</b> · {{gbp $a.Total}}{{end}}</p>
+            <button class="btn btn--primary" type="submit">{{str "continue"}} <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+      </div>
+      {{template "partials.summary" .}}
+    </div>
+  </div>
+</section>
+<script src="{{asset "js/booking.js"}}" defer></script>
+{{template "partials.around" (dict "Items" .Around)}}
+{{- end -}}

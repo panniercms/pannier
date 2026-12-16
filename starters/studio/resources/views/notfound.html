@@ -1,0 +1,13 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+<section class="block notfound">
+  <div class="wrap">
+    <p class="code" aria-hidden="true">404</p>
+    <h1>{{str "not_found_title"}}</h1>
+    <p class="lead">{{str "not_found_text"}}</p>
+    {{with .Services}}{{template "partials.services" (dict "P" $ "List" . "Level" "h2")}}{{end}}
+    <p class="actions"><a class="btn btn--primary" href="{{.Path "/"}}">{{str "not_found_home"}}</a></p>
+  </div>
+</section>
+{{- end -}}

@@ -1,0 +1,142 @@
+[
+  {
+    "file": "house.jpg",
+    "alt": "A thatched stone mill with a green door, a flower garden and a waterwheel beside the stream.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "House",
+    "title": "Fernhallow House",
+    "source": "generated",
+    "author": "Generated for the Fernhallow House starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "room-orchard.jpg",
+    "alt": "A green throw on the king bed and an armchair by a window overlooking apple trees.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Orchard room",
+    "source": "generated",
+    "author": "Generated for the Fernhallow House starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "room-garden.jpg",
+    "alt": "French doors beside the rose-covered double bed open onto a terrace with two chairs.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Garden room",
+    "source": "generated",
+    "author": "Generated for the Fernhallow House starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "room-mill.jpg",
+    "alt": "Blue striped throws on a king bed and a single by the window overlooking the stream.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Mill room",
+    "source": "generated",
+    "author": "Generated for the Fernhallow House starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "room-hayloft.jpg",
+    "alt": "Skylights above a sofa and a double bed with a mustard throw under oak rafters.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Hayloft room",
+    "source": "generated",
+    "author": "Generated for the Fernhallow House starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "room-dovecote.jpg",
+    "alt": "A small writing desk between a blue quilted bed and a window seat overlooking the yard.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Dovecote room",
+    "source": "generated",
+    "author": "Generated for the Fernhallow House starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "room-riverside.jpg",
+    "alt": "A king bed and two singles with rust check blankets face each other by two riverside windows.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Riverside room",
+    "source": "generated",
+    "author": "Generated for the Fernhallow House starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "breakfast.jpg",
+    "alt": "A boiled egg, toast, marmalade, sliced apples and tea on the kitchen table.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "House",
+    "title": "Breakfast",
+    "source": "generated",
+    "author": "Generated for the Fernhallow House starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "river.jpg",
+    "alt": "A clear, shallow river winding between green banks under trees, with leaves in the foreground.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "folder": "House",
+    "title": "Retourne river at Ville-sur-Retourne",
+    "source": "https://commons.wikimedia.org/wiki/File:Retourne_river_at_Ville-sur-Retourne.JPG",
+    "author": "Havang(nl)",
+    "licence": "CC0-1.0",
+    "checked": "2026-12-14"
+  },
+  {
+    "file": "moor.jpg",
+    "alt": "A green meadow with a broad oak, wooded slopes and a rocky tor on the skyline under white clouds.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "folder": "House",
+    "title": "Dartmoor near Burrator",
+    "source": "https://commons.wikimedia.org/wiki/File:Dartmoor_near_Burrator.jpg",
+    "author": "Bayouboyuk",
+    "licence": "CC0-1.0",
+    "checked": "2026-12-14"
+  }
+]

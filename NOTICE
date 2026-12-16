@@ -1,0 +1,62 @@
+Pannier
+Copyright 2026 The Pannier Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The reference application in app/ started from the Laravel Go application
+skeleton (https://github.com/laravel/go), which is licensed under the MIT
+License:
+
+    The MIT License (MIT)
+
+    Copyright (c) Laravel Holdings Inc.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+
+The built admin interface in admin/dist, which is embedded in the binary, bundles:
+
+- React and React DOM, Copyright (c) Meta Platforms, Inc. and affiliates.
+  MIT License (text above, with that copyright line).
+- Inertia.js (@inertiajs/react, @inertiajs/core), Copyright (c) Jonathan Reinink.
+  MIT License (text above, with that copyright line).
+- Lucide icons (lucide-react), Copyright (c) 2026 Lucide Icons and Contributors.
+  ISC License: Permission to use, copy, modify, and/or distribute this software for
+  any purpose with or without fee is hereby granted, provided that the above
+  copyright notice and this permission notice appear in all copies.
+- Tiptap (@tiptap/core, @tiptap/react, @tiptap/pm, @tiptap/starter-kit and its
+  extensions), Copyright (c) 2025, Tiptap GmbH.
+  MIT License (text above, with that copyright line).
+- ProseMirror (prosemirror-model, -state, -view, -transform, -commands, -keymap,
+  -history, -inputrules, -schema-list, -dropcursor, -gapcursor and others), orderedmap,
+  rope-sequence and w3c-keyname, Copyright (C) 2015-2017 by Marijn Haverbeke and
+  others. MIT License (text above, with that copyright line).
+- linkifyjs, Copyright (c) 2024 Nick Frasser.
+  MIT License (text above, with that copyright line).
+- fast-equals, Copyright (c) 2025 Tony Quetano.
+  MIT License (text above, with that copyright line).
+- use-sync-external-store, Copyright (c) Meta Platforms, Inc. and affiliates.
+  MIT License (text above, with that copyright line).
+- Tailwind CSS (its base styles in app.css), Copyright (c) Tailwind Labs, Inc.
+  MIT License (text above, with that copyright line).
+- The Inter typeface, Copyright 2016 The Inter Project Authors
+  (https://github.com/rsms/inter). SIL Open Font License, Version 1.1
+  (https://openfontlicense.org).
+- The Geist Mono typeface, Copyright 2024 The Geist Project Authors
+  (https://github.com/vercel/geist-font). SIL Open Font License, Version 1.1
+  (https://openfontlicense.org).

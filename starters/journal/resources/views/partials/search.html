@@ -1,0 +1,10 @@
+{{/* The search box: . is a handlers.SearchBox. It sends ?q= to the
+     search page, which searches on the server. */}}
+<form class="search-big" role="search" action="{{.Action}}" method="get">
+  <label for="{{.ID}}">{{str "search_label"}}</label>
+  <div class="search-form">
+    {{template "partials.icon" "search"}}
+    <input id="{{.ID}}" name="q" type="search" value="{{.Query}}" maxlength="100" placeholder="{{str "search_placeholder"}}">
+    <button class="btn btn--primary" type="submit">{{str "search"}}</button>
+  </div>
+</form>

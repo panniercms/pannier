@@ -1,0 +1,5 @@
+{{/* The opening hours of Site settings, a list of days and times. . is
+     the hours. */}}
+<dl class="hours">
+  {{- range .}}<div><dt>{{.days}}</dt><dd>{{.times}}</dd></div>{{end -}}
+</dl>

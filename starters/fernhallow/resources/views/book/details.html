@@ -1,0 +1,53 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+{{- $a := .Ask}}{{$e := .Errors}}{{$f := .Form -}}
+<section class="book">
+  <div class="wrap">
+    <p class="kicker">{{str "book_kicker"}}</p>
+    <h1>{{str "book_title"}}</h1>
+    {{template "partials.steps" .Steps}}
+    <div class="book-grid">
+      <div class="card stepcard">
+        <h2>{{str "details_heading"}}</h2>
+        <form class="stepform" method="post" action="/book">
+          {{csrfField}}
+          <input type="hidden" name="check_in" value="{{$a.CheckIn.Format "2006-01-02"}}">
+          <input type="hidden" name="check_out" value="{{$a.CheckOut.Format "2006-01-02"}}">
+          <input type="hidden" name="guests" value="{{$a.Guests}}">
+          <input type="hidden" name="room" value="{{$a.Room}}">
+          {{/* The idempotency key: sending this form twice makes one booking. */}}
+          <input type="hidden" name="key" value="{{.Key}}">
+          {{with .Notice}}<p class="alert" role="alert">{{.}}</p>{{end}}
+          <div class="fields two">
+            <p class="field">
+              <label for="guest_name">{{str "guest_name"}}</label>
+              <input id="guest_name" name="guest_name" type="text" required maxlength="120" autocomplete="name" autocapitalize="words" value="{{$f.guest_name}}"{{if $e.guest_name}} aria-invalid="true" aria-describedby="guest_name-error"{{end}}>
+              {{template "partials.field-error" (dict "ID" "guest_name" "E" $e.guest_name)}}
+            </p>
+            <p class="field">
+              <label for="guest_email">{{str "guest_email"}}</label>
+              <input id="guest_email" name="guest_email" type="email" required maxlength="254" autocomplete="email" spellcheck="false" value="{{$f.guest_email}}" aria-describedby="guest_email-hint{{if $e.guest_email}} guest_email-error{{end}}"{{if $e.guest_email}} aria-invalid="true"{{end}}>
+              <span class="hint" id="guest_email-hint">{{str "email_hint"}}</span>
+              {{template "partials.field-error" (dict "ID" "guest_email" "E" $e.guest_email)}}
+            </p>
+          </div>
+          <p class="field">
+            <label for="arrival_note">{{str "arrival_note"}} <span class="muted">{{str "optional"}}</span></label>
+            <textarea id="arrival_note" name="arrival_note" rows="3" maxlength="600"{{if $e.arrival_note}} aria-invalid="true" aria-describedby="arrival_note-error"{{end}}>{{$f.arrival_note}}</textarea>
+            {{template "partials.field-error" (dict "ID" "arrival_note" "E" $e.arrival_note)}}
+          </p>
+          <p class="hint">{{str "no_payment"}}</p>
+          <div class="actions">
+            <a class="btn btn--ghost" href="{{$a.Link "/book/rooms"}}"><span aria-hidden="true">←</span> {{str "back"}}</a>
+            <p class="bar-sum">{{with $a.Chosen}}<b>{{.name}}</b> · {{end}}{{gbp $a.Total}}</p>
+            <button class="btn btn--primary" type="submit">{{str "confirm"}} <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+      </div>
+      {{template "partials.summary" .}}
+    </div>
+  </div>
+</section>
+{{template "partials.around" (dict "Items" .Around)}}
+{{- end -}}

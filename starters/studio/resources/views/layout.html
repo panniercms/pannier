@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="{{.Locale}}" data-scheme="{{.Scheme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="{{.ColorScheme}}">
+{{/* Title, description, canonical and hreflang links, Open Graph and
+     structured data, from the page's metadata (ADR 0033). */}}
+{{seo .SEO}}
+{{/* The theme's font, from this site (public/fonts), and its stylesheets:
+     the rules every theme shares, then the theme's own (Site settings,
+     docs/starters.md). Calm uses the system's fonts and preloads none. */}}
+{{range .Preload}}<link rel="preload" href="/{{.}}" as="font" type="font/woff2" crossorigin>
+{{end -}}
+<link rel="stylesheet" href="{{asset "themes/base.css"}}">
+<link rel="stylesheet" href="{{asset (print "themes/" .Theme ".css")}}">
+{{block "head" .}}{{end}}
+</head>
+<body class="theme-{{.Theme}}"{{with .Accent}} style="{{.}}"{{end}}>
+<a class="skip" href="#main">{{str "skip_to_content"}}</a>
+<header class="site-header">
+  <div class="wrap bar">
+    {{template "partials.brand" .}}
+    {{/* The menu with the key "main", in the page's language (ADR 0040),
+         twice: a row for wide screens and a drawer for phones, a <details>
+         that opens without JavaScript. The stylesheet shows one of them. */}}
+    <nav class="primary" aria-label="{{str "menu"}}">
+      <ul>
+        {{- range menu "main" -}}
+        <li>
+          {{- if .Children}}
+          <details class="submenu">
+            <summary{{if .Active}} class="active"{{end}}>{{.Label}}</summary>
+            <ul>
+              {{template "partials.menulink" .}}
+              {{range .Children}}{{template "partials.menulink" .}}{{end}}
+            </ul>
+          </details>
+          {{- else}}{{template "partials.menuitem" .}}{{end -}}
+        </li>
+        {{- end -}}
+      </ul>
+    </nav>
+    <div class="tools">
+      {{with .Languages}}<div class="langs-top hide-sm" role="group" aria-label="{{str "language"}}">{{template "partials.langs" .}}</div>{{end}}
+      {{with .Settings.header_link}}{{with ._url}}<a class="btn btn--primary btn--sm hide-sm" href="{{.}}">{{$.Settings.header_link._label}}{{if ne $.Theme "calm"}} {{template "partials.icon" "arrow"}}{{end}}</a>{{end}}{{end}}
+      <details class="menu">
+        <summary><span class="i-open">{{template "partials.icon" "menu"}}</span><span class="i-close">{{template "partials.icon" "close"}}</span><span class="visually-hidden">{{str "menu"}}</span></summary>
+        <div class="drawer">
+          <nav aria-label="{{str "menu"}}">
+            <ul>
+              {{- range menu "main" -}}
+              {{template "partials.menulink" .}}
+              {{range .Children}}{{template "partials.menulink" .}}{{end}}
+              {{- end -}}
+            </ul>
+          </nav>
+          {{with .Settings.header_link}}{{with ._url}}<a class="btn btn--primary btn--block" href="{{.}}">{{$.Settings.header_link._label}}</a>{{end}}{{end}}
+          {{with .Languages}}<div class="drawer-foot" role="group" aria-label="{{str "language"}}">{{template "partials.langs" .}}</div>{{end}}
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+{{if .Preview}}<p class="notice"><span class="wrap">{{str "preview_notice"}}</span></p>{{end}}
+<main id="main">
+{{block "content" .}}{{end}}
+</main>
+<footer class="site-footer">
+  <div class="wrap f-grid">
+    <div class="f-brand">
+      <p class="f-name">{{with .Settings.site_name}}{{.}}{{else}}Studio{{end}}</p>
+      {{with .Settings.tagline}}<p>{{.}}</p>{{end}}
+      {{template "partials.social" .}}
+    </div>
+    {{- with .Settings.address}}
+    <div>
+      <h2>{{str "visit"}}</h2>
+      <p class="lines">{{.}}</p>
+    </div>
+    {{- end}}
+    {{- if or .Settings.email .Settings.phone}}
+    <div>
+      <h2>{{str "write"}}</h2>
+      <p class="lines">{{with .Settings.email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}{{if and .Settings.email .Settings.phone}}<br>{{end}}{{with .Settings.phone}}<a href="{{tel .}}">{{.}}</a>{{end}}</p>
+    </div>
+    {{- end}}
+    {{- with .Settings.hours}}
+    <div class="f-hours">
+      <h2>{{str "hours"}}</h2>
+      {{template "partials.hours" .}}
+    </div>
+    {{- end}}
+    {{/* The menu with the key "footer", which editors arrange. */}}
+    {{- with menu "footer"}}
+    <nav aria-label="{{str "footer_menu"}}">
+      <h2>{{str "footer_menu"}}</h2>
+      <ul>
+        {{range .}}{{template "partials.menulink" .}}{{range .Children}}{{template "partials.menulink" .}}{{end}}{{end}}
+      </ul>
+    </nav>
+    {{- end}}
+  </div>
+  <div class="wrap f-legal">
+    <p>{{str "copyright" "year" .Now.Year "site" .Settings.site_name}}{{with .Settings.footer}} <span class="f-note">{{.}}</span>{{end}}</p>
+    {{- with .Languages}}
+    <ul class="f-langs" aria-label="{{str "language"}}">
+      {{- range . -}}
+      <li><a href="{{.URL}}" hreflang="{{.Code}}" lang="{{.Code}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a></li>
+      {{- end -}}
+    </ul>
+    {{- end}}
+    <p><a href="https://github.com/panniercms/pannier">{{str "made_with"}}</a></p>
+  </div>
+</footer>
+</body>
+</html>

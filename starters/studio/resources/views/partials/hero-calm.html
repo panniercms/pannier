@@ -1,0 +1,20 @@
+{{/* Calm's hero: a serif heading beside an arch with the theme's drawing
+     (or the block's picture) and a note of the first opening hours from
+     Site settings. (dict "P" page data "S" block "I" its index). */}}
+{{- $p := .P}}{{$s := .S -}}
+<section class="block hero hero--calm"{{editable $p.Page "sections" $s._key}}>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      {{with $s.eyebrow}}<p class="tag"{{editable $p.Page "sections" $s._key "eyebrow"}}>{{.}}</p>{{end}}
+      {{if eq .I 0}}<h1{{editable $p.Page "sections" $s._key "heading"}}>{{emph $s.heading $s.emphasis}}</h1>{{else}}<h2 class="h1"{{editable $p.Page "sections" $s._key "heading"}}>{{emph $s.heading $s.emphasis}}</h2>{{end}}
+      {{with $s.text}}<p class="lead"{{editable $p.Page "sections" $s._key "text"}}>{{.}}</p>{{end}}
+      {{if or $s.primary $s.secondary}}<p class="actions">{{template "partials.button" (dict "L" $s.primary "Class" "btn btn--primary")}} {{template "partials.button" (dict "L" $s.secondary "Class" "btn btn--link")}}</p>{{end}}
+    </div>
+    <div class="hero-art arch">
+      {{with $s.image}}{{template "partials.picture" (dict "M" . "Alt" .alt "Load" (or (and (eq $.I 0) "high") "lazy") "Kind" "wide" "Sizes" "(min-width: 64rem) 34rem, 92vw")}}{{else}}{{template "partials.art" (dict "K" "hero")}}{{end}}
+      {{- with $p.Settings.hours}}{{with index . 0}}
+      <p class="note"><b>{{str "open" "days" .days}}</b> {{.times}}{{with $p.Settings.area}}, {{.}}{{end}}</p>
+      {{- end}}{{end}}
+    </div>
+  </div>
+</section>

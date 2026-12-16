@@ -1,0 +1,25 @@
+{{/* A room on the room step: (dict "O" Option "A" Ask). The whole card
+     chooses the room (its label covers it); a room that is booked or too
+     small is shown, with why and the first day a stay as long fits in it,
+     but cannot be chosen. The data-* attributes are what "Your stay"
+     shows once it is chosen (public/js/booking.js). */}}
+{{- $o := .O}}{{$a := .A}}{{$r := $o.Room}}{{$id := print "room-" $r.slug -}}
+<li class="option{{if not $o.Free}} is-off{{end}}">
+  <input class="o-radio" type="radio" id="{{$id}}" name="room" value="{{$r.slug}}"{{if $o.Chosen}} checked{{end}}{{if not $o.Free}} disabled{{end}}
+    aria-describedby="{{$id}}-price{{if not $o.Free}} {{$id}}-why{{end}} {{$id}}-text"
+    data-name="{{$r.name}}" data-beds="{{$r.beds}}" data-rate="{{str "nights_rate" "nights" $a.Nights "rate" (gbp $r.nightly_rate)}}" data-total="{{gbp $o.Total}}"{{with $r.photo}} data-photo="{{variant . "square" | local}}"{{end}}>
+  {{- /* A room that cannot be chosen has a smaller photograph, so the
+       smallest size does on every screen. */}}
+  <span class="o-photo">{{with $r.photo}}{{if $o.Free}}{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 40rem) 13rem, 100vw" "Load" "lazy")}}{{else}}<img src="{{variant . "small" | local}}" width="360" height="240" alt="{{.alt}}" style="object-position: {{focal .}}" loading="lazy" decoding="async">{{end}}{{end}}</span>
+  <div class="o-body">
+    <h3 class="o-name"><label for="{{$id}}">{{$r.name}}</label></h3>
+    <p class="o-text" id="{{$id}}-text">{{$r.summary}}</p>
+    {{- with lines $r.features}}<p class="pills">{{range .}}<span>{{.}}</span>{{end}}</p>{{end}}
+    {{- if $o.TooSmall}}<p class="o-why" id="{{$id}}-why">{{str "sleeps_only" "sleeps" $r.sleeps}}</p>
+    {{- else if not $o.Free}}<p class="o-why" id="{{$id}}-why">{{str "booked"}}{{if not $o.FreeFrom.IsZero}} · {{with $o.Later}}<a href="{{.}}">{{str "free_from" "date" (day $o.FreeFrom)}}</a>{{else}}{{str "free_from" "date" (day $o.FreeFrom)}}{{end}}{{end}}</p>{{end}}
+    <div class="o-foot">
+      <p class="o-price" id="{{$id}}-price">{{if $o.Free}}<b>{{gbp $o.Total}}</b> {{if eq $a.Nights 1}}{{str "for_night_one"}}{{else}}{{str "for_nights" "nights" $a.Nights}}{{end}} <span class="muted">· {{str "per_night" "rate" (gbp $r.nightly_rate)}}</span>{{else}}<span class="muted">{{str "per_night" "rate" (gbp $r.nightly_rate)}}</span>{{end}}</p>
+      <span class="o-pick" aria-hidden="true">{{if $o.Free}}<span class="o-pick-off">{{str "choose"}}</span><span class="o-pick-on">✓ {{str "chosen"}}</span>{{else}}{{str "unavailable"}}{{end}}</span>
+    </div>
+  </div>
+</li>

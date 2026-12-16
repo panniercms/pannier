@@ -1,0 +1,23 @@
+{{/* The newsletter box: the form with the handle "newsletter" (ADR
+     0034), built under Forms in the admin, in the page's language. It
+     posts to Pannier and comes back here with the errors, or with the
+     confirmation in its place; no JavaScript. (dict "P" the page's data
+     "Class" its look): "cta-banner", "nl-pre" or "nl-card" at the foot of a
+     page, "nl-strip" under the home page's hero. A page can show it twice,
+     under the hero and at the foot: the first box is #newsletter, which
+     the header's Subscribe button links to, and each box's form keeps its
+     own errors and confirmation. */}}
+{{- $p := .P -}}{{- $class := .Class -}}
+{{- with form "newsletter" $p.Locale -}}
+{{- $id := "newsletter"}}{{if gt .Instance 1}}{{$id = printf "newsletter-%d" .Instance}}{{end -}}
+<section class="{{$class}}" id="{{$id}}" aria-labelledby="{{$id}}-title">
+  <div class="wrap nl-inner">
+    <div class="nl-text">
+      {{if ne $class "nl-strip"}}<p class="eyebrow">{{str "newsletter_eyebrow"}}</p>{{end}}
+      <h2 id="{{$id}}-title">{{str "newsletter_title"}}</h2>
+      <p>{{str "newsletter_text"}}</p>
+    </div>
+    {{template "pannier::form" .}}
+  </div>
+</section>
+{{- end -}}

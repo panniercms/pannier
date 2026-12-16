@@ -1,0 +1,10 @@
+{{/* Links to the topics over a list, with how many articles each has: a
+     handlers.Chips. */}}
+<nav class="topic-chips" aria-label="{{str "topics"}}">
+  <ul>
+    {{if .All}}<li><a class="chip" href="{{.All}}"{{if eq .Current ""}} aria-current="page"{{end}}>{{str "all_topics"}}{{with .Total}} <span class="chip-n">{{.}}</span>{{end}}</a></li>{{end}}
+    {{- range .Topics -}}
+    <li><a class="chip t-{{.Slug}}" href="{{.URL}}"{{with .Lang}} lang="{{.}}"{{end}}{{if and $.Current (eq .Slug $.Current)}} aria-current="page"{{end}}>{{.Name}}{{with .Count}} <span class="chip-n">{{.}}</span>{{end}}</a></li>
+    {{- end -}}
+  </ul>
+</nav>

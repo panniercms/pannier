@@ -1,0 +1,19 @@
+{{/* A mail alert (ADR 0035, section 6): an email that failed for good, the
+     main connection failing while the backup sends, the sending cap, a
+     secret that cannot be read, or sending working again. It goes through
+     the other connection than the one it is about. Every sentence comes
+     translated, in the recipient's language, from the mailable
+     (internal/mailsettings/alerts.go). Override it with vendor:publish like
+     any of Pannier's views. */}}
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>{{.Heading}}</h1>
+{{range .Before}}<p>{{.}}</p>
+{{end}}
+{{- if .URL}}{{template "mail::button" (dict "Label" .Button "URL" .URL)}}{{end}}
+{{range .After}}<p>{{.}}</p>
+{{end}}
+{{- end}}
+
+{{define "footer"}}{{template "mail::footer" .Footer}}{{end}}

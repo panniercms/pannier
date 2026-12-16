@@ -1,0 +1,66 @@
+{{template "layout" .}}
+
+{{- /* Studio's home page: a large photograph with the magazine's line,
+     the newsletter, the articles to start with (Site settings' "Start
+     here"), and a feed of the newest beside the sidebar; the layout adds
+     the newsletter again at the foot. */ -}}
+{{- define "content" -}}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="hero-frame">
+      {{- with .Lead}}{{with .cover}}
+      <div class="hero-img">{{template "partials.picture" (dict "M" . "Alt" "" "Load" "high" "Kind" "backdrop" "Sizes" "(min-width: 80rem) 78rem, 100vw")}}</div>
+      {{- end}}{{end}}
+      <div class="hero-copy">
+        <p class="eyebrow eyebrow--light">{{.Settings.site_name}} · {{str "weekly"}}</p>
+        <h1 id="hero-title">{{str "hero_title"}}</h1>
+        <p class="hero-sub">{{str "hero_text"}}</p>
+        <p class="cta-row"><a class="btn btn--primary btn--lg" href="{{.Path "/articles"}}">{{str "start_reading"}} {{template "partials.icon" "arrow"}}</a><a class="btn btn--ghost-light btn--lg" href="#newsletter">{{str "newsletter_eyebrow"}}</a></p>
+      </div>
+      {{- with .Lead}}
+      <a class="hero-latest" href="{{._url}}">
+        <span class="badge">{{str "lead_article"}}</span>
+        {{with .cover}}<img src="{{variant . "avatar" | local}}" width="64" height="64" alt="" style="object-position: {{focal .}}">{{end}}
+        <span><strong{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</strong><span class="hl-meta">{{with .author}}{{.name}} · {{end}}{{str "reading_time" "minutes" ._minutes}}</span></span>
+      </a>
+      {{- end}}
+    </div>
+  </div>
+</section>
+
+{{template "partials.newsletter" (dict "P" . "Class" "nl-strip")}}
+
+{{- with .Picks}}
+<section class="popular" aria-labelledby="picks-title">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="eyebrow">{{str "picks_eyebrow"}}</p><h2 id="picks-title">{{str "picks_title"}}</h2><p class="sec-sub">{{str "picks_text"}}</p></div><a class="link-arrow" href="{{$.Path "/articles"}}">{{str "all_articles"}} {{template "partials.icon" "arrow"}}</a></div>
+    <ul class="portrait-row">
+      {{- range .}}
+      <li class="portrait"><a href="{{._url}}">
+        <div class="portrait-media">
+          {{with .cover}}{{template "partials.picture" (dict "M" . "Alt" "" "Load" "lazy" "Kind" "tall" "Sizes" "(min-width: 64rem) 19rem, (min-width: 40rem) 45vw, 72vw")}}{{end}}
+          {{with first .tags}}<span class="tag tag--float"{{with lang . "name"}} lang="{{.}}"{{end}}>{{.name}}</span>{{end}}
+        </div>
+        <h3{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</h3>
+        <p class="portrait-meta">{{with .author}}{{.name}} · {{end}}{{str "reading_time" "minutes" ._minutes}}</p>
+      </a></li>
+      {{- end}}
+    </ul>
+  </div>
+</section>
+{{- end}}
+
+<section class="feed-wrap" aria-labelledby="feed-title">
+  <div class="wrap feed-grid">
+    <div class="feed">
+      <div class="sec-head"><div><p class="eyebrow">{{str "articles"}}</p><h2 id="feed-title">{{str "latest"}}</h2></div></div>
+      <div class="feed-posts">
+        {{with .Lead}}{{template "partials.post" ($.Card . "post" "h3" "compact")}}{{end}}
+        {{range $i, $a := .Latest}}{{if lt $i 4}}{{template "partials.post" ($.Card $a "post" "h3" "compact")}}{{end}}{{end}}
+      </div>
+      <p class="feed-more"><a class="btn btn--outline" href="{{.Path "/articles"}}">{{str "all_articles"}} {{template "partials.icon" "arrow"}}</a></p>
+    </div>
+    {{template "partials.sidebar" (.Side .Sidebar)}}
+  </div>
+</section>
+{{- end -}}

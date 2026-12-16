@@ -1,0 +1,21 @@
+{{/* Testimonials: the first set large, the others as cards under it.
+     (dict "P" page data "List" testimonials). */}}
+{{- range $j, $q := .List}}{{if eq $j 0}}
+<figure class="quote-main">
+  <span class="avatar" aria-hidden="true">{{initials .name}}</span>
+  <div>
+    <blockquote><p{{with lang $q "quote"}} lang="{{.}}"{{end}}>{{.quote}}</p></blockquote>
+    <figcaption>{{template "partials.cite" .}}</figcaption>
+  </div>
+</figure>
+{{- end}}{{end}}
+{{- if gt (len .List) 1}}
+<div class="quote-more">
+  {{- range $j, $q := .List}}{{if gt $j 0}}
+  <figure class="quote-card">
+    <blockquote><p{{with lang $q "quote"}} lang="{{.}}"{{end}}>{{.quote}}</p></blockquote>
+    <figcaption>{{template "partials.cite" .}}</figcaption>
+  </figure>
+  {{- end}}{{end}}
+</div>
+{{- end}}

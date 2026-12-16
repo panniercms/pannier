@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html {{with .Data.language}}lang="{{.Tag}}" dir="{{.Dir}}"{{else}}lang="en" dir="ltr"{{end}}>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <meta name="color-scheme" content="light dark">
+        {{with cspNonce}}
+        {{/* The response's Content-Security-Policy nonce, for the style elements Vite, Inertia and the rich text editor add (docs/security/csp.md). The browser hides it from the DOM's attributes; scripts read the nonce property. */}}
+        <meta property="csp-nonce" nonce="{{.}}">
+        {{end}}
+        <script{{with cspNonce}} nonce="{{.}}"{{end}}>
+            // Apply the saved theme before the page draws, so it never flashes.
+            try {
+                var theme = localStorage.getItem('pannier.theme');
+                var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', dark);
+            } catch (e) {}
+        </script>
+        {{with .Data.language}}{{with .Catalogue}}
+        {{/* The interface language's messages, fetched with app.js, which waits for them before it draws (ADR 0036). */}}
+        <link rel="preload" as="fetch" crossorigin href="{{.}}" data-pannier-catalogue>
+        {{end}}{{end}}
+        {{pannierAdminAssets}}
+        {{.Head}}
+    </head>
+    <body>
+        {{.Body}}
+    </body>
+</html>

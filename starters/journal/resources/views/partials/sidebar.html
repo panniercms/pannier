@@ -1,0 +1,44 @@
+{{/* The sidebar beside a feed (Studio's home page and articles, and the
+     list of articles in Bureau and Studio): about the magazine, search,
+     the topics with how many articles each has, the newest articles and
+     the links elsewhere. . is a handlers.Sidebar. */}}
+<aside class="sidebar" aria-label="{{with .Settings.site_name}}{{.}}{{else}}{{str "topics"}}{{end}}">
+  {{- if .About}}
+  <section class="widget widget--about" aria-labelledby="w-about">
+    {{with .Authors}}<div class="avatar-stack">{{range .}}{{with .Author.photo}}<img class="avatar avatar--stack" src="{{variant . "avatar" | local}}" width="56" height="56" alt="" style="object-position: {{focal .}}" loading="lazy" decoding="async">{{end}}{{end}}</div>{{end}}
+    <p class="eyebrow">{{str "about_eyebrow"}}</p>
+    <h2 id="w-about">{{str "about_text" "count" (len .Authors)}}</h2>
+    <a class="link-arrow" href="{{.Path "/authors"}}">{{str "about_link"}} {{template "partials.icon" "arrow"}}</a>
+  </section>
+  {{- end}}
+  <section class="widget" aria-labelledby="w-search">
+    <h2 id="w-search" class="widget-title">{{str "search"}}</h2>
+    <form class="side-search" role="search" action="{{.Path "/search"}}" method="get">
+      <label class="visually-hidden" for="{{.Search}}">{{str "search_label"}}</label>
+      <input id="{{.Search}}" type="search" name="q" maxlength="100" placeholder="{{str "search_placeholder"}}">
+      <button class="btn btn--primary btn--icon" type="submit">{{template "partials.icon" "search"}}<span class="visually-hidden">{{str "search"}}</span></button>
+    </form>
+  </section>
+  {{- with .Topics}}
+  <section class="widget" aria-labelledby="w-topics">
+    <h2 id="w-topics" class="widget-title">{{str "topics"}}</h2>
+    <ul class="cat-list">
+      {{range .}}<li><a href="{{.URL}}"{{with .Lang}} lang="{{.}}"{{end}}><span>{{.Name}}</span><span class="count">{{.Count}}</span></a></li>{{end}}
+    </ul>
+  </section>
+  {{- end}}
+  {{- with .Newest}}
+  <section class="widget" aria-labelledby="w-new">
+    <h2 id="w-new" class="widget-title">{{str "newest"}}</h2>
+    <ul class="mini-list">
+      {{- range .}}
+      <li><a href="{{._url}}">{{with .cover}}<img src="{{variant . "avatar" | local}}" width="64" height="64" alt="" style="object-position: {{focal .}}" loading="lazy" decoding="async">{{end}}<span><strong{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</strong>{{with .date}}<time datetime="{{$.ISODate .}}">{{$.Date .}}</time>{{end}}</span></a></li>
+      {{- end}}
+    </ul>
+  </section>
+  {{- end}}
+  <section class="widget widget--follow" aria-labelledby="w-follow">
+    <h2 id="w-follow" class="widget-title">{{str "follow"}}</h2>
+    {{template "partials.social" .}}
+  </section>
+</aside>

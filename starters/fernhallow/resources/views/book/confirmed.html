@@ -1,0 +1,33 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+{{- $b := .Booking}}{{$s := .Settings -}}
+<section class="book">
+  <div class="wrap">
+    <h1>{{str "confirmed_title" "name" $b.guest_name}}</h1>
+    {{template "partials.steps" .Steps}}
+    <div class="book-grid">
+      <div class="card stepcard confirmed">
+        <div class="c-head">
+          <p class="big-check" aria-hidden="true">✓</p>
+          <h2>{{str "confirmed_heading"}}</h2>
+          <p class="reference"><span class="muted">{{str "reference"}}</span> <strong>{{$b.reference}}</strong></p>
+          <p>{{str "confirmed_text"}}</p>
+        </div>
+        <h3 class="next-h">{{str "next_heading"}}</h3>
+        <ul class="next">
+          {{- with $s.check_in_from}}<li>{{str "next_arrive" "date" (longday $.Ask.CheckIn) "time" .}}</li>{{end}}
+          {{- with $s.address}}<li>{{str "next_find" "address" (oneline .)}}</li>{{end}}
+          {{- if or $s.email $s.phone}}
+          <li>{{str "next_change"}} {{with $s.email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}{{if and $s.email $s.phone}}, {{end}}{{with $s.phone}}<a href="tel:{{.}}">{{.}}</a>{{end}}</li>
+          {{- end}}
+          <li>{{str "no_payment"}}</li>
+        </ul>
+        <div class="actions"><a class="btn btn--ghost" href="/">{{str "back_home"}}</a><a class="btn btn--primary" href="/rooms">{{str "see_rooms"}}</a></div>
+      </div>
+      {{template "partials.summary" .}}
+    </div>
+  </div>
+</section>
+{{template "partials.around" (dict "Items" .Around)}}
+{{- end -}}

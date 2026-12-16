@@ -1,0 +1,159 @@
+{{/* A page's blocks, in the order an editor arranged them. . is the page's
+     data (handlers.PagePage): .Page is the record, .Lists what a block that
+     picks nothing shows. Every theme shares this markup; the stylesheets
+     arrange it, and only the hero has a partial per theme. Each part is
+     marked for click-to-edit in the admin's preview (editable). */}}
+{{- $p := . -}}
+{{- range $i, $s := .Page.sections -}}
+  {{- if eq ._type "hero" -}}
+    {{- if eq $p.Theme "bold"}}{{template "partials.hero-bold" (dict "P" $p "S" $s "I" $i)}}
+    {{- else if eq $p.Theme "calm"}}{{template "partials.hero-calm" (dict "P" $p "S" $s "I" $i)}}
+    {{- else}}{{template "partials.hero-warm" (dict "P" $p "S" $s "I" $i)}}{{end -}}
+
+  {{- else if eq ._type "text" -}}
+  <section class="block text-block"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap-text prose">
+      {{with .heading}}<h2{{editable $p.Page "sections" $s._key "heading"}}>{{.}}</h2>{{end}}
+      <div{{editable $p.Page "sections" ._key "body"}}>{{richtext .body "content"}}</div>
+    </div>
+  </section>
+
+  {{- else if eq ._type "features" -}}
+  <section class="block features"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap">
+      {{template "partials.head" (dict "P" $p "S" $s)}}
+      <ul class="feature-list">
+        {{- range .items}}
+        <li class="feature"{{editable $p.Page "sections" $s._key "items" ._key}}>
+          <span class="ic">{{template "partials.icon" .icon}}</span>
+          <h3>{{.title}}</h3>
+          {{with .text}}<p>{{.}}</p>{{end}}
+        </li>
+        {{- end}}
+      </ul>
+    </div>
+  </section>
+
+  {{- else if eq ._type "services" -}}
+  <section class="block services"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap svc-wrap">
+      {{template "partials.head" (dict "P" $p "S" $s "Link" .link)}}
+      {{template "partials.services" (dict "P" $p "List" (or (records .services) $p.Lists.Services) "Level" "h3")}}
+    </div>
+  </section>
+
+  {{- else if eq ._type "split" -}}
+  <section class="block split split--{{or .side "right"}}"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap split-grid">
+      <div class="split-copy">
+        {{with .eyebrow}}<p class="eyebrow"{{editable $p.Page "sections" $s._key "eyebrow"}}>{{.}}</p>{{end}}
+        <h2{{editable $p.Page "sections" ._key "heading"}}>{{.heading}}</h2>
+        <div class="prose"{{editable $p.Page "sections" ._key "body"}}>{{richtext .body "content"}}</div>
+        {{with .link}}<p class="actions">{{template "partials.button" (dict "L" . "Class" "btn btn--ghost" "Icon" "arrow")}}</p>{{end}}
+      </div>
+      {{with .image}}<div class="split-media"{{editable $p.Page "sections" $s._key "image"}}>{{template "partials.picture" (dict "M" . "Alt" .alt "Load" "lazy" "Sizes" "(min-width: 64rem) 36rem, 92vw")}}</div>{{end}}
+    </div>
+  </section>
+
+  {{- else if eq ._type "testimonials" -}}
+  {{- $list := or (records .testimonials) $p.Lists.Testimonials -}}
+  {{- with $list}}
+  <section class="block quotes"{{with $s.heading}} aria-label="{{.}}"{{end}}{{editable $p.Page "sections" $s._key}}>
+    <div class="wrap">
+      {{with $s.heading}}<h2 class="quotes-title"{{editable $p.Page "sections" $s._key "heading"}}>{{.}}</h2>{{end}}
+      {{template "partials.quotes" (dict "P" $p "List" .)}}
+    </div>
+  </section>
+  {{- end}}
+
+  {{- else if eq ._type "gallery" -}}
+  <section class="block gallery-block"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap">
+      {{template "partials.head" (dict "P" $p "S" $s)}}
+      <ul class="gallery">
+        {{- range $g := .images}}
+        <li{{editable $p.Page "sections" $s._key "images" $g._key}}>
+          <figure>
+            {{with .image}}{{template "partials.picture" (dict "M" . "Alt" .alt "Load" "lazy" "Sizes" "(min-width: 76rem) 36rem, (min-width: 40rem) 46vw, 92vw")}}{{end}}
+            {{with .caption}}<figcaption>{{.}}</figcaption>{{end}}
+          </figure>
+        </li>
+        {{- end}}
+      </ul>
+    </div>
+  </section>
+
+  {{- else if eq ._type "faq" -}}
+  <section class="block faq"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap faq-grid">
+      {{template "partials.head" (dict "P" $p "S" $s)}}
+      <div class="faq-list">
+        {{- range .items}}
+        <details{{editable $p.Page "sections" $s._key "items" ._key}}>
+          <summary><span>{{.question}}</span><span class="faq-sign" aria-hidden="true"></span></summary>
+          <p class="lines">{{.answer}}</p>
+        </details>
+        {{- end}}
+      </div>
+    </div>
+  </section>
+
+  {{- else if eq ._type "cta" -}}
+  <section class="block cta-block"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap">
+      <div class="cta">
+        <div>
+          <h2{{editable $p.Page "sections" ._key "heading"}}>{{.heading}}</h2>
+          {{with .text}}<p{{editable $p.Page "sections" $s._key "text"}}>{{.}}</p>{{end}}
+        </div>
+        {{template "partials.button" (dict "L" .link "Class" "btn btn--on-band" "Icon" "arrow")}}
+      </div>
+    </div>
+  </section>
+
+  {{- else if eq ._type "contact" -}}
+  <section class="block contact"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap contact-grid">
+      <div class="contact-form">
+        {{with .heading}}<h2{{editable $p.Page "sections" $s._key "heading"}}>{{.}}</h2>{{end}}
+        {{with .text}}<p class="intro"{{editable $p.Page "sections" $s._key "text"}}>{{.}}</p>{{end}}
+        {{/* A form (ADR 0034) in the page's language. pannier::form posts
+             to Pannier, which sends the visitor back here with the errors,
+             or with the confirmation in place of the form. */}}
+        {{with form .form $p.Locale}}{{template "pannier::form" .}}{{end}}
+      </div>
+      <aside class="contact-details">
+        {{with $p.Settings.address}}<div><h3>{{template "partials.icon" "pin"}} {{str "visit"}}</h3><p class="lines">{{.}}</p>{{with $p.Settings.map}}<p><a href="{{.}}">{{str "map_link"}}</a></p>{{end}}</div>{{end}}
+        {{if or $p.Settings.email $p.Settings.phone}}<div><h3>{{template "partials.icon" "mail"}} {{str "write"}}</h3><p class="lines">{{with $p.Settings.email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}{{if and $p.Settings.email $p.Settings.phone}}<br>{{end}}{{with $p.Settings.phone}}<a href="{{tel .}}">{{.}}</a>{{end}}</p></div>{{end}}
+        {{with $p.Settings.hours}}<div><h3>{{template "partials.icon" "clock"}} {{str "hours"}}</h3>{{template "partials.hours" .}}</div>{{end}}
+      </aside>
+    </div>
+  </section>
+
+  {{- else if eq ._type "clients" -}}
+  <section class="block clients"{{with .heading}} aria-label="{{.}}"{{end}}{{editable $p.Page "sections" ._key}}>
+    <div class="wrap clients-row">
+      {{with .heading}}<p class="clients-title"{{editable $p.Page "sections" $s._key "heading"}}>{{.}}</p>{{end}}
+      <ul{{editable $p.Page "sections" ._key "names"}}>{{range lines .names}}<li>{{.}}</li>{{end}}</ul>
+    </div>
+  </section>
+
+  {{- else if eq ._type "team" -}}
+  {{- $list := or (records .members) $p.Lists.Team -}}
+  <section class="block team-block"{{editable $p.Page "sections" ._key}}>
+    <div class="wrap">
+      {{template "partials.head" (dict "P" $p "S" $s)}}
+      <ul class="team">
+        {{- range $list}}
+        <li class="person">
+          {{with .portrait}}<span class="ph">{{template "partials.picture" (dict "M" . "Alt" "" "Load" "lazy" "Kind" "square" "Sizes" "10rem")}}</span>{{else}}<span class="ph" aria-hidden="true">{{initials .name}}</span>{{end}}
+          <h3>{{.name}}</h3>
+          {{with .role}}<p class="role">{{.}}</p>{{end}}
+          {{with .bio}}<p class="bio">{{.}}</p>{{end}}
+        </li>
+        {{- end}}
+      </ul>
+    </div>
+  </section>
+  {{- end -}}
+{{- end -}}

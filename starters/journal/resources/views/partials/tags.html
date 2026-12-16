@@ -1,0 +1,5 @@
+{{/* An article's first topics, as links: (dict "T" .tags "N" how many). */}}
+{{- $n := .N -}}
+{{- with .T -}}
+<p class="card-tags">{{range $i, $t := records .}}{{if lt $i $n}}<a class="tag" href="{{$t._url}}"{{with lang $t "name"}} lang="{{.}}"{{end}}>{{$t.name}}</a>{{end}}{{end}}</p>
+{{- end -}}

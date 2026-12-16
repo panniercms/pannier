@@ -1,0 +1,4 @@
+{{/* A link field as a button, when it leads somewhere for this visitor:
+     (dict "L" link "Class" classes "Icon" icon). A link to a record that is
+     not published reads as no address, and shows nothing. */}}
+{{- with .L}}{{with ._url}}<a class="{{$.Class}}" href="{{.}}"{{if $.L.new_tab}} target="_blank" rel="noopener"{{end}}>{{$.L._label}}{{with $.Icon}} {{template "partials.icon" .}}{{end}}</a>{{end}}{{end -}}

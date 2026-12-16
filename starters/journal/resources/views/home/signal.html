@@ -1,0 +1,71 @@
+{{template "layout" .}}
+
+{{- /* Signal's home page: a centred heading with the newest article and
+     the numbers, a grid of the five newest, the topics, a list of the
+     next ones, the writers, and the newsletter at the foot. */ -}}
+{{- define "content" -}}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="wrap hero-inner">
+    {{with .Lead}}<a class="announce" href="{{._url}}"><span class="announce-badge">{{str "lead_article"}}</span><span{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</span>{{template "partials.icon" "arrow"}}</a>{{end}}
+    <h1 id="hero-title">{{str "hero_title"}}</h1>
+    <p class="hero-sub">{{str "hero_text"}}</p>
+    <p class="cta-row"><a class="btn btn--primary btn--lg" href="{{.Path "/articles"}}">{{str "start_reading"}} {{template "partials.icon" "arrow"}}</a><a class="btn btn--outline btn--lg" href="#newsletter">{{str "subscribe"}}</a></p>
+    {{- with .Stats}}{{if .Articles}}
+    <ul class="hero-stats" aria-label="{{str "stats_title"}}">
+      <li><strong>{{.Articles}}</strong> {{str "stat_articles"}}</li>
+      <li><strong>{{.Topics}}</strong> {{str "stat_topics"}}</li>
+      {{if .FirstYear}}<li><strong>{{.FirstYear}}{{if ne .FirstYear .LastYear}}–{{.LastYear}}{{end}}</strong> {{str "stat_years"}}</li>{{end}}
+      {{if gt .Languages 1}}<li><strong>{{.Languages}}</strong> {{str "stat_languages"}}</li>{{end}}
+    </ul>
+    {{- end}}{{end}}
+  </div>
+</section>
+
+{{- if .Lead}}
+<section class="section bento-sec" aria-labelledby="bento-title">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="eyebrow">{{str "featured_eyebrow"}}</p><h2 id="bento-title">{{str "featured_title"}}</h2></div><a class="link-arrow" href="{{.Path "/articles"}}">{{str "all_articles"}} {{template "partials.icon" "arrow"}}</a></div>
+    <div class="bento">
+      {{template "partials.bento" ($.Card .Lead "lead" "h3" "first" "avatar")}}
+      {{range $i, $a := .Latest}}{{if lt $i 4}}{{template "partials.bento" ($.Card $a "h3")}}{{end}}{{end}}
+    </div>
+  </div>
+</section>
+{{- end}}
+
+{{- with .Topics}}
+<section class="section" aria-labelledby="topics-title">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="eyebrow">{{str "topics"}}</p><h2 id="topics-title">{{str "browse_topics"}}</h2></div></div>
+    <ul class="topic-tiles">
+      {{- range .}}
+      <li><a class="topic-tile t-{{.Slug}}" href="{{.URL}}"{{with .Lang}} lang="{{.}}"{{end}}><span class="tt-dot" aria-hidden="true"></span><span class="tt-name">{{.Name}}</span><span class="tt-count">{{.Count}}</span>{{with .Description}}<span class="tt-desc">{{.}}</span>{{end}}</a></li>
+      {{- end}}
+    </ul>
+  </div>
+</section>
+{{- end}}
+
+{{- if gt (len .Latest) 4}}
+<section class="section" aria-labelledby="log-title">
+  <div class="wrap narrow">
+    <div class="sec-head"><div><p class="eyebrow">{{str "archive"}}</p><h2 id="log-title">{{str "log_title"}}</h2></div><a class="link-arrow" href="{{.Path "/archive"}}">{{str "archive"}} {{template "partials.icon" "arrow"}}</a></div>
+    <ol class="log">
+      {{- range $i, $a := .Latest}}{{if ge $i 4}}
+      <li class="log-row">{{with .date}}<time datetime="{{$.ISODate .}}">{{$.Date .}}</time>{{end}}<div class="log-main"><h3><a href="{{._url}}"{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</a></h3>{{with .standfirst}}<p{{with lang $a "standfirst"}} lang="{{.}}"{{end}}>{{.}}</p>{{end}}</div>{{template "partials.tags" (dict "T" .tags "N" 2)}}</li>
+      {{- end}}{{end}}
+    </ol>
+  </div>
+</section>
+{{- end}}
+
+{{- with .Authors}}
+<section class="section" aria-labelledby="authors-title">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="eyebrow">{{str "authors"}}</p><h2 id="authors-title">{{str "from_authors"}}</h2></div></div>
+    {{template "partials.authors" .}}
+  </div>
+</section>
+{{- end}}
+{{- end -}}

@@ -1,0 +1,4 @@
+{{/* Links to the page in the other languages, by their codes, with the
+     language's name for screen readers: (dict "L" .Languages "Class" class). */}}
+{{- $class := .Class -}}
+{{- range .L}}{{if not .Current}}<a class="{{$class}}" href="{{.URL}}" hreflang="{{.Code}}" lang="{{.Code}}"><span aria-hidden="true">{{upper .Code}}</span><span class="visually-hidden">{{.Label}}</span></a>{{end}}{{end -}}

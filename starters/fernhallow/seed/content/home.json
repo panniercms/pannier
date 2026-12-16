@@ -1,0 +1,35 @@
+[
+  {
+    "_handle": "home",
+    "_publish": true,
+    "title": "Home",
+    "kicker": "Six rooms under one thatched roof",
+    "heading": "Stay a while by the river Ashe",
+    "emphasis": "river Ashe",
+    "text": "Book direct for the best rate, with free late check-out on Sundays and breakfast from the farm down the lane.",
+    "image": "house.jpg",
+    "rooms_heading": "Six rooms, each its own",
+    "rooms_text": "From the Orchard on the ground floor to the Hayloft under the beams. Breakfast is included in every stay.",
+    "around_heading": "Around the house",
+    "around": [
+      {
+        "title": "Breakfast",
+        "text": "Eggs from the farm, bread from the oven, at the long kitchen table.",
+        "image": "breakfast.jpg",
+        "link": {"type": "record", "collection": "pages", "id": "breakfast"}
+      },
+      {
+        "title": "The river Ashe",
+        "text": "Clear and shallow, at the foot of the garden. Paths both ways.",
+        "image": "river.jpg",
+        "link": {"type": "record", "collection": "pages", "id": "the-village"}
+      },
+      {
+        "title": "The moor",
+        "text": "Open hills and granite tors, twenty minutes' walk from the door.",
+        "image": "moor.jpg",
+        "link": {"type": "record", "collection": "pages", "id": "the-village"}
+      }
+    ]
+  }
+]

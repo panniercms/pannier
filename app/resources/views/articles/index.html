@@ -1,0 +1,38 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<h1>{{if .Tag}}{{str "tagged" "tag" .Tag}}{{else}}{{str "articles"}}{{end}}</h1>
+{{if .Tag}}<p class="meta"><a href="{{route .ArticlesRoute}}">{{str "all_articles"}}</a></p>{{end}}
+
+<ul class="cards">
+    {{range .Articles.Items}}
+        <li class="card">
+            <a class="title" href="{{._url}}">
+                {{with .cover}}
+                    <img src="{{variant . "card"}}" srcset="{{srcset . "card" "card_2x"}}"
+                         sizes="(min-width: 64rem) 20rem, (min-width: 40rem) 45vw, 100vw"
+                         style="object-position: {{focal .}}" alt="{{.alt}}" width="800" height="450" loading="lazy">
+                {{end}}
+                <h2>{{.title}}</h2>
+            </a>
+            <p class="meta">
+                {{with .author}}{{.name}}{{end}}
+                {{with or .date ._first_published_at}} · <time datetime="{{.}}">{{date "2 January 2006" (moment .)}}</time>{{end}}
+            </p>
+            {{with .tags}}
+                <ul class="tags">{{range .}}<li><a href="{{route $.ArticlesRoute "tag" .name}}">{{.name}}</a></li>{{end}}</ul>
+            {{end}}
+        </li>
+    {{else}}
+        <li>{{if .Tag}}{{str "no_tagged_articles"}}{{else}}{{str "no_articles"}}{{end}}</li>
+    {{end}}
+</ul>
+
+{{if gt .Articles.LastPage 1}}
+    <nav class="pager" aria-label="{{str "pages"}}">
+        <span>{{with .Articles.PreviousPageURL}}<a href="{{.}}" rel="prev">{{str "newer"}}</a>{{end}}</span>
+        <span class="meta">{{str "page_of" "page" .Articles.CurrentPage "pages" .Articles.LastPage}}</span>
+        <span>{{with .Articles.NextPageURL}}<a href="{{.}}" rel="next">{{str "older"}}</a>{{end}}</span>
+    </nav>
+{{end}}
+{{end}}

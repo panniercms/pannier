@@ -1,0 +1,56 @@
+[
+  {
+    "_handle": "bakehouse",
+    "quote": "They understood our bakery in one afternoon. The new site paid for itself before summer.",
+    "name": "Ellen Marsh",
+    "organisation": "owner of Bakehouse",
+    "rating": 5,
+    "service": "websites",
+    "position": 1
+  },
+  {
+    "_handle": "atlas-clinic",
+    "quote": "Patients find us, book, and arrive knowing what to expect. Our front desk has never been quieter.",
+    "name": "Peter Irwin",
+    "organisation": "doctor at Atlas Clinic",
+    "rating": 5,
+    "service": "websites",
+    "position": 2
+  },
+  {
+    "_handle": "olive-co",
+    "quote": "A name, a label and a shop in four weeks, and every decision explained in plain words.",
+    "name": "Maya Dunn",
+    "organisation": "founder of Olive&Co",
+    "rating": 5,
+    "service": "brand-identity",
+    "position": 3
+  },
+  {
+    "_handle": "northpier",
+    "quote": "The photographs made our rooms look like the place guests remember, and bookings followed.",
+    "name": "Andrew Cole",
+    "organisation": "manager of Northpier Hotel",
+    "rating": 5,
+    "service": "photography",
+    "position": 4
+  },
+  {
+    "_handle": "ferro",
+    "quote": "Our menus finally sound like us: short, warm and a little funny.",
+    "name": "Kate Vaughan",
+    "organisation": "chef at Ferro",
+    "rating": 5,
+    "service": "content",
+    "position": 5
+  },
+  {
+    "_handle": "weave-coop",
+    "quote": "Half a day with Tidewell gave our team a voice we still use every week.",
+    "name": "George Platt",
+    "organisation": "of the Weave cooperative",
+    "rating": 4,
+    "service": "workshops",
+    "position": 6
+  }
+]

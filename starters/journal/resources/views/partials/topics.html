@@ -1,0 +1,12 @@
+{{/* The topics as cards, numbered by the stylesheet, each with its description and how many
+     articles it has: a []handlers.Topic, with counts. */}}
+<ul class="topic-grid">
+  {{- range $t := . -}}
+  <li class="topic-card t-{{.Slug}}">
+    <span class="topic-num" aria-hidden="true"></span>
+    <h3><a href="{{.URL}}"{{with .Lang}} lang="{{.}}"{{end}}>{{.Name}}</a></h3>
+    {{with .Description}}<p{{with $t.Lang}} lang="{{.}}"{{end}}>{{.}}</p>{{end}}
+    <p class="topic-foot"><span>{{template "partials.count" .Count}}</span>{{template "partials.icon" "arrow"}}</p>
+  </li>
+  {{- end -}}
+</ul>

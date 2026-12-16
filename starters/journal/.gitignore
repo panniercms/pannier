@@ -1,0 +1,9 @@
+.env
+/journal
+/journal.exe
+/storage/*.sqlite*
+/storage/app/*
+/storage/logs/*
+/storage/framework/*
+/storage/backups/
+!/storage/**/.gitkeep

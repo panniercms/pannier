@@ -1,0 +1,93 @@
+{{template "layout" .}}
+
+{{define "content"}}
+{{with .Page}}
+    {{/* A page under another (ADR 0040) shows the way to it. */}}
+    {{with ._breadcrumbs}}{{if gt (len .) 1}}{{breadcrumbs .}}{{end}}{{end}}
+    {{/* A page that starts with a hero shows its heading instead of the title. */}}
+    {{if not (and .sections (eq (index .sections 0)._type "hero"))}}<h1{{editable . "title"}}>{{.title}}</h1>{{end}}
+
+    {{range $s := .sections}}
+        {{/* editable marks a field for click-to-edit in the admin's preview
+             (docs/preview.md); visitors get nothing. section gives a section's
+             template the page as well. */}}
+        {{if eq ._type "hero"}}{{template "hero" (section $.Page .)}}
+        {{else if eq ._type "text"}}<section class="section prose"{{editable $.Page "sections" ._key}}>{{richtext .body "content"}}</section>
+        {{else if eq ._type "gallery"}}{{template "gallery" (section $.Page .)}}
+        {{else if eq ._type "featured"}}{{template "featured" (section $.Page .)}}
+        {{/* A form (ADR 0034): pannier::form posts to Pannier, which sends
+             the visitor back here with the errors or the confirmation. */}}
+        {{else if eq ._type "form"}}{{with form .form}}<section class="section"{{editable $.Page "sections" $s._key}}>{{if .Title}}<h2>{{.Title}}</h2>{{end}}{{template "pannier::form" .}}</section>{{end}}
+        {{end}}
+    {{end}}
+
+    {{with .faq}}
+        <section class="section faq"{{editable $.Page "faq"}}>
+            <h2>{{str "questions"}}</h2>
+            {{range .}}
+                <details{{editable $.Page "faq" ._key}}>
+                    <summary{{editable $.Page "faq" ._key "question"}}>{{.question}}</summary>
+                    <div class="prose"{{editable $.Page "faq" ._key "answer"}}>{{richtext .answer}}</div>
+                </details>
+            {{end}}
+        </section>
+    {{end}}
+{{end}}
+{{end}}
+
+{{define "hero"}}
+{{- $p := .Page}}{{$k := .Item._key}}{{with .Item}}
+<section class="section hero"{{editable $p "sections" $k}}>
+    <div>
+        <h1{{editable $p "sections" $k "heading"}}>{{.heading}}</h1>
+        {{with .text}}<p{{editable $p "sections" $k "text"}}>{{.}}</p>{{end}}
+        {{/* A link (ADR 0040): _url is null while its page is not published. */}}
+        {{if .button_label}}{{with .button_link}}{{with ._url}}<p><a class="button" href="{{.}}"{{if $.Item.button_link.new_tab}} target="_blank" rel="noopener"{{end}}{{editable $p "sections" $k "button_label"}}>{{$.Item.button_label}}</a></p>{{end}}{{end}}{{end}}
+    </div>
+    {{with .image}}
+        <img src="{{variant . "card"}}" srcset="{{srcset . "card" "card_2x"}}" sizes="(min-width: 40rem) 30rem, 100vw"
+             style="object-position: {{focal .}}" alt="{{.alt}}" width="800" height="450">
+    {{end}}
+</section>
+{{- end}}
+{{end}}
+
+{{define "gallery"}}
+{{- $p := .Page}}{{$k := .Item._key}}{{with .Item}}
+<section class="section"{{editable $p "sections" $k}}>
+    {{with .heading}}<h2{{editable $p "sections" $k "heading"}}>{{.}}</h2>{{end}}
+    <div class="gallery">
+        {{range $g := .images}}
+            <figure{{editable $p "sections" $k "images" $g._key}}>
+                {{with .image}}
+                    <img src="{{variant . "card"}}" srcset="{{srcset . "card" "card_2x"}}" sizes="(min-width: 40rem) 20rem, 100vw"
+                         style="object-position: {{focal .}}" alt="{{.alt}}" width="800" height="450" loading="lazy">
+                {{end}}
+                {{with .caption}}<figcaption{{editable $p "sections" $k "images" $g._key "caption"}}>{{.}}</figcaption>{{end}}
+            </figure>
+        {{end}}
+    </div>
+</section>
+{{- end}}
+{{end}}
+
+{{define "featured"}}
+{{- $p := .Page}}{{$k := .Item._key}}{{with .Item}}
+<section class="section"{{editable $p "sections" $k}}>
+    {{with .heading}}<h2{{editable $p "sections" $k "heading"}}>{{.}}</h2>{{end}}
+    <ul class="cards">
+        {{range .articles}}
+            <li class="card">
+                <a class="title" href="{{route "articles.show" "slug" .slug}}">
+                    {{with .cover}}
+                        <img src="{{variant . "card"}}" srcset="{{srcset . "card" "card_2x"}}" sizes="(min-width: 40rem) 20rem, 100vw"
+                             style="object-position: {{focal .}}" alt="{{.alt}}" width="800" height="450" loading="lazy">
+                    {{end}}
+                    <h2>{{.title}}</h2>
+                </a>
+            </li>
+        {{end}}
+    </ul>
+</section>
+{{- end}}
+{{end}}

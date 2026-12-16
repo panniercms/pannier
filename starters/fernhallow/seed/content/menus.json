@@ -1,0 +1,22 @@
+[
+  {
+    "_handle": "main",
+    "title": "Main menu",
+    "key": "main",
+    "items": [
+      {"link": {"type": "url", "url": "/rooms", "label": "Rooms"}},
+      {"link": {"type": "record", "collection": "pages", "id": "breakfast"}},
+      {"link": {"type": "record", "collection": "pages", "id": "the-village"}},
+      {"link": {"type": "url", "url": "/book", "label": "Book"}}
+    ]
+  },
+  {
+    "_handle": "footer",
+    "title": "Footer menu",
+    "key": "footer",
+    "items": [
+      {"link": {"type": "record", "collection": "pages", "id": "photo-credits"}},
+      {"link": {"type": "record", "collection": "pages", "id": "privacy"}}
+    ]
+  }
+]

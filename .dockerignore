@@ -1,0 +1,8 @@
+.git
+**/node_modules
+admin/dist/app.*
+app/.env
+app/storage/*.sqlite*
+app/pannier
+bin
+app/storage/backups

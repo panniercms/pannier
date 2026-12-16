@@ -1,0 +1,33 @@
+name: DCO
+
+# Every commit needs a sign-off (CONTRIBUTING.md, ADR 0012), including
+# commits that change only documentation, which ci.yml skips. So this check
+# is its own workflow, without CI's path filter.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dco-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dco:
+    name: DCO sign-off
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Every commit has a Signed-off-by line
+        run: |
+          missing=0
+          for sha in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
+            if ! git show -s --format=%B "$sha" | grep -q '^Signed-off-by: '; then
+              echo "::error::Commit $sha has no Signed-off-by line. See CONTRIBUTING.md (git commit -s)."
+              missing=1
+            fi
+          done
+          exit $missing

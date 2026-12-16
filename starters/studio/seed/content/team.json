@@ -1,0 +1,30 @@
+[
+  {
+    "_handle": "nora-pike",
+    "name": "Nora Pike",
+    "role": "Founder, design",
+    "bio": "Nora started Tidewell in 2014 after ten years in agencies. She leads every brand project and still draws the first sketches by hand.",
+    "position": 1
+  },
+  {
+    "_handle": "marcus-hale",
+    "name": "Marcus Hale",
+    "role": "Websites",
+    "bio": "Marcus designs and builds the websites, and makes sure they are fast, accessible and easy to edit.",
+    "position": 2
+  },
+  {
+    "_handle": "jonah-reed",
+    "name": "Jonah Reed",
+    "role": "Photography",
+    "bio": "Jonah photographs products, rooms and people, mostly in natural light and mostly in one take.",
+    "position": 3
+  },
+  {
+    "_handle": "sophie-lane",
+    "name": "Sophie Lane",
+    "role": "Words",
+    "bio": "Sophie writes for print and for the web, and turns long briefs into short sentences people read to the end.",
+    "position": 4
+  }
+]

@@ -1,0 +1,59 @@
+{{- /* pannier::form renders a form of pannier.Forms() for the site's own
+     pages (ADR 0034, section 8). It receives a *pannier.Form; see
+     docs/forms.md for its fields. It works without JavaScript: it posts to
+     Pannier's web route, which sends the visitor back here with the errors
+     and what they typed, or with the confirmation in place of the form.
+     The same form can appear more than once on a page: each copy's ids,
+     errors and confirmation are its own (see .Key and .Instance).
+     A form that asks for a captcha draws it with pannier::captcha, which
+     needs JavaScript; the provider's script loads only here, while the
+     form is shown.
+     It uses no CSS framework, only pannier-form class names. Copy it to
+     resources/views/vendor/pannier/form.html to change the markup. */ -}}
+{{- $f := . -}}
+{{- $sent := false -}}{{- with session "pannier_form_sent"}}{{if eq (print .) $f.Key}}{{$sent = true}}{{end}}{{end -}}
+<div class="pannier-form" id="{{.Anchor}}">
+{{- if $sent}}
+  <div class="pannier-form-confirmation" role="status" tabindex="-1" autofocus>
+    {{- with .Confirmation.Message}}{{.HTML}}{{else}}<p>{{$f.Text "thanks"}}</p>{{end -}}
+  </div>
+{{- else if .Closed}}
+  <div class="pannier-form-closed">
+    {{- with .ClosedMessage}}{{.HTML}}{{else}}<p>{{$f.Text "closed"}}</p>{{end -}}
+  </div>
+{{- else}}
+  {{- $errs := errors .Bag}}
+  {{- $first := $f.FirstError $errs}}
+  <form class="pannier-form-body" method="post" action="{{.Action}}" novalidate>
+    {{csrfField}}
+    <input type="hidden" name="_form" value="{{.Bag}}">
+    <input type="hidden" name="_locale" value="{{.Locale}}">
+    <input type="hidden" name="_idempotency" value="{{.Idempotency}}">
+    {{- with $errs}}
+    <div class="pannier-form-errors" role="alert" aria-labelledby="{{$f.Anchor}}-errors"{{if eq $first "_form"}} tabindex="-1" autofocus{{end}}>
+      <h2 id="{{$f.Anchor}}-errors">{{$f.Text "problem"}}</h2>
+      <p>{{$f.ProblemCount .}}</p>
+      <ul>
+        {{- range .}}
+        {{- if eq .Field "_form"}}<li>{{index .Messages 0}}</li>
+        {{- else}}<li><a href="#{{$f.FieldID .Field}}">{{$f.Text "summaryItem" "field" ($f.FieldLabel .Field) "message" (index .Messages 0)}}</a></li>{{end}}
+        {{- end}}
+      </ul>
+    </div>
+    {{- end}}
+    {{- range .Fields}}
+    {{template "pannier::field" (dict "Field" . "First" (and (ne .Name "") (eq .Name $first)))}}
+    {{- end}}
+    {{- with .Honeypot}}
+    <div class="pannier-form-hp" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">
+      <label for="{{$f.Anchor}}-{{.}}">{{$f.Text "honeypotLabel"}}</label>
+      <input type="text" id="{{$f.Anchor}}-{{.}}" name="{{.}}" value="" tabindex="-1" autocomplete="off">
+    </div>
+    {{- end}}
+    {{- if .Captcha}}
+    {{template "pannier::captcha" (dict "Form" $f "First" (eq $first "_captcha"))}}
+    {{- end}}
+    <button type="submit" class="pannier-form-submit">{{.Button}}</button>
+  </form>
+{{- end}}
+</div>

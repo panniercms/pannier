@@ -1,0 +1,125 @@
+{{template "layout" .}}
+
+{{- /* Bureau's home page: the lead article beside its picture, the
+     newsletter, the archives the pictures come from, numbers counted
+     from the content, the topics, why read, the latest articles, a
+     timeline of the articles' years and a quotation; the layout adds the
+     newsletter band at the foot, so the newsletter is on the page twice.
+     The words are site strings (Home page), the pictures and links Site
+     settings; a section with nothing to show is left out. */ -}}
+{{- define "content" -}}
+{{- with .Lead -}}
+{{$lead := .}}
+<section class="hero hero--split" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">{{str "lead_article"}}{{with first .tags}} · <a href="{{._url}}">{{.name}}</a>{{end}}</p>
+      <h1 id="hero-title"{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</h1>
+      {{with .standfirst}}<p class="hero-sub"{{with lang $lead "standfirst"}} lang="{{.}}"{{end}}>{{.}}</p>{{end}}
+      <p class="cta-row"><a class="btn btn--primary btn--lg" href="{{._url}}">{{str "read_story"}}<span class="visually-hidden">: {{.title}}</span> {{template "partials.icon" "arrow"}}</a><a class="btn btn--outline btn--lg" href="{{$.Path "/articles"}}">{{str "all_articles"}}</a></p>
+      {{template "partials.byline" (dict "C" ($.Card .) "Avatar" 40)}}
+    </div>
+    {{- with .cover}}
+    <figure class="hero-media">
+      {{template "partials.picture" (dict "M" . "Alt" .alt "Load" "high" "Kind" "hero" "Sizes" "(min-width: 40rem) 92vw, 92vw")}}
+      {{with .title}}<figcaption><span>{{.}}</span></figcaption>{{end}}
+    </figure>
+    {{- end}}
+  </div>
+</section>
+{{- else -}}
+<section class="hero hero--split"><div class="wrap hero-grid"><div class="hero-copy"><h1>{{.Settings.site_name}}</h1><p class="hero-sub">{{str "no_articles"}}</p></div></div></section>
+{{- end -}}
+
+{{template "partials.newsletter" (dict "P" . "Class" "nl-strip")}}
+
+{{- with lines (str "sources")}}
+<section class="sources" aria-labelledby="sources-title">
+  <div class="wrap">
+    <h2 id="sources-title" class="sources-label">{{str "sources_title"}}</h2>
+    <ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+  </div>
+</section>
+{{- end}}
+
+{{- with .Stats}}{{if .Articles}}
+<section class="stats" aria-labelledby="stats-title">
+  <div class="wrap">
+    <h2 id="stats-title" class="visually-hidden">{{str "stats_title"}}</h2>
+    <ul class="stat-list">
+      <li><span class="stat-n">{{.Articles}}</span><span class="stat-l">{{str "stat_articles"}}</span><span class="stat-d">{{str "stat_articles_text" "minutes" .Minutes}}</span></li>
+      <li><span class="stat-n">{{.Topics}}</span><span class="stat-l">{{str "stat_topics"}}</span><span class="stat-d">{{str "stat_topics_text"}}</span></li>
+      <li><span class="stat-n">{{.Authors}}</span><span class="stat-l">{{str "stat_authors"}}</span><span class="stat-d">{{str "stat_authors_text"}}</span></li>
+      {{if .FirstYear}}<li><span class="stat-n">{{.FirstYear}}{{if ne .FirstYear .LastYear}}–{{.LastYear}}{{end}}</span><span class="stat-l">{{str "stat_years"}}</span><span class="stat-d">{{str "stat_years_text"}}</span></li>{{end}}
+    </ul>
+  </div>
+</section>
+{{- end}}{{end}}
+
+{{- with .Topics}}
+<section class="section topics" aria-labelledby="topics-title">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="eyebrow">{{str "topics_eyebrow"}}</p><h2 id="topics-title">{{str "topics_title" "count" (len .)}}</h2><p class="sec-sub">{{str "topics_text"}}</p></div></div>
+    {{template "partials.topics" .}}
+  </div>
+</section>
+{{- end}}
+
+{{- with lines (str "why_points")}}
+<section class="section section--tint why" aria-labelledby="why-title">
+  <div class="wrap split">
+    {{- with $.Home.home_why_image}}
+    <div class="split-media">
+      {{template "partials.picture" (dict "M" . "Alt" .alt "Load" "lazy" "Sizes" "(min-width: 76rem) 34rem, (min-width: 64rem) 44vw, 92vw")}}
+      {{with $.Stats}}{{if .MaxMinutes}}<p class="split-chip"><strong>{{.MinMinutes}}{{if ne .MinMinutes .MaxMinutes}}–{{.MaxMinutes}}{{end}}</strong><span>{{str "why_minutes"}}</span></p>{{end}}{{end}}
+    </div>
+    {{- end}}
+    <div class="split-copy">
+      <p class="eyebrow">{{str "why_eyebrow"}}</p>
+      <h2 id="why-title">{{str "why_title"}}</h2>
+      <p>{{str "why_text"}}</p>
+      <ul class="checks">{{range .}}<li>{{template "partials.icon" "check"}}{{.}}</li>{{end}}</ul>
+      {{with $.Home.home_why_link}}{{with ._url}}<a class="btn btn--outline" href="{{.}}">{{str "why_button"}}</a>{{end}}{{end}}
+    </div>
+  </div>
+</section>
+{{- end}}
+
+{{- with .Latest}}
+<section class="section latest" aria-labelledby="latest-title">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="eyebrow">{{str "latest_eyebrow"}}</p><h2 id="latest-title">{{str "latest"}}</h2><p class="sec-sub">{{str "latest_text"}}</p></div><a class="link-arrow" href="{{$.Path "/articles"}}">{{str "all_articles"}} {{template "partials.icon" "arrow"}}</a></div>
+    <div class="grid-3">
+      {{range $i, $a := .}}{{if lt $i 3}}{{template "partials.card" ($.Card $a "h3" "avatar")}}{{end}}{{end}}
+    </div>
+  </div>
+</section>
+{{- end}}
+
+{{- with .Timeline}}
+<section class="section section--tint timeline-sec" aria-labelledby="timeline-title">
+  <div class="wrap">
+    <div class="sec-head sec-head--center"><div><p class="eyebrow">{{str "timeline_eyebrow"}}</p><h2 id="timeline-title">{{str "timeline_title"}}</h2><p class="sec-sub">{{str "timeline_text"}}</p></div></div>
+    <ol class="timeline">
+      {{- range .}}
+      <li><span class="tl-year">{{.year}}</span><div class="tl-card">{{template "partials.tags" (dict "T" .tags "N" 1)}}<h3><a href="{{._url}}"{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</a></h3>{{with .standfirst}}<p class="tl-text">{{.}}</p>{{end}}</div></li>
+      {{- end}}
+    </ol>
+  </div>
+</section>
+{{- end}}
+
+{{- with str "quote_text"}}
+<section class="quote-band" aria-labelledby="quote-title">
+  <div class="wrap quote-grid">
+    <figure class="quote-copy">
+      <p class="eyebrow eyebrow--light" id="quote-title">{{str "quote_eyebrow"}}</p>
+      <blockquote><p>“{{.}}”</p></blockquote>
+      <figcaption class="quote-who"><strong>{{str "quote_who"}}</strong> <span>{{str "quote_source"}}</span></figcaption>
+      {{with $.Home.home_quote_link}}{{with ._url}}<a class="link-arrow link-arrow--light" href="{{.}}">{{str "quote_button"}} {{template "partials.icon" "arrow"}}</a>{{end}}{{end}}
+    </figure>
+    {{with $.Home.home_quote_image}}<div class="quote-media">{{template "partials.picture" (dict "M" . "Alt" .alt "Load" "lazy" "Kind" "tall" "Sizes" "(min-width: 64rem) 26rem, 20rem")}}</div>{{end}}
+  </div>
+</section>
+{{- end}}
+{{- end -}}

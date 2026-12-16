@@ -1,0 +1,29 @@
+# Go
+/bin/
+/coverage.out
+*.test
+
+# The admin's dependencies. Its build output, admin/dist, is committed, so
+# `go get` gives applications a working admin without Node.js.
+/admin/node_modules/
+# Browser tests' output (npm run test:e2e).
+/admin/test-results/
+/admin/playwright-report/
+/admin/e2e/.state/
+
+# Local data and secrets
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+
+# Editors and OS
+.DS_Store
+/.idea/
+/.vscode/
+Thumbs.db
+
+# Agent worktrees
+.claude/worktrees/

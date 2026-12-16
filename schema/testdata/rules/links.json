@@ -1,0 +1,20 @@
+[
+  {"name": "a link is empty when null",
+   "fields": {"cta": {"kind": "link"}},
+   "rule": {"field": "cta", "op": "null", "value": false},
+   "cases": [{"values": {"cta": {"type": "url", "url": "/"}}, "holds": true},
+             {"values": {"cta": null}, "holds": false},
+             {"values": {}, "holds": false}]},
+  {"name": "link eq compares what it points at",
+   "fields": {"cta": {"kind": "link"}},
+   "rule": {"field": "cta", "op": "eq", "value": "pages:0193F1C2-0000-7000-8000-000000000001"},
+   "cases": [{"values": {"cta": {"type": "record", "collection": "pages", "id": "0193f1c2-0000-7000-8000-000000000001", "label": "About"}}, "holds": true},
+             {"values": {"cta": {"type": "record", "collection": "posts", "id": "0193f1c2-0000-7000-8000-000000000001"}}, "holds": false},
+             {"values": {"cta": {"type": "url", "url": "pages:0193f1c2-0000-7000-8000-000000000001"}}, "holds": false},
+             {"values": {"cta": null}, "holds": false}]},
+  {"name": "link eq on a file",
+   "fields": {"cta": {"kind": "link"}},
+   "rule": {"field": "cta", "op": "eq", "value": "media:0193f1c2-0000-7000-8000-000000000002"},
+   "cases": [{"values": {"cta": {"type": "media", "id": "0193f1c2-0000-7000-8000-000000000002"}}, "holds": true},
+             {"values": {"cta": {"type": "url", "url": "/prices.pdf"}}, "holds": false}]}
+]

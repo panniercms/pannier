@@ -1,0 +1,38 @@
+[
+  {
+    "_handle": "machines",
+    "name": "Machines",
+    "slug": "machines",
+    "description": "Engines, looms, relays and chips: the hardware of computing."
+  },
+  {
+    "_handle": "people",
+    "name": "People",
+    "slug": "people",
+    "description": "The people who built, programmed and imagined computers."
+  },
+  {
+    "_handle": "programming",
+    "name": "Programming",
+    "slug": "programming",
+    "description": "How people learned to tell machines what to do."
+  },
+  {
+    "_handle": "space",
+    "name": "Space",
+    "slug": "space",
+    "description": "The calculations that helped send people into orbit and to the Moon."
+  },
+  {
+    "_handle": "data",
+    "name": "Data",
+    "slug": "data",
+    "description": "Counting, storing and sorting information, from punched cards to memory."
+  },
+  {
+    "_handle": "ideas",
+    "name": "Ideas",
+    "slug": "ideas",
+    "description": "The thinking behind the machines, and where it led."
+  }
+]

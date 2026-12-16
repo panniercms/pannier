@@ -1,0 +1,19 @@
+{
+    "name": "Pannier",
+    "image": "mcr.microsoft.com/devcontainers/go:1-1.27-bookworm",
+    "features": {
+        "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+        "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    },
+    "forwardPorts": [8000, 5173],
+    "portsAttributes": {
+        "8000": { "label": "Pannier" },
+        "5173": { "label": "Admin (Vite)" }
+    },
+    "postCreateCommand": "cd admin && npm ci",
+    "customizations": {
+        "vscode": {
+            "extensions": ["golang.go", "bradlc.vscode-tailwindcss", "oxc.oxc-vscode"]
+        }
+    }
+}

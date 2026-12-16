@@ -1,0 +1,162 @@
+[
+  {
+    "_handle": "home",
+    "_publish": true,
+    "title": "Home",
+    "sections": [
+      {
+        "_type": "hero",
+        "image": "hero.jpg",
+        "eyebrow": "Taking two new projects for spring",
+        "heading": "Brands and websites people remember.",
+        "emphasis": "remember.",
+        "text": "A small design studio by the harbour. We name, shape and build for independent businesses.",
+        "primary": {
+          "type": "record",
+          "collection": "pages",
+          "id": "services",
+          "label": "See our services"
+        },
+        "secondary": {
+          "type": "record",
+          "collection": "pages",
+          "id": "work",
+          "label": "Our work"
+        },
+        "figures": [
+          {
+            "value": "120+",
+            "label": "projects since 2014"
+          },
+          {
+            "value": "4.9★",
+            "label": "from 86 reviews"
+          },
+          {
+            "value": "12",
+            "label": "years in business"
+          },
+          {
+            "value": "6",
+            "label": "people, one room"
+          }
+        ]
+      },
+      {
+        "_type": "clients",
+        "heading": "Trusted by",
+        "names": "Olive&Co\nNORTHPIER\nbakehouse\nAtlas Clinic\nFerro"
+      },
+      {
+        "_type": "services",
+        "eyebrow": "What we do",
+        "heading": "Everything a small brand needs.",
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "services",
+          "label": "All services"
+        }
+      },
+      {
+        "_type": "gallery",
+        "eyebrow": "Recent work",
+        "heading": "Made for people who make things.",
+        "images": [
+          {
+            "image": "work-bakehouse.jpg",
+            "caption": "Bakehouse · identity and website"
+          },
+          {
+            "image": "work-atlas.jpg",
+            "caption": "Atlas Clinic · website"
+          }
+        ]
+      },
+      {
+        "_type": "testimonials",
+        "heading": "What clients say",
+        "testimonials": [
+          "bakehouse"
+        ]
+      },
+      {
+        "_type": "team",
+        "eyebrow": "The team",
+        "heading": "The people you'll work with."
+      },
+      {
+        "_type": "cta",
+        "heading": "Have a project in mind?",
+        "text": "Tell us about it. The first call is free, and we answer within two working days.",
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact",
+          "label": "Tell us about it"
+        }
+      }
+    ],
+    "_history": [
+      {
+        "title": "Home",
+        "sections": [
+          {
+            "_type": "hero",
+            "image": "hero.jpg",
+            "eyebrow": "Taking two new projects for spring",
+            "heading": "Brands and websites people remember.",
+            "emphasis": "remember.",
+            "text": "A small design studio by the harbour. We name, shape and build for independent businesses.",
+            "primary": {
+              "type": "record",
+              "collection": "pages",
+              "id": "services",
+              "label": "See our services"
+            },
+            "secondary": {
+              "type": "record",
+              "collection": "pages",
+              "id": "work",
+              "label": "Our work"
+            },
+            "figures": [
+              {
+                "value": "120+",
+                "label": "projects since 2014"
+              },
+              {
+                "value": "4.9★",
+                "label": "from 86 reviews"
+              },
+              {
+                "value": "12",
+                "label": "years in business"
+              },
+              {
+                "value": "6",
+                "label": "people, one room"
+              }
+            ]
+          },
+          {
+            "_type": "clients",
+            "heading": "Trusted by",
+            "names": "Olive&Co\nNORTHPIER\nbakehouse\nAtlas Clinic\nFerro"
+          },
+          {
+            "_type": "services",
+            "eyebrow": "What we do",
+            "heading": "Everything a small brand needs.",
+            "link": {
+              "type": "record",
+              "collection": "pages",
+              "id": "services",
+              "label": "All services"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

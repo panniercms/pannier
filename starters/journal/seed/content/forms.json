@@ -1,0 +1,92 @@
+[
+  {
+    "_handle": "contact",
+    "_publish": true,
+    "title": "Write to us",
+    "slug": "contact",
+    "submit_label": "Send message",
+    "fields": [
+      {
+        "_type": "form_text",
+        "name": "name",
+        "label": "Your name",
+        "required": true,
+        "autocomplete": "name"
+      },
+      {
+        "_type": "form_email",
+        "name": "email",
+        "label": "Email",
+        "required": true,
+        "help": "We only use it to reply."
+      },
+      {
+        "_type": "form_select",
+        "name": "topic",
+        "label": "What is it about?",
+        "display": "radio",
+        "required": true,
+        "options": [
+          {
+            "value": "story",
+            "label": "A story idea"
+          },
+          {
+            "value": "correction",
+            "label": "A correction"
+          },
+          {
+            "value": "other",
+            "label": "Something else"
+          }
+        ]
+      },
+      {
+        "_type": "form_textarea",
+        "name": "message",
+        "label": "Message",
+        "required": true,
+        "max_length": 3000
+      },
+      {
+        "_type": "form_consent",
+        "name": "privacy",
+        "label": "I agree",
+        "required": true,
+        "text": "We keep your message for six months, then delete it. We never share it."
+      }
+    ],
+    "confirmation": "message",
+    "confirmation_message": "Thank you. Your message is on its way to the editors, who read every one.",
+    "closed_message": "The contact form is closed for now. Please come back soon.",
+    "notifications": [
+      {
+        "to": "editor@example.com",
+        "subject": "Journal: {topic} from {name}"
+      }
+    ]
+  },
+  {
+    "_handle": "newsletter",
+    "_publish": true,
+    "title": "Newsletter",
+    "slug": "newsletter",
+    "submit_label": "Subscribe",
+    "fields": [
+      {
+        "_type": "form_email",
+        "name": "email",
+        "label": "Email address",
+        "required": true,
+        "placeholder": "name@example.com"
+      },
+      {
+        "_type": "form_message",
+        "text": "We use your address only to send the newsletter, and delete it when you unsubscribe."
+      }
+    ],
+    "confirmation": "message",
+    "confirmation_message": "Thank you. The next story arrives on Friday.",
+    "closed_message": "The newsletter is resting for now. Please come back soon."
+  }
+]

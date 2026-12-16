@@ -1,0 +1,216 @@
+[
+  {
+    "file": "ada-lovelace.jpg",
+    "alt": "Watercolour portrait of Ada Lovelace in a purple dress and black lace veil, holding a folded fan.",
+    "focal_point": {
+      "x": 0.48,
+      "y": 0.27
+    },
+    "folder": "Authors",
+    "title": "Ada Lovelace portrait",
+    "source": "https://commons.wikimedia.org/wiki/File:Ada_Lovelace_portrait.jpg",
+    "author": "Alfred Edward Chalon (watercolour, c. 1840)",
+    "licence": "PDM",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "grace-hopper.jpg",
+    "alt": "Official US Navy portrait of Commodore Grace Hopper in uniform and cap, standing before an American flag.",
+    "focal_point": {
+      "x": 0.55,
+      "y": 0.36
+    },
+    "folder": "Authors",
+    "title": "Commodore Grace M. Hopper, USN (covered)",
+    "source": "https://commons.wikimedia.org/wiki/File:Commodore_Grace_M._Hopper,_USN_(covered).jpg",
+    "author": "James S. Davis, US Navy (1984)",
+    "licence": "PDM",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "charles-babbage.jpg",
+    "alt": "Photographic portrait of the mathematician Charles Babbage, seated in a chair, taken in 1860.",
+    "focal_point": {
+      "x": 0.52,
+      "y": 0.28
+    },
+    "folder": "Authors",
+    "title": "Charles Babbage - 1860",
+    "source": "https://commons.wikimedia.org/wiki/File:Charles_Babbage_-_1860.jpg",
+    "author": "Unknown author (photograph, 1860)",
+    "licence": "PDM",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "analytical-engine.jpg",
+    "alt": "Babbage's Analytical Engine trial model in a glass case at the Science Museum in London, with brass columns and rows of gear racks.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Covers",
+    "title": "Analytical engine trial model, Charles Babbage, 1834-1871 - Science Museum, London - DSC05565",
+    "source": "https://commons.wikimedia.org/wiki/File:Analytical_engine_trial_model,_Charles_Babbage,_1834-1871_-_Science_Museum,_London_-_DSC05565.jpg",
+    "author": "Daderot (photograph); Charles Babbage (object, 1834-1871)",
+    "licence": "CC0-1.0",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "difference-engine.jpg",
+    "alt": "Engraving of a portion of Babbage's Difference Engine, showing columns of numbered figure wheels and gears.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "folder": "Covers",
+    "title": "Babbage difference engine drawing",
+    "source": "https://commons.wikimedia.org/wiki/File:Babbage_difference_engine_drawing.gif",
+    "author": "Benjamin Herschel Babbage, printed in Harper's New Monthly Magazine (1864)",
+    "licence": "PDM",
+    "checked": "2026-12-09",
+    "notes": "Converted from the GIF original to JPEG."
+  },
+  {
+    "file": "jacquard-loom.jpg",
+    "alt": "A worker at a Jacquard loom weaving brocade, with the chain of punched pattern cards hanging above.",
+    "focal_point": {
+      "x": 0.45,
+      "y": 0.5
+    },
+    "folder": "Covers",
+    "title": "Jacquard loom at work weaving brocade, South Manchester, Connecticut (Keystone View Company, 1914)",
+    "source": "https://commons.wikimedia.org/wiki/File:Jacquard_loom_at_work_weaving_brocade._Silk_industry,_South_Manchester,_Conn.,_U.S.A_(NYPL_b11707678-G90F070_024F).tiff",
+    "author": "Keystone View Company (stereoview, 1914); scan by NYPL",
+    "licence": "PDM",
+    "checked": "2026-12-09",
+    "notes": "Cropped to the left half of the stereoview card, from Commons' 1920-pixel JPEG of the TIFF original."
+  },
+  {
+    "file": "first-bug.jpg",
+    "alt": "Page of the Harvard Mark II logbook for 9 September 1947 with a moth taped beside the note 'First actual case of bug being found'.",
+    "focal_point": {
+      "x": 0.3,
+      "y": 0.62
+    },
+    "folder": "Covers",
+    "title": "First Computer Bug, 1947",
+    "source": "https://commons.wikimedia.org/wiki/File:First_Computer_Bug,_1947.jpg",
+    "author": "US Navy, via Naval Surface Warfare Center, Dahlgren, VA (log page of 9 September 1947)",
+    "licence": "PDM",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "hollerith.jpg",
+    "alt": "Hollerith's electric tabulating machine from the 1890 US census, an oak cabinet with forty dials and a hand-operated card press.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.35
+    },
+    "folder": "Covers",
+    "title": "Hollerith census machine at CHM by Tomwsulcer",
+    "source": "https://commons.wikimedia.org/wiki/File:Hollerith_census_machine_at_CHM_by_Tomwsulcer.jpg",
+    "author": "Tom Sulcer (Tomwsulcer)",
+    "licence": "CC0-1.0",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "eniac.jpg",
+    "alt": "Two women programmers setting switches and cables on ENIAC's panels at the US Army's Ballistic Research Laboratory.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.4
+    },
+    "folder": "Covers",
+    "title": "Two women operating ENIAC (full resolution)",
+    "source": "https://commons.wikimedia.org/wiki/File:Two_women_operating_ENIAC_(full_resolution).jpg",
+    "author": "Unidentified US Army photographer (c. 1946)",
+    "licence": "PDM",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "harvard-mark-i.jpg",
+    "alt": "The Harvard Mark I, also called the IBM Automatic Sequence Controlled Calculator, on display behind glass at Harvard University.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "folder": "Covers",
+    "title": "Harvard Mark I 2",
+    "source": "https://commons.wikimedia.org/wiki/File:Harvard_Mark_I_2.jpg",
+    "author": "Waldyrious",
+    "licence": "PDM",
+    "checked": "2026-12-09",
+    "notes": "Released into the public domain by its author (PD-self)."
+  },
+  {
+    "file": "core-memory.jpg",
+    "alt": "Close-up of a core rope memory board, with orange ferrite cores threaded by bundles of red copper wire.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Covers",
+    "title": "16Kb Rope Core Memory Board from Wagner WAC-40",
+    "source": "https://commons.wikimedia.org/wiki/File:16Kb_Rope_Core_Memory_Board_from_Wagner_WAC-40.jpg",
+    "author": "Richstraka",
+    "licence": "CC0-1.0",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "apollo-guidance-computer.jpg",
+    "alt": "The Apollo Guidance Computer's display and keyboard unit (DSKY), with its warning lights, green digit display and numeric keypad.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Covers",
+    "title": "Apollo display and keyboard unit (DSKY) used on F-8 DFBW DVIDS683588",
+    "source": "https://commons.wikimedia.org/wiki/File:Apollo_display_and_keyboard_unit_(DSKY)_used_on_F-8_DFBW_DVIDS683588.jpg",
+    "author": "NASA / Dennis Taylor",
+    "licence": "PDM",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "human-computers.jpg",
+    "alt": "A NACA Langley 'computer' reading test data through a film reader and a Friden calculator, 1952.",
+    "focal_point": {
+      "x": 0.3,
+      "y": 0.22
+    },
+    "folder": "Covers",
+    "title": "Langley Women Computer with X-4 with Friden machine (LRC-1952-B701 P-74753)",
+    "source": "https://commons.wikimedia.org/wiki/File:Langley_Women_Computer_with_X-4_with_Friden_machine_(LRC-1952-B701_P-74753).tiff",
+    "author": "NASA Langley Research Center (24 March 1952)",
+    "licence": "PDM",
+    "checked": "2026-12-09",
+    "notes": "Converted from the TIFF original to JPEG."
+  },
+  {
+    "file": "keypunch.jpg",
+    "alt": "A woman hand-punching holes into a card on a punching board, with a stack of cards and a rolled sheet of forms beside her.",
+    "focal_point": {
+      "x": 0.3,
+      "y": 0.3
+    },
+    "folder": "Covers",
+    "title": "Card puncher - NARA - 513295",
+    "source": "https://commons.wikimedia.org/wiki/File:Card_puncher_-_NARA_-_513295.jpg",
+    "author": "Unknown author, National Archives and Records Administration (NARA 513295)",
+    "licence": "PDM",
+    "checked": "2026-12-09"
+  },
+  {
+    "file": "punched-card.jpg",
+    "alt": "A Hollerith punched card with printed field codes and holes punched in the columns.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Site",
+    "title": "Hollerith Punched Card",
+    "source": "https://commons.wikimedia.org/wiki/File:Hollerith_Punched_Card.jpg",
+    "author": "Unknown author (Hollerith card, c. 1890s)",
+    "licence": "PDM",
+    "checked": "2026-12-09"
+  }
+]

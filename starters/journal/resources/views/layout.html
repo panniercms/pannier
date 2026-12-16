@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="{{.Locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+{{/* Title, description, canonical and hreflang links, Open Graph and
+     structured data, from the page's metadata (ADR 0033). */}}
+{{seo .SEO}}
+{{/* The theme's font, from this site (public/fonts), and its stylesheets:
+     the rules every theme shares, then the theme's own (Site settings,
+     docs/starters.md). */}}
+{{range .Preload}}<link rel="preload" href="/{{.}}" as="font" type="font/woff2" crossorigin>
+{{end -}}
+<link rel="stylesheet" href="{{asset "themes/base.css"}}">
+<link rel="stylesheet" href="{{asset (print "themes/" .Theme ".css")}}">
+<link rel="alternate" type="application/atom+xml" href="{{.Path "/feed.xml"}}" title="{{str "feed_title" "site" .Settings.site_name}}">
+{{with .Feed.URL}}<link rel="alternate" type="application/atom+xml" href="{{.}}" title="{{$.Settings.site_name}}: {{$.Feed.Title}}">{{end}}
+</head>
+<body class="theme-{{.Theme}}"{{with .Accent}} style="{{.}}"{{end}}>
+<a class="skip" href="#main">{{str "skip_to_content"}}</a>
+{{- if ne .Theme "signal"}}
+<div class="utility">
+  <div class="wrap util-inner">
+    <p>{{if eq .Theme "studio"}}<span class="dot" aria-hidden="true"></span>{{end}}<strong>{{str "weekly"}}</strong>{{with .Settings.tagline}} <span class="util-sub">{{.}}</span>{{end}}</p>
+    <div class="util-end">
+      {{template "partials.social" .}}
+      {{template "partials.langs" (dict "L" .Languages "Class" "lang lang--pill")}}
+    </div>
+  </div>
+</div>
+{{- end}}
+<header class="site-header">
+  <div class="wrap bar">
+    {{template "partials.brand" .}}
+    {{/* The menu with the key "main", in the page's language (ADR 0040),
+         twice: a row for wide screens and a drawer for phones, a <details>
+         that opens without JavaScript. The stylesheet shows one of them. */}}
+    <nav class="primary" aria-label="{{str "menu"}}">
+      <ul class="nav-wide">
+        {{- range menu "main" -}}
+        <li>
+          {{- if .Children}}
+          <details class="submenu">
+            <summary{{if .Active}} class="active"{{end}}>{{.Label}}</summary>
+            <ul>
+              {{template "partials.menulink" .}}
+              {{range .Children}}{{template "partials.menulink" .}}{{end}}
+            </ul>
+          </details>
+          {{- else}}{{template "partials.menuitem" .}}{{end -}}
+        </li>
+        {{- end -}}
+      </ul>
+    </nav>
+    <div class="tools">
+      {{/* Search opens a panel, a <details> too; the search itself runs
+           on the server (/search). */}}
+      <details class="search-toggle">
+        <summary>{{template "partials.icon" "search"}}<span class="{{if eq .Theme "signal"}}search-hint{{else}}visually-hidden{{end}}">{{str "search"}}</span></summary>
+        <div class="search-panel">
+          <form class="search-form" role="search" action="{{.Path "/search"}}" method="get">
+            <label class="visually-hidden" for="q-top">{{str "search_label"}}</label>
+            {{template "partials.icon" "search"}}
+            <input id="q-top" name="q" type="search" maxlength="100" placeholder="{{str "search_placeholder"}}">
+            <button class="btn btn--primary" type="submit">{{str "search"}}</button>
+          </form>
+          {{with .Topics}}<p class="search-tags">{{range .}}<a href="{{.URL}}"{{with .Lang}} lang="{{.}}"{{end}}>{{.Name}}</a>{{end}}</p>{{end}}
+        </div>
+      </details>
+      {{if eq .Theme "signal"}}{{template "partials.langs" (dict "L" .Languages "Class" "lang lang--pill hide-sm")}}{{end}}
+      {{if .Subscribe}}<a class="btn btn--primary btn--sm hide-sm" href="#newsletter">{{str "subscribe"}}</a>{{end}}
+      <details class="menu">
+        <summary><span class="i-open">{{template "partials.icon" "menu"}}</span><span class="i-close">{{template "partials.icon" "close"}}</span><span class="visually-hidden">{{str "menu"}}</span></summary>
+        <div class="drawer">
+          <nav aria-label="{{str "menu"}}">
+            <ul>
+              {{- range menu "main" -}}
+              {{template "partials.menulink" .}}
+              {{range .Children}}{{template "partials.menulink" .}}{{end}}
+              {{- end -}}
+              <li><a href="{{.Path "/search"}}">{{str "search"}}</a></li>
+            </ul>
+          </nav>
+          {{if .Subscribe}}<a class="btn btn--primary btn--block" href="#newsletter">{{str "subscribe"}}</a>{{end}}
+          <div class="drawer-foot">
+            {{template "partials.social" .}}
+            {{template "partials.langs" (dict "L" .Languages "Class" "lang lang--pill")}}
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+{{if .Preview}}<p class="notice"><span class="wrap">{{str "preview_notice"}}</span></p>{{end}}
+<main id="main">
+{{block "content" .}}{{end}}
+{{- if .Newsletter}}
+{{template "partials.newsletter" (dict "P" . "Class" (or (and (eq .Theme "bureau") "cta-banner") (and (eq .Theme "studio") "nl-pre") "nl-card"))}}
+{{- end}}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="f-top">
+      <div class="f-brand">
+        {{template "partials.brand" .}}
+        {{with .Settings.tagline}}<p>{{.}}</p>{{end}}
+        {{template "partials.social" .}}
+      </div>
+      <nav class="f-cols" aria-label="{{str "magazine"}}">
+        <div>
+          <h2>{{str "read"}}</h2>
+          <ul>
+            <li><a href="{{.Path "/articles"}}">{{str "all_articles"}}</a></li>
+            <li><a href="{{.Path "/archive"}}">{{str "archive"}}</a></li>
+            <li><a href="{{.Path "/authors"}}">{{str "authors"}}</a></li>
+            <li><a href="{{.Path "/feed.xml"}}">{{str "feed"}}</a></li>
+          </ul>
+        </div>
+        {{- with .Topics}}
+        <div>
+          <h2>{{str "topics"}}</h2>
+          <ul>
+            {{range .}}<li><a href="{{.URL}}"{{with .Lang}} lang="{{.}}"{{end}}>{{.Name}}</a></li>{{end}}
+          </ul>
+        </div>
+        {{- end}}
+        {{/* The menu with the key "footer", which editors arrange. */}}
+        {{- with menu "footer"}}
+        <div>
+          <h2>{{str "magazine"}}</h2>
+          <ul>
+            {{range .}}{{template "partials.menulink" .}}{{range .Children}}{{template "partials.menulink" .}}{{end}}{{end}}
+          </ul>
+        </div>
+        {{- end}}
+      </nav>
+    </div>
+    <div class="f-legal">
+      <p>{{str "copyright" "year" .Now.Year "site" .Settings.site_name}}{{with .Settings.footer}} <span class="f-note">{{.}}</span>{{end}}</p>
+      <div class="f-end">
+        {{- with .Languages}}
+        <ul class="langs" aria-label="{{str "language"}}">
+          {{- range . -}}
+          <li><a href="{{.URL}}" hreflang="{{.Code}}" lang="{{.Code}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a></li>
+          {{- end -}}
+        </ul>
+        {{- end}}
+        <p><a href="https://github.com/panniercms/pannier">{{str "made_with"}}</a></p>
+      </div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

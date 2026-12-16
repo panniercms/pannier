@@ -1,0 +1,21 @@
+{{/* The cards "around the house" of the home page: (dict "Items" cards
+     "Heading" heading). */}}
+{{- with .Items}}
+<section class="around" aria-labelledby="around-h">
+  <div class="wrap">
+    <h2 id="around-h">{{with $.Heading}}{{.}}{{else}}{{str "around"}}{{end}}</h2>
+    <ul class="cards">
+      {{- range .}}
+      <li class="card photo-card">
+        {{with .image}}{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 64rem) 22rem, (min-width: 40rem) 30vw, 100vw" "Load" "lazy")}}{{end}}
+        <div class="pc-body">
+          {{- $url := ""}}{{with .link}}{{with ._url}}{{$url = .}}{{end}}{{end}}
+          <h3>{{if $url}}<a href="{{$url}}">{{.title}}</a>{{else}}{{.title}}{{end}}</h3>
+          {{with .text}}<p>{{.}}</p>{{end}}
+        </div>
+      </li>
+      {{- end}}
+    </ul>
+  </div>
+</section>
+{{- end}}

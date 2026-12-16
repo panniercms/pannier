@@ -1,0 +1,46 @@
+{{/* "Your stay": the room, the dates, the price and how it is paid, beside
+     every booking step; on a desktop it stays in view as the page
+     scrolls. On the room step public/js/booking.js fills in the room
+     chosen (the data-live parts) before the form is sent. The room and
+     the dates link back to their step until the booking is made. */}}
+{{- $a := .Ask}}{{$s := .Settings}}{{$step := .Step}}{{$live := eq .Step 2}}{{$edit := and (gt .Step 1) (lt .Step 4) -}}
+<aside class="card summary" aria-labelledby="summary-h"{{if $live}} data-summary{{end}}>
+  <h2 id="summary-h">{{str "your_stay"}}</h2>
+  {{- if or $a.Chosen $live}}
+  <div class="s-room" data-live="room"{{if not $a.Chosen}} hidden{{end}}>
+    {{with $a.Chosen}}{{with .photo}}<img data-live="photo" src="{{variant . "square" | local}}" width="64" height="64" alt="" loading="lazy" decoding="async">{{end}}{{end}}
+    <div>
+      <p class="s-name" data-live="name">{{with $a.Chosen}}{{.name}}{{end}}</p>
+      <p class="muted" data-live="beds">{{with $a.Chosen}}{{.beds}}{{end}}</p>
+      {{- if eq $step 3}}<p class="s-edit"><a href="{{$a.Link "/book/rooms"}}">{{str "change_room"}}</a></p>{{end}}
+    </div>
+  </div>
+  {{- end}}
+  {{- if gt $a.Nights 0}}
+  <dl class="s-lines">
+    <div><dt>{{str "check_in"}}</dt><dd>{{day $a.CheckIn}}{{with $s.check_in_from}}, {{str "from_time" "time" .}}{{end}}</dd></div>
+    <div><dt>{{str "check_out"}}</dt><dd>{{day $a.CheckOut}}{{with $s.check_out_by}}, {{str "by_time" "time" .}}{{end}}</dd></div>
+    <div><dt>{{str "guests"}}</dt><dd>{{$a.Guests}}</dd></div>
+  </dl>
+  {{- if $edit}}<p class="s-edit"><a href="{{$a.Link "/book"}}">{{str "change_dates"}}</a></p>{{end}}
+  {{- if or $a.Chosen $live}}
+  <div data-live="price"{{if not $a.Chosen}} hidden{{end}}>
+    <dl class="s-lines">
+      <div><dt data-live="rate">{{with $a.Chosen}}{{str "nights_rate" "nights" $a.Nights "rate" (gbp .nightly_rate)}}{{end}}</dt><dd data-live="total">{{gbp $a.Total}}</dd></div>
+      {{- with $s.breakfast}}<div><dt>{{.}}</dt><dd>{{str "included"}}</dd></div>{{end}}
+    </dl>
+    <dl class="s-total">
+      <div class="total"><dt>{{str "total"}}</dt><dd data-live="total">{{gbp $a.Total}}</dd></div>
+      <div><dt>{{str "deposit_today"}}</dt><dd>£0</dd></div>
+      <div><dt>{{str "pay_on_arrival"}}</dt><dd data-live="total">{{gbp $a.Total}}</dd></div>
+    </dl>
+  </div>
+  {{- end}}
+  {{- if not $a.Chosen}}
+  <p class="muted" data-live="choose">{{str "summary_choose"}}</p>
+  {{- end}}
+  {{- else}}
+  <p class="muted">{{str "summary_empty"}}</p>
+  {{- end}}
+  {{with $s.cancellation}}<p class="s-note">{{.}}</p>{{end}}
+</aside>

@@ -1,0 +1,24 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+<section class="notfound">
+  <div class="wrap-text">
+    <p class="code" aria-hidden="true">404</p>
+    <h1>{{str "not_found_title"}}</h1>
+    <p class="page-sub">{{str "not_found_text"}}</p>
+    {{template "partials.search" (.SearchBox "q404" "")}}
+    {{with .Topics}}{{template "partials.chips" ($.Chips . "-" 0)}}{{end}}
+    <p><a class="btn btn--primary" href="{{.Path "/"}}">{{str "not_found_home"}}</a></p>
+  </div>
+</section>
+{{- with .Latest -}}
+<section class="section related" aria-labelledby="latest">
+  <div class="wrap">
+    <div class="sec-head"><div><h2 id="latest">{{str "latest"}}</h2></div></div>
+    <div class="grid-3">
+      {{range .}}{{template "partials.card" ($.Card . "h3")}}{{end}}
+    </div>
+  </div>
+</section>
+{{- end -}}
+{{- end -}}

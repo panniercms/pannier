@@ -1,0 +1,22 @@
+[
+  {"name": "a sub-field's rule names a sibling in the same item",
+   "fields": {"button_label": {"kind": "text"}, "button_link": {"kind": "url"}},
+   "root": {"type": {"kind": "select", "options": ["article", "video"]}},
+   "rule": {"field": "button_label", "op": "null", "value": false},
+   "cases": [{"values": {"button_label": "Read more"}, "rootValues": {"type": "video"}, "holds": true},
+             {"values": {"button_label": null}, "rootValues": {"type": "video"}, "holds": false}]},
+  {"name": "a slash name reads the record's top level from an item",
+   "fields": {"type": {"kind": "text"}, "caption": {"kind": "text"}},
+   "root": {"type": {"kind": "select", "options": ["article", "video"]}},
+   "rule": {"and": [{"field": "/type", "op": "eq", "value": "video"}, {"field": "type", "op": "eq", "value": "wide"}]},
+   "cases": [{"values": {"type": "wide"}, "rootValues": {"type": "video"}, "holds": true},
+             {"values": {"type": "wide"}, "rootValues": {"type": "article"}, "holds": false},
+             {"values": {"type": "video"}, "rootValues": {"type": "video"}, "holds": false}]},
+  {"name": "a top-level field hidden by its rule reads as empty from an item",
+   "fields": {"caption": {"kind": "text"}},
+   "root": {"type": {"kind": "select", "options": ["article", "video"]},
+            "video_url": {"kind": "url", "when": {"field": "type", "op": "eq", "value": "video"}}},
+   "rule": {"field": "/video_url", "op": "null", "value": true},
+   "cases": [{"values": {}, "rootValues": {"type": "article", "video_url": "https://example.com/v"}, "holds": true},
+             {"values": {}, "rootValues": {"type": "video", "video_url": "https://example.com/v"}, "holds": false}]}
+]

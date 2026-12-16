@@ -1,0 +1,83 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+{{- with .Page -}}
+<div class="page"{{with lang . "sections"}} lang="{{.}}"{{end}}>
+  {{/* A page under another shows the way to it (docs/trees.md). */}}
+  {{with ._breadcrumbs}}{{if gt (len .) 1}}<div class="wrap crumbs">{{breadcrumbs . (str "breadcrumb")}}</div>{{end}}{{end}}
+  {{/* A page that starts with a hero shows its heading as the title. */}}
+  {{- if not (and .sections (eq (index .sections 0)._type "hero")) -}}
+  <header class="page-head page-title"><div class="wrap-text"><h1{{editable . "title"}}>{{.title}}</h1></div></header>
+  {{- end -}}
+
+  {{- range $i, $s := .sections -}}
+    {{- if eq ._type "hero" -}}
+    <section class="block hero-block"{{editable $.Page "sections" ._key}}>
+      <div class="wrap hero-inner">
+        <div>
+          {{if eq $i 0}}<h1{{editable $.Page "sections" ._key "heading"}}>{{.heading}}</h1>{{else}}<h2{{editable $.Page "sections" ._key "heading"}}>{{.heading}}</h2>{{end}}
+          {{with .text}}<p class="hero-sub"{{editable $.Page "sections" $s._key "text"}}>{{.}}</p>{{end}}
+        </div>
+        {{- with .image -}}
+        {{template "partials.picture" (dict "M" . "Alt" .alt "Load" (or (and (eq $i 0) "high") "lazy") "Sizes" "(min-width: 76rem) 36rem, (min-width: 60rem) 46vw, 92vw")}}
+        {{- end -}}
+      </div>
+    </section>
+
+    {{- else if eq ._type "text" -}}
+    <section class="block wrap-text prose"{{editable $.Page "sections" ._key}}>{{richtext .body "content"}}</section>
+
+    {{- else if eq ._type "image" -}}
+    {{- with .image -}}
+    <figure class="block wrap figure-wide"{{editable $.Page "sections" $s._key}}>
+      {{template "partials.picture" (dict "M" . "Alt" .alt "Load" "lazy" "Kind" "wide" "Sizes" "(min-width: 76rem) 71rem, 92vw")}}
+      {{with $s.caption}}<figcaption{{editable $.Page "sections" $s._key "caption"}}>{{.}}</figcaption>{{end}}
+    </figure>
+    {{- end -}}
+
+    {{- else if eq ._type "quote" -}}
+    <div class="block wrap-text"{{editable $.Page "sections" ._key}}>
+      <figure class="pullquote">
+        <blockquote><p{{editable $.Page "sections" ._key "text"}}>{{.text}}</p></blockquote>
+        {{with .cite}}<figcaption{{editable $.Page "sections" $s._key "cite"}}>{{.}}</figcaption>{{end}}
+      </figure>
+    </div>
+
+    {{- else if eq ._type "gallery" -}}
+    <section class="block wrap"{{with .heading}} aria-label="{{.}}"{{end}}{{editable $.Page "sections" ._key}}>
+      {{with .heading}}<div class="sec-head"><div><h2{{editable $.Page "sections" $s._key "heading"}}>{{.}}</h2></div></div>{{end}}
+      <div class="gallery">
+        {{- range $g := .images -}}
+        <figure{{editable $.Page "sections" $s._key "images" $g._key}}>
+          {{- with .image -}}
+          {{template "partials.picture" (dict "M" . "Alt" .alt "Load" "lazy" "Sizes" "(min-width: 76rem) 23rem, (min-width: 60rem) 30vw, 46vw")}}
+          {{- end -}}
+          {{with .caption}}<figcaption{{editable $.Page "sections" $s._key "images" $g._key "caption"}}>{{.}}</figcaption>{{end}}
+        </figure>
+        {{- end -}}
+      </div>
+    </section>
+
+    {{- else if eq ._type "featured" -}}
+    <section class="block wrap"{{with .heading}} aria-label="{{.}}"{{end}}{{editable $.Page "sections" ._key}}>
+      {{with .heading}}<div class="sec-head"><div><h2{{editable $.Page "sections" $s._key "heading"}}>{{.}}</h2></div></div>{{end}}
+      <div class="grid-3">
+        {{range .articles}}{{template "partials.card" ($.Card . "h3")}}{{end}}
+      </div>
+    </section>
+
+    {{- else if eq ._type "form" -}}
+    {{/* A form (ADR 0034) in the page's language. pannier::form posts to
+         Pannier, which sends the visitor back here with the errors, or with
+         the confirmation in place of the form. */}}
+    {{- with form .form $.Locale -}}
+    <section class="block wrap-text form-block"{{editable $.Page "sections" $s._key}}>
+      {{if ne .Title $.Page.title}}<h2>{{.Title}}</h2>{{end}}
+      {{template "pannier::form" .}}
+    </section>
+    {{- end -}}
+    {{- end -}}
+  {{- end -}}
+</div>
+{{- end -}}
+{{- end -}}

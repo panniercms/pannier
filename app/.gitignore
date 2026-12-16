@@ -1,0 +1,10 @@
+.env
+/pannier
+/pannier.exe
+/storage/*.sqlite*
+/storage/app/*
+/storage/logs/*
+/storage/framework/*
+/storage/backups/
+/generated/
+!/storage/**/.gitkeep

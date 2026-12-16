@@ -1,0 +1,20 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+<section class="page-head notfound">
+  <div class="wrap">
+    <p class="kicker" aria-hidden="true">404</p>
+    <h1>{{str "not_found_title"}}</h1>
+    <p class="lead">{{str "not_found_text"}}</p>
+    <p><a class="btn btn--primary" href="/">{{str "not_found_home"}}</a></p>
+  </div>
+</section>
+{{- with .Rooms}}
+<section class="rooms-band" aria-labelledby="rooms-h">
+  <div class="wrap">
+    <h2 id="rooms-h">{{str "rooms_title"}}</h2>
+    <ul class="cards">{{range .}}{{template "partials.roomcard" .}}{{end}}</ul>
+  </div>
+</section>
+{{- end}}
+{{- end -}}

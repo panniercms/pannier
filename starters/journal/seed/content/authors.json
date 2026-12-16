@@ -1,0 +1,23 @@
+[
+  {
+    "_handle": "ada",
+    "name": "Ada Lovelace",
+    "slug": "ada-lovelace",
+    "photo": "ada-lovelace.jpg",
+    "bio": "Mathematician and writer (1815–1852). Her notes on Charles Babbage's Analytical Engine, published in 1843, include what is often called the first computer program."
+  },
+  {
+    "_handle": "grace",
+    "name": "Grace Hopper",
+    "slug": "grace-hopper",
+    "photo": "grace-hopper.jpg",
+    "bio": "Computer scientist and US Navy rear admiral (1906–1992). She programmed the Harvard Mark I, built early compilers and helped shape COBOL."
+  },
+  {
+    "_handle": "charles",
+    "name": "Charles Babbage",
+    "slug": "charles-babbage",
+    "photo": "charles-babbage.jpg",
+    "bio": "Mathematician and inventor (1791–1871). He designed the Difference Engine and the Analytical Engine, calculating machines of brass and iron far ahead of their time."
+  }
+]

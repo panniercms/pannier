@@ -1,0 +1,54 @@
+{{/* The first step's form: the dates and the guests, sent to the rooms
+     step. It is the home page's too.
+
+     Without JavaScript it is two date fields and the guests. With it,
+     public/js/booking.js hides the date fields and shows a calendar in
+     .cal instead, from the rooms' free nights in .cal-data: the guest
+     picks the day they arrive and the day they leave, and the script
+     writes both into the same fields, so the form sends what it sends
+     without the script. The rooms step checks the dates either way. The
+     calendar's words are the data-s-* attributes, from Site strings. */}}
+{{- $e := .Errors}}{{$a := .Ask -}}
+<form class="stepform datesform" method="get" action="/book/rooms" novalidate{{if .Calendar}} data-calendar{{end}}>
+  {{with .Notice}}<p class="alert" role="alert">{{.}}</p>{{end}}
+  {{with $a.Room}}<input type="hidden" name="room" value="{{.}}">{{end}}
+  <div class="fields three dates-row">
+    <p class="field f-date f-in">
+      <label for="check_in">{{str "check_in"}}</label>
+      <input id="check_in" name="check_in" type="date" required min="{{.Today}}" max="{{.Latest}}"{{if not $a.CheckIn.IsZero}} value="{{$a.CheckIn.Format "2006-01-02"}}"{{end}}{{if $e.check_in}} aria-invalid="true" aria-describedby="check_in-error"{{end}}>
+      {{template "partials.field-error" (dict "ID" "check_in" "E" $e.check_in)}}
+    </p>
+    <p class="field f-date f-out">
+      <label for="check_out">{{str "check_out"}}</label>
+      <input id="check_out" name="check_out" type="date" required min="{{.Today}}"{{with .Calendar}} max="{{.LastOut}}"{{end}}{{if not $a.CheckOut.IsZero}} value="{{$a.CheckOut.Format "2006-01-02"}}"{{end}}{{if $e.check_out}} aria-invalid="true" aria-describedby="check_out-error"{{end}}>
+      {{template "partials.field-error" (dict "ID" "check_out" "E" $e.check_out)}}
+    </p>
+    <p class="field f-guests">
+      <label for="guests">{{str "guests"}}</label>
+      <select id="guests" name="guests"{{if $e.guests}} aria-invalid="true" aria-describedby="guests-error"{{end}}>
+        {{- range $n := .GuestChoices}}
+        <option value="{{$n}}"{{if or (eq $n $a.Guests) (and (eq $a.Guests 0) (eq $n 2))}} selected{{end}}>{{$n}}</option>
+        {{- end}}
+      </select>
+      {{template "partials.field-error" (dict "ID" "guests" "E" $e.guests)}}
+    </p>
+  </div>
+  {{- with .Calendar}}
+  <div class="cal" hidden
+    data-locale="en-GB"
+    data-s-label="{{str "cal_label"}}" data-s-prev="{{str "cal_prev"}}" data-s-next="{{str "cal_next"}}" data-s-clear="{{str "cal_clear"}}"
+    data-s-pick-in="{{str "cal_pick_in"}}" data-s-pick-out="{{str "cal_pick_out"}}" data-s-range="{{str "cal_range"}}"
+    data-s-full="{{str "cal_full"}}" data-s-off="{{str "cal_off"}}" data-s-out-only="{{str "cal_out_only"}}"
+    data-s-in="{{str "cal_in"}}" data-s-out="{{str "cal_out"}}" data-s-stay="{{str "cal_stay"}}" data-s-too-long="{{str "cal_too_long" "nights" .Max}}"
+    data-s-key-free="{{str "cal_free"}}" data-s-key-full="{{str "cal_key_full"}}" data-s-key-stay="{{str "cal_key_stay"}}"
+    data-s-check-in="{{str "check_in"}}" data-s-check-out="{{str "check_out"}}" data-s-choose="{{str "choose_dates"}}"
+    data-s-night-one="{{str "night_one"}}" data-s-nights="{{str "nights"}}">
+    <script type="application/json" class="cal-data">{{.}}</script>
+  </div>
+  {{- end}}
+  <p class="hint">{{str "dates_hint"}}{{with .Calendar}} {{str "dates_rules" "nights" .Max}}{{end}}{{with .MaxGuests}} {{str "guests_more" "guests" .}}{{end}}</p>
+  <div class="actions"><p class="bar-sum" data-live="bar"></p><button class="btn btn--primary" type="submit">{{str "continue"}} <span aria-hidden="true">→</span></button></div>
+</form>
+{{- if .Calendar}}
+<script src="{{asset "js/booking.js"}}" defer></script>
+{{- end}}

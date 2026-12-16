@@ -1,0 +1,17 @@
+{{/* An image sized for its place on the page: (dict "M" media "Alt" alt
+     "Sizes" sizes "Load" "high" or "lazy" "Kind" kind). Kind is "" for a
+     3:2 picture in a grid, "wide" for one as wide as the page, "square" for
+     a portrait. Phones get each at most at twice its size (a 3× screen
+     takes the same file as a 2× one), which keeps a page within its 300 KB
+     budget; wider screens pick by the width it fills (the presets in
+     content/content.go). */}}
+{{- $m := .M -}}{{- $k := .Kind -}}
+<picture>
+  {{- if eq $k "square"}}
+  <img src="{{variant $m "square" | local}}" srcset="{{srcset $m "square" "square_2x" | local}}" sizes="{{.Sizes}}" width="200" height="200"
+  {{- else}}
+  <source media="(max-width: 39.99rem)" srcset="{{variant $m "small" | local}} 1x, {{variant $m "thumb" | local}} 2x">
+  <img src="{{variant $m "thumb" | local}}" srcset="{{if eq $k "wide"}}{{srcset $m "small" "thumb" "card" "wide" | local}}{{else}}{{srcset $m "small" "thumb" "card" | local}}{{end}}" sizes="{{.Sizes}}" width="540" height="360"
+  {{- end}} alt="{{.Alt}}" style="object-position: {{focal $m}}"{{if eq .Load "high"}} fetchpriority="high"{{else}} loading="lazy" decoding="async"{{end}}>
+</picture>
+{{- /**/ -}}

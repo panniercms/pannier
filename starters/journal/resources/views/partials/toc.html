@@ -1,0 +1,8 @@
+{{/* "On this page": links to an article's headings. . is a
+     handlers.ArticlePage. */}}
+{{- with .Headings -}}
+<nav class="toc" aria-labelledby="toc-title">
+  <h2 id="toc-title" class="widget-title">{{str "on_this_page"}}</h2>
+  <ol>{{range .}}<li><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}</ol>
+</nav>
+{{- end -}}

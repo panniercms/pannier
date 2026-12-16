@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "name": "fernhallow",
+  "order": ["strings", "rooms", "bookings", "pages", "home", "settings", "menus"],
+  "users": [
+    {
+      "handle": "frontdesk",
+      "name": "Robin Hale",
+      "email": "frontdesk@example.com",
+      "role": {
+        "name": "front-desk",
+        "label": "Front desk",
+        "description": "Takes and changes bookings, checks guests in and out and resends their confirmations, keeps the rooms' pages up to date, and edits the home page and pages. May read Site settings but not change them, and may not cancel a booking.",
+        "allow": {
+          "bookings": ["read", "create", "update"],
+          "rooms": ["read", "update", "publish", "preview"],
+          "home": ["read", "update", "publish", "preview"],
+          "pages": ["read", "create", "update", "delete", "publish", "preview"],
+          "menus": ["read"],
+          "strings": ["read", "update"],
+          "settings": ["read"],
+          "@media": ["read", "create", "update"],
+          "@actions/fernhallow.check-in": ["run"],
+          "@actions/fernhallow.check-out": ["run"],
+          "@actions/fernhallow.resend-confirmation": ["run"]
+        }
+      }
+    }
+  ]
+}

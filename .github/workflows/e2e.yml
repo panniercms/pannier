@@ -1,0 +1,67 @@
+name: Browser tests
+
+# The browser tests (axe, keyboard) take the longest of all the checks, so
+# they run on pull requests and when started by hand (Actions > Browser tests
+# > Run workflow), not on every push to main. Run them locally with
+# `make test-e2e` before pushing admin changes.
+on:
+  pull_request:
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!.agents/**"
+      - "!.github/ISSUE_TEMPLATE/**"
+      - "!LICENSE"
+      - "!NOTICE"
+      - "starters/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Browser tests (axe, keyboard)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: cd admin && npm ci
+      # The tests use the admin built from this commit's source, embedded
+      # in the binary, not the committed admin/dist (the build job checks
+      # that the two match).
+      - run: cd admin && npm run build
+      - run: cd app && go build -o ../bin/pannier .
+      - name: Cache Chromium
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('admin/package-lock.json') }}
+      # Chromium only (its headless shell), with the system libraries it needs.
+      - if: steps.chromium.outputs.cache-hit != 'true'
+        run: cd admin && npx playwright install --with-deps --only-shell chromium
+      - if: steps.chromium.outputs.cache-hit == 'true'
+        run: cd admin && npx playwright install-deps chromium
+      - run: cd admin && npm run test:e2e
+        env:
+          PANNIER_E2E_BINARY: ../bin/pannier
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces
+          path: admin/test-results/
+          retention-days: 7

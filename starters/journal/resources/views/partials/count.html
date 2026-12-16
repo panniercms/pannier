@@ -1,0 +1,2 @@
+{{/* How many articles: . is a number. */}}
+{{- if eq . 1}}{{str "article_count_one" "count" .}}{{else}}{{str "article_count" "count" .}}{{end -}}

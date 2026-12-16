@@ -1,0 +1,100 @@
+{{template "layout" .}}
+
+{{- /* An article. .Article is a content.Article, the type pannier:generate
+     --go wrote. editable marks the elements that show a field, for
+     click-to-edit in the admin's preview (docs/preview.md); it writes
+     nothing for visitors. The themes share the markup and arrange it differently:
+     Bureau sets the head beside the picture on a tinted band with "On this
+     page" to the left of the text; Studio centres the head over a wide
+     picture with the sidebar to the right; Signal does the same with "On
+     this page" to the left. */ -}}
+{{- define "content" -}}
+{{- $t := .Theme -}}
+{{- with .Article -}}
+<article class="article"{{if $.Untranslated}} lang="en"{{end}}>
+  {{- if eq $t "bureau"}}<div class="article-band"><div class="wrap hero-grid">{{else}}<div class="wrap article-top-wrap"><div class="article-top">{{end}}
+  <header class="article-head">
+    {{if $.Untranslated}}<p class="notice-inline" lang="{{$.Locale}}">{{str "untranslated_notice"}}</p>{{end}}
+    {{with .Tags.Values}}<p class="card-tags">{{range $i, $tag := .}}{{if lt $i 2}}<a class="tag" href="{{$tag.URL}}">{{$tag.Name}}</a>{{end}}{{end}}</p>{{end}}
+    <h1{{editable . "title"}}>{{.Title}}</h1>
+    {{with .Standfirst}}<p class="standfirst"{{editable $.Article "standfirst"}}>{{.}}</p>{{end}}
+    <p class="byline">
+      {{- with .Author.Value -}}
+        {{with .Photo.Value}}<img class="avatar" src="{{variant . "avatar" | local}}" width="44" height="44" alt="" style="object-position: {{focal .}}">{{end}}
+        <a class="byline-name" href="{{.URL}}" rel="author"{{editable $.Article "author"}}>{{str "by_author" "author" .Name}}</a><span class="sep" aria-hidden="true">·</span>
+      {{- end -}}
+      {{with or .Date .FirstPublishedAt}}<time datetime="{{$.ISODate .}}"{{editable $.Article "date"}}>{{$.Date .}}</time><span class="sep" aria-hidden="true">·</span>{{end}}
+      <span>{{str "reading_time" "minutes" $.Minutes}}</span>
+      {{if and $.Preview (ne .Status "published")}}<span class="sep" aria-hidden="true">·</span><strong>{{str "draft"}}</strong>{{end}}
+    </p>
+  </header>
+  {{- if ne $t "bureau"}}</div>{{end}}
+  {{- with .Cover.Value}}
+  <figure class="article-hero"{{editable $.Article "cover"}}>
+    {{- if eq $t "bureau"}}
+    {{template "partials.picture" (dict "M" . "Alt" .Alt "Load" "high" "Sizes" "(min-width: 76rem) 34rem, (min-width: 64rem) 44vw, 92vw")}}
+    {{- else}}
+    {{template "partials.picture" (dict "M" . "Alt" .Alt "Load" "high" "Kind" "wide" "Sizes" "(min-width: 80rem) 76rem, 92vw")}}
+    {{- end}}
+    {{- if or $.Article.CoverCaption $.Article.CoverCredit}}
+    <figcaption{{editable $.Article "cover_caption"}}>{{$.Article.CoverCaption}}{{with $.Article.CoverCredit}} <span class="credit"{{editable $.Article "cover_credit"}}>{{.}}</span>{{end}}</figcaption>
+    {{- end}}
+  </figure>
+  {{- end}}
+  </div>{{if eq $t "bureau"}}</div>{{end}}
+
+  <div class="wrap article-grid{{if eq $t "studio"}} feed-grid{{end}}">
+    {{- if ne $t "studio"}}
+    <aside class="article-aside">
+      {{template "partials.toc" $}}
+      {{- if and (eq $t "bureau") $.Subscribe}}
+      <div class="aside-card"><p class="eyebrow">{{str "newsletter_eyebrow"}}</p><p>{{str "newsletter_title"}}</p><a class="btn btn--primary btn--block" href="#newsletter">{{str "subscribe"}}</a></div>
+      {{- end}}
+    </aside>
+    {{- end}}
+    <div class="article-main">
+      {{/* Block quotes in the text are set as pull quotes, and its images
+           as figures with their captions (public/themes/base.css). */}}
+      <div class="prose"{{editable . "body"}}>{{anchored (richtext .Body "content") $.Headings}}</div>
+
+      {{- with .Tags.Values}}
+      <ul class="tag-list" aria-label="{{str "tags"}}"{{editable $.Article "tags"}}>
+        {{range .}}<li><a class="tag" href="{{.URL}}">{{.Name}}</a></li>{{end}}
+      </ul>
+      {{- end}}
+
+      {{- with .Author.Value}}
+      <aside class="author-card author-card--wide" aria-labelledby="about-author">
+        {{with .Photo.Value}}<img class="avatar" src="{{variant . "avatar" | local}}" srcset="{{srcset . "avatar" "square" | local}}" sizes="5rem" width="80" height="80" alt="" style="object-position: {{focal .}}" loading="lazy" decoding="async">{{end}}
+        <div>
+          <p class="eyebrow">{{str "about_author"}}</p>
+          <h2 id="about-author"{{editable . "name"}}><a href="{{.URL}}">{{.Name}}</a></h2>
+          {{with .Bio}}<p{{editable $.Article.Author.Value "bio"}}>{{.}}</p>{{end}}
+          <a class="link-arrow" href="{{.URL}}">{{str "more_from" "author" .Name}} {{template "partials.icon" "arrow"}}</a>
+        </div>
+      </aside>
+      {{- end}}
+
+      {{- if or $.Newer $.Older}}
+      <nav class="prevnext" aria-label="{{str "prev_next"}}">
+        {{with $.Newer}}<a rel="prev" href="{{._url}}"><span>← {{str "newer"}}</span><strong{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</strong></a>{{else}}<span></span>{{end}}
+        {{with $.Older}}<a rel="next" href="{{._url}}"><span>{{str "older"}} →</span><strong{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</strong></a>{{end}}
+      </nav>
+      {{- end}}
+    </div>
+    {{- if eq $t "studio"}}{{template "partials.sidebar" ($.Side $.Sidebar)}}{{end}}
+  </div>
+</article>
+{{- end -}}
+
+{{- with .Related}}
+<section class="section related" aria-labelledby="related">
+  <div class="wrap">
+    <div class="sec-head"><div><h2 id="related">{{str "related"}}</h2></div><a class="link-arrow" href="{{$.Path "/articles"}}">{{str "all_articles"}} {{template "partials.icon" "arrow"}}</a></div>
+    <div class="grid-3">
+      {{range .}}{{template "partials.card" ($.Card . "h3")}}{{end}}
+    </div>
+  </div>
+</section>
+{{- end}}
+{{- end -}}

@@ -1,0 +1,4 @@
+{{/* Who said a testimonial, and its stars. . is the testimonial. */}}
+{{- with .rating}}{{with stars .}}<span class="stars" role="img" aria-label="{{str "rating" "rating" $.rating}}">{{.}}</span> {{end}}{{end -}}
+<b>{{.name}}</b>{{with .organisation}}<span{{with lang $ "organisation"}} lang="{{.}}"{{end}}>, {{.}}</span>{{end}}
+{{- /**/ -}}

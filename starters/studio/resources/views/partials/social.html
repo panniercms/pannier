@@ -1,0 +1,8 @@
+{{/* Links to the business elsewhere, from Site settings, as icons with
+     names for screen readers. . is the page's data. */}}
+{{- if or .Settings.instagram .Settings.linkedin}}
+<ul class="social" aria-label="{{str "follow"}}">
+  {{- with .Settings.instagram}}<li><a href="{{.}}" rel="me" aria-label="Instagram">{{template "partials.icon" "instagram"}}</a></li>{{end -}}
+  {{- with .Settings.linkedin}}<li><a href="{{.}}" rel="me" aria-label="LinkedIn">{{template "partials.icon" "linkedin"}}</a></li>{{end -}}
+</ul>
+{{- end}}

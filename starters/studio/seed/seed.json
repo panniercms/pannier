@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "name": "studio",
+  "order": ["strings", "services", "team", "testimonials", "forms", "pages", "home", "settings", "menus"],
+  "users": [
+    {
+      "handle": "editor",
+      "name": "Alex Editor",
+      "email": "editor@example.com",
+      "role": {
+        "name": "site-editor",
+        "label": "Site editor",
+        "description": "Writes and publishes the home page, pages, services, the team and testimonials, and reads the messages from the contact form. May read Site settings but not change them.",
+        "allow": {
+          "home": ["read", "update", "publish", "preview"],
+          "pages": ["read", "create", "update", "delete", "publish", "preview"],
+          "services": ["read", "create", "update", "delete", "publish", "preview"],
+          "team": ["read", "create", "update", "delete"],
+          "testimonials": ["read", "create", "update", "delete"],
+          "menus": ["read", "update"],
+          "strings": ["read", "update"],
+          "forms": ["read"],
+          "settings": ["read"],
+          "@media": ["read", "create", "update"],
+          "@submissions": ["read"]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "name": "journal",
+  "order": ["strings", "authors", "tags", "articles", "forms", "pages", "settings", "menus"],
+  "users": [
+    {"handle": "editor", "name": "Alex Editor", "email": "editor@example.com", "role": "editor"}
+  ]
+}

@@ -1,0 +1,20 @@
+{{/* Bold's hero: oversized type across the page, the emphasis outlined,
+     the text and buttons in a row under it, then every figure in a strip.
+     (dict "P" page data "S" block "I" its index). */}}
+{{- $p := .P}}{{$s := .S -}}
+<section class="block hero hero--bold"{{editable $p.Page "sections" $s._key}}>
+  <div class="wrap">
+    {{with $s.eyebrow}}<p class="tag"{{editable $p.Page "sections" $s._key "eyebrow"}}><span class="dot" aria-hidden="true"></span>{{.}}</p>{{end}}
+    {{if eq .I 0}}<h1{{editable $p.Page "sections" $s._key "heading"}}>{{emph $s.heading $s.emphasis}}</h1>{{else}}<h2 class="h1"{{editable $p.Page "sections" $s._key "heading"}}>{{emph $s.heading $s.emphasis}}</h2>{{end}}
+    <div class="hero-row">
+      {{with $s.text}}<p class="lead"{{editable $p.Page "sections" $s._key "text"}}>{{.}}</p>{{end}}
+      {{if or $s.primary $s.secondary}}<p class="actions">{{template "partials.button" (dict "L" $s.primary "Class" "btn btn--primary" "Icon" "arrow")}} {{template "partials.button" (dict "L" $s.secondary "Class" "btn btn--ghost")}}</p>{{end}}
+    </div>
+    {{with $s.image}}<div class="hero-media">{{template "partials.picture" (dict "M" . "Alt" .alt "Load" (or (and (eq $.I 0) "high") "lazy") "Kind" "wide" "Sizes" "(min-width: 80rem) 74rem, 92vw")}}</div>{{end}}
+  </div>
+  {{- with $s.figures}}
+  <ul class="figures" aria-label="{{str "figures"}}">
+    {{- range .}}<li{{editable $p.Page "sections" $s._key "figures" ._key}}><b>{{.value}}</b> <span>{{.label}}</span></li>{{end -}}
+  </ul>
+  {{- end}}
+</section>

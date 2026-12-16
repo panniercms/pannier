@@ -1,0 +1,74 @@
+[
+  {
+    "_handle": "contact",
+    "_publish": true,
+    "title": "Start a project",
+    "slug": "contact",
+    "submit_label": "Send",
+    "fields": [
+      {
+        "_type": "form_text",
+        "name": "name",
+        "label": "Your name",
+        "required": true,
+        "autocomplete": "name"
+      },
+      {
+        "_type": "form_email",
+        "name": "email",
+        "label": "Email",
+        "required": true,
+        "help": "We only use it to reply."
+      },
+      {
+        "_type": "form_select",
+        "name": "service",
+        "label": "What can we help with?",
+        "display": "radio",
+        "required": true,
+        "options": [
+          {
+            "value": "brand",
+            "label": "A brand"
+          },
+          {
+            "value": "website",
+            "label": "A website"
+          },
+          {
+            "value": "photography",
+            "label": "Photography"
+          },
+          {
+            "value": "other",
+            "label": "Something else"
+          }
+        ]
+      },
+      {
+        "_type": "form_textarea",
+        "name": "message",
+        "label": "Tell us about your project",
+        "required": true,
+        "max_length": 3000,
+        "help": "What you do, what you need, and when."
+      },
+      {
+        "_type": "form_consent",
+        "name": "privacy",
+        "label": "I agree",
+        "required": true,
+        "text": "We keep your message for a year, then delete it. We never share it."
+      }
+    ],
+    "confirmation": "message",
+    "confirmation_message": "Thank you. One of us will write back within two working days.",
+    "closed_message": "The form is closed for now. Write to hello@tidewell.example instead.",
+    "notifications": [
+      {
+        "to": "hello@tidewell.example",
+        "subject": "Tidewell Studio: {service} from {name}"
+      }
+    ]
+  }
+]

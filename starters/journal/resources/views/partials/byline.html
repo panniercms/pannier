@@ -1,0 +1,13 @@
+{{/* An article's author, date and reading time: (dict "C" a handlers.Card
+     "Avatar" size), Avatar the picture's size in pixels, 0 for none. */}}
+{{- $c := .C -}}{{- $av := .Avatar -}}
+{{- with $c.Article -}}
+<p class="byline">
+  {{- with .author -}}
+    {{- if $av}}{{with .photo}}<img class="avatar" src="{{variant . "avatar" | local}}" width="{{$av}}" height="{{$av}}" alt="" style="object-position: {{focal .}}" loading="lazy" decoding="async">{{end}}{{end -}}
+    {{- with .name}}{{if $c.Article.author._url}}<a class="byline-name" href="{{$c.Article.author._url}}" rel="author">{{.}}</a>{{else}}<span class="byline-name">{{.}}</span>{{end}}<span class="sep" aria-hidden="true">·</span>{{end -}}
+  {{- end -}}
+  {{- with .date}}<time datetime="{{$c.ISODate .}}">{{$c.Date .}}</time>{{end -}}
+  {{- with ._minutes}}<span class="sep" aria-hidden="true">·</span><span>{{str "reading_time" "minutes" .}}</span>{{end -}}
+</p>
+{{- end -}}

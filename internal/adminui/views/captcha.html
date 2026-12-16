@@ -1,0 +1,22 @@
+{{- /* pannier::captcha draws the captcha of a pannier.Form that asks for one
+     (ADR 0034, phase 3): a dict with Form, the *pannier.Form, and First,
+     true when the captcha has the form's first error, which gets the
+     focus. pannier::form includes it before the send button, only while
+     the form is shown, so the provider's script loads only for visitors
+     who see a form that asks for it. Pannier's captcha script draws the
+     widget of a built-in provider (turnstile, hcaptcha, recaptcha,
+     recaptcha-v3) in the element with data-pannier-captcha; a site with a
+     provider of its own copies this view to
+     resources/views/vendor/pannier/captcha.html and draws its widget
+     there, inside the form, so its token is posted under .Captcha.Field. */ -}}
+{{- $f := .Form -}}
+{{- $c := $f.Captcha -}}
+{{- $err := error "_captcha" $f.Bag -}}
+<div class="pannier-captcha{{if $err}} pannier-field-invalid{{end}}" id="{{$f.CaptchaID}}" role="group" aria-labelledby="{{$f.CaptchaID}}-label"{{if $err}} aria-describedby="{{$f.CaptchaID}}-error"{{end}} tabindex="-1"{{if .First}} autofocus{{end}}>
+  <p class="pannier-captcha-label" id="{{$f.CaptchaID}}-label">{{if $f.CaptchaInvisible}}{{$f.Text "captchaInvisible"}}{{else}}{{$f.Text "captchaLabel"}}{{end}}</p>
+  {{- with $err}}<p class="pannier-error" id="{{$f.CaptchaID}}-error">{{.}}</p>{{end}}
+  <div class="pannier-captcha-widget" data-pannier-captcha="{{$c.Provider}}" data-sitekey="{{$c.SiteKey}}" data-field="{{$c.Field}}" data-language="{{$f.Locale}}" data-unavailable="{{$f.Text "captchaUnavailable"}}"></div>
+  <p class="pannier-captcha-status" role="status"></p>
+  <noscript><p class="pannier-help">{{$f.Text "captchaScript"}}</p></noscript>
+  <script src="{{$f.CaptchaScript}}" defer></script>
+</div>

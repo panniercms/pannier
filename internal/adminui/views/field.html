@@ -1,0 +1,57 @@
+{{- /* pannier::field renders one field of a pannier.Form: a dict with Field,
+     a pannier.FormField, and First, true for the field with the form's
+     first error, which gets the focus. Labels, help and errors are tied to
+     the input with for, aria-describedby and aria-invalid. What the
+     visitor typed comes back only into the form they sent, the one whose
+     error bag holds the errors, not into another form, or another copy of
+     the same form, with a field of the same name. */ -}}
+{{- $f := .Field -}}
+{{- if $f.IsMessage}}
+<div class="pannier-form-message">{{$f.TextHTML}}</div>
+{{- else}}
+{{- $err := error $f.Name $f.Bag -}}
+{{- $mine := errors $f.Bag -}}
+{{- $req := $f.Text "requiredMark" -}}
+{{- $described := $f.Describedby (ne $err "") -}}
+<div class="pannier-field pannier-field-{{$f.Type}}{{if $err}} pannier-field-invalid{{end}}">
+{{- if and $f.IsChoice (ne $f.Shown "dropdown")}}
+  <fieldset id="{{$f.ID}}" tabindex="-1"{{with $described}} aria-describedby="{{.}}"{{end}}{{if $err}} aria-invalid="true"{{end}}{{if .First}} autofocus{{end}}>
+    <legend>{{$f.Label}}{{if $f.Required}} <span class="pannier-required">({{$req}})</span>{{end}}</legend>
+    {{- with $f.Help}}<p class="pannier-help" id="{{$f.HelpID}}">{{.}}</p>{{end}}
+    {{- with $err}}<p class="pannier-error" id="{{$f.ErrorID}}">{{.}}</p>{{end}}
+    {{- $name := $f.Name}}{{if eq $f.Shown "checkboxes"}}{{$name = printf "%s[]" $f.Name}}{{end}}
+    {{- range $i, $o := $f.Options}}
+    <div class="pannier-option">
+      <input type="{{if eq $f.Shown "checkboxes"}}checkbox{{else}}radio{{end}}" id="{{$f.OptionID $i}}" name="{{$name}}" value="{{$o.Value}}"{{if and $mine (checked $f.Name $o.Value "")}} checked{{end}}>
+      <label for="{{$f.OptionID $i}}">{{$o.Label}}</label>
+    </div>
+    {{- end}}
+  </fieldset>
+{{- else if $f.IsBox}}
+  {{- with $f.TextHTML}}<div class="pannier-help" id="{{$f.HelpID}}">{{.}}</div>{{end}}
+  {{- with $err}}<p class="pannier-error" id="{{$f.ErrorID}}">{{.}}</p>{{end}}
+  <div class="pannier-option">
+    <input type="hidden" name="{{$f.Name}}" value="0">
+    <input type="checkbox" id="{{$f.ID}}" name="{{$f.Name}}" value="1"{{if $mine}}{{if checked $f.Name 1 $f.Checked}} checked{{end}}{{else if $f.Checked}} checked{{end}}{{if $f.Required}} required{{end}}{{if or $f.TextHTML $f.Help $err}} aria-describedby="{{if or $f.TextHTML $f.Help}}{{$f.HelpID}}{{end}}{{if $err}} {{$f.ErrorID}}{{end}}"{{end}}{{if $err}} aria-invalid="true"{{end}}{{if .First}} autofocus{{end}}>
+    <label for="{{$f.ID}}">{{$f.Label}}{{if $f.Required}} <span class="pannier-required">({{$req}})</span>{{end}}</label>
+  </div>
+  {{- if and $f.Help (not $f.TextHTML)}}<p class="pannier-help" id="{{$f.HelpID}}">{{$f.Help}}</p>{{end}}
+{{- else}}
+  <label for="{{$f.ID}}">{{$f.Label}}{{if $f.Required}} <span class="pannier-required">({{$req}})</span>{{end}}</label>
+  {{- if or $f.Help $f.Limit}}<p class="pannier-help" id="{{$f.HelpID}}">{{$f.Help}}{{if and $f.Help $f.Limit}} {{end}}{{$f.Limit}}</p>{{end}}
+  {{- with $err}}<p class="pannier-error" id="{{$f.ErrorID}}">{{.}}</p>{{end}}
+  {{- if $f.IsLong}}
+  <textarea id="{{$f.ID}}" name="{{$f.Name}}" rows="6"{{with $f.MaxLength}} maxlength="{{.}}"{{end}}{{with $f.Placeholder}} placeholder="{{.}}"{{end}}{{if $f.Required}} required{{end}}{{with $described}} aria-describedby="{{.}}"{{end}}{{if $err}} aria-invalid="true"{{end}}{{if .First}} autofocus{{end}}>{{if $mine}}{{old $f.Name}}{{end}}</textarea>
+  {{- else if $f.IsChoice}}
+  <select id="{{$f.ID}}" name="{{$f.Name}}"{{if $f.Required}} required{{end}}{{with $described}} aria-describedby="{{.}}"{{end}}{{if $err}} aria-invalid="true"{{end}}{{if .First}} autofocus{{end}}>
+    <option value="">{{$f.Text "selectPrompt"}}</option>
+    {{- range $f.Options}}
+    <option value="{{.Value}}"{{if and $mine (selected $f.Name .Value "")}} selected{{end}}>{{.Label}}</option>
+    {{- end}}
+  </select>
+  {{- else}}
+  <input type="{{$f.InputType}}" id="{{$f.ID}}" name="{{$f.Name}}" value="{{if $mine}}{{old $f.Name}}{{end}}"{{with $f.InputMode}} inputmode="{{.}}"{{end}}{{with $f.AutoComplete}} autocomplete="{{.}}"{{end}}{{if eq $f.Type "text"}}{{with $f.MaxLength}} maxlength="{{.}}"{{end}}{{end}}{{if eq $f.Type "date"}}{{with $f.DateMin}} min="{{.}}"{{end}}{{with $f.DateMax}} max="{{.}}"{{end}}{{end}}{{with $f.Placeholder}} placeholder="{{.}}"{{end}}{{if $f.Required}} required{{end}}{{with $described}} aria-describedby="{{.}}"{{end}}{{if $err}} aria-invalid="true"{{end}}{{if .First}} autofocus{{end}}>
+  {{- end}}
+{{- end}}
+</div>
+{{- end}}

@@ -1,0 +1,25 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+<header class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">{{.Settings.site_name}}</p>
+    <h1>{{if .Query}}{{str "search_results" "query" .Query}}{{else}}{{str "search"}}{{end}}</h1>
+    {{if not .Query}}<p class="page-sub">{{str "search_intro"}}</p>{{end}}
+    {{template "partials.search" (.SearchBox "q" .Query)}}
+  </div>
+</header>
+<section class="section listing" aria-labelledby="search-count">
+  <div class="wrap">
+    {{- with .Articles -}}
+    <p class="count" id="search-count" role="status">{{template "partials.count" (len .)}}</p>
+    <div class="grid-3">
+      {{range $i, $a := .}}{{if eq $i 0}}{{template "partials.card" ($.Card $a "first")}}{{else}}{{template "partials.card" ($.Card $a)}}{{end}}{{end}}
+    </div>
+    {{- else -}}
+    {{if .Query}}<p class="empty" id="search-count" role="status">{{str "search_none" "query" .Query}}</p>{{else}}<p class="visually-hidden" id="search-count">{{str "search"}}</p>{{end}}
+    {{with .Topics}}<div class="search-topics">{{template "partials.chips" ($.Chips . "-" 0)}}</div>{{end}}
+    {{- end -}}
+  </div>
+</section>
+{{- end -}}

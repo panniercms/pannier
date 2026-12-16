@@ -1,0 +1,459 @@
+package pannier
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"path"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/panniercms/pannier/schema"
+)
+
+// The seed format, version 1 (ADR 0037, docs/starters.md):
+//
+//	seed/
+//	  seed.json             {"format": 1, "name": …, "order": [collections], "users": […]}
+//	  media/media.json      [{"file", "alt", "focal_point", "folder", "source", "author", "licence", …}]
+//	  media/*.jpg|png       the images
+//	  content/<name>.json   [records]; long rich text in content/<name>/*.md
+//
+// This file reads and checks the files; seed.go writes what they say.
+
+// seedFormat is the version of the seed format this Pannier reads.
+const seedFormat = 1
+
+// seedManifest is seed.json.
+type seedManifest struct {
+	Format int        `json:"format"`
+	Name   string     `json:"name"`
+	Order  []string   `json:"order"`
+	Users  []seedUser `json:"users"`
+}
+
+// seedUser is a demo account, made by pannier:seed --users.
+type seedUser struct {
+	Handle string          `json:"handle"`
+	Name   string          `json:"name"`
+	Email  string          `json:"email"`
+	Role   json.RawMessage `json:"role"`
+	// role is Role read: a role's name, or a role to create.
+	role    string
+	newRole *seedRole
+}
+
+// seedRole is a role a demo user needs that the site does not have.
+type seedRole struct {
+	Name        string              `json:"name"`
+	Label       string              `json:"label"`
+	Description string              `json:"description"`
+	Allow       map[string][]string `json:"allow"`
+	Locales     []string            `json:"locales"`
+}
+
+// seedMediaEntry is one image of media/media.json.
+type seedMediaEntry struct {
+	File       string          `json:"file"`
+	Alt        *string         `json:"alt"`
+	Decorative bool            `json:"decorative"`
+	FocalPoint *seedFocalPoint `json:"focal_point"`
+	// Folder is the path of the library's folder the image goes in, such
+	// as "Covers" (ADR 0044); it is made when missing.
+	Folder  string `json:"folder"`
+	Title   string `json:"title"`
+	Source  string `json:"source"`
+	Author  string `json:"author"`
+	Licence string `json:"licence"`
+	Notes   string `json:"notes"`
+	Checked string `json:"checked"`
+
+	line     int
+	data     []byte // the file
+	checksum string
+	mime     string
+	ext      string
+}
+
+type seedFocalPoint struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// seedLicences are the licences a seed's images may have (ADR 0037): public
+// domain (the Public Domain Mark) and CC0, which anyone may reuse without
+// credit, and Apache-2.0 for a project's own drawings.
+var seedLicences = []string{"PDM", "CC0-1.0", "Apache-2.0"}
+
+// seedEntry is one record of content/<collection>.json.
+type seedEntry struct {
+	collection *schema.Collection
+	file       string // content/articles.json
+	line       int
+	raw        []byte
+	values     map[string]any
+	handle     string
+}
+
+func (e *seedEntry) where() string { return fmt.Sprintf("%s:%d", e.file, e.line) }
+
+// seedFiles is a seed read and checked against the collections.
+type seedFiles struct {
+	name     string
+	fsys     fs.FS
+	manifest seedManifest
+	media    []*seedMediaEntry
+	// entries are the records, collection by collection in the order
+	// seed.json gives.
+	entries []*seedEntry
+}
+
+// seedError is a mistake in a seed's files, with where it is.
+type seedError struct{ msg string }
+
+func (e *seedError) Error() string { return e.msg }
+
+func seedErrorf(format string, args ...any) error {
+	return &seedError{msg: fmt.Sprintf(format, args...)}
+}
+
+// seedRoot returns the directory of s.Files that holds seed.json: the root,
+// or a "seed" directory in it, as //go:embed seed gives.
+func seedRoot(s Seed) (fs.FS, error) {
+	if _, err := fs.Stat(s.Files, "seed.json"); err == nil {
+		return s.Files, nil
+	}
+	if _, err := fs.Stat(s.Files, "seed/seed.json"); err == nil {
+		return fs.Sub(s.Files, "seed")
+	}
+	return nil, seedErrorf("seed %s: no seed.json in its files, or in a seed directory in them", s.Name)
+}
+
+// readSeed reads a seed's files and checks them against the collections.
+func readSeed(reg *schema.Registry, s Seed) (*seedFiles, error) {
+	fsys, err := seedRoot(s)
+	if err != nil {
+		return nil, err
+	}
+	sf := &seedFiles{name: s.Name, fsys: fsys}
+	data, err := fs.ReadFile(fsys, "seed.json")
+	if err != nil {
+		return nil, err
+	}
+	if err := strictJSON(data, &sf.manifest); err != nil {
+		return nil, seedErrorf("seed.json: %v", err)
+	}
+	m := &sf.manifest
+	switch {
+	case m.Format != seedFormat:
+		return nil, seedErrorf("seed.json: format is %d; this Pannier reads format %d", m.Format, seedFormat)
+	case m.Name != "" && m.Name != s.Name:
+		return nil, seedErrorf("seed.json: name is %q, but the application registers the seed as %q", m.Name, s.Name)
+	}
+	for _, name := range m.Order {
+		if reg.Collection(name) == nil {
+			return nil, seedErrorf("seed.json: order names %q, which is not a collection", name)
+		}
+	}
+	if err := sf.readUsers(); err != nil {
+		return nil, err
+	}
+	if err := sf.readMedia(); err != nil {
+		return nil, err
+	}
+	files, _ := fs.ReadDir(fsys, "content")
+	for _, f := range files {
+		name, ok := strings.CutSuffix(f.Name(), ".json")
+		if f.IsDir() || !ok {
+			continue
+		}
+		if !slices.Contains(m.Order, name) {
+			return nil, seedErrorf("content/%s: %s is not in seed.json's order; add it there, after the collections it points to", f.Name(), name)
+		}
+	}
+	for _, name := range m.Order {
+		if err := sf.readCollection(reg.Collection(name), reg); err != nil {
+			return nil, err
+		}
+	}
+	return sf, nil
+}
+
+func (sf *seedFiles) readUsers() error {
+	seen := map[string]bool{}
+	for i := range sf.manifest.Users {
+		u := &sf.manifest.Users[i]
+		where := fmt.Sprintf("seed.json: users[%d]", i)
+		switch {
+		case u.Handle == "" || u.Email == "" || u.Name == "":
+			return seedErrorf("%s: give a handle, a name and an email", where)
+		case seen[u.Handle]:
+			return seedErrorf("%s: the handle %q is used twice", where, u.Handle)
+		}
+		seen[u.Handle] = true
+		if err := json.Unmarshal(u.Role, &u.role); err == nil {
+			continue
+		}
+		u.newRole = &seedRole{}
+		if err := strictJSON(u.Role, u.newRole); err != nil || u.newRole.Name == "" {
+			return seedErrorf("%s: role is a role's name, or a role with a name, label, allow and locales", where)
+		}
+		u.role = u.newRole.Name
+	}
+	return nil
+}
+
+func (sf *seedFiles) readMedia() error {
+	const list = "media/media.json"
+	data, err := fs.ReadFile(sf.fsys, list)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	entries, err := jsonEntries(data)
+	if err != nil {
+		return seedErrorf("%s: %v", list, err)
+	}
+	listed := map[string]bool{}
+	for _, raw := range entries {
+		m := &seedMediaEntry{line: raw.line}
+		if err := strictJSON(raw.data, m); err != nil {
+			return seedErrorf("%s:%d: %v", list, raw.line, err)
+		}
+		where := fmt.Sprintf("%s:%d", list, raw.line)
+		switch {
+		case m.File == "" || path.Base(m.File) != m.File:
+			return seedErrorf("%s: file must be a file name in media/", where)
+		case listed[m.File]:
+			return seedErrorf("%s: %s is listed twice", where, m.File)
+		case (m.Alt == nil || strings.TrimSpace(*m.Alt) == "") && !m.Decorative:
+			return seedErrorf("%s: %s needs alt text; mark an image that only decorates with \"decorative\": true", where, m.File)
+		case !slices.Contains(seedLicences, m.Licence):
+			return seedErrorf("%s: %s has the licence %q; a seed's images must be %s", where, m.File, m.Licence, strings.Join(seedLicences, ", "))
+		case m.Licence != "Apache-2.0" && (m.Source == "" || m.Author == ""):
+			return seedErrorf("%s: %s needs its source and author", where, m.File)
+		case m.Folder != "" && !validFolderPath(m.Folder):
+			return seedErrorf("%s: folder %q must be folder names with / between them, at most %d deep, each 1 to %d characters", where, m.Folder, schema.MediaFolderMaxDepth, schema.MediaFolderNameMax)
+		case m.FocalPoint != nil && (m.FocalPoint.X < 0 || m.FocalPoint.X > 1 || m.FocalPoint.Y < 0 || m.FocalPoint.Y > 1):
+			return seedErrorf("%s: a focal point is x and y from 0 to 1", where)
+		}
+		listed[m.File] = true
+		if m.data, err = fs.ReadFile(sf.fsys, "media/"+m.File); err != nil {
+			return seedErrorf("%s: %s is not in media/", where, m.File)
+		}
+		m.mime = http.DetectContentType(m.data)
+		var ok bool
+		if m.ext, ok = seedImageTypes[m.mime]; !ok {
+			return seedErrorf("%s: %s is %s; a seed's images are JPEG, PNG, GIF or WebP", where, m.File, m.mime)
+		}
+		sum := sha256.New()
+		sum.Write(compactJSON(raw.data))
+		sum.Write(m.data)
+		m.checksum = hex.EncodeToString(sum.Sum(nil))
+		sf.media = append(sf.media, m)
+	}
+	files, _ := fs.ReadDir(sf.fsys, "media")
+	for _, f := range files {
+		if !f.IsDir() && f.Name() != "media.json" && !strings.HasPrefix(f.Name(), ".") && !listed[f.Name()] {
+			return seedErrorf("media/%s is not listed in %s, with its source, author and licence", f.Name(), list)
+		}
+	}
+	return nil
+}
+
+var seedImageTypes = map[string]string{"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}
+
+// seedKeys are the keys an entry may have besides its fields.
+var seedKeys = []string{"_handle", "_publish", "_locales", "_schedule", "_history"}
+
+func (sf *seedFiles) readCollection(c *schema.Collection, reg *schema.Registry) error {
+	file := "content/" + c.Name + ".json"
+	data, err := fs.ReadFile(sf.fsys, file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	raws, err := jsonEntries(data)
+	if err != nil {
+		return seedErrorf("%s: %v", file, err)
+	}
+	if c.Single && len(raws) > 1 {
+		return seedErrorf("%s: %s is a single collection, so it has one entry", file, c.Name)
+	}
+	handles := map[string]bool{}
+	for _, raw := range raws {
+		e := &seedEntry{collection: c, file: file, line: raw.line, raw: compactJSON(raw.data)}
+		dec := json.NewDecoder(bytes.NewReader(raw.data))
+		dec.UseNumber()
+		if err := dec.Decode(&e.values); err != nil || e.values == nil {
+			return seedErrorf("%s: an entry is an object of field values", e.where())
+		}
+		e.handle, _ = e.values["_handle"].(string)
+		switch {
+		case e.handle == "":
+			return seedErrorf("%s: give the entry a _handle, unique in %s", e.where(), c.Name)
+		case handles[e.handle]:
+			return seedErrorf("%s: the handle %q is used twice in %s", e.where(), e.handle, c.Name)
+		}
+		handles[e.handle] = true
+		for key, v := range e.values {
+			if err := checkSeedKey(c, key, v, false); err != nil {
+				return seedErrorf("%s: %v", e.where(), err)
+			}
+		}
+		if locales, ok := e.values["_locales"].(map[string]any); ok {
+			for code, v := range locales {
+				values, ok := v.(map[string]any)
+				switch {
+				case !ok:
+					return seedErrorf("%s: _locales.%s is an object of field values", e.where(), code)
+				case !slices.Contains(reg.LocaleCodes(), code) || code == reg.DefaultLocale():
+					return seedErrorf("%s: _locales names %q, which is not a locale other than the default", e.where(), code)
+				}
+				for key, v := range values {
+					if err := checkSeedKey(c, key, v, true); err != nil {
+						return seedErrorf("%s: _locales.%s: %v", e.where(), code, err)
+					}
+				}
+			}
+		} else if _, set := e.values["_locales"]; set {
+			return seedErrorf("%s: _locales is an object, by locale code", e.where())
+		}
+		if h, set := e.values["_history"]; set {
+			list, ok := h.([]any)
+			if !ok {
+				return seedErrorf("%s: _history is a list of earlier values", e.where())
+			}
+			for i, v := range list {
+				values, ok := v.(map[string]any)
+				if !ok {
+					return seedErrorf("%s: _history[%d] is an object of field values", e.where(), i)
+				}
+				for key, v := range values {
+					if err := checkSeedKey(c, key, v, false); err != nil || strings.HasPrefix(key, "_") {
+						return seedErrorf("%s: _history[%d]: %s is not a field of %s", e.where(), i, key, c.Name)
+					}
+				}
+			}
+		}
+		if _, set := e.values["_schedule"]; set && !c.Drafts {
+			return seedErrorf("%s: _schedule needs a collection with drafts; %s has none", e.where(), c.Name)
+		}
+		sf.entries = append(sf.entries, e)
+	}
+	return nil
+}
+
+// checkSeedKey checks one key of an entry. In a locale's values only
+// localized fields may be given.
+func checkSeedKey(c *schema.Collection, key string, _ any, locale bool) error {
+	if strings.HasPrefix(key, "_") {
+		if locale {
+			if key == "_publish" {
+				return fmt.Errorf("give _publish at the top of the entry; it publishes every locale")
+			}
+			return fmt.Errorf("%s does not go in a locale's values", key)
+		}
+		if !slices.Contains(seedKeys, key) {
+			return fmt.Errorf("%s is not a seed key; use %s", key, strings.Join(seedKeys, ", "))
+		}
+		return nil
+	}
+	f := c.Field(key)
+	if f == nil {
+		return fmt.Errorf("%s is not a field of %s", key, c.Name)
+	}
+	if locale && !f.Localized {
+		return fmt.Errorf("%s is not localized: it is the same in every locale, so give it at the top of the entry", key)
+	}
+	return nil
+}
+
+// jsonEntry is one value of a JSON array, with its line.
+type jsonEntry struct {
+	data []byte
+	line int
+}
+
+// jsonEntries reads a JSON array, keeping the line each entry starts on.
+func jsonEntries(data []byte) ([]jsonEntry, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('[') {
+		return nil, fmt.Errorf("the file is a JSON array of entries")
+	}
+	var out []jsonEntry
+	for dec.More() {
+		start := int(dec.InputOffset())
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
+			return nil, fmt.Errorf("line %d: %w", lineAt(data, start), err)
+		}
+		for start < len(data) && strings.IndexByte(" \t\r\n,", data[start]) >= 0 {
+			start++
+		}
+		out = append(out, jsonEntry{data: raw, line: lineAt(data, start)})
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func lineAt(data []byte, offset int) int {
+	return bytes.Count(data[:min(offset, len(data))], []byte("\n")) + 1
+}
+
+// strictJSON decodes data into v, refusing keys v does not have.
+func strictJSON(data []byte, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
+}
+
+func compactJSON(data []byte) []byte {
+	var b bytes.Buffer
+	if json.Compact(&b, data) != nil {
+		return data
+	}
+	return b.Bytes()
+}
+
+var relativeTime = regexp.MustCompile(`^([+-])(\d{1,6})([mhdw])$`)
+
+// seedTime reads a date or date-time from a seed: relative to now ("-12d",
+// "+3h", "-2w", "-30m") or absolute. ok is false for text that is
+// neither, which is passed on for the field to check.
+func seedTime(s string, now time.Time) (t time.Time, relative, ok bool) {
+	if m := relativeTime.FindStringSubmatch(s); m != nil {
+		n, _ := strconv.Atoi(m[2])
+		unit := map[string]time.Duration{"m": time.Minute, "h": time.Hour, "d": 24 * time.Hour, "w": 7 * 24 * time.Hour}[m[3]]
+		d := time.Duration(n) * unit
+		if m[1] == "-" {
+			d = -d
+		}
+		return now.Add(d).Truncate(time.Minute), true, true
+	}
+	for _, layout := range []string{time.RFC3339, time.DateOnly} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t, false, true
+		}
+	}
+	return time.Time{}, false, false
+}
+
+// validFolderPath reports whether a seed's folder is a path the media
+// library takes.
+func validFolderPath(p string) bool {
+	_, err := schema.SplitFolderPath(p)
+	return err == nil
+}

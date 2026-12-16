@@ -1,0 +1,337 @@
+[
+  {
+    "_handle": "contact",
+    "_publish": true,
+    "title": "Contact",
+    "slug": "contact",
+    "sections": [
+      {
+        "_type": "contact",
+        "heading": "Tell us about your project",
+        "text": "A few lines are enough. We answer within two working days, and the first call is free.",
+        "form": "contact"
+      },
+      {
+        "_type": "faq",
+        "heading": "Before you write",
+        "items": [
+          {
+            "question": "What should I tell you?",
+            "answer": "What your business does, what you need, and when. A budget helps, but is not required."
+          },
+          {
+            "question": "Can I visit the studio?",
+            "answer": "Of course. Write first, so one of us is there."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_handle": "privacy",
+    "_publish": true,
+    "title": "Privacy",
+    "slug": "privacy",
+    "sections": [
+      {
+        "_type": "text",
+        "body": "@privacy.en.md"
+      }
+    ]
+  },
+  {
+    "_handle": "how-we-work",
+    "_publish": true,
+    "title": "How we work",
+    "slug": "how-we-work",
+    "sections": [
+      {
+        "_type": "features",
+        "eyebrow": "From first call to launch",
+        "heading": "Four steps, no surprises.",
+        "intro": "Every project follows the same path, whatever its size.",
+        "items": [
+          {
+            "icon": "chat",
+            "title": "1. Listen",
+            "text": "A free call, then a fixed quote within a week."
+          },
+          {
+            "icon": "compass",
+            "title": "2. Shape",
+            "text": "Two directions, shown on your real things."
+          },
+          {
+            "icon": "window",
+            "title": "3. Build",
+            "text": "The one you pick, finished and tested."
+          },
+          {
+            "icon": "spark",
+            "title": "4. Hand over",
+            "text": "Every file, a short guide and a year of care."
+          }
+        ]
+      },
+      {
+        "_type": "split",
+        "heading": "You see the work as it grows.",
+        "image": "process.jpg",
+        "side": "left",
+        "body": "A short note every Friday says what we did, what is next and what we need from you. No status meetings, no surprises at the end."
+      },
+      {
+        "_type": "faq",
+        "eyebrow": "Good to know",
+        "heading": "Questions we hear often",
+        "items": [
+          {
+            "question": "How much does a project cost?",
+            "answer": "Each service shows where its price starts. After a first call we send a fixed quote, and that is the price you pay."
+          },
+          {
+            "question": "How soon can you start?",
+            "answer": "We take on two or three projects at a time, so usually within a month. The note at the top of the home page says what is free."
+          },
+          {
+            "question": "Do you work with businesses outside Saltmere?",
+            "answer": "Yes. Most of the work happens on calls; we travel for workshops and photography."
+          },
+          {
+            "question": "Who owns the work?",
+            "answer": "You do, once the last invoice is paid: every file, every picture and the website's content."
+          }
+        ]
+      },
+      {
+        "_type": "cta",
+        "heading": "Have a project in mind?",
+        "text": "The first call is free. We answer within two working days.",
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact",
+          "label": "Tell us about it"
+        }
+      }
+    ]
+  },
+  {
+    "_handle": "services",
+    "_publish": true,
+    "title": "Services",
+    "slug": "services",
+    "sections": [
+      {
+        "_type": "hero",
+        "image": "process.jpg",
+        "heading": "Services for small brands with big plans.",
+        "emphasis": "big plans.",
+        "text": "Five things we do well, alone or together. Each has a fixed price, agreed before we start.",
+        "primary": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact",
+          "label": "Book a free call"
+        }
+      },
+      {
+        "_type": "services",
+        "eyebrow": "What we do",
+        "heading": "Pick one, or all five."
+      },
+      {
+        "_type": "testimonials",
+        "heading": "What clients say",
+        "testimonials": [
+          "olive-co",
+          "atlas-clinic",
+          "ferro"
+        ]
+      },
+      {
+        "_type": "faq",
+        "eyebrow": "Good to know",
+        "heading": "Questions we hear often",
+        "items": [
+          {
+            "question": "How much does a project cost?",
+            "answer": "Each service shows where its price starts. After a first call we send a fixed quote, and that is the price you pay."
+          },
+          {
+            "question": "How soon can you start?",
+            "answer": "We take on two or three projects at a time, so usually within a month. The note at the top of the home page says what is free."
+          },
+          {
+            "question": "Do you work with businesses outside Saltmere?",
+            "answer": "Yes. Most of the work happens on calls; we travel for workshops and photography."
+          },
+          {
+            "question": "Who owns the work?",
+            "answer": "You do, once the last invoice is paid: every file, every picture and the website's content."
+          }
+        ]
+      },
+      {
+        "_type": "cta",
+        "heading": "Have a project in mind?",
+        "text": "The first call is free. We answer within two working days.",
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact",
+          "label": "Tell us about it"
+        }
+      }
+    ]
+  },
+  {
+    "_handle": "work",
+    "_publish": true,
+    "title": "Work",
+    "slug": "work",
+    "sections": [
+      {
+        "_type": "hero",
+        "image": "camera.jpg",
+        "heading": "Work for independent businesses.",
+        "emphasis": "independent",
+        "text": "Bakeries, clinics, hotels and shops: a few of the businesses we have named, shaped and built for.",
+        "primary": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact",
+          "label": "Start a project"
+        }
+      },
+      {
+        "_type": "gallery",
+        "eyebrow": "Selected work",
+        "heading": "Recent projects",
+        "images": [
+          {
+            "image": "work-bakehouse.jpg",
+            "caption": "Bakehouse · identity and website"
+          },
+          {
+            "image": "work-atlas.jpg",
+            "caption": "Atlas Clinic · website"
+          },
+          {
+            "image": "work-olive.jpg",
+            "caption": "Olive&Co · name, label and shop"
+          },
+          {
+            "image": "work-northpier.jpg",
+            "caption": "Northpier · photography"
+          }
+        ]
+      },
+      {
+        "_type": "testimonials",
+        "heading": "What clients say",
+        "testimonials": [
+          "northpier",
+          "bakehouse",
+          "weave-coop"
+        ]
+      },
+      {
+        "_type": "cta",
+        "heading": "Have a project in mind?",
+        "text": "The first call is free. We answer within two working days.",
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact",
+          "label": "Tell us about it"
+        }
+      }
+    ]
+  },
+  {
+    "_handle": "about",
+    "_publish": true,
+    "title": "About",
+    "slug": "about",
+    "sections": [
+      {
+        "_type": "hero",
+        "image": "hero.jpg",
+        "eyebrow": "About Tidewell",
+        "heading": "Six people, one room by the harbour.",
+        "emphasis": "one room",
+        "text": "We are named after the old tide well two doors from our first room. We started in 2014 to give small businesses the care big ones pay agencies for.",
+        "primary": {
+          "type": "record",
+          "collection": "pages",
+          "id": "how-we-work",
+          "label": "How we work"
+        }
+      },
+      {
+        "_type": "split",
+        "eyebrow": "The studio",
+        "heading": "Small on purpose.",
+        "image": "studio-room.jpg",
+        "side": "right",
+        "body": "We could grow, and we choose not to. Six people means you talk to the person doing the work, every time.\n\nWe share one long table on Harbourside, a short walk from most of our clients. Come and visit: the coffee is good.",
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact",
+          "label": "Visit us"
+        }
+      },
+      {
+        "_type": "features",
+        "eyebrow": "What we believe",
+        "heading": "Four promises we keep.",
+        "items": [
+          {
+            "icon": "chat",
+            "title": "Plain words",
+            "text": "Every choice explained, no jargon."
+          },
+          {
+            "icon": "clock",
+            "title": "On time",
+            "text": "Dates agreed at the start, and kept."
+          },
+          {
+            "icon": "leaf",
+            "title": "Built to last",
+            "text": "Work that still fits in five years."
+          },
+          {
+            "icon": "check",
+            "title": "Yours to keep",
+            "text": "Every file and every word is yours."
+          }
+        ]
+      },
+      {
+        "_type": "team",
+        "eyebrow": "The team",
+        "heading": "The people you'll work with.",
+        "intro": "Four of the six; the other two are usually out taking pictures."
+      },
+      {
+        "_type": "clients",
+        "heading": "Trusted by",
+        "names": "Olive&Co\nNORTHPIER\nbakehouse\nAtlas Clinic\nFerro"
+      },
+      {
+        "_type": "cta",
+        "heading": "Have a project in mind?",
+        "text": "The first call is free. We answer within two working days.",
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "contact",
+          "label": "Tell us about it"
+        }
+      }
+    ]
+  }
+]

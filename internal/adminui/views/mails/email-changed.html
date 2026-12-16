@@ -1,0 +1,20 @@
+{{/* The notice, sent to the old address, that an account's email address was changed (ADR 0038, section 6).
+     Every sentence comes translated, in the recipient's language, from the
+     mailable (internal/adminui/accountmail.go). Override it with
+     vendor:publish like any of Pannier's views. */}}
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>{{.Heading}}</h1>
+{{range .Before}}<p>{{.}}</p>
+{{end}}
+{{- if .URL}}{{template "mail::button" (dict "Label" .Button "URL" .URL)}}{{end}}
+{{range .After}}<p>{{.}}</p>
+{{end}}
+{{- end}}
+
+{{define "subcopy"}}{{if .URL}}{{template "mail::subcopy" (render "link" .)}}{{end}}{{end}}
+
+{{define "link"}}{{.LinkHint}} <a href="{{.URL}}">{{.URL}}</a>{{end}}
+
+{{define "footer"}}{{template "mail::footer" .Footer}}{{end}}

@@ -1,0 +1,34 @@
+[
+  {
+    "_handle": "settings",
+    "site_name": "Tidewell Studio",
+    "tagline": "Brands and websites for independent businesses.",
+    "footer": "This is demo content from Pannier's Studio starter. Replace it with your own.",
+    "theme": "warm",
+    "scheme": "theme",
+    "brand_colour": null,
+    "header_link": {
+      "type": "record",
+      "collection": "pages",
+      "id": "contact",
+      "label": "Book a call"
+    },
+    "email": "hello@tidewell.example",
+    "phone": "+44 1632 960 123",
+    "address": "4 Ropewalk Lane\nSaltmere",
+    "area": "Harbourside, Saltmere",
+    "map": "https://www.openstreetmap.org/",
+    "hours": [
+      {
+        "days": "Monday to Friday",
+        "times": "9:00 to 18:00"
+      },
+      {
+        "days": "Saturday and Sunday",
+        "times": "Closed"
+      }
+    ],
+    "instagram": "https://www.instagram.com/",
+    "linkedin": "https://www.linkedin.com/"
+  }
+]

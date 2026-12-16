@@ -1,0 +1,20 @@
+[
+  {"name": "boolean eq",
+   "fields": {"multi_day": {"kind": "boolean"}},
+   "rule": {"field": "multi_day", "op": "eq", "value": true},
+   "cases": [{"values": {"multi_day": true}, "holds": true},
+             {"values": {"multi_day": false}, "holds": false},
+             {"values": {"multi_day": null}, "holds": false},
+             {"values": {}, "holds": false}]},
+  {"name": "boolean ne true holds when false or empty",
+   "fields": {"on_sale": {"kind": "boolean"}},
+   "rule": {"field": "on_sale", "op": "ne", "value": true},
+   "cases": [{"values": {"on_sale": false}, "holds": true},
+             {"values": {"on_sale": null}, "holds": true},
+             {"values": {"on_sale": true}, "holds": false}]},
+  {"name": "false is a value, not empty",
+   "fields": {"on_sale": {"kind": "boolean"}},
+   "rule": {"field": "on_sale", "op": "null", "value": true},
+   "cases": [{"values": {"on_sale": false}, "holds": false},
+             {"values": {"on_sale": null}, "holds": true}]}
+]

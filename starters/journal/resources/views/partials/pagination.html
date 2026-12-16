@@ -1,0 +1,13 @@
+{{/* Links to each page of a list: a handlers.ListPage. */}}
+{{- with .Pages -}}
+<nav class="pagination" aria-label="{{str "pages"}}">
+  <ul>
+    <li>{{with $.Prev}}<a class="pg pg--edge" href="{{.}}" rel="prev">← {{str "newer"}}</a>{{else}}<span class="pg pg--edge" aria-disabled="true">← {{str "newer"}}</span>{{end}}</li>
+    {{- range . -}}
+    <li><a class="pg" href="{{.URL}}" aria-label="{{str "page_n" "page" .Number}}"{{if .Current}} aria-current="page"{{end}}>{{.Number}}</a></li>
+    {{- end -}}
+    <li>{{with $.Next}}<a class="pg pg--edge" href="{{.}}" rel="next">{{str "older"}} →</a>{{else}}<span class="pg pg--edge" aria-disabled="true">{{str "older"}} →</span>{{end}}</li>
+  </ul>
+  <p class="pg-status">{{str "page_of" "page" $.Articles.CurrentPage "pages" $.Articles.LastPage}}</p>
+</nav>
+{{- end -}}

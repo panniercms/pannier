@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Please report security problems privately, through the Security tab, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add this field to a collection: …
+        2. Run `go run . pannier:migrate`
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `pannier:doctor`
+      description: Run `go run . pannier:doctor` in `app/` (or `./your-binary pannier:doctor`) and paste what it prints. It redacts database passwords. It tells us the version, database, migrations and directories without back-and-forth.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pannier version or commit
+      description: The first line of the `pannier:doctor` output has it.
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options: [SQLite, PostgreSQL, Both, Not sure]
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "macOS 16, Go 1.27.1, Node 24.3, Docker 29 (or not used)"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or output
+      description: Remove passwords, tokens and keys first.
+      render: shell

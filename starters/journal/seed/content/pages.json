@@ -1,0 +1,109 @@
+[
+  {
+    "_handle": "about",
+    "_publish": true,
+    "title": "About",
+    "sections": [
+      {
+        "_type": "hero",
+        "heading": "Small pieces of a long story",
+        "text": "Loom & Lever tells the history of computing one machine, one person and one idea at a time.",
+        "image": "difference-engine.jpg"
+      },
+      {
+        "_type": "text",
+        "body": "@about.en.md"
+      },
+      {
+        "_type": "quote",
+        "text": "We may say most aptly, that the Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.",
+        "cite": "Ada Lovelace, 1843"
+      },
+      {
+        "_type": "gallery",
+        "heading": "From the archive",
+        "images": [
+          {
+            "image": "eniac.jpg",
+            "caption": "ENIAC, programmed with cables and switches."
+          },
+          {
+            "image": "core-memory.jpg",
+            "caption": "Core rope memory: wires threaded through or around each ring store a fixed program."
+          },
+          {
+            "image": "apollo-guidance-computer.jpg",
+            "caption": "The Apollo Guidance Computer."
+          }
+        ]
+      },
+      {
+        "_type": "featured",
+        "heading": "Start here",
+        "articles": [
+          "eniac-programmers",
+          "first-bug",
+          "apollo-guidance"
+        ]
+      }
+    ]
+  },
+  {
+    "_handle": "contact",
+    "_publish": true,
+    "title": "Contact",
+    "slug": "contact",
+    "sections": [
+      {
+        "_type": "text",
+        "body": "Spotted a mistake, or know a story we should tell? Write to us. A person reads every message, usually within a week."
+      },
+      {
+        "_type": "form",
+        "form": "contact"
+      }
+    ]
+  },
+  {
+    "_handle": "newsletter",
+    "_publish": true,
+    "title": "Newsletter",
+    "slug": "newsletter",
+    "sections": [
+      {
+        "_type": "text",
+        "body": "@newsletter.en.md"
+      },
+      {
+        "_type": "form",
+        "form": "newsletter"
+      }
+    ]
+  },
+  {
+    "_handle": "privacy",
+    "_publish": true,
+    "title": "Privacy",
+    "slug": "privacy",
+    "parent": "about",
+    "sections": [
+      {
+        "_type": "text",
+        "body": "@privacy.en.md"
+      }
+    ]
+  },
+  {
+    "_handle": "image-credits",
+    "_publish": true,
+    "title": "Image credits",
+    "slug": "image-credits",
+    "parent": "about",
+    "sections": [
+      {
+        "_type": "text",
+        "body": "@image-credits.en.md"
+      }
+    ]
+  }
+]

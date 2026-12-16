@@ -1,0 +1,6 @@
+{
+  "bookings.status.option.confirmed": "Confirmed",
+  "bookings.status.option.checked_in": "Checked in",
+  "bookings.status.option.checked_out": "Checked out",
+  "bookings.status.option.cancelled": "Cancelled"
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "_handle": "breakfast",
+    "_publish": true,
+    "title": "Breakfast",
+    "slug": "breakfast",
+    "intro": "A proper breakfast at the long kitchen table, from the farm down the lane and the baker in the village.",
+    "image": "breakfast.jpg",
+    "body": "@breakfast.en.md"
+  },
+  {
+    "_handle": "the-village",
+    "_publish": true,
+    "title": "The village",
+    "slug": "the-village",
+    "intro": "Combe Ashley, the river Ashe and the moor above them: walks from the door, and days out further afield.",
+    "image": "river.jpg",
+    "body": "@the-village.en.md"
+  },
+  {
+    "_handle": "privacy",
+    "_publish": true,
+    "title": "Privacy",
+    "slug": "privacy",
+    "body": "@privacy.en.md"
+  },
+  {
+    "_handle": "photo-credits",
+    "_publish": true,
+    "title": "Photo credits",
+    "slug": "photo-credits",
+    "intro": "Where the photographs on this site come from.",
+    "body": "@photo-credits.en.md"
+  }
+]

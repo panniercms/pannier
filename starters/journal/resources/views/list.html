@@ -1,0 +1,38 @@
+{{template "layout" .}}
+
+{{- /* Every article, a topic's, newest first. Bureau and Studio show them
+     as a feed beside the sidebar; Signal as a grid. */ -}}
+{{- define "content" -}}
+<header class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">{{with .Kicker}}{{.}}{{else}}{{$.Settings.site_name}}{{end}}</p>
+    <h1{{with .TitleLang}} lang="{{.}}"{{end}}>{{.Title}}</h1>
+    {{with .Intro}}<p class="page-sub"{{with $.TitleLang}} lang="{{.}}"{{end}}>{{.}}</p>{{end}}
+    {{template "partials.chips" ($.Chips .Topics .Current .AllCount)}}
+    {{with .Feed.URL}}<p class="feed-link"><a class="link-arrow" href="{{.}}">{{template "partials.icon" "feed"}}{{str "topic_feed" "topic" $.Feed.Title}}</a></p>{{end}}
+  </div>
+</header>
+
+<section class="section listing" aria-labelledby="listing-count">
+  <div class="wrap{{if .Sidebar}} feed-grid{{end}}">
+    <div class="feed-main">
+    {{- with .Articles.Items}}
+    <p class="count" id="listing-count">{{str "showing" "from" $.From "to" $.To "total" $.Articles.Total}}</p>
+    {{- if $.Sidebar}}
+    <div class="feed feed--compact">
+      {{range $i, $a := .}}{{if eq $i 0}}{{template "partials.post" ($.Card $a "row" "first")}}{{else}}{{template "partials.post" ($.Card $a "row" "compact")}}{{end}}{{end}}
+    </div>
+    {{- else}}
+    <div class="grid-3">
+      {{range $i, $a := .}}{{if eq $i 0}}{{template "partials.card" ($.Card $a "first")}}{{else}}{{template "partials.card" ($.Card $a "compact")}}{{end}}{{end}}
+    </div>
+    {{- end}}
+    {{- else}}
+    <p class="empty" id="listing-count">{{str "no_articles"}}</p>
+    {{- end}}
+    {{template "partials.pagination" .}}
+    </div>
+    {{- with .Sidebar}}{{template "partials.sidebar" ($.Side .)}}{{end}}
+  </div>
+</section>
+{{- end -}}

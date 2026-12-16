@@ -1,0 +1,27 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - misspell
+    - errorlint
+    - bodyclose
+    - copyloopvar
+    - nilerr
+    - unconvert
+  exclusions:
+    rules:
+      # The visitor messages in languages other than English are not
+      # English, which misspell reads them as.
+      - path: forms/messages_(cs|de|el|es|fr|hu|it|nl|pl|pt|ro|ru|uk)\.go
+        linters:
+          - misspell
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/panniercms/pannier

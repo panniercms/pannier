@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+{{/* Title, description, canonical link, Open Graph and structured data,
+     from the page's metadata (ADR 0033). */}}
+{{seo .SEO}}
+{{/* One stylesheet and no web fonts: the headings use the system's serif,
+     the text its sans. */}}
+<link rel="stylesheet" href="{{asset "css/site.css"}}">
+{{block "head" .}}{{end}}
+</head>
+<body>
+<a class="skip" href="#main">{{str "skip_to_content"}}</a>
+<header class="site-header">
+  <div class="wrap bar">
+    {{template "partials.brand" .}}
+    {{/* The menu with the key "main" (ADR 0040). On phones it wraps under
+         the name; it needs no JavaScript. */}}
+    <nav class="primary" aria-label="{{str "menu"}}">
+      <ul>
+        {{- range menu "main"}}{{template "partials.menulink" .}}{{end -}}
+      </ul>
+    </nav>
+  </div>
+</header>
+{{if .Preview}}<p class="notice"><span class="wrap">{{str "preview_notice"}}</span></p>{{end}}
+<main id="main">
+{{block "content" .}}{{end}}
+</main>
+<footer class="site-footer">
+  <div class="wrap f-grid">
+    <div>
+      <p class="f-name">{{.SiteName}}</p>
+      {{with .Settings.address}}<p class="lines">{{.}}</p>{{end}}
+    </div>
+    {{- if or .Settings.email .Settings.phone}}
+    <div>
+      <h2>{{str "write"}}</h2>
+      <p class="lines">{{with .Settings.email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}{{if and .Settings.email .Settings.phone}}<br>{{end}}{{.Settings.phone}}</p>
+    </div>
+    {{- end}}
+    {{/* The menu with the key "footer": Photo credits and Privacy. */}}
+    {{- with menu "footer"}}
+    <nav aria-label="{{str "footer_menu"}}">
+      <h2>{{str "footer_menu"}}</h2>
+      <ul>{{range .}}{{template "partials.menulink" .}}{{end}}</ul>
+    </nav>
+    {{- end}}
+  </div>
+  <div class="wrap f-legal">
+    <p>{{str "copyright" "year" .Now.Year "site" .SiteName}}{{with .Settings.footer}} <span class="f-note">{{.}}</span>{{end}}</p>
+    <p><a href="https://github.com/panniercms/pannier">{{str "made_with"}}</a></p>
+  </div>
+</footer>
+</body>
+</html>

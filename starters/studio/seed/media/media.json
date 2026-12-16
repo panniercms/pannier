@@ -1,0 +1,128 @@
+[
+  {
+    "file": "work-bakehouse.jpg",
+    "alt": "A sourdough loaf in Bakehouse’s red and cream scalloped paper.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Work",
+    "title": "Bakehouse",
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "work-atlas.jpg",
+    "alt": "A curved teal reception desk and blue chair at Atlas Clinic.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Work",
+    "title": "Atlas Clinic",
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "work-olive.jpg",
+    "alt": "An olive branch beside a dark bottle with a single green oval on its label.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Work",
+    "title": "Olive and Co",
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "work-northpier.jpg",
+    "alt": "An orange lounge chair by open balcony doors overlooking the sea and pier.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Work",
+    "title": "Northpier",
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "studio-room.jpg",
+    "alt": "Long desks and red lamps beneath a wall of prints in the harbourside studio.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Pages",
+    "title": "The studio",
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "process.jpg",
+    "alt": "Two designers review a pencil sketch of a web page alongside red and blue prints.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Pages",
+    "title": "How we work",
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "hero.jpg",
+    "folder": "Pages",
+    "title": "Wave print",
+    "alt": "A designer arranges a blue wave print on red paper beside an ink roller.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "web.jpg",
+    "folder": "Services",
+    "title": "Website design",
+    "alt": "A laptop displaying a grid of coastal photographs on a wooden desk.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  },
+  {
+    "file": "camera.jpg",
+    "folder": "Services",
+    "title": "Film photography",
+    "alt": "A black film camera and a strip of negatives on blue paper.",
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "source": "generated",
+    "author": "Generated for the Studio starter",
+    "licence": "Apache-2.0",
+    "checked": "2026-12-15"
+  }
+]

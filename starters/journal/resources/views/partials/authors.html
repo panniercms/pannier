@@ -1,0 +1,19 @@
+{{/* Authors as cards with their newest article and how many they have
+     written: a []handlers.AuthorCard. */}}
+<ul class="author-grid">
+  {{- range . -}}
+  {{$latest := .Latest}}{{$count := .Count}}
+  {{- with .Author -}}
+  {{$a := .}}
+  <li class="author-card">
+    {{with .photo}}<img class="avatar" src="{{variant . "avatar" | local}}" srcset="{{srcset . "avatar" "square" | local}}" sizes="3.5rem" width="56" height="56" alt="" style="object-position: {{focal .}}" loading="lazy" decoding="async">{{end}}
+    <div>
+      <h3><a href="{{._url}}">{{.name}}</a></h3>
+      {{with .bio}}<p class="bio"{{with lang $a "bio"}} lang="{{.}}"{{end}}>{{.}}</p>{{end}}
+      {{with $latest}}<p class="au-latest"><span>{{str "author_latest"}}</span> <a href="{{._url}}"{{with lang . "title"}} lang="{{.}}"{{end}}>{{.title}}</a></p>{{end}}
+      <p class="au-count">{{template "partials.count" $count}}</p>
+    </div>
+  </li>
+  {{- end -}}
+  {{- end -}}
+</ul>

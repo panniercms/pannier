@@ -1,0 +1,9 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Your test email arrived</h1>
+<p>
+    This email was sent from the Mail tool of {{.Site}} to check that email works.
+    Nothing else needs to be done.
+</p>
+{{end}}

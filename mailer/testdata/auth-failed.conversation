@@ -1,0 +1,10 @@
+S: 220 fake.test ESMTP ready
+C: EHLO pannier.test
+S: 250-fake.test
+S: 250 AUTH PLAIN
+C: AUTH PLAIN [hidden]
+S: 535 5.7.8 Authentication failed for [hidden] ([hidden]) [hidden]
+C: *
+S: 500 5.5.2 unknown command
+C: QUIT
+S: 221 bye

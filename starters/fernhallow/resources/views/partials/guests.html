@@ -1,0 +1,2 @@
+{{/* A number of guests: "1 guest", "2 guests". */}}
+{{- if eq . 1}}{{str "guest_one"}}{{else}}{{str "guests_n" "guests" .}}{{end -}}

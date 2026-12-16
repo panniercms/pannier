@@ -1,0 +1,23 @@
+[
+  {"name": "not",
+   "fields": {"type": {"kind": "select", "options": ["article", "video"]}},
+   "rule": {"not": {"field": "type", "op": "eq", "value": "video"}},
+   "cases": [{"values": {"type": "video"}, "holds": false},
+             {"values": {"type": "article"}, "holds": true},
+             {"values": {"type": null}, "holds": true}]},
+  {"name": "and, or and not nested four deep",
+   "fields": {"type": {"kind": "select", "options": ["article", "video", "gallery"]}, "published_on": {"kind": "date"}, "count": {"kind": "integer"}},
+   "rule": {"and": [{"field": "type", "op": "in", "value": ["video", "gallery"]},
+                    {"or": [{"field": "published_on", "op": "null", "value": false},
+                            {"not": {"and": [{"field": "count", "op": "lt", "value": 5}]}}]}]},
+   "cases": [{"values": {"type": "video", "published_on": "2026-01-01", "count": 1}, "holds": true},
+             {"values": {"type": "video", "published_on": null, "count": 1}, "holds": false},
+             {"values": {"type": "gallery", "published_on": null, "count": 7}, "holds": true},
+             {"values": {"type": "gallery", "published_on": null, "count": null}, "holds": true},
+             {"values": {"type": "article", "published_on": "2026-01-01", "count": 9}, "holds": false}]},
+  {"name": "an or of one and",
+   "fields": {"type": {"kind": "text"}},
+   "rule": {"or": [{"and": [{"field": "type", "op": "null", "value": true}]}]},
+   "cases": [{"values": {"type": null}, "holds": true},
+             {"values": {"type": "x"}, "holds": false}]}
+]

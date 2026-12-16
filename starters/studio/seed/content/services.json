@@ -1,0 +1,82 @@
+[
+  {
+    "_handle": "brand-identity",
+    "_publish": true,
+    "title": "Brand identity",
+    "slug": "brand-identity",
+    "image": "work-olive.jpg",
+    "summary": "Names, logos, colours and the small rules that keep them together. Four weeks, from first talk to handover.",
+    "includes": "A workshop to find what makes you different\nA name, if you need one\nLogo, colours and type\nA one-page guide your team will actually read\nFiles for print, web and social",
+    "price": "From £2,400",
+    "duration": "Four weeks",
+    "body": "@brand-identity.en.md",
+    "icon": "spark",
+    "position": 1,
+    "featured": true
+  },
+  {
+    "_handle": "websites",
+    "_publish": true,
+    "title": "Websites",
+    "slug": "websites",
+    "image": "web.jpg",
+    "summary": "Fast, accessible sites you can edit yourself, in every language you sell in.",
+    "includes": "A plan of the pages and what each is for\nDesign for phones first\nA content system your team can use\nTwo languages, or more\nHosting set up, and a year of care",
+    "price": "From £4,800",
+    "duration": "Six to eight weeks",
+    "body": "@websites.en.md",
+    "icon": "window",
+    "position": 2,
+    "featured": false,
+    "_history": [
+      {
+        "summary": "Fast sites you can edit yourself."
+      }
+    ]
+  },
+  {
+    "_handle": "photography",
+    "_publish": true,
+    "title": "Photography",
+    "slug": "photography",
+    "image": "camera.jpg",
+    "summary": "Products, places and the people behind them, in a day or two on location.",
+    "includes": "A shot list we agree on first\nOne or two days on location\nEvery picture edited and named\nRights to use them everywhere",
+    "price": "From £900 a day",
+    "duration": "One to two days",
+    "body": "@photography.en.md",
+    "icon": "camera",
+    "position": 3,
+    "featured": false
+  },
+  {
+    "_handle": "content",
+    "_publish": true,
+    "title": "Content",
+    "slug": "content",
+    "image": "work-bakehouse.jpg",
+    "summary": "Words for pages, menus and signs, written in your voice and in plain language.",
+    "includes": "An interview with you and your team\nA short voice guide\nThe words for every page\nWords for your customers, not for search engines",
+    "price": "From £1,200",
+    "duration": "Two to three weeks",
+    "body": "@content.en.md",
+    "icon": "pen",
+    "position": 4,
+    "featured": false
+  },
+  {
+    "_handle": "workshops",
+    "_publish": true,
+    "title": "Workshops",
+    "slug": "workshops",
+    "image": "process.jpg",
+    "summary": "Half-day sessions for teams finding their voice, their name or their next step.",
+    "includes": "A call to set the question\nHalf a day with your team, at your place or ours\nA written summary within a week",
+    "price": "£650 a session",
+    "duration": "Half a day",
+    "body": "@workshops.en.md",
+    "icon": "people",
+    "position": 5,
+    "featured": false
+  }
+]

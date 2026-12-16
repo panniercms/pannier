@@ -1,0 +1,16 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+<header class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">{{.Settings.site_name}}</p>
+    <h1>{{str "authors"}}</h1>
+    <p class="page-sub">{{str "authors_intro" "site" .Settings.site_name}}</p>
+  </div>
+</header>
+<section class="section listing" aria-label="{{str "authors"}}">
+  <div class="wrap">
+    {{with .Authors}}{{template "partials.authors" .}}{{else}}<p class="empty">{{str "no_articles"}}</p>{{end}}
+  </div>
+</section>
+{{- end -}}

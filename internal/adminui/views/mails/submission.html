@@ -1,0 +1,24 @@
+{{/* An editor's notification of a submission (ADR 0034, section 5). It
+     receives a pannier.SubmissionEmail: every sentence already in the
+     recipient's language, and the answers as text, which this view
+     escapes. Override it with vendor:publish like any of Pannier's views. */}}
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>{{.Heading}}</h1>
+<p>{{.Intro}}</p>
+{{- if .Answers}}
+<table class="answers" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{{- range .Answers}}
+<tr><td style="padding:8px 0 2px;font-weight:600">{{.Label}}</td></tr>
+<tr><td style="padding:0 0 10px;white-space:pre-wrap">{{.Value}}</td></tr>
+{{- end}}
+</table>
+{{- else}}
+<p>{{.NoValues}}</p>
+{{- end}}
+{{- with .Page}}<p>{{.}}</p>{{end}}
+{{- if .URL}}{{template "mail::button" (dict "Label" .Button "URL" .URL)}}{{end}}
+{{end}}
+
+{{define "footer"}}{{template "mail::footer" .Footer}}{{end}}

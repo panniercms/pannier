@@ -1,0 +1,74 @@
+{{template "layout" .}}
+
+{{/* The service and the way to it, described to search engines. */}}
+{{- define "head"}}{{jsonld .ServiceLD .CrumbsLD}}{{end -}}
+
+{{- define "content" -}}
+{{- with .Service -}}
+{{if $.Untranslated}}<p class="notice"><span class="wrap">{{str "untranslated_notice"}}</span></p>{{end}}
+{{/* A service not written in the page's language shows the default
+     language's text, marked as such. */}}
+<article class="service"{{if $.Untranslated}} lang="{{$.DefaultLocale}}"{{end}}>
+  <header class="block svc-head">
+    <div class="wrap svc-head-grid">
+      <div>
+        <nav class="crumbs" aria-label="{{str "breadcrumb"}}">
+          <ol>
+            {{- range $j, $c := $.Crumbs}}<li>{{if .URL}}<a href="{{.URL}}">{{.Name}}</a>{{else}}<span aria-current="page">{{.Name}}</span>{{end}}</li>{{end -}}
+          </ol>
+        </nav>
+        <h1{{editable . "title"}}>{{.Title}}</h1>
+        <p class="lead"{{editable . "summary"}}>{{.Summary}}</p>
+        {{- if or .Price .Duration}}
+        <dl class="facts">
+          {{with .Price}}<div><dt>{{str "price"}}</dt><dd{{editable $.Service "price"}}>{{.}}</dd></div>{{end}}
+          {{with .Duration}}<div><dt>{{str "duration"}}</dt><dd{{editable $.Service "duration"}}>{{.}}</dd></div>{{end}}
+        </dl>
+        {{- end}}
+        {{with $.Contact}}<p class="actions"><a class="btn btn--primary" href="{{.}}">{{$.Settings.header_link._label}} {{template "partials.icon" "arrow"}}</a></p>{{end}}
+      </div>
+      <div class="svc-art"{{editable . "image"}}>
+        {{- with .Image.Value}}{{template "partials.picture" (dict "M" . "Alt" .Alt "Load" "high" "Sizes" "(min-width: 64rem) 34rem, 92vw")}}
+        {{- else}}{{template "partials.art" (dict "K" "service" "Icon" (print $.Service.Icon))}}{{end -}}
+      </div>
+    </div>
+  </header>
+  <div class="block wrap svc-body">
+    <div class="prose"{{editable . "body"}}>{{richtext .Body "content"}}</div>
+    {{- with lines .Includes}}
+    <aside class="includes" aria-labelledby="includes"{{editable $.Service "includes"}}>
+      <h2 id="includes">{{str "includes"}}</h2>
+      <ul>{{range .}}<li>{{template "partials.icon" "check"}}<span>{{.}}</span></li>{{end}}</ul>
+    </aside>
+    {{- end}}
+  </div>
+  {{- with $.Testimonials}}
+  <section class="block quotes" aria-labelledby="clients-say">
+    <div class="wrap">
+      <h2 class="quotes-title" id="clients-say">{{str "clients_say"}}</h2>
+      {{template "partials.quotes" (dict "P" $ "List" .)}}
+    </div>
+  </section>
+  {{- end}}
+  {{- with $.Others}}
+  <section class="block services" aria-labelledby="others">
+    <div class="wrap svc-wrap">
+      <div class="sec-head"><div><h2 id="others">{{str "other_services"}}</h2></div></div>
+      {{template "partials.services" (dict "P" $ "List" . "Level" "h3")}}
+    </div>
+  </section>
+  {{- end}}
+  <section class="block cta-block" aria-labelledby="cta">
+    <div class="wrap">
+      <div class="cta">
+        <div>
+          <h2 id="cta">{{str "service_cta_title" "service" .Title}}</h2>
+          <p>{{str "service_cta_text"}}</p>
+        </div>
+        {{with $.Contact}}<a class="btn btn--on-band" href="{{.}}">{{$.Settings.header_link._label}} {{template "partials.icon" "arrow"}}</a>{{end}}
+      </div>
+    </div>
+  </section>
+</article>
+{{- end -}}
+{{- end -}}

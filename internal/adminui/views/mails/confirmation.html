@@ -1,0 +1,20 @@
+{{/* A form's confirmation to the person who sent it (ADR 0034, section
+     5). It receives a pannier.ConfirmationEmail: the editor's message as
+     HTML, whose placeholders were filled with escaped values, and the
+     answers as text when the form includes them. Override it with
+     vendor:publish like any of Pannier's views. */}}
+{{template "mail::layout" .}}
+
+{{define "content"}}
+{{.Body}}
+{{- if .Answers}}
+<table class="answers" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{{- range .Answers}}
+<tr><td style="padding:8px 0 2px;font-weight:600">{{.Label}}</td></tr>
+<tr><td style="padding:0 0 10px;white-space:pre-wrap">{{.Value}}</td></tr>
+{{- end}}
+</table>
+{{- end}}
+{{end}}
+
+{{define "footer"}}{{template "mail::footer" .Footer}}{{end}}

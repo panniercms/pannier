@@ -1,0 +1,11 @@
+{{/* An image sized for its place on the page: (dict "M" media "Sizes"
+     sizes "Load" "high" or "lazy" "Wide" true). Every picture is 3:2.
+     Phones get each at most at twice its size (a 3× screen takes the same
+     file as a 2× one), which keeps a page within its 300 KB budget; wider
+     screens pick by the width it fills (content/content.go). */}}
+{{- $m := .M -}}
+<picture>
+  <source media="(max-width: 39.99rem)" srcset="{{variant $m "small" | local}} 1x, {{variant $m "thumb" | local}} 2x">
+  <img src="{{variant $m "thumb" | local}}" srcset="{{if .Wide}}{{srcset $m "small" "thumb" "card" "wide" | local}}{{else}}{{srcset $m "small" "thumb" "card" | local}}{{end}}" sizes="{{.Sizes}}" width="540" height="360" alt="{{$m.alt}}" style="object-position: {{focal $m}}"{{if eq .Load "high"}} fetchpriority="high"{{else}} loading="lazy" decoding="async"{{end}}>
+</picture>
+{{- /**/ -}}

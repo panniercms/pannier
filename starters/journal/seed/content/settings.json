@@ -1,0 +1,29 @@
+[
+  {
+    "_handle": "settings",
+    "site_name": "Loom & Lever",
+    "tagline": "Short pieces on the history of computing",
+    "footer": "This is demo content from Pannier's Journal starter. Replace it with your own.",
+    "theme": "bureau",
+    "brand_colour": null,
+    "github": "https://github.com/panniercms/pannier",
+    "home_picks": [
+      "first-bug",
+      "eniac-programmers",
+      "apollo-guidance",
+      "jacquard-loom"
+    ],
+    "home_why_image": "punched-card.jpg",
+    "home_why_link": {
+      "type": "record",
+      "collection": "pages",
+      "id": "about"
+    },
+    "home_quote_image": "ada-lovelace.jpg",
+    "home_quote_link": {
+      "type": "record",
+      "collection": "articles",
+      "id": "analytical-engine"
+    }
+  }
+]

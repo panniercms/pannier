@@ -1,0 +1,173 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    # Skip changes that are only documentation. Markdown under starters/ is
+    # seeded content and credits their tests read, so it counts as code.
+    # The DCO check is in dco.yml, which runs on every pull request.
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!.agents/**"
+      - "!.github/ISSUE_TEMPLATE/**"
+      - "!LICENSE"
+      - "!NOTICE"
+      - "starters/**"
+  pull_request:
+    # The same paths as push.
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!.agents/**"
+      - "!.github/ISSUE_TEMPLATE/**"
+      - "!LICENSE"
+      - "!NOTICE"
+      - "starters/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: cd admin && npm ci
+      - run: make lint
+
+  test:
+    name: Test (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: pannier
+          POSTGRES_PASSWORD: pannier
+          POSTGRES_DB: pannier_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pannier"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      PANNIER_TEST_DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgres://pannier:pannier@127.0.0.1:5432/pannier_test?sslmode=disable' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      # Postgres tests share one server, so packages run one at a time.
+      - run: go test -p 1 -count=1 -race -timeout 30m ./...
+      - run: cd app && go test -p 1 -count=1 -race -timeout 30m ./...
+
+  starters:
+    name: Starter ${{ matrix.starter }} (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        starter: [journal, studio, fernhallow]
+        database: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: pannier
+          POSTGRES_PASSWORD: pannier
+          POSTGRES_DB: pannier_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pannier"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      PANNIER_TEST_DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgres://pannier:pannier@127.0.0.1:5432/pannier_test?sslmode=disable' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      # Installs the starter with pannier-new --from, as users get it, then
+      # vets and tests the copy (its tests crawl every page), checks the
+      # generated types, seeds twice and with --fresh, and serves it.
+      - run: scripts/check-starter.sh ${{ matrix.starter }}
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: make build
+      - name: The committed admin build matches its source
+        run: |
+          if ! git diff --exit-code --stat -- admin/dist; then
+            echo "::error::admin/dist is out of date. Run 'make admin' and commit the result."
+            exit 1
+          fi
+          if [ -n "$(git ls-files --others --exclude-standard -- admin/dist)" ]; then
+            git ls-files --others --exclude-standard -- admin/dist
+            echo "::error::admin/dist has files that are not committed. Run 'make admin' and commit the result."
+            exit 1
+          fi
+      - name: The binary migrates, starts and answers
+        working-directory: app
+        env:
+          APP_ENV: production
+          APP_URL: http://127.0.0.1:8000
+          PANNIER_KEY_FILE: storage/app.key
+          DATABASE_URL: sqlite:storage/ci.sqlite
+        run: |
+          ../bin/pannier migrate --force
+          ../bin/pannier pannier:migrate
+          ../bin/pannier &
+          for i in $(seq 1 30); do
+            curl -sfo /dev/null http://127.0.0.1:8000/up && curl -sf http://127.0.0.1:8000/api/v1/openapi.json > /dev/null && exit 0
+            sleep 1
+          done
+          exit 1
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: pannier:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

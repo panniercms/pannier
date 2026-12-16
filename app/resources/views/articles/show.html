@@ -1,0 +1,33 @@
+{{template "layout" .}}
+
+{{define "content"}}
+{{/* .Article is a content.Article, a type pannier:generate --go wrote.
+     editable marks a field for click-to-edit in the admin's preview
+     (docs/preview.md); visitors get nothing. */}}
+{{with .Article}}
+<article>
+    <header>
+        <h1{{editable . "title"}}>{{.Title}}</h1>
+        <p class="meta">
+            {{with .Author.Value}}<span{{editable $.Article "author"}}>{{str "by_author" "author" .Name}}</span> · {{end}}
+            {{/* The article's date, or else when it was first published. */}}
+            {{with or .Date .FirstPublishedAt}}<time datetime="{{.Format "2006-01-02T15:04:05Z07:00"}}">{{date "2 January 2006" .}}</time>{{else}}{{str "not_dated"}}{{end}}
+            {{with .Status}} · {{.}}{{end}}
+        </p>
+        {{with .Tags.Values}}
+            <ul class="tags">{{range .}}<li><a href="{{route $.ArticlesRoute "tag" .Name}}">{{.Name}}</a></li>{{end}}</ul>
+        {{end}}
+    </header>
+
+    {{with .Cover.Value}}
+        <figure class="cover"{{editable $.Article "cover"}}>
+            <img src="{{variant . "card"}}" srcset="{{srcset . "card" "card_2x"}}" sizes="(min-width: 64rem) 61.5rem, 100vw"
+                 style="object-position: {{focal .}}" alt="{{.Alt}}" width="800" height="450">
+        </figure>
+    {{end}}
+
+    <div class="prose"{{editable . "body"}}>{{richtext .Body "content"}}</div>
+</article>
+{{end}}
+<p class="meta"><a href="{{route .ArticlesRoute}}">{{str "all_articles"}}</a></p>
+{{end}}

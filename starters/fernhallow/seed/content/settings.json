@@ -1,0 +1,16 @@
+[
+  {
+    "_handle": "settings",
+    "site_name": "Fernhallow House",
+    "place": "Combe Ashley · Devon",
+    "tagline": "A six-room guesthouse by the river Ashe, in a Devon village.",
+    "footer": "A made-up guesthouse for Pannier's starter.",
+    "email": "stay@fernhallow.example",
+    "phone": "+44 1632 960 418",
+    "address": "Mill Lane, Combe Ashley\nDevon",
+    "check_in_from": "3pm",
+    "check_out_by": "11am",
+    "cancellation": "Free cancellation up to seven days before you arrive. After that we keep the first night.",
+    "breakfast": "Breakfast"
+  }
+]

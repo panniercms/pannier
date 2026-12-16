@@ -1,0 +1,8 @@
+{{/* The home page: a single record built from blocks, like any page.
+     A theme whose home page is arranged differently may add
+     home/<theme>.html (handlers.themed). */}}
+{{template "layout" .}}
+
+{{- define "content" -}}
+{{template "partials.page" .}}
+{{- end -}}

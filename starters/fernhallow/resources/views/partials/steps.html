@@ -1,0 +1,20 @@
+{{/* The four steps of a booking, with a coloured rule above each: done,
+     the current one, and those to come. A step that is done links back to
+     itself with the stay so far. On a phone the rules stay and only the
+     current step's name shows, as "Step 2 of 4: Room". */}}
+{{- $n := len . -}}
+<div class="steps-wrap">
+  {{- range .}}{{if eq .State "current"}}
+  <p class="steps-mini" aria-hidden="true">{{str "step_of" "n" .N "total" $n "step" .Label}}</p>
+  {{- end}}{{end}}
+  <ol class="steps" aria-label="{{str "steps"}}">
+    {{- range .}}
+    <li class="step is-{{.State}}"{{if eq .State "current"}} aria-current="step"{{end}}>
+      {{- if .Href}}<a class="step-link" href="{{.Href}}">{{end}}
+      <span class="num" aria-hidden="true">{{if eq .State "done"}}✓{{else}}{{.N}}{{end}}</span>
+      <span class="label">{{if eq .State "done"}}<span class="visually-hidden">{{str "step_done"}} </span>{{end}}{{.Label}}</span>
+      {{- if .Href}}</a>{{end}}
+    </li>
+    {{- end}}
+  </ol>
+</div>

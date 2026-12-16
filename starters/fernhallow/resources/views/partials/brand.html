@@ -1,0 +1,6 @@
+{{/* The house's name with its sprig mark, and where it is beneath, in
+     small capitals (Site settings). */}}
+<a class="brand" href="/"{{if eq .Section "home"}} aria-current="page"{{end}}>
+  <svg class="sprig" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><path d="M17 31V9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 14c-6 0-9-4-9-8 5 0 9 3 9 8zm0 7c6 0 9-4 9-8-5 0-9 3-9 8zm0 6c-5 0-8-3-8-7 4 0 8 3 8 7z" fill="currentColor"/></svg>
+  <span><span class="b-name">{{.SiteName}}</span>{{with .Settings.place}}<span class="b-place">{{.}}</span>{{end}}</span>
+</a>

@@ -1,0 +1,2 @@
+{{/* A number of nights: "1 night", "3 nights". */}}
+{{- if eq . 1}}{{str "night_one"}}{{else}}{{str "nights" "nights" .}}{{end -}}
