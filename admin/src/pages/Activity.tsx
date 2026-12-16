@@ -32,7 +32,7 @@ import { changeLabeler } from '@/lib/changes';
 import { formatDate } from '@/lib/format';
 import { formatList, formatLocale, formatNumber, t, type MessageKey, type Params } from '@/lib/i18n';
 import { useContentLocales } from '@/lib/locales';
-import { modelLabel } from '@/lib/ai';
+import { aiTaskNames, modelLabel } from '@/lib/ai';
 import { usePaths } from '@/lib/paths';
 import { en } from '@/locales/en';
 import type { ActivityFilters, FieldNames, LogEntry, LogGroup, SharedProps } from '@/types';
@@ -676,6 +676,7 @@ function Sentence({ entry, collections }: { entry: LogEntry; collections: Collec
         params.number = entry.cause?.restored_from ?? 0;
         params.release = text('release_title');
         params.model = modelLabel(entry.cause?.ai?.model ?? '');
+        params.tasks = formatList(aiTaskNames(entry.cause?.ai?.tasks ?? []));
         const original = data.original;
         if (
             caused === 'activity.e.record.duplicated' &&

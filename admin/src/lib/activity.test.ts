@@ -37,6 +37,21 @@ describe('causeKey', () => {
     test('a plain edit has no sentence of its own', () => {
         expect(causeKey(entry({ op: 'update' }))).toBeNull();
     });
+    test('a save with AI says what AI did, and the combined sentence for several tasks', () => {
+        const ai = (tasks: string[]) => entry({ op: 'update', cause: { ai: { tasks, fields: ['body'], model: 'm' } } });
+        expect(causeKey(ai(['translate']))).toBe('activity.e.record.translatedAI');
+        expect(causeKey(ai(['shorten']))).toBe('activity.e.record.shortenedAI');
+        expect(causeKey(ai(['rewrite']))).toBe('activity.e.record.rewroteAI');
+        expect(causeKey(ai(['fix_spelling']))).toBe('activity.e.record.spellingAI');
+        expect(causeKey(ai(['seo']))).toBe('activity.e.record.seoAI');
+        expect(causeKey(ai(['seo', 'shorten']))).toBe('activity.e.record.severalAI');
+        expect(historyCauseKey(version({ cause: { ai: { tasks: ['rewrite'], model: 'm' } } }))).toBe(
+            'history.cause.rewroteAI',
+        );
+        expect(historyCauseKey(version({ cause: { ai: { tasks: ['translate', 'seo'], model: 'm' } } }))).toBe(
+            'history.cause.severalAI',
+        );
+    });
     test('a restore, and a restore of a deleted record', () => {
         expect(causeKey(entry({ op: 'update', cause: { restored_from: 3 } }))).toBe('activity.e.record.restored');
         expect(causeKey(entry({ event: 'record.created', op: 'create', cause: { restored_from: 3 } }))).toBe(

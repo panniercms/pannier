@@ -465,12 +465,17 @@ func (s *Service) contextTitle(ctx context.Context, p access.Principal, collecti
 	return strings.TrimSpace(title)
 }
 
+// unquoted is an answer as one line, without quotation marks around it.
+func unquoted(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	s = strings.Trim(s, "\"'“”‘’«»„")
+	return strings.TrimSpace(s)
+}
+
 // cleanAlt is an answer as alt text: one line, without quotation marks
 // around it, at most MaxAltText bytes.
 func cleanAlt(s string) string {
-	s = strings.Join(strings.Fields(s), " ")
-	s = strings.Trim(s, "\"'“”‘’«»„")
-	s = strings.TrimSpace(s)
+	s = unquoted(s)
 	if len(s) > MaxAltText {
 		s = s[:MaxAltText]
 		for !utf8.ValidString(s) {

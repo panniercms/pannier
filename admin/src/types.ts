@@ -616,6 +616,11 @@ export interface DocumentProps {
     media?: Record<string, MediaItem>;
     // What the media pickers may do, when the collection has media fields.
     library: (MediaLimits & { canRead: boolean; canUpload: boolean; canUpdate?: boolean }) | null;
+    // AI's phase 2 tasks for this person (ADR 0053), on a saved record:
+    // the fields whose menu offers Shorten, Rewrite and Fix spelling, the
+    // search engine fields Suggest fills, and the longest instruction
+    // Rewrite takes. Absent without AI.
+    ai?: { edit: string[]; seo: string[]; instruction: number };
     // The collections a rich text link may point at: the routed ones the
     // user may read, for a collection with rich text.
     linkTargets?: RefTarget[];

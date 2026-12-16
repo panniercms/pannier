@@ -1,10 +1,12 @@
 import { usePage } from '@inertiajs/react';
 import { CircleCheck, EyeOff, ImageOff, Info, Monitor, Smartphone, TriangleAlert, WandSparkles } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { AIButton } from '@/components/AI';
 import { FieldCard, fieldWidthClass, type FieldGroup } from '@/components/FieldCards';
 import { useToast } from '@/components/Toasts';
 import { SkeletonCircle, SkeletonText } from '@/components/ui';
+import { modelLabel } from '@/lib/ai';
 import { useDelayedFlag } from '@/lib/delayed';
 import { formatNumber, t } from '@/lib/i18n';
 import { useContentLocales } from '@/lib/locales';
@@ -50,7 +52,11 @@ export function SearchEnginesCard({
     failed,
     onVisible,
     isNew = false,
+    ai,
 }: {
+    // Suggest with AI (ADR 0053, phase 2): a search title and description
+    // from the record's title, main text and address. Absent without AI.
+    ai?: { onSuggest: () => void; busy: boolean; model: string; disabled?: boolean };
     collection: CollectionMeta;
     // A record not saved yet: the search result and its checks wait for
     // the first save, rather than warning about a page with nothing in it.
@@ -84,6 +90,23 @@ export function SearchEnginesCard({
     const toast = useToast();
     const content = useContentLanguage();
     const shownHere = (f: FieldMeta) => shows(f) || (previewed && mainFields.includes(f.name));
+    const aiNoteId = useId();
+    const aiBar = ai && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pt-3 sm:px-5">
+            <AIButton
+                label={t('ai.seo.suggest')}
+                ariaLabel={t('ai.seo.suggestLabel')}
+                busyLabel={t('ai.seo.busy')}
+                busy={ai.busy}
+                disabled={ai.disabled}
+                onClick={ai.onSuggest}
+                describedById={aiNoteId}
+            />
+            <p id={aiNoteId} className="min-w-0 flex-1 basis-60 text-[12px] text-muted">
+                {t('ai.seo.note', { model: modelLabel(ai.model) })}
+            </p>
+        </div>
+    );
 
     // useSuggestion copies a fallback into its field, as an unsaved change
     // that can be undone from the toast, and puts the cursor there.
@@ -135,6 +158,7 @@ export function SearchEnginesCard({
                             <p className="px-4 pt-3 pb-1 text-[13px] text-muted sm:px-5">{t('seo.afterSave')}</p>
                         ) : previewed ? (
                             <div>
+                                {aiBar}
                                 <Previews preview={preview} failed={failed} />
                                 {preview && (
                                     <Checks
@@ -144,7 +168,9 @@ export function SearchEnginesCard({
                                     />
                                 )}
                             </div>
-                        ) : undefined
+                        ) : (
+                            aiBar || undefined
+                        )
                     }
                 />
             </div>

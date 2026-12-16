@@ -16,13 +16,15 @@ import (
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/ai"
 	"github.com/panniercms/pannier/internal/jsonbody"
+	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
 )
 
-// AI in the editor (ADR 0053): the AI settings screen beside Mail, the two
-// tasks of phase 1 (Translate and Alt text), answered with JSON for the
-// form to fill in unsaved, and the System page's section. The key never
+// AI in the editor (ADR 0053): the AI settings screen beside Mail, the
+// tasks (Translate and Alt text in phase 1; Shorten, Rewrite, Fix spelling
+// and Search engine fields in phase 2), answered with JSON for the form to
+// fill in unsaved, and the System page's section. The key never
 // reaches the page: it gets whether one is saved, when and by whom, and the
 // last four characters of a long one.
 
@@ -167,6 +169,90 @@ func (h *Handlers) aiAltText(r *web.Request) *web.Response {
 		return h.aiFailed(r, err)
 	}
 	return web.JSON(out)
+}
+
+type textInput struct {
+	// Task is shorten, rewrite or fix_spelling.
+	Task       string `json:"task"`
+	Collection string `json:"collection"`
+	ID         string `json:"id"`
+	Field      string `json:"field"`
+	// Locale is the locale being edited.
+	Locale string `json:"locale"`
+	// Instruction is the person's few words for Rewrite.
+	Instruction string `json:"instruction"`
+	// Value is the field's value as the form holds it.
+	Value any `json:"value"`
+}
+
+// aiText is Shorten, Rewrite and Fix spelling in a text field's menu: the
+// field's new value, which the form shows beside the old one before it
+// fills it in, unsaved.
+func (h *Handlers) aiText(r *web.Request) *web.Response {
+	if h.AI == nil || h.viewingAs(r) {
+		return web.Abort(http.StatusNotFound)
+	}
+	in, err := jsonbody.Decode[textInput](r)
+	if err != nil {
+		return web.Abort(http.StatusBadRequest)
+	}
+	out, err := h.AI.EditText(r, principal(r), in.Task, in.Collection, in.ID, in.Field, in.Locale, in.Instruction, in.Value)
+	if err != nil {
+		return h.aiFailed(r, err)
+	}
+	return web.JSON(out)
+}
+
+type seoAIInput struct {
+	Collection string `json:"collection"`
+	ID         string `json:"id"`
+	Locale     string `json:"locale"`
+	// Values are the form's values; only the title and the main text
+	// field are read.
+	Values map[string]any `json:"values"`
+}
+
+// aiSEO is "Suggest" in the Search engines card: a search title and
+// description, which the form fills in unsaved.
+func (h *Handlers) aiSEO(r *web.Request) *web.Response {
+	if h.AI == nil || h.viewingAs(r) {
+		return web.Abort(http.StatusNotFound)
+	}
+	in, err := jsonbody.Decode[seoAIInput](r)
+	if err != nil {
+		return web.Abort(http.StatusBadRequest)
+	}
+	out, err := h.AI.SuggestSEO(r, principal(r), in.Collection, in.ID, in.Locale, in.Values)
+	if err != nil {
+		return h.aiFailed(r, err)
+	}
+	return web.JSON(out)
+}
+
+// aiDocument is what the editor of a saved record of c knows of AI's
+// phase 2 tasks for the person: the fields whose menu offers Shorten,
+// Rewrite and Fix spelling, and the search engine fields Suggest fills.
+// Nil when AI is not theirs.
+func (h *Handlers) aiDocument(r *web.Request, c *schema.Collection) map[string]any {
+	p := principal(r)
+	if h.sharedAI(r, p) == nil {
+		return nil
+	}
+	edit, err := h.AI.EditableFields(r, p, c.Name)
+	if err != nil {
+		return nil
+	}
+	seo, err := h.AI.SEOFields(r, p, c.Name)
+	if err != nil {
+		return nil
+	}
+	if edit == nil {
+		edit = []string{}
+	}
+	if seo == nil {
+		seo = []string{}
+	}
+	return map[string]any{"edit": edit, "seo": seo, "instruction": ai.MaxInstruction}
 }
 
 // aiFailed answers a task that did not run with one sentence: a refusal,

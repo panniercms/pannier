@@ -753,8 +753,8 @@ preview first, then the rest below.
 
 ## 0.2 (planned)
 
-- AI inside the admin ([ADR 0053](docs/adr/0053-ai-in-the-admin.md), accepted 2026-12-16): phase 2,
-  text actions and search engine suggestions.
+- AI inside the admin ([ADR 0053](docs/adr/0053-ai-in-the-admin.md), accepted 2026-12-16): phase 3,
+  bulk work, which needs a dated note on the ADR first.
 
 Done so far:
 
@@ -765,6 +765,11 @@ Done so far:
   rows, a monthly token allowance and a daily request count; Translate and Alt text, filled
   in unsaved and marked until edited; the `ai` version cause and Activity's AI filter; the
   audit events, the System page section and `pannier:doctor`'s checks.
+- AI inside the admin, phase 2: Shorten, Rewrite (with an optional instruction) and Fix
+  spelling in the AI menu of a text, long text and rich text field, shown beside the old
+  text before it replaces it; Suggest in the Search engines card for a search title and
+  description; each its own task in usage rows and the `ai` cause, with its own History and
+  Activity sentence.
 
 After 0.1, not yet given a release:
 

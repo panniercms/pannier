@@ -292,3 +292,41 @@ open, or the build met something it did not say:
   or with a provider on another machine at an `http://` address.
 - **Usage rows are not pruned** in phase 1; they hold no content, only who, what and how
   many tokens.
+
+## Note, 2026-12-17: phase 2 as built
+
+Phase 2 is built as decided ([docs/ai.md](../ai.md)). Where this record left a choice open:
+
+- **Where the text tasks are.** Fields had no menu of their own, so each text, long text
+  and rich text field gets an AI button (sparkles) in its top corner, beside the comment
+  marker, shown while the field is hovered or has focus and reachable by Tab; the title
+  has one beside it. Its menu has **Shorten**, **Rewrite…** and **Fix spelling**. Only
+  top-level fields have it, as only they have field permissions of their own; the editor
+  is told which fields (those the person may change, never private ones unless the site
+  opts the collection in).
+- **What is sent** is the field's value as the form holds it, unsaved edits included,
+  since that is the text the person wants changed, with its language (the locale being
+  edited for a localized field, the default locale otherwise). Rewrite's instruction is at
+  most 200 characters and goes in its own wrapper after the content, as the person's words:
+  the fixed prompt lets it set the tone, length or readers, never the facts. A value is at
+  most 30,000 characters. Answers come back as JSON with a schema, `{"text": …}`, read as
+  Translate reads them (one line for a text field; for rich text, from Markdown, keeping
+  only the images and links the value had).
+- **The compare** is a dialog: the value now, with what AI took out struck through, and the
+  suggestion, with what it added underlined, side by side (stacked on a narrow screen),
+  using the version compare's diff. **Accept** fills the form, unsaved and marked, with
+  an undo in its toast; **Discard** changes nothing; **Ask again** asks once more.
+- **Search engine fields** sends the record's title and its main text field (the one
+  `SEO.Description` names, else the first rich text or long text field), as the form holds
+  them and as the person may read them, at most 30,000 characters of the text, and the
+  saved record's address (`_url`), when it has one. The answer is asked for at about 60
+  and 155 characters, the search result's 600 and 920 pixels, and cut at a word to the
+  fields' own limits. It fills only the search title and description the person may
+  change, with one undo for both.
+- **On saved records only**, as Translate: the `ai` cause is written on updates, and a
+  new record offers the tasks once saved.
+- **The tasks' names** are `shorten`, `rewrite`, `fix_spelling` and `seo`, in usage rows
+  and in the cause's `tasks`. History and Activity have a sentence for each, and one that
+  lists the tasks of a save that had several.
+- A field that is the same in every language showed only that mark; it now shows
+  "Suggested by AI" beside it, since Search engine fields may fill such fields.

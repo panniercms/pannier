@@ -229,3 +229,147 @@ test('Alt text from an image field and from the media library', async ({ browser
     await expect(item.getByText('Suggested by AI', { exact: true })).toHaveCount(0);
     await context.close();
 });
+
+// Phase 2 (ADR 0053): Shorten, Rewrite and Fix spelling in a field's menu,
+// each shown beside the old text before it replaces it, and Suggest in the
+// Search engines card. The stand-in cuts at the first comma, adds the
+// instruction to a rewrite, fixes "teh" and writes the search fields from
+// the title and text.
+
+test('Shorten from a field’s menu: compare, accept, marked, and the save says so', async ({ browser, baseURL }) => {
+    expect(articleURL).not.toBe('');
+    const { context, page } = await as(browser, baseURL, 'ivy@example.com');
+    await page.goto(articleURL);
+    await settle(page);
+    const body = page.locator('.ProseMirror').first();
+    await expect(body).toContainText('A walk along the old harbour, from the lighthouse to the fish market.');
+
+    // By keyboard: the field's AI button, its menu, Shorten.
+    const menu = page.getByRole('button', { name: 'AI for Body', exact: true });
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    const items = page.getByRole('menu', { name: 'AI for Body' });
+    await expect(items.getByRole('menuitem')).toHaveText(['Shorten', 'Rewrite…', 'Fix spelling']);
+    await expect(items.getByRole('menuitem', { name: 'Shorten' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    // The compare: the text now, with what AI took out struck through, and
+    // the suggestion beside it. Nothing has changed yet.
+    const dialog = page.getByRole('dialog', { name: 'Shorten Body' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/^Only this field's text is sent, to Claude Opus 5\.5\./)).toBeVisible();
+    const now = dialog.getByRole('region', { name: 'Now' });
+    const suggestion = dialog.getByRole('region', { name: 'Suggestion' });
+    await expect(suggestion).toContainText('A walk along the old harbour.');
+    await expect(now.locator('del').first()).toBeVisible();
+    await expect(body).toContainText('from the lighthouse');
+    const accept = dialog.getByRole('button', { name: 'Accept', exact: true });
+    await expect(accept).toBeFocused();
+    await expectAccessible(page, 'the compare of a text task');
+    await both(page, 'ai-shorten');
+
+    // Enter accepts: the form has it, unsaved and marked, the cursor in it.
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(toasts(page).getByText('AI’s suggestion is in Body, unsaved. Review it, then save.')).toBeVisible();
+    await expect(body).toHaveText('A walk along the old harbour.');
+    await expect(page.getByText('Suggested by AI', { exact: true })).toHaveCount(1);
+    await expect(page.getByText(/^\d+ unsaved changes?$/)).toBeVisible();
+    await expectAccessible(page, 'the editor with a shortened field');
+    await both(page, 'ai-shorten-accepted');
+
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect(page.getByText(/Saved as v\d+/)).toBeVisible();
+    await expect(page.getByText('Suggested by AI', { exact: true })).toHaveCount(0);
+    await context.close();
+});
+
+test('Rewrite takes an instruction, and Discard leaves the field as it was', async ({ browser, baseURL }) => {
+    expect(articleURL).not.toBe('');
+    const { context, page } = await as(browser, baseURL, 'ivy@example.com');
+    await page.goto(articleURL);
+    await settle(page);
+    const title = page.getByRole('textbox', { name: /^Title/ }).first();
+    await expect(title).toHaveValue(articleTitle);
+
+    // The title's menu, beside it.
+    await page.getByRole('button', { name: 'AI for Title', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Rewrite…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Rewrite Title' });
+    const how = dialog.getByRole('textbox', { name: 'How to rewrite it' });
+    await expect(how).toBeFocused();
+    await page.keyboard.type('for children');
+    await page.keyboard.press('Enter');
+    // What AI added is underlined, and said as "added:" to a screen reader.
+    const added = dialog.getByRole('region', { name: 'Suggestion' }).locator('ins');
+    await expect(added).toContainText('(rewritten for children)');
+    await expect(dialog.getByRole('button', { name: 'Ask again' })).toBeVisible();
+    await expectAccessible(page, 'Rewrite with an instruction');
+    await both(page, 'ai-rewrite');
+
+    await dialog.getByRole('button', { name: 'Discard' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(title).toHaveValue(articleTitle);
+    await expect(page.getByText('Suggested by AI', { exact: true })).toHaveCount(0);
+    await context.close();
+});
+
+test('Fix spelling and Suggest search engine fields, saved as one AI-assisted save', async ({ browser, baseURL }) => {
+    expect(articleURL).not.toBe('');
+    const { context, page } = await as(browser, baseURL, 'ivy@example.com');
+    await page.goto(articleURL);
+    await settle(page);
+
+    // A typo, unsaved: Fix spelling sends what the form holds.
+    const title = page.getByRole('textbox', { name: /^Title/ }).first();
+    await title.fill(`${articleTitle} for teh family`);
+    await page.getByRole('button', { name: 'AI for Title', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Fix spelling' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Fix spelling in Title' });
+    await expect(dialog.getByRole('region', { name: 'Suggestion' }).locator('ins')).toHaveText(/the$/);
+    await expect(dialog.getByRole('region', { name: 'Now' }).locator('del')).toContainText('teh');
+    // The dialog has finished opening before it is pictured.
+    await page.waitForTimeout(250);
+    await both(page, 'ai-fix-spelling');
+    await dialog.getByRole('button', { name: 'Accept', exact: true }).click();
+    await expect(title).toHaveValue(`${articleTitle} for the family`);
+    await expect(page.getByText('Suggested by AI', { exact: true })).toHaveCount(1);
+
+    // Search engines: Suggest fills the title and description, both marked.
+    await page.getByRole('tab', { name: /^Search engines/ }).click();
+    const suggest = page.getByRole('button', { name: 'Suggest a search title and description with AI' });
+    await expect(
+        page.getByText(/^Sends the record's title, its main text and its address to Claude Opus 5\.5\./),
+    ).toBeVisible();
+    await suggest.scrollIntoViewIfNeeded();
+    await both(page, 'ai-seo-suggest');
+    await suggest.focus();
+    await page.keyboard.press('Enter');
+    await expect(toasts(page).getByText('AI filled 2 search engine fields. Review them, then save.')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: /^Search title/ })).toHaveValue(
+        `${articleTitle} for the family: a short guide`,
+    );
+    await expect(page.getByRole('textbox', { name: /^Search description/ })).toHaveValue(
+        'A walk along the old harbour.',
+    );
+    // The title Fix spelling changed is still marked too.
+    await expect(page.getByText('Suggested by AI', { exact: true })).toHaveCount(3);
+    await expectAccessible(page, 'Search engine fields from AI');
+    await both(page, 'ai-seo');
+
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect(page.getByText(/Saved as v\d+/)).toBeVisible();
+    await context.close();
+});
+
+test('Activity names each phase 2 task, and several in one save', async ({ page }) => {
+    await page.goto('/admin/activity?ai=1');
+    await settle(page);
+    await expect(
+        page.getByText(`Ivy Translator shortened text in ${articleTitle}`, { exact: false }).first(),
+    ).toBeVisible();
+    await expect(
+        page.getByText('with AI: Fix spelling and Search engine fields (Claude Opus 5.5)', { exact: false }).first(),
+    ).toBeVisible();
+    await expectAccessible(page, 'Activity with phase 2 tasks');
+});

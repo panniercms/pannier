@@ -26,6 +26,14 @@ release may break the public API; a patch release never does. See
   default. `PANNIER_AI_PROVIDER`, `PANNIER_AI_API_KEY`, `PANNIER_AI_MODEL` and
   `PANNIER_AI_BASE_URL` lock their fields. Only what each task needs is sent, never private
   fields (unless `Config.AI.Private` names the collection) or fields the person may not read.
+- AI in the editor, phase 2 ([docs/ai.md](docs/ai.md)): **Shorten**, **Rewrite** (with an
+  optional instruction, such as "for children") and **Fix spelling** in the AI menu of a
+  text, long text or rich text field, which shows the old and the new text side by side
+  before **Accept** fills the form, unsaved and marked; and **Suggest** in the Search
+  engines card, which writes a search title and description from the record's title, main
+  text and address. Each is its own task in the usage rows and the `ai` cause, and History
+  and Activity say what AI did ("shortened text", "fixed the spelling", "wrote the search
+  engine fields", or the tasks of a save that had several).
 - A monthly token allowance for the site and a daily request count per person, a usage row
   per request (no content), and the System page's AI section with this month's usage per
   model and per person.

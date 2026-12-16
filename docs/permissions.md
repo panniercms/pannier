@@ -116,7 +116,7 @@ not filtered: they are the server and in-process code.
 | Comments | A conversation about a hidden field (or a sub-field of an item) is left out, and cannot be started |
 | `describe_content` and the admin's editor | Hidden fields are left out; read-only ones are marked (`"readOnly": true`) and shown locked |
 | OpenAPI, TypeScript, Go types | Unchanged per role: every non-required property may already be absent |
-| AI in the editor ([docs/ai.md](ai.md)) | Translate sends only fields the role may read and change, and Alt text a record's title only when the role may read it; the `ai` cause of a version names no field the reader's role hides |
+| AI in the editor ([docs/ai.md](ai.md)) | Translate sends only fields the role may read and change, and Alt text a record's title only when the role may read it; Shorten, Rewrite and Fix spelling work only on a field the role may change, and Search engine fields sends a title and text only when the role may read them and fills only the search fields it may change; the `ai` cause of a version names no field the reader's role hides |
 
 ## Writes
 

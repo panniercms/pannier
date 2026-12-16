@@ -92,6 +92,8 @@ export function usePaths() {
         aiModels: `${root}/ai/models`,
         aiTranslate: `${root}/ai/translate`,
         aiAltText: `${root}/ai/alt-text`,
+        aiText: `${root}/ai/text`,
+        aiSEO: `${root}/ai/seo`,
         system: `${root}/system`,
         notifications: `${root}/notifications`,
         reviews: `${root}/reviews`,

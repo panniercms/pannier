@@ -98,7 +98,8 @@ internal/ai       AI in the editor (ADR 0053): the Provider interface (text, ima
                   it) and OpenAI-compatible services over plain HTTP; the
                   settings (pannier_ai_settings, the key encrypted with APP_KEY,
                   PANNIER_AI_* locks); pannier_ai_usage and the limits; and the
-                  tasks, Translate and Alt text, which read records and images
+                  tasks (Translate, Alt text, Shorten, Rewrite, Fix spelling
+                  and Search engine fields), which read records and images
                   through the store as the person and return values for the
                   form. internal/adminui serves them; nothing here saves content.
 internal/maillog  The email log (ADR 0035, phase 2): pannier_mail_log and

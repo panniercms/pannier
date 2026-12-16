@@ -1,7 +1,17 @@
 import { describe, expect, test } from 'vite-plus/test';
 
-import { aiNote, isSuggested, modelLabel, noSuggestions, suggest, suggestedFields } from '@/lib/ai';
-import type { RichText, Value } from '@/types';
+import {
+    aiCause,
+    aiNote,
+    isSuggested,
+    modelLabel,
+    noSuggestions,
+    suggest,
+    suggestedFields,
+    suggestionDiff,
+} from '@/lib/ai';
+import { richDiff, side, wordDiff } from '@/lib/compareDiff';
+import type { FieldMeta, RichText, Value } from '@/types';
 
 const doc = (text: string): RichText => ({
     type: 'doc',
@@ -71,5 +81,93 @@ describe('modelLabel', () => {
     test('keeps any other model as its ID', () => {
         expect(modelLabel('openai/gpt-5-mini')).toBe('gpt-5-mini');
         expect(modelLabel('openai/llama3.3:70b')).toBe('llama3.3:70b');
+    });
+});
+
+// Phase 2 (ADR 0053): the text tasks' compare, and the marks and cause of
+// what they and Search engine fields fill.
+const field = (name: string, kind: FieldMeta['kind'] = 'text') => ({ name, label: name, kind }) as FieldMeta;
+
+describe('the compare of a text task', () => {
+    test('shows what AI took out and what it added, word by word', () => {
+        const diff = suggestionDiff(
+            field('summary', 'longtext'),
+            'Welcome to our old harbour.',
+            'Welcome to the harbour.',
+        );
+        expect(diff?.status).toBe('changed');
+        const segs = wordDiff('Welcome to our old harbour.', 'Welcome to the harbour.');
+        expect(
+            side(segs, 'before')
+                .filter((s) => s.op === 'del')
+                .map((s) => s.text.trim()),
+        ).toEqual(['our old']);
+        expect(
+            side(segs, 'after')
+                .filter((s) => s.op === 'ins')
+                .map((s) => s.text.trim()),
+        ).toEqual(['the']);
+    });
+
+    test('compares rich text block by block', () => {
+        const diff = suggestionDiff(field('body', 'richtext'), doc('Helo harbour'), doc('Hello harbour'));
+        expect(diff?.before).toEqual(doc('Helo harbour'));
+        expect(diff?.after).toEqual(doc('Hello harbour'));
+        expect(richDiff(diff?.before, diff?.after).map((r) => r.op)).toEqual(['changed']);
+    });
+
+    test('has nothing to show when AI changed nothing', () => {
+        expect(suggestionDiff(field('title'), 'Hello', 'Hello')).toBeNull();
+        expect(suggestionDiff(field('body', 'richtext'), doc('Same'), doc('Same'))).toBeNull();
+    });
+});
+
+describe('marks and the cause of phase 2', () => {
+    const model = 'anthropic/claude-opus-5-5';
+
+    test('an accepted suggestion is marked until the field is edited, and undo ends it', () => {
+        const s = suggest(noSuggestions, 'shorten', model, { summary: 'Short.' });
+        expect(isSuggested(s, 'summary', 'Short.')).toBe(true);
+        expect(isSuggested(s, 'summary', 'Short!')).toBe(false);
+        // Undo puts the old value back: not AI's, so not marked.
+        expect(isSuggested(s, 'summary', 'The long text it was.')).toBe(false);
+    });
+
+    test('a field asked again keeps only its latest task', () => {
+        let s = suggest(noSuggestions, 'shorten', model, { summary: 'Short.' });
+        s = suggest(s, 'fix_spelling', model, { summary: 'Short, fixed.' });
+        expect(s.tasks.summary).toBe('fix_spelling');
+        expect(isSuggested(s, 'summary', 'Short.')).toBe(false);
+    });
+
+    test('a save names every task whose fields it sends unedited', () => {
+        let s = suggest(noSuggestions, 'seo', model, { seo_title: 'Harbour', seo_description: 'All about it.' });
+        s = suggest(s, 'rewrite', model, { summary: 'Friendlier.' });
+        const data: Record<string, Value> = {
+            seo_title: 'Harbour',
+            seo_description: 'Edited.',
+            summary: 'Friendlier.',
+        };
+        expect(aiNote(s, data, ['seo_title', 'seo_description', 'summary'])).toEqual({
+            tasks: ['seo', 'rewrite'],
+            fields: ['seo_title', 'summary'],
+            model,
+        });
+    });
+});
+
+describe('the sentence of a save with AI', () => {
+    test('one task has its own', () => {
+        expect(aiCause(['translate'])).toBe('translated');
+        expect(aiCause(['shorten'])).toBe('shortened');
+        expect(aiCause(['rewrite'])).toBe('rewrote');
+        expect(aiCause(['fix_spelling'])).toBe('spelling');
+        expect(aiCause(['seo'])).toBe('seo');
+    });
+
+    test('several share one, and an unknown task is an edit', () => {
+        expect(aiCause(['seo', 'shorten'])).toBe('several');
+        expect(aiCause(['translate', 'rewrite'])).toBe('several');
+        expect(aiCause(['later_task'])).toBe('edited');
     });
 });

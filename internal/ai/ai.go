@@ -1,7 +1,8 @@
 // Package ai is AI in the editor (ADR 0053): the providers Pannier asks for
 // suggestions, the site's AI settings with the key encrypted with APP_KEY,
-// the usage rows and limits, and the tasks (Translate and Alt text) that
-// build what is sent and read what comes back.
+// the usage rows and limits, and the tasks (Translate and Alt text;
+// Shorten, Rewrite, Fix spelling and Search engine fields) that build what
+// is sent and read what comes back.
 //
 // One small interface, Provider, has a method per kind of request: text in
 // and text out, an image and text in and text out, text in and JSON out.

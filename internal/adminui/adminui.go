@@ -445,6 +445,8 @@ func (h *Handlers) Routes(route *routing.Router) {
 	tasks.Get("/ai/models", h.aiModels).Name("ai.models")
 	tasks.Post("/ai/translate", h.aiTranslate).Name("ai.translate")
 	tasks.Post("/ai/alt-text", h.aiAltText).Name("ai.altText")
+	tasks.Post("/ai/text", h.aiText).Name("ai.text")
+	tasks.Post("/ai/seo", h.aiSEO).Name("ai.seo")
 
 	signedIn.Get("/system", h.systemPage).Name("system")
 

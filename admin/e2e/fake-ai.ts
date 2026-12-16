@@ -4,8 +4,10 @@ import type { AddressInfo } from 'node:net';
 // A stand-in for Anthropic's Messages API on loopback, for the AI tests
 // (ai.e2e.ts, ADR 0053): the browser tests never reach a real provider and
 // use no real key. It answers Translate with each value marked "FR · " (a
-// test's stand-in for French, so a screenshot shows what came from it) and
-// Alt text with one fixed sentence, and lists one model.
+// test's stand-in for French, so a screenshot shows what came from it),
+// Alt text with one fixed sentence, the text tasks (phase 2) by cutting at
+// the first comma, rewriting for the instruction or fixing "teh", Search
+// engine fields from the page's title and text, and lists one model.
 
 interface Block {
     type: string;
@@ -48,6 +50,49 @@ function translate(text: string): string {
 
 export const fakeAltText = 'A small sample image used by the browser tests.';
 
+// between returns the JSON between <tag> and </tag>, or undefined.
+function between(text: string, tag: string): unknown {
+    const start = text.indexOf(`<${tag}>`);
+    const end = text.indexOf(`</${tag}>`);
+    return start < 0 || end < start ? undefined : JSON.parse(text.slice(start + tag.length + 2, end));
+}
+
+// systemText is a request's system prompt, a string or text blocks.
+function systemText(system: unknown): string {
+    if (typeof system === 'string') {
+        return system;
+    }
+    return Array.isArray(system) ? system.map((b: Block) => b.text ?? '').join('\n') : '';
+}
+
+// textTask answers Shorten, Rewrite and Fix spelling, which send one
+// field's text as a JSON string.
+function textTask(system: string, text: string): string {
+    const sent = between(text, 'content');
+    const value = typeof sent === 'string' ? sent : '';
+    let out = value;
+    if (system.startsWith('You shorten')) {
+        const cut = value.indexOf(',');
+        out = cut > 0 ? `${value.slice(0, cut)}.` : value;
+    } else if (system.startsWith('You rewrite')) {
+        const how = between(text, 'instruction');
+        out = `${value} (rewritten${typeof how === 'string' ? ` ${how}` : ''})`;
+    } else {
+        out = value.replace(/\bteh\b/g, 'the');
+    }
+    return JSON.stringify({ text: out });
+}
+
+// seo answers Search engine fields from the page's title and text.
+function seo(text: string): string {
+    const page = (between(text, 'page') ?? {}) as Record<string, string>;
+    const plain = (page.text ?? '').replace(/[#*_[\]()!]/g, '').trim();
+    return JSON.stringify({
+        title: `${page.title ?? 'A page'}: a short guide`,
+        description: plain.length > 150 ? `${plain.slice(0, 147)}…` : plain || 'A page of the site.',
+    });
+}
+
 // startFakeAI serves the stand-in on a free port and returns its address.
 export async function startFakeAI(): Promise<{ url: string; close: () => void }> {
     const server = http.createServer((req, res) => {
@@ -87,7 +132,16 @@ export async function startFakeAI(): Promise<{ url: string; close: () => void }>
             }
             const body = JSON.parse(raw || '{}');
             const { text, image } = userText(body);
-            const answer = image ? fakeAltText : translate(text);
+            const system = systemText(body.system);
+            const answer = image
+                ? fakeAltText
+                : system.startsWith('You translate')
+                  ? translate(text)
+                  : system.startsWith('You write the title and the description')
+                    ? seo(text)
+                    : system.startsWith('You ')
+                      ? textTask(system, text)
+                      : translate(text);
             send(200, {
                 id: 'msg_fake',
                 type: 'message',

@@ -196,13 +196,18 @@ type aiSite struct {
 	media  string
 }
 
-// newAISite starts the site with env, a page in English with an image in
-// its body, and the translator role: read and update pages and the media
+// newAISite starts the site with env (and more of the configuration), a
+// page in English with an image in its body, and the translator role: read and update pages and the media
 // library, use AI, with the teaser hidden. Ada is the administrator and
 // Mary the translator; nobody is signed in.
-func newAISite(t *testing.T, env map[string]string, private bool) *aiSite {
+func newAISite(t *testing.T, env map[string]string, private bool, more ...func(*pannier.Config)) *aiSite {
 	t.Helper()
-	client, cms := testkit.NewAppWith(t, withAIPages(private), laravel.Options{}, env)
+	client, cms := testkit.NewAppWith(t, func(cfg *pannier.Config) {
+		withAIPages(private)(cfg)
+		for _, f := range more {
+			f(cfg)
+		}
+	}, laravel.Options{}, env)
 	ctx := client.Context()
 	sys := access.SystemPrincipal("Test")
 	item, err := cms.Store().UploadMedia(ctx, sys, pngFile(t, "harbour.png", 2000, 1000), map[string]any{"alt": ""})

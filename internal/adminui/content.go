@@ -159,6 +159,13 @@ func (h *Handlers) document(r *web.Request, c *schema.Collection, id string, vie
 	if targets := h.linkTargets(r, c); targets != nil {
 		doc["linkTargets"] = targets
 	}
+	if id != "" && viewing == 0 {
+		// The fields whose menu offers AI's text tasks, and the search
+		// engine fields Suggest fills (ADR 0053, phase 2).
+		if fields := h.aiDocument(r, c); fields != nil {
+			doc["ai"] = fields
+		}
+	}
 	if id != "" {
 		// In a collection with drafts, history holds working copies, so a
 		// user who may not preview sees the published copy without it, as

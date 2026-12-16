@@ -47,14 +47,22 @@ func createUsage(ctx context.Context) error {
 	})
 }
 
-// The tasks (ADR 0053, section 1). Phase 1 has Translate and Alt text.
+// The tasks (ADR 0053, section 1). Phase 1 has Translate and Alt text;
+// phase 2 the text tasks of a field's menu and Search engine fields.
 const (
 	TaskTranslate = "translate"
 	TaskAltText   = "alt_text"
+	TaskShorten   = "shorten"
+	TaskRewrite   = "rewrite"
+	TaskSpelling  = "fix_spelling"
+	TaskSEO       = "seo"
 )
 
 // Tasks lists the tasks.
-var Tasks = []string{TaskTranslate, TaskAltText}
+var Tasks = []string{TaskTranslate, TaskAltText, TaskShorten, TaskRewrite, TaskSpelling, TaskSEO}
+
+// TextTasks are the tasks of a text field's menu, which change one value.
+var TextTasks = []string{TaskShorten, TaskRewrite, TaskSpelling}
 
 // Usage is one request.
 type Usage struct {

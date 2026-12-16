@@ -1,5 +1,7 @@
 import type { HistoryEntry, LogEntry } from '@/types';
 
+import { aiCause } from './ai';
+
 import type { MessageKey } from './i18n';
 
 // Which sentence Activity and History say for entries whose event alone
@@ -33,8 +35,9 @@ export function causeKey(entry: LogEntry): MessageKey | null {
         return 'activity.e.record.translationRemoved';
     }
     if (cause.ai && entry.op === 'update') {
-        // A save with AI's suggestions (ADR 0053).
-        return cause.ai.tasks.includes('translate') ? 'activity.e.record.translatedAI' : 'activity.e.record.editedAI';
+        // A save with AI's suggestions (ADR 0053): its task's sentence, or
+        // the combined one for several.
+        return `activity.e.record.${aiCause(cause.ai.tasks)}AI`;
     }
     if (cause.release && (entry.op === 'publish' || entry.op === 'unpublish')) {
         // The release may since have been deleted: then it has no title.
@@ -348,7 +351,7 @@ export function historyCauseKey(v: HistoryEntry): MessageKey | null {
         return 'history.cause.translationRemoved';
     }
     if (cause.ai && v.op === 'update') {
-        return cause.ai.tasks.includes('translate') ? 'history.cause.translatedAI' : 'history.cause.editedAI';
+        return `history.cause.${aiCause(cause.ai.tasks)}AI`;
     }
     if (cause.withoutApproval && v.op === 'publish' && !cause.release) {
         return 'history.cause.withoutApproval';

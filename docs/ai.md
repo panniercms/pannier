@@ -1,14 +1,15 @@
 # AI in the editor
 
-Editors can ask an AI provider for a translation of a record, or for an image's alt text,
-from inside the admin, with the site's own key ([ADR 0053](adr/0053-ai-in-the-admin.md)).
+Editors can ask an AI provider for a translation of a record, an image's alt text, a
+shorter, rewritten or corrected text, or a record's search title and description, from
+inside the admin, with the site's own key ([ADR 0053](adr/0053-ai-in-the-admin.md)).
 AI is off until an administrator saves a key, and nobody uses it until a role is given
 **Use** under **AI** in Roles. Each suggestion lands in the form as an unsaved change,
 marked **Suggested by AI** until the person edits it or saves. Nothing is saved without a
 person saving it.
 
-This page covers phase 1: Translate and Alt text. Shortening, rewriting and search engine
-suggestions come in phase 2; bulk work in phase 3.
+This page covers phases 1 and 2: Translate, Alt text, Shorten, Rewrite, Fix spelling and
+Search engine fields. Bulk work comes in phase 3.
 
 ## Turning it on
 
@@ -24,7 +25,11 @@ means administrators). With `pannier:role`, `--allow @ai=use` gives a role AI.
 
 Each task also needs the permission its save needs: Translate needs update on the record
 and on the locale being edited (a role limited to German cannot translate into French),
-and only fills fields the role may change; Alt text needs update on the media library.
+and only fills fields the role may change; Alt text needs update on the media library;
+Shorten, Rewrite and Fix spelling need update on the record, on the locale of a localized
+field, and the right to change the field (its menu shows only then); Search engine fields
+needs update on the record and the locale, and fills only the search title and
+description the role may change.
 
 ## The providers
 
@@ -58,7 +63,7 @@ PANNIER_AI_API_KEY=ollama      # Ollama asks for none; AI is off until some key 
 ```
 
 The model must accept images for Alt text, and JSON schema answers (`response_format`)
-for Translate.
+for the other tasks.
 
 ## Environment variables
 
@@ -87,6 +92,12 @@ its answer is only ever a suggestion a person sees before saving.
 | --- | --- | --- | --- |
 | Translate | A record in another locale: **Translate from English** in the language menu, and beside **Fill from English** on an empty translation | The default locale's saved values of the record's localized text, long text and rich text fields, search engine fields among them, that the person may read and change. Rich text goes as Markdown, with its images (`media:<id>`) and links | Each field's value in the locale being edited. Rich text is read back from Markdown; an image or a link the source does not have is taken off |
 | Alt text | **Write with AI** in the media library's file details, and **Alt text** on an image field | A copy of the image, at most 1,024 pixels on its longer side, as JPEG (PNG when it may be transparent), never the original file; from an image field, also the record's title | One alt text, in the locale being edited (the site's default locale in the library), which the person saves into the library |
+| Shorten, Rewrite, Fix spelling | The AI menu of a text, long text or rich text field (the sparkles beside its label, or beside the title) | That field's value as the form holds it, unsaved edits included, and the language it is in; for Rewrite, the person's instruction (at most 200 characters, optional), wrapped apart from the content. Rich text goes as Markdown, with its images and links | The field's new value, shown beside the old one (what AI took out struck through, what it added underlined) until the person accepts or discards it. An image or a link the answer adds is not kept |
+| Search engine fields | **Suggest** in the Search engines card | The record's title and its main text field (the one `SEO.Description` names, else the first rich text or long text field) as the form holds them, at most 30,000 characters of the text, and the record's address | A search title (about 60 characters) and description (about 155), cut at a word to the fields' own limits |
+
+These tasks work on records already saved, where the save can say that AI helped; a new
+record offers them once it has been saved. Each answer fills the form unsaved and marked
+**Suggested by AI**, and the toast that says so can undo it.
 
 Never sent:
 
@@ -140,7 +151,10 @@ them, and the store keeps those the save changed, as the version's `ai` cause (A
 When the person edited every suggestion, the save has no cause. It is the person's own
 client reporting on itself, and is shown as such. History reads "Translated with AI
 (Claude Opus 5.5)"; Activity "Maria Lopez translated **About us** in Pages with AI (Claude
-Opus 5.5)", and has an **AI assisted only** filter (`?ai=true` on the REST API's
+Opus 5.5)". Each task has its sentence: "shortened text in", "rewrote text in", "fixed the
+spelling in", "wrote the search engine fields of"; a save with several names them all
+("edited **About us** in Pages with AI: Shorten and Search engine fields"). Activity has an
+**AI assisted only** filter (`?ai=true` on the REST API's
 `/api/v1/audit`). An alt text saved from AI is a media version with the same cause.
 
 The audit log records `ai.settings_changed` (who, and which settings, never the key) and

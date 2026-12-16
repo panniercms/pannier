@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
-import { AIButton, AIMark, useAI } from '@/components/AI';
+import { AIButton, AIFieldMenu, AIMark, AITextDialog, useAI, type TextRequest } from '@/components/AI';
 import { CommentMarker, CommentsView } from '@/components/Comments';
 import {
     CompareCell,
@@ -82,7 +82,18 @@ import {
     buttonClass,
     optionTone,
 } from '@/components/ui';
-import { AIError, aiNote, askAI, isSuggested, noSuggestions, suggest, type TranslateAnswer } from '@/lib/ai';
+import {
+    AIError,
+    aiNote,
+    askAI,
+    isSuggested,
+    noSuggestions,
+    suggest,
+    type SEOAnswer,
+    type TextAnswer,
+    type TextTask,
+    type TranslateAnswer,
+} from '@/lib/ai';
 import { itemErrors } from '@/lib/blocks';
 import { changeLabeler } from '@/lib/changes';
 import { CommentsContext, commentsAPI, markerPath, openCounts, useThreads, type CommentsHere } from '@/lib/comments';
@@ -516,6 +527,12 @@ function Editor({
     const [confirmTranslate, setConfirmTranslate] = useState<string[] | null>(null);
     const translateAbort = useRef<AbortController | null>(null);
     useEffect(() => () => translateAbort.current?.abort(), []);
+    // Phase 2 (ADR 0053): the text task picked from a field's menu, shown
+    // in its compare dialog, and Search engine fields running.
+    const [textRequest, setTextRequest] = useState<TextRequest | null>(null);
+    const [suggestingSEO, setSuggestingSEO] = useState(false);
+    const seoAbort = useRef<AbortController | null>(null);
+    useEffect(() => () => seoAbort.current?.abort(), []);
 
     const initial = useMemo(() => {
         // A record's fields start as saved (lib/versions.ts): a localized
@@ -1411,6 +1428,102 @@ function Editor({
                   .filter(([key]) => isFieldError(key))
                   .map(([key, message]) => ({ key, label: pathLabel(collection.fields, key), message }))
             : [];
+    // AI's text tasks in a field's menu and Suggest in the Search engines
+    // card (ADR 0053, phase 2): on a saved record, for the fields the
+    // server names, while the field may change.
+    const aiFields = new Set(ai && record && document.ai ? document.ai.edit : []);
+    const aiSEOFields = ai && record && document.ai ? document.ai.seo : [];
+    const canAIText = (f: FieldMeta) =>
+        aiFields.has(f.name) && !readOnly && !deleted && !form.processing && !fieldLocked(f) && !f.locked;
+    const canSuggestSEO =
+        aiSEOFields.length > 0 &&
+        !readOnly &&
+        !deleted &&
+        collection.fields.some((f) => aiSEOFields.includes(f.name) && !fieldLocked(f) && !f.locked);
+    function startTextTask(field: FieldMeta, task: TextTask) {
+        if (!record) {
+            return;
+        }
+        const code = field.localized && locales.on ? viewLocale : (pannier.content?.code ?? '');
+        setTextRequest({
+            task,
+            field,
+            value: form.data[field.name] ?? null,
+            collection: collection.name,
+            id: record.id,
+            locale: viewLocale,
+            lang: code,
+            dir: locales.locales.find((l) => l.code === code)?.dir ?? pannier.content?.dir ?? 'ltr',
+        });
+    }
+    function acceptText(answer: TextAnswer) {
+        const field = textRequest?.field;
+        setTextRequest(null);
+        if (!field) {
+            return;
+        }
+        const before = form.data[field.name] ?? null;
+        form.setData(field.name, answer.value);
+        setSuggestions((s) => suggest(s, answer.task, answer.model, { [field.name]: answer.value }));
+        toast(t('ai.text.accepted', { field: field.label }), 'success', {
+            label: t('common.undo'),
+            undo: true,
+            onSelect: () => form.setData(field.name, before),
+        });
+        reveal(field.name);
+    }
+    async function suggestSEO() {
+        if (!record || suggestingSEO) {
+            return;
+        }
+        seoAbort.current?.abort();
+        const controller = new AbortController();
+        seoAbort.current = controller;
+        setSuggestingSEO(true);
+        try {
+            const answer = await askAI<SEOAnswer>(
+                paths.aiSEO,
+                { collection: collection.name, id: record.id, locale: viewLocale, values: keepDecorative(form.data) },
+                controller.signal,
+            );
+            const values = Object.fromEntries(
+                answer.fields
+                    .filter((name) => {
+                        const f = collection.fields.find((f) => f.name === name);
+                        return f && !fieldLocked(f) && !f.locked;
+                    })
+                    .map((name) => [name, answer.values[name] ?? '']),
+            );
+            const names = Object.keys(values);
+            if (names.length === 0) {
+                return;
+            }
+            const before = Object.fromEntries(names.map((name) => [name, form.data[name] ?? null]));
+            form.setData((data) => ({ ...data, ...values }));
+            setSuggestions((s) => suggest(s, 'seo', answer.model, values));
+            toast(t('ai.seo.done', { count: names.length }), 'success', {
+                label: t('common.undo'),
+                undo: true,
+                onSelect: () => form.setData((data) => ({ ...data, ...before })),
+            });
+            const first = names[0];
+            if (first) {
+                reveal(first);
+            }
+        } catch (e) {
+            if (e instanceof AIError) {
+                toast(e.message, 'error');
+            }
+        } finally {
+            if (seoAbort.current === controller) {
+                setSuggestingSEO(false);
+            }
+        }
+    }
+    const seoAI = canSuggestSEO
+        ? { onSuggest: () => void suggestSEO(), busy: suggestingSEO, model: ai?.model ?? '', disabled: form.processing }
+        : undefined;
+
     // fieldCell draws a field: in a card's grid (plain); as the left cell of
     // a side-by-side row (cell), whose row is hidden instead; or across
     // both columns (span), a list field with its items' counterparts.
@@ -1443,7 +1556,10 @@ function Editor({
                     compare={mode === 'span' && isList(field) ? listCompareOf(field) : undefined}
                     labelHint={
                         localized && !field.localized ? (
-                            <SharedMark locked={!readOnly && fieldLocked(field) ? lockedReason : undefined} />
+                            <>
+                                <SharedMark locked={!readOnly && fieldLocked(field) ? lockedReason : undefined} />
+                                {isSuggested(suggestions, field.name, form.data[field.name] ?? null) && <AIMark />}
+                            </>
                         ) : isSuggested(suggestions, field.name, form.data[field.name] ?? null) ? (
                             <AIMark />
                         ) : undefined
@@ -1452,7 +1568,19 @@ function Editor({
                 {notes(field)}
             </Changed>
             {/* After the input, so focusing the field's box finds the input first. */}
-            {!markerInLabelRow(field) && <CommentMarker path={field.name} />}
+            {!markerInLabelRow(field) &&
+                (canAIText(field) ? (
+                    <div className="absolute top-0 end-0 z-[1] flex items-center gap-0.5">
+                        <AIFieldMenu
+                            field={field}
+                            empty={!hasValue(form.data[field.name] ?? null)}
+                            onPick={(task) => startTextTask(field, task)}
+                        />
+                        <CommentMarker path={field.name} place="row" />
+                    </div>
+                ) : (
+                    <CommentMarker path={field.name} place="corner" />
+                ))}
         </div>
     );
     const renderField = (field: FieldMeta) => fieldCell(field, 'plain');
@@ -2376,6 +2504,14 @@ function Editor({
             {titleField && titleIsText && !titleField.sequence && (
                 <CommentMarker path={titleField.name} place="title" />
             )}
+            {titleField && titleIsText && !titleField.sequence && canAIText(titleField) && (
+                <AIFieldMenu
+                    field={titleField}
+                    place="title"
+                    empty={!hasValue(form.data[titleField.name] ?? null)}
+                    onPick={(task) => startTextTask(titleField, task)}
+                />
+            )}
             {hasChips && <div className="flex shrink-0 items-center gap-1.5">{chips}</div>}
         </>
     );
@@ -2582,6 +2718,7 @@ function Editor({
                             onChange={(name, value) => form.setData(name, value)}
                             editable={seoEditable}
                             onReveal={reveal}
+                            ai={seoAI}
                         />
                     )}
                     {cards(sideGroups)}
@@ -2907,6 +3044,7 @@ function Editor({
                                     onChange={(name, value) => form.setData(name, value)}
                                     editable={seoEditable}
                                     onReveal={reveal}
+                                    ai={seoAI}
                                 />
                             ) : (
                                 <>
@@ -2945,6 +3083,7 @@ function Editor({
                     onChange={(name, value) => form.setData(name, value)}
                     editable={seoEditable}
                     onReveal={reveal}
+                    ai={seoAI}
                 />
             )}
             {!sideInRail && !sideInFirstTab && (
@@ -3305,6 +3444,13 @@ function Editor({
                                     })}
                                 </p>
                             </ConfirmDialog>
+
+                            <AITextDialog
+                                request={textRequest}
+                                onClose={() => setTextRequest(null)}
+                                onAccept={acceptText}
+                                maxInstruction={document.ai?.instruction ?? 200}
+                            />
 
                             {filling !== null && canFill && (
                                 <FillDialog
