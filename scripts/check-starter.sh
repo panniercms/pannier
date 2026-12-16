@@ -11,11 +11,19 @@
 # second run must write nothing), seeds again with --fresh (the same
 # records come back), then starts the server and asks it for a few pages.
 #
-# PANNIER_TEST_DATABASE_URL runs the site's tests on PostgreSQL; the
-# migrate, seed and serve steps use SQLite.
+# The site's tests run on SQLite, then, when PANNIER_TEST_DATABASE_URL names
+# a PostgreSQL database, again on it. The site is installed, built and vetted
+# once, and the migrate, seed and serve steps use SQLite either way. In CI
+# (CI=true) the PostgreSQL URL is required, so a missing one fails rather
+# than skipping half the tests.
 set -eu
 
 name=${1:?usage: scripts/check-starter.sh <starter>}
+postgres=${PANNIER_TEST_DATABASE_URL:-}
+if [ -z "$postgres" ] && [ "${CI:-}" = true ]; then
+	echo "PANNIER_TEST_DATABASE_URL is not set: CI tests each starter on PostgreSQL too." >&2
+	exit 1
+fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 server=
@@ -30,10 +38,19 @@ echo "==> Installing $name from this checkout"
 (cd "$root" && go run ./cmd/pannier-new --from "starters/$name" --module example.com/site "$site")
 cd "$site"
 
-echo "==> Vet, test, generated types"
+echo "==> Vet, generated types"
 go vet ./...
-go test -p 1 -count=1 ./...
 go run . pannier:generate --go content/types_gen.go --check
+
+echo "==> Test on SQLite"
+PANNIER_TEST_DATABASE_URL='' go test -count=1 ./...
+if [ -n "$postgres" ]; then
+	# The tests share one PostgreSQL database, so packages run one at a time.
+	echo "==> Test on PostgreSQL"
+	PANNIER_TEST_DATABASE_URL=$postgres go test -p 1 -count=1 ./...
+else
+	echo "==> PostgreSQL skipped: set PANNIER_TEST_DATABASE_URL to test on it too"
+fi
 
 echo "==> Migrate and seed"
 export APP_ENV=local DATABASE_URL="sqlite:$work/site.sqlite"

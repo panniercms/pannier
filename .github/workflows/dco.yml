@@ -17,14 +17,25 @@ jobs:
   dco:
     name: DCO sign-off
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Every commit has a Signed-off-by line
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
+          # A failed rev-list (a commit missing from the clone, say) must
+          # fail the check, not pass it with no commits to look at.
+          if ! commits=$(git rev-list "$BASE..$HEAD"); then
+            echo "::error::Could not list the commits from $BASE to $HEAD."
+            exit 1
+          fi
           missing=0
-          for sha in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
+          for sha in $commits; do
             if ! git show -s --format=%B "$sha" | grep -q '^Signed-off-by: '; then
               echo "::error::Commit $sha has no Signed-off-by line. See CONTRIBUTING.md (git commit -s)."
               missing=1

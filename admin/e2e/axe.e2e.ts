@@ -2,6 +2,7 @@ import {
     account,
     bell,
     admin,
+    confirmIfAsked,
     expect,
     expectAccessible,
     openNotifications,
@@ -380,7 +381,9 @@ test('the new agent token dialog, and connecting an agent', async ({ page }) => 
     await expectAccessible(page, 'the new agent token dialog');
     await create.getByLabel('Name').fill(`Axe agent ${Date.now()}`);
     await create.getByRole('button', { name: 'Create token' }).click();
-    await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible();
+    const connect = page.getByRole('heading', { name: 'Connect an agent' });
+    await confirmIfAsked(page, connect);
+    await expect(connect).toBeVisible();
     await expectAccessible(page, 'the connect an agent panel');
 });
 

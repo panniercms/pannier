@@ -117,6 +117,22 @@ export function bell(page: Page) {
     return page.getByRole('button', { name: /^Notifications(, \d+ unread)?$/ });
 }
 
+// confirmIfAsked passes "Confirm it's you", which creating or rotating a
+// token asks for unless the admin proved who they are in the last 5
+// minutes (ADR 0038, note of 2026-12-11). Whether it asks depends on when
+// global-setup signed in, which on a slow run is long before, so it waits
+// for either the question or what comes after it (by default the new
+// token's secret).
+export async function confirmIfAsked(page: Page, after = page.getByTestId('token-secret')) {
+    const ask = page.getByRole('dialog', { name: 'Confirm it’s you' });
+    await expect(ask.or(after)).toBeVisible();
+    if (await ask.isVisible()) {
+        await ask.getByLabel('Current password').fill(admin.password);
+        await ask.getByRole('button', { name: 'Confirm', exact: true }).click();
+        await expect(ask).toBeHidden();
+    }
+}
+
 // openNotifications opens the notifications panel the way a person does:
 // the account menu's Notifications item, from the rail, or from the drawer
 // on a narrow screen. It returns the panel.
@@ -164,7 +180,11 @@ export async function signInWithForm(page: Page, email: string, to: string | Reg
             return;
         }
         const seconds = Number((await throttled.textContent())?.match(/in (\d+) second/)?.[1] ?? 3);
-        await page.waitForTimeout((seconds + 2) * 1000 * (attempt + 1));
+        const wait = (seconds + 2) * 1000 * (attempt + 1);
+        // Another test's failed sign-ins can throttle this one; the wait
+        // must not count against the test's own time.
+        test.info().setTimeout(test.info().timeout + wait);
+        await page.waitForTimeout(wait);
     }
     throw new Error('still refused after five sign-in attempts');
 }

@@ -109,6 +109,9 @@ func TestRecordedEventsAreListed(t *testing.T) {
 		t.Fatal(err)
 	}
 	constants := auditConstants(t)
+	// Every file of a directory shares its package's aliases, so each
+	// directory is parsed for them once, not once per file.
+	aliases := map[string]map[string]string{}
 	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -129,7 +132,11 @@ func TestRecordedEventsAreListed(t *testing.T) {
 			return err
 		}
 		inAudit := filepath.Dir(path) == filepath.Join(root, "audit")
-		local := packageAliases(t, filepath.Dir(path))
+		local, ok := aliases[filepath.Dir(path)]
+		if !ok {
+			local = packageAliases(t, filepath.Dir(path))
+			aliases[filepath.Dir(path)] = local
+		}
 		ast.Inspect(f, func(n ast.Node) bool {
 			lit, ok := n.(*ast.CompositeLit)
 			if !ok || !isAuditEvent(lit.Type, inAudit) {

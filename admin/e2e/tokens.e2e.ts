@@ -1,7 +1,5 @@
-import type { Page } from '@playwright/test';
-
 import { admin } from './account';
-import { expect, settle, test } from './fixtures';
+import { confirmIfAsked, expect, settle, test } from './fixtures';
 
 // API tokens in the admin (ADR 0031, phase 2): created with an expiry and
 // permissions, shown once, rotated with a grace period, and revoked; and a
@@ -9,21 +7,6 @@ import { expect, settle, test } from './fixtures';
 // the tests share one admin.
 
 const secret = /^pannier_1_[A-Za-z0-9_-]{43}$/;
-
-// confirmIfAsked passes "Confirm it's you", which creating or rotating a
-// token asks for unless the admin proved who they are in the last 5
-// minutes (ADR 0038, note of 2026-12-11). Whether it asks depends on when
-// global-setup signed in, so it waits for either the question or the new
-// secret.
-async function confirmIfAsked(page: Page) {
-    const ask = page.getByRole('dialog', { name: 'Confirm it’s you' });
-    await expect(ask.or(page.getByTestId('token-secret'))).toBeVisible();
-    if (await ask.isVisible()) {
-        await ask.getByLabel('Current password').fill(admin.password);
-        await ask.getByRole('button', { name: 'Confirm', exact: true }).click();
-        await expect(ask).toBeHidden();
-    }
-}
 
 test('a token is created with an expiry and permissions, shown once, rotated and revoked', async ({ page }) => {
     const name = `E2E build ${Date.now()}`;

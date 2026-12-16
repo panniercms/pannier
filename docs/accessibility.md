@@ -201,12 +201,14 @@ spacing exception).
 
 ## Automated checks in CI
 
-Browser tests in `admin/e2e/` run on every pull request (the "Browser tests" job in
-`.github/workflows/ci.yml`), and locally with:
+Browser tests in `admin/e2e/` run on every pull request (the "Browser tests" jobs that
+`.github/workflows/ci.yml` starts from `e2e.yml`, in four parts side by side on the
+binary of CI's Build job), and locally with:
 
 ```sh
 make test-e2e                 # builds the admin, installs Chromium once, runs the tests
 cd admin && npm run test:e2e  # the same, without building the admin first
+cd admin && npm run test:e2e -- --shard=2/4  # one of CI's four parts
 ```
 
 - **Setup** (`e2e/global-setup.ts`): builds the reference app in `app/` (or uses
@@ -243,15 +245,16 @@ cd admin && npm run test:e2e  # the same, without building the admin first
   and gives the cursor back to what opened it; every change has a word or an icon beside
   its colour. axe checks the mode, its list of changes, a version menu and Restore all
   in light and dark at 1280 and 1440, and at 390.
-- **Time**: about 18 seconds for the 53 tests on a laptop with the binary built; CI
-  adds the Go build and, on a cache miss, the Chromium download.
+- **Time**: about 2.5 minutes for the 380 tests on a laptop with the binary built. In CI
+  each of the four parts starts its own server and database and installs Chromium; the
+  binary comes from the Build job.
 
 What it needs, and why:
 
 - `@playwright/test` 1.65.1 (Apache-2.0, released 2026-11-13): runs the tests in a real
   browser. axe's useful rules here (target size, reflow, contrast) need a real layout
   engine, which the admin's Vitest tests do not have. Only Chromium's headless shell is
-  installed (about 100 MB, cached in CI); nothing ships in the binary.
+  installed (about 100 MB); nothing ships in the binary.
 - `@axe-core/playwright` 4.14.1 (MPL-2.0, released 2026-11-24, with `axe-core` 4.14.1 of
   2026-11-16): runs axe in the page Playwright drives, and reports its results to the
   test.

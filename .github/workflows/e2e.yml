@@ -1,67 +1,89 @@
 name: Browser tests
 
-# The browser tests (axe, keyboard) take the longest of all the checks, so
-# they run on pull requests and when started by hand (Actions > Browser tests
-# > Run workflow), not on every push to main. Run them locally with
-# `make test-e2e` before pushing admin changes.
+# The browser tests (axe, keyboard) of the admin, in four parts that run side
+# by side. CI (ci.yml) calls this workflow on pull requests, after its Build
+# job, with the name of the artifact that holds Build's binary. Started by
+# hand (Actions > Browser tests > Run workflow), it builds the binary itself
+# first. Run them locally with `make test-e2e` before pushing admin changes.
 on:
-  pull_request:
-    paths:
-      - "**"
-      - "!**/*.md"
-      - "!docs/**"
-      - "!.agents/**"
-      - "!.github/ISSUE_TEMPLATE/**"
-      - "!LICENSE"
-      - "!NOTICE"
-      - "starters/**"
+  workflow_call:
+    inputs:
+      binary:
+        description: The artifact with pannier.tar, which holds bin/pannier, built by the calling workflow.
+        type: string
+        required: true
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: e2e-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  e2e:
-    name: Browser tests (axe, keyboard)
+  # Only when started by hand: CI passes its own binary.
+  build:
+    name: Build
+    if: inputs.binary == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          go-version-file: go.mod
-      - uses: actions/setup-node@v5
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go
+        with:
+          kind: static
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      # As CI's Build job: the admin from this commit's source, embedded in
+      # a static binary.
+      - run: make build
+      - run: tar -cf pannier.tar bin/pannier
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pannier-binary
+          path: pannier.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  e2e:
+    name: Browser tests ${{ matrix.shard }}/4 (axe, keyboard)
+    needs: build
+    # The build above is skipped when CI passes a binary.
+    if: ${{ !cancelled() && needs.build.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.binary || 'pannier-binary' }}
+      - run: tar -xf pannier.tar && test -x bin/pannier
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: admin/package-lock.json
       - run: cd admin && npm ci
-      # The tests use the admin built from this commit's source, embedded
-      # in the binary, not the committed admin/dist (the build job checks
-      # that the two match).
-      - run: cd admin && npm run build
-      - run: cd app && go build -o ../bin/pannier .
-      - name: Cache Chromium
-        id: chromium
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('admin/package-lock.json') }}
-      # Chromium only (its headless shell), with the system libraries it needs.
-      - if: steps.chromium.outputs.cache-hit != 'true'
-        run: cd admin && npx playwright install --with-deps --only-shell chromium
-      - if: steps.chromium.outputs.cache-hit == 'true'
-        run: cd admin && npx playwright install-deps chromium
-      - run: cd admin && npm run test:e2e
+      # Chromium only (its headless shell), with the system libraries it
+      # needs. It installs in about 15 seconds, so it is not cached.
+      - run: cd admin && npx playwright install --with-deps --only-shell chromium
+      # Each part starts its own server with its own database and admin
+      # account, so the parts share nothing. Within a part the workers stay
+      # as they were: the tests share one account and its sign-in limit.
+      - run: cd admin && npm run test:e2e -- --shard=${{ matrix.shard }}/4
         env:
           PANNIER_E2E_BINARY: ../bin/pannier
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-traces
+          name: e2e-traces-${{ matrix.shard }}
           path: admin/test-results/
           retention-days: 7

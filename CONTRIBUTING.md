@@ -40,10 +40,16 @@ make test-e2e       # the admin's browser tests: axe and the keyboard, in Chromi
 free port with a throwaway SQLite database, so `make dev` can keep running; see
 [docs/accessibility.md](docs/accessibility.md#automated-checks-in-ci). If you only run
 `npm run test:e2e`, run `npm run build` first: the tests use the admin embedded in the
-binary. In GitHub Actions the browser tests are their own workflow, `e2e.yml`: they run
-on pull requests and when started by hand (Actions → Browser tests → Run workflow), not on
-every push to `main`, because they take the longest. Run them locally before pushing
-admin changes.
+binary. In GitHub Actions, CI (`ci.yml`) runs the browser tests on pull requests, in four
+parts side by side (`e2e.yml`) on the binary its Build job made; they also run when
+started by hand (Actions → Browser tests → Run workflow), but not on every push to
+`main`, because they take the longest. Run them locally before pushing admin changes. To
+run one of the four parts locally, as CI does: `npm run test:e2e -- --shard=2/4`.
+
+CI also spreads the Go tests on SQLite over four jobs: three take a third each of the
+`tests` package (`scripts/go-test-part.sh`, which deals its tests out by name), and one
+runs every other package and `app/`. The "CI result" check passes only when every job
+did.
 
 - Add or update tests for what you change. Core packages are tested without HTTP,
   `tests/` tests through HTTP, and `admin/e2e/` tests the admin in a browser.

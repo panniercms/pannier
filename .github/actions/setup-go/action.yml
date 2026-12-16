@@ -1,0 +1,73 @@
+name: Set up Go with a build cache
+description: >-
+  Installs the Go version go.mod names and restores the Go build and module
+  caches of one kind of build. Each kind compiles differently (with the race
+  detector, plainly, static with -trimpath, or vet and golangci-lint), so each
+  has its own cache. Restoring never saves: the one job that saves a kind
+  does so in its own last step, with actions/cache/save, only on a push to
+  main, so pull requests do not fill the cache.
+
+inputs:
+  kind:
+    description: "The kind of build: race, plain, static or lint."
+    required: true
+  extra-key:
+    description: Anything else the cache depends on, such as the hash of the files that pin a tool's version.
+    required: false
+    default: ""
+
+outputs:
+  key:
+    description: The cache key, for actions/cache/save.
+    value: ${{ steps.key.outputs.key }}
+  paths:
+    description: The cached directories, for actions/cache/save.
+    value: ${{ steps.key.outputs.paths }}
+  hit:
+    description: "'true' when the cache had this exact key (saving it again would fail)."
+    value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - id: go
+      uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+      with:
+        go-version-file: go.mod
+        # setup-go's own cache is keyed on the root go.sum only and shared by
+        # every kind of build; the one below is not.
+        cache: false
+    - id: key
+      shell: bash
+      env:
+        KIND: ${{ inputs.kind }}
+        GO_VERSION: ${{ steps.go.outputs.go-version }}
+        # Every module in the repository: the root, the reference app and
+        # each starter.
+        SUMS: ${{ hashFiles('go.sum', 'app/go.sum', 'starters/*/go.sum') }}
+        EXTRA: ${{ inputs.extra-key }}
+      run: |
+        case $KIND in race | plain | static | lint) ;; *) echo "::error::Unknown Go cache kind '$KIND'"; exit 1 ;; esac
+        prefix="go-$KIND-$RUNNER_OS-$RUNNER_ARCH-go$GO_VERSION-"
+        # A saved cache cannot be updated, so the key also names the week:
+        # main saves a fresh one each week even when no go.sum changed, and
+        # the project's own packages do not drift further out of date.
+        week=$(date -u +%G-%V)
+        {
+          echo "prefix=$prefix"
+          echo "key=$prefix$SUMS${EXTRA:+-$EXTRA}-$week"
+          echo "paths<<EOF"
+          go env GOCACHE
+          go env GOMODCACHE
+          # golangci-lint's analysis of packages that did not change.
+          if [ "$KIND" = lint ]; then
+            echo "$HOME/.cache/golangci-lint"
+          fi
+          echo "EOF"
+        } >>"$GITHUB_OUTPUT"
+    - id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.key.outputs.paths }}
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.prefix }}

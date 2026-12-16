@@ -412,6 +412,8 @@ are in English and work without JavaScript; Fernhallow's booking pages add a sma
   ([CONTRIBUTING.md](CONTRIBUTING.md#releasing), ADR 0017's notes).
 - `make dev` runs the Journal starter as the demo; `make dev-reference` runs the
   reference app in `app/` that the tests use.
+- CI runs the browser tests in four parts on its Build job's binary, and the SQLite tests
+  in four jobs; one "CI result" check sums up every job.
 - The root package holds the public API and the glue; the doctor, backup and restore,
   webhooks service, mail commands and console commands moved to `internal/`, and the
   architecture test keeps internal packages from importing the root.
