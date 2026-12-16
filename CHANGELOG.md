@@ -14,6 +14,8 @@ release may break the public API; a patch release never does. See
   description, then the pages the sitemap lists, a section per collection and locale;
   only while the site is indexed, off with `Site.NoLLMsTxt`, and in the API at
   `/api/v1/seo/llms.txt` ([docs/seo.md](docs/seo.md#llmstxt)).
+- The three starters' demo content has a search description for the site, so their home
+  pages have a meta description and their `/llms.txt` a summary line.
 - AI in the editor, phase 1 ([ADR 0053](docs/adr/0053-ai-in-the-admin.md),
   [docs/ai.md](docs/ai.md)): **Translate from English** on a record in another language,
   and **Write with AI** for an image's alt text in the media library and an image field.
