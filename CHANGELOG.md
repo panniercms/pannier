@@ -8,6 +8,8 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+## [0.1.0] - 2026-12-16
+
 Pannier's first release. Pannier is an open-source content and data platform in one Go
 binary: you define collections in Go, and Pannier gives them database tables, a REST API
 with OpenAPI and TypeScript types, a local API for your own Go code, permissions, a
