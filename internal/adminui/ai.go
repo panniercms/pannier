@@ -238,11 +238,12 @@ func (h *Handlers) aiDocument(r *web.Request, c *schema.Collection) map[string]a
 	if h.sharedAI(r, p) == nil {
 		return nil
 	}
-	edit, err := h.AI.EditableFields(r, p, c.Name)
+	locale := h.contentLocale(r)
+	edit, err := h.AI.EditableFields(r, p, c.Name, locale)
 	if err != nil {
 		return nil
 	}
-	seo, err := h.AI.SEOFields(r, p, c.Name)
+	seo, err := h.AI.SEOFields(r, p, c.Name, locale)
 	if err != nil {
 		return nil
 	}
@@ -308,14 +309,22 @@ func (h *Handlers) sharedAI(r *web.Request, p access.Principal) any {
 	return map[string]any{"model": s.ModelRef(), "edge": ai.AltTextEdge}
 }
 
+// formAI is what a form reports of AI's suggestions in a save: the cause,
+// and the task that filled each field.
+type formAI struct {
+	cause version.AICause
+	by    map[string]string
+}
+
 // aiNote reads the "_ai" a form sends with a save (ADR 0053, section 7):
-// the tasks, the fields AI filled that the person did not edit, and the
-// model. It returns the zero cause when there is none to keep.
-func aiNote(input map[string]any) version.AICause {
+// the tasks, the fields AI filled that the person did not edit, the model,
+// and in "by" the task that filled each field. It returns the zero note
+// when there is none to keep.
+func aiNote(input map[string]any) formAI {
 	raw, _ := input["_ai"].(map[string]any)
 	delete(input, "_ai")
 	if raw == nil {
-		return version.AICause{}
+		return formAI{}
 	}
 	strs := func(v any, keep func(string) bool) []string {
 		list, _ := v.([]any)
@@ -332,18 +341,27 @@ func aiNote(input map[string]any) version.AICause {
 	model, _ := raw["model"].(string)
 	model = strings.TrimSpace(model)
 	if len(model) > 200 || len(tasks) == 0 || len(fields) == 0 {
-		return version.AICause{}
+		return formAI{}
 	}
-	return version.AICause{Tasks: tasks, Fields: fields, Model: model}
+	var by map[string]string
+	if m, ok := raw["by"].(map[string]any); ok {
+		by = map[string]string{}
+		for field, v := range m {
+			if task, ok := v.(string); ok && slices.Contains(fields, field) && slices.Contains(tasks, task) {
+				by[field] = task
+			}
+		}
+	}
+	return formAI{cause: version.AICause{Tasks: tasks, Fields: fields, Model: model}, by: by}
 }
 
 // withAI returns ctx carrying the form's AI note for the record id of
 // subject, when it has one.
-func withAI(ctx context.Context, subject, id string, note version.AICause) context.Context {
-	if len(note.Fields) == 0 {
+func withAI(ctx context.Context, subject, id string, note formAI) context.Context {
+	if len(note.cause.Fields) == 0 {
 		return ctx
 	}
-	return store.WithAI(ctx, subject, id, note)
+	return store.WithAI(ctx, subject, id, note.cause, note.by)
 }
 
 // aiSystem is the System page's section on AI: the provider and model, the

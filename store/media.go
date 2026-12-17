@@ -1150,5 +1150,5 @@ func mediaCause(ctx context.Context, id string, changed []string) context.Contex
 	if !ok || n.collection != access.Media || n.id != id {
 		return ctx
 	}
-	return version.WithCause(ctx, version.Cause{AI: aiSaved(n.cause, changed)})
+	return version.WithCause(ctx, version.Cause{AI: aiSaved(n, changed)})
 }

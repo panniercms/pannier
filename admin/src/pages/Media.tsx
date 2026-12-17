@@ -52,7 +52,7 @@ import {
     type MediaDrag,
 } from '@/components/MediaFolders';
 import Studio from '@/components/Studio';
-import { AIButton, AIMark, altTextNote, useAI, useAltText } from '@/components/AI';
+import { AIButton, AIMark, altTextNote, useAI, useAltFill, useAltText } from '@/components/AI';
 import { useToast } from '@/components/Toasts';
 import {
     Avatar,
@@ -76,7 +76,7 @@ import { changeLabeler } from '@/lib/changes';
 import { useDelayedFlag, useReloading } from '@/lib/delayed';
 import { inlineArrow, isRtl } from '@/lib/direction';
 import { display, formatDate, opVerb, timeAgo } from '@/lib/format';
-import { aiNote, isSuggested, noSuggestions, suggest } from '@/lib/ai';
+import { aiNote, isSuggested, noSuggestions } from '@/lib/ai';
 import { formatList, formatNumber, t } from '@/lib/i18n';
 import { isTyping, modKey, useHotkey } from '@/lib/keys';
 import { formatBytes, thumbnailURL, typeFilters, typeLabel } from '@/lib/media';
@@ -1591,13 +1591,12 @@ function MediaDetails({
     // or saved; the save says AI wrote it.
     const ai = useAI();
     const altText = useAltText();
-    const [suggestions, setSuggestions] = useState(noSuggestions);
+    const { suggestions, setSuggestions, fill } = useAltFill(form.data.alt, (alt) => form.setData('alt', alt));
     const canWriteAlt = !!ai && editable && image && item.variants !== null;
     async function writeAlt() {
+        const sent = form.data.alt;
         const answer = await altText.write({ media: item.id });
-        if (answer) {
-            form.setData('alt', answer.alt);
-            setSuggestions((s) => suggest(s, 'alt_text', answer.model, { alt: answer.alt }));
+        if (answer && fill(answer, sent)) {
             document.getElementById('media-alt')?.focus();
         }
     }
@@ -1746,6 +1745,7 @@ function MediaDetails({
                                 rows={2}
                                 maxLength={500}
                                 disabled={!editable}
+                                readOnly={altText.busy}
                                 value={form.data.alt}
                                 onChange={(e) => form.setData('alt', e.target.value)}
                                 aria-describedby={describedBy('media-alt', 'help', form.errors.alt)}

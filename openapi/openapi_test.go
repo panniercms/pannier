@@ -66,3 +66,33 @@ func TestSetByCodeIsReadOnly(t *testing.T) {
 		t.Error("the input should leave the total out")
 	}
 }
+
+// A localized field the application's code sets (schema.SetByCode) is
+// in the records, read-only, and in no input, the every-locale input
+// included. It used to stop the document with a panic.
+func TestLocalizedFieldSetByCode(t *testing.T) {
+	reg, err := schema.NewRegistryWith(schema.LocaleSettings{Locales: []schema.Locale{{Code: "en", Label: "English"}, {Code: "de", Label: "Deutsch"}}},
+		&schema.Collection{Name: "tours", Singular: "Tour", Fields: []*schema.Field{
+			schema.Text("title", schema.Required, schema.Localized),
+			schema.LongText("summary", schema.Localized, schema.SetByCode),
+		}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := openapi.Build(reg, openapi.Options{})
+	schemas := doc["components"].(openapi.Object)["schemas"].(openapi.Object)
+	for _, name := range []string{"TourInput", "TourAllLocalesInput"} {
+		if _, ok := schemas[name].(openapi.Object)["properties"].(openapi.Object)["summary"]; ok {
+			t.Errorf("%s takes summary, which code sets", name)
+		}
+	}
+	for _, name := range []string{"Tour", "TourAllLocales"} {
+		s, ok := schemas[name].(openapi.Object)["properties"].(openapi.Object)["summary"].(openapi.Object)
+		if !ok {
+			t.Fatalf("%s lacks summary", name)
+		}
+		if name == "Tour" && s["readOnly"] != true {
+			t.Errorf("%s.summary is not read-only: %v", name, s)
+		}
+	}
+}

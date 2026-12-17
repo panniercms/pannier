@@ -643,6 +643,14 @@ func TestAIAltTextSendsAResizedCopy(t *testing.T) {
 	if err != nil || history[0].Cause.AI == nil || strings.Join(history[0].Cause.AI.Fields, ",") != "alt" || history[0].Cause.AI.Model != "openai/vision-model" {
 		t.Fatalf("the media version's cause is %+v, %v", history[0].Cause, err)
 	}
+	// Activity's "AI assisted only" keeps the media save, also when it asks
+	// for the media library alone.
+	for _, q := range []store.LogQuery{{AIOnly: true}, {AIOnly: true, Subject: access.Media}} {
+		page, err := site.cms.Store().Log(ctx, access.SystemPrincipal("Test"), q)
+		if err != nil || len(page.Data) != 1 || page.Data[0].Subject != access.Media || page.Data[0].SubjectID != site.media {
+			t.Fatalf("AI assisted (%+v): %+v, %v", q, page.Data, err)
+		}
+	}
 }
 
 // The ai cause (ADR 0053, section 7): written from the form's list, kept

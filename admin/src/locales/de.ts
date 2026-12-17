@@ -5545,6 +5545,17 @@ const de: Catalogue = {
         one: 'Die KI hat {count} Suchmaschinenfeld ausgefüllt. Prüf es und speichere dann.',
         other: 'Die KI hat {count} Suchmaschinenfelder ausgefüllt. Prüf sie und speichere dann.',
     },
+    'ai.lockedByKey':
+        'Festgelegt durch die Serverumgebung: Solange {variable} gesetzt ist, geht der Schlüssel nur an den Anbieter und die Adresse, die die Umgebung festlegt.',
+    'ai.key.destinationChanged':
+        'Wenn du den Anbieter oder die Adresse änderst, wird der gespeicherte Schlüssel entfernt; gib den Schlüssel für den neuen ein.',
+    'ai.limitInvalid':
+        'Gib eine ganze Zahl von 1 bis {max} ohne Trennzeichen ein oder lass das Feld leer, dann gibt es kein Limit.',
+    'ai.altText.filled': 'Die KI hat den Alternativtext geschrieben, nicht gespeichert. Prüf ihn und speichere dann.',
+    'ai.changedMeanwhile': {
+        one: 'Das Feld {fields} wurde geändert, während die KI arbeitete; die KI hat es so gelassen, wie du es geschrieben hast.',
+        other: 'Die Felder {fields} wurden geändert, während die KI arbeitete; die KI hat sie so gelassen, wie du sie geschrieben hast.',
+    },
     'activity.e.record.shortenedAI': '{actor} hat Text in <b>{title}</b> in {collection} mit KI gekürzt ({model})',
     'activity.e.record.rewroteAI': '{actor} hat Text in <b>{title}</b> in {collection} mit KI umgeschrieben ({model})',
     'activity.e.record.spellingAI':

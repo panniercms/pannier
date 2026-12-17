@@ -433,7 +433,7 @@ func releaseOf(ctx context.Context) string {
 func causedBy(ctx context.Context, e *Event, changed []string) context.Context {
 	cause := version.Cause{RestoredFrom: e.RestoredFrom, CopyOf: e.CopyOf}
 	if n, ok := ctx.Value(aiNoteKey{}).(aiNote); ok && e.Op == version.Updated && e.Collection != nil && n.collection == e.Collection.Name && n.id == e.ID {
-		cause.AI = aiSaved(n.cause, changed)
+		cause.AI = aiSaved(n, changed)
 	}
 	if e.Op == version.Published || e.Op == version.Unpublished {
 		r, _ := ctx.Value(releaseKey{}).(releaseWrite)
@@ -474,23 +474,29 @@ type aiNoteKey struct{}
 type aiNote struct {
 	collection, id string
 	cause          version.AICause
+	// by names the task that filled each field, when the form says.
+	by map[string]string
 }
 
 // WithAI returns ctx carrying the AI suggestions that the form saving the
 // record id of collection reports (ADR 0053, section 7): the fields AI
 // filled that the person did not edit, the tasks and the model. The
 // update's version gets an "ai" cause with the fields among them that it
-// changes, or none when it changes none of them. It is the person's own
-// client reporting on itself, and is shown as such.
-func WithAI(ctx context.Context, collection, id string, cause version.AICause) context.Context {
-	return context.WithValue(ctx, aiNoteKey{}, aiNote{collection: collection, id: id, cause: cause})
+// changes, or none when it changes none of them. by names the task that
+// filled each field, so the cause keeps only the tasks of the fields it
+// keeps; nil keeps every task. It is the person's own client reporting on
+// itself, and is shown as such.
+func WithAI(ctx context.Context, collection, id string, cause version.AICause, by map[string]string) context.Context {
+	return context.WithValue(ctx, aiNoteKey{}, aiNote{collection: collection, id: id, cause: cause, by: by})
 }
 
 // aiSaved returns the cause of an AI note for a version that changed
 // changed: the noted fields it changed, a localized field named alone
-// although changed names it with its locale ("title.de"); nil when it
-// changed none.
-func aiSaved(note version.AICause, changed []string) *version.AICause {
+// although changed names it with its locale ("title.de"), and the tasks
+// that filled those fields when the note says which (else all its tasks);
+// nil when it changed none.
+func aiSaved(n aiNote, changed []string) *version.AICause {
+	note := n.cause
 	var fields []string
 	for _, f := range note.Fields {
 		hit := slices.ContainsFunc(changed, func(c string) bool { return c == f || strings.HasPrefix(c, f+".") })
@@ -502,7 +508,15 @@ func aiSaved(note version.AICause, changed []string) *version.AICause {
 		return nil
 	}
 	slices.Sort(fields)
-	tasks := slices.Clone(note.Tasks)
+	var tasks []string
+	for _, f := range fields {
+		if task := n.by[f]; slices.Contains(note.Tasks, task) {
+			tasks = append(tasks, task)
+		}
+	}
+	if len(tasks) == 0 {
+		tasks = slices.Clone(note.Tasks)
+	}
 	slices.Sort(tasks)
 	return &version.AICause{Tasks: slices.Compact(tasks), Fields: fields, Model: note.Model}
 }

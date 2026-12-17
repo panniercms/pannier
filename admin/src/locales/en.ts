@@ -3787,6 +3787,16 @@ export const en = {
         one: 'AI filled {count} search engine field. Review it, then save.',
         other: 'AI filled {count} search engine fields. Review them, then save.',
     },
+    'ai.lockedByKey':
+        "Set by the server's environment: while {variable} is set, the key goes only to the provider and address the environment sets.",
+    'ai.key.destinationChanged':
+        'Changing the provider or address removes the saved key; enter the key for the new one.',
+    'ai.limitInvalid': 'Enter a whole number from 1 to {max}, without separators, or leave it empty for no limit.',
+    'ai.altText.filled': 'AI wrote the alt text, unsaved. Review it, then save.',
+    'ai.changedMeanwhile': {
+        one: '{fields} changed while AI was working, so AI left it as you wrote it.',
+        other: '{fields} changed while AI was working, so AI left them as you wrote them.',
+    },
     'roles.groupAI': 'AI',
     'roles.action.use': 'Use',
     'roles.aiHelp': 'Full access does not include it.',

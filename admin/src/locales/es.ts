@@ -5736,6 +5736,17 @@ const es: Catalogue = {
         many: 'La IA rellenó {count} campos para buscadores. Revísalos y luego guarda.',
         other: 'La IA rellenó {count} campos para buscadores. Revísalos y luego guarda.',
     },
+    'ai.lockedByKey':
+        'Lo fija el entorno del servidor: mientras {variable} esté definida, la clave solo va al proveedor y a la dirección que indica el entorno.',
+    'ai.key.destinationChanged':
+        'Cambiar el proveedor o la dirección elimina la clave guardada; introduce la clave del nuevo.',
+    'ai.limitInvalid': 'Introduce un número entero de 1 a {max}, sin separadores, o déjalo vacío para no poner límite.',
+    'ai.altText.filled': 'La IA ha escrito el texto alternativo, sin guardar. Revísalo y luego guarda.',
+    'ai.changedMeanwhile': {
+        one: 'El campo {fields} cambió mientras la IA trabajaba, así que la IA lo dejó como lo escribiste.',
+        many: 'Los campos {fields} cambiaron mientras la IA trabajaba, así que la IA los dejó como los escribiste.',
+        other: 'Los campos {fields} cambiaron mientras la IA trabajaba, así que la IA los dejó como los escribiste.',
+    },
     'activity.e.record.shortenedAI': '{actor} acortó texto de <b>{title}</b> en {collection} con IA ({model})',
     'activity.e.record.rewroteAI': '{actor} reescribió texto de <b>{title}</b> en {collection} con IA ({model})',
     'activity.e.record.spellingAI': '{actor} corrigió la ortografía de <b>{title}</b> en {collection} con IA ({model})',

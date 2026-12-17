@@ -6,9 +6,13 @@ import {
     isSuggested,
     modelLabel,
     noSuggestions,
+    parseLimit,
+    settle,
     suggest,
     suggestedFields,
     suggestionDiff,
+    unchangedSince,
+    withdraw,
 } from '@/lib/ai';
 import { richDiff, side, wordDiff } from '@/lib/compareDiff';
 import type { FieldMeta, RichText, Value } from '@/types';
@@ -54,6 +58,7 @@ describe('the save payload', () => {
         expect(aiNote(filled, data, ['title', 'summary', 'rank'])).toEqual({
             tasks: ['translate'],
             fields: ['title'],
+            by: { title: 'translate' },
             model,
         });
     });
@@ -151,6 +156,7 @@ describe('marks and the cause of phase 2', () => {
         expect(aiNote(s, data, ['seo_title', 'seo_description', 'summary'])).toEqual({
             tasks: ['seo', 'rewrite'],
             fields: ['seo_title', 'summary'],
+            by: { seo_title: 'seo', summary: 'rewrite' },
             model,
         });
     });
@@ -169,5 +175,57 @@ describe('the sentence of a save with AI', () => {
         expect(aiCause(['seo', 'shorten'])).toBe('several');
         expect(aiCause(['translate', 'rewrite'])).toBe('several');
         expect(aiCause(['later_task'])).toBe('edited');
+    });
+});
+
+// The review fixes (ADR 0053, note of 2026-12-17).
+describe('a mark ends with the edit', () => {
+    const model = 'anthropic/claude-opus-5-5';
+
+    test('typing the suggestion again does not bring its mark back', () => {
+        const filled = suggest(noSuggestions, 'seo', model, { seo_title: 'Harbour' });
+        const edited = settle(filled, { seo_title: 'Harbour!' });
+        expect(isSuggested(edited, 'seo_title', 'Harbour')).toBe(false);
+        expect(
+            aiNote(settle(edited, { seo_title: 'Harbour' }), { seo_title: 'Harbour' }, ['seo_title']),
+        ).toBeUndefined();
+    });
+
+    test('settling keeps the suggestions the form still holds, as they were', () => {
+        const filled = suggest(noSuggestions, 'translate', model, { title: 'Bonjour', summary: 'Bienvenue' });
+        expect(settle(filled, { title: 'Bonjour', summary: 'Bienvenue' })).toBe(filled);
+        expect(Object.keys(settle(filled, { title: 'Bonjour', summary: 'x' }).values)).toEqual(['title']);
+    });
+
+    test('undo gives each field the suggestion it had before', () => {
+        const before = suggest(noSuggestions, 'translate', model, { title: 'Bonjour' });
+        const after = suggest(before, 'shorten', model, { title: 'Salut', summary: 'Court.' });
+        const undone = withdraw(after, before, ['title', 'summary']);
+        expect(undone.values).toEqual({ title: 'Bonjour' });
+        expect(undone.tasks).toEqual({ title: 'translate' });
+    });
+});
+
+describe('an answer that arrives late', () => {
+    test('fills only the fields the person left as they were', () => {
+        expect(
+            unchangedSince({ title: '', summary: '' }, { title: 'Mon titre', summary: '' }, ['title', 'summary']),
+        ).toEqual({
+            kept: ['summary'],
+            changed: ['title'],
+        });
+    });
+});
+
+describe('a limit as typed', () => {
+    test('is a whole number, or empty for none', () => {
+        expect(parseLimit('', 100)).toBeNull();
+        expect(parseLimit(' 12000 ', 100000)).toBe(12000);
+    });
+
+    test('is refused rather than saved as none', () => {
+        for (const text of ['12,000', '1.5', '-3', '0', 'ten', '1e3', '100001']) {
+            expect(parseLimit(text, 100000)).toBeUndefined();
+        }
     });
 });

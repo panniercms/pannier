@@ -660,7 +660,7 @@ func inputSchema(reg *schema.Registry, c *schema.Collection) Object {
 	props := Object{}
 	var required []string
 	for _, f := range c.Fields {
-		if f.Sequence != "" || f.SetByCode {
+		if !writable(f) {
 			// Pannier or the application fills it (ADR 0050); input may
 			// not set it.
 			continue

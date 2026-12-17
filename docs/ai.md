@@ -16,7 +16,9 @@ Search engine fields. Bulk work comes in phase 3.
 1. **Settings → AI** (beside Mail). Choose the provider, paste an API key and save. For
    Anthropic, create a key in the Claude Console under API keys. The key is encrypted with
    `APP_KEY` and never shown again; the page says "A key ending in … is saved", with when
-   and by whom.
+   and by whom. A saved key goes only to the provider and address it was saved for:
+   changing either removes it unless the same save brings a new key, and the page says so
+   before you save.
 2. **Settings → Roles**: tick **Use** under **AI** for each role that should have it. No
    role has it by default, Administrator included, so a key saved by mistake sends nothing.
 
@@ -24,8 +26,11 @@ Whoever may change the mail settings may change the AI settings (update on `@mai
 means administrators). With `pannier:role`, `--allow @ai=use` gives a role AI.
 
 Each task also needs the permission its save needs: Translate needs update on the record
-and on the locale being edited (a role limited to German cannot translate into French),
-and only fills fields the role may change; Alt text needs update on the media library;
+(a role that may update only its own records translates only those) and on the locale
+being edited (a role limited to German cannot translate into French), and only fills
+fields the role may change; no task touches a field set by code or record actions
+(`schema.SetByCode`, `schema.SetByActions`), and a field that is the same in every
+language needs update on the default locale, where it is saved; Alt text needs update on the media library;
 Shorten, Rewrite and Fix spelling need update on the record, on the locale of a localized
 field, and the right to change the field (its menu shows only then); Search engine fields
 needs update on the record and the locale, and fills only the search title and
@@ -70,6 +75,12 @@ for the other tasks.
 Each variable locks its field on the settings screen, as `MAIL_*` lock the mail settings.
 A site deployed from code needs no database step.
 
+A key from `PANNIER_AI_API_KEY` goes only where the environment says: to
+`PANNIER_AI_PROVIDER` (Anthropic when unset) at `PANNIER_AI_BASE_URL` (the provider's own
+address when unset). While it is set, the saved provider and address do not apply, and
+the settings screen shows them as set by the environment. An empty variable counts as
+unset, as for every variable the server reads.
+
 | Variable | Sets |
 | --- | --- |
 | `PANNIER_AI_PROVIDER` | `anthropic` or `openai` |
@@ -97,7 +108,9 @@ its answer is only ever a suggestion a person sees before saving.
 
 These tasks work on records already saved, where the save can say that AI helped; a new
 record offers them once it has been saved. Each answer fills the form unsaved and marked
-**Suggested by AI**, and the toast that says so can undo it.
+**Suggested by AI**, and the toast that says so can undo it. An answer that arrives after
+you changed a field leaves your text there, and says which fields it left. Editing a
+suggestion ends its mark for good, even if you type the same text again.
 
 Never sent:
 
@@ -135,6 +148,12 @@ Two limits, set on the settings screen, each off when empty:
 
 Each person is also limited to 20 requests a minute, against runaway clicks.
 
+A request takes its place within the limits just before it is sent, so two sent at the
+same time cannot both have the last request of a day; it counts in the day it began. The
+month's allowance counts the tokens of requests that have finished, so requests already
+running when it is reached may still finish. A limit is a whole number, typed without
+separators.
+
 The **System** page has an AI section: the provider and model, the limits, this month's
 usage per model and per person, what each task sends, and whose terms apply.
 
@@ -155,11 +174,12 @@ Opus 5.5)". Each task has its sentence: "shortened text in", "rewrote text in", 
 spelling in", "wrote the search engine fields of"; a save with several names them all
 ("edited **About us** in Pages with AI: Shorten and Search engine fields"). Activity has an
 **AI assisted only** filter (`?ai=true` on the REST API's
-`/api/v1/audit`). An alt text saved from AI is a media version with the same cause.
+`/api/v1/audit`). An alt text saved from AI is a media version with the same cause, and
+the filter keeps it too. The cause names only the tasks of the fields the save changed.
 
 The audit log records `ai.settings_changed` (who, and which settings, never the key) and
 `ai.refused` (a request a limit or a permission refused, with the task and the reason),
-the latter at most once per person and reason an hour.
+the latter at most once per person and reason an hour, whichever task came first.
 
 ## pannier:doctor
 

@@ -88,7 +88,10 @@ import {
     askAI,
     isSuggested,
     noSuggestions,
+    settle,
     suggest,
+    unchangedSince,
+    withdraw,
     type SEOAnswer,
     type TextAnswer,
     type TextTask,
@@ -565,6 +568,14 @@ function Editor({
 
     const url = isNew ? paths.collection(collection.name) : paths.document(collection.name, record.id);
     const form = useForm(isNew ? 'post' : 'patch', url, initial);
+    // The form's values and AI's suggestions as they are now, for an AI
+    // answer that arrives after the person typed, and for its Undo.
+    const latest = useRef(form.data);
+    latest.current = form.data;
+    const latestSuggestions = useRef(suggestions);
+    latestSuggestions.current = suggestions;
+    // A manual edit ends a field's "Suggested by AI" for good.
+    useEffect(() => setSuggestions((s) => settle(s, form.data)), [form.data]);
     // Rules (ADR 0041): a field a rule hides is left out of the form, its
     // errors with it, and out of what a save sends, and the server clears
     // it. In a locale other than the default, a localized field the locale
@@ -1456,20 +1467,60 @@ function Editor({
             dir: locales.locales.find((l) => l.code === code)?.dir ?? pannier.content?.dir ?? 'ltr',
         });
     }
-    function acceptText(answer: TextAnswer) {
-        const field = textRequest?.field;
-        setTextRequest(null);
-        if (!field) {
-            return;
+    // applyAI fills what an answer suggests, for the fields the person
+    // left as they were when it was asked, and returns their names and an
+    // Undo that puts back the values and marks they had just before. Fields
+    // changed meanwhile keep the person's text, and a toast says which.
+    function applyAI(
+        task: Parameters<typeof suggest>[1],
+        model: string,
+        values: Record<string, Value>,
+        sent: Record<string, Value>,
+    ) {
+        const { kept, changed } = unchangedSince(sent, latest.current, Object.keys(values));
+        if (changed.length > 0) {
+            toast(
+                t('ai.changedMeanwhile', {
+                    count: changed.length,
+                    fields: formatList(changed.map((name) => fieldLabel(name))),
+                }),
+                'error',
+            );
         }
-        const before = form.data[field.name] ?? null;
-        form.setData(field.name, answer.value);
-        setSuggestions((s) => suggest(s, answer.task, answer.model, { [field.name]: answer.value }));
-        toast(t('ai.text.accepted', { field: field.label }), 'success', {
+        const filled = Object.fromEntries(kept.map((name) => [name, values[name] ?? null]));
+        const before = Object.fromEntries(kept.map((name) => [name, latest.current[name] ?? null]));
+        const marks = latestSuggestions.current;
+        if (kept.length > 0) {
+            form.setData((data) => ({ ...data, ...filled }));
+            setSuggestions((s) => suggest(s, task, model, filled));
+        }
+        const undo = {
             label: t('common.undo'),
             undo: true,
-            onSelect: () => form.setData(field.name, before),
-        });
+            onSelect: () => {
+                form.setData((data) => ({ ...data, ...before }));
+                setSuggestions((s) => withdraw(s, marks, kept));
+            },
+        };
+        return { kept, undo };
+    }
+    function acceptText(answer: TextAnswer) {
+        const request = textRequest;
+        const field = request?.field;
+        setTextRequest(null);
+        if (!field || !request) {
+            return;
+        }
+        const { kept, undo } = applyAI(
+            answer.task,
+            answer.model,
+            { [field.name]: answer.value },
+            { [field.name]: request.value },
+        );
+        if (kept.length === 0) {
+            return;
+        }
+        toast(t('ai.text.accepted', { field: field.label }), 'success', undo);
         reveal(field.name);
     }
     async function suggestSEO() {
@@ -1480,6 +1531,7 @@ function Editor({
         const controller = new AbortController();
         seoAbort.current = controller;
         setSuggestingSEO(true);
+        const sent = { ...form.data };
         try {
             const answer = await askAI<SEOAnswer>(
                 paths.aiSEO,
@@ -1494,18 +1546,14 @@ function Editor({
                     })
                     .map((name) => [name, answer.values[name] ?? '']),
             );
-            const names = Object.keys(values);
+            if (Object.keys(values).length === 0) {
+                return;
+            }
+            const { kept: names, undo } = applyAI('seo', answer.model, values, sent);
             if (names.length === 0) {
                 return;
             }
-            const before = Object.fromEntries(names.map((name) => [name, form.data[name] ?? null]));
-            form.setData((data) => ({ ...data, ...values }));
-            setSuggestions((s) => suggest(s, 'seo', answer.model, values));
-            toast(t('ai.seo.done', { count: names.length }), 'success', {
-                label: t('common.undo'),
-                undo: true,
-                onSelect: () => form.setData((data) => ({ ...data, ...before })),
-            });
+            toast(t('ai.seo.done', { count: names.length }), 'success', undo);
             const first = names[0];
             if (first) {
                 reveal(first);
@@ -1863,6 +1911,7 @@ function Editor({
         translateAbort.current = controller;
         setTranslating(true);
         const from = locales.label(locales.defaultCode);
+        const sent = { ...form.data };
         try {
             const answer = await askAI<TranslateAnswer>(
                 paths.aiTranslate,
@@ -1873,19 +1922,23 @@ function Editor({
                 toast(t('ai.translate.nothing', { locale: from }));
                 return;
             }
-            form.setData((data) => ({ ...data, ...answer.values }));
-            setSuggestions((s) => suggest(s, 'translate', answer.model, answer.values));
+            const { kept, undo } = applyAI('translate', answer.model, answer.values, sent);
+            if (kept.length === 0) {
+                return;
+            }
             const skipped = answer.skipped.map((name) => collection.fields.find((f) => f.name === name)?.label ?? name);
             toast(
                 skipped.length > 0
                     ? t('ai.translate.doneSkipped', {
-                          count: answer.fields.length,
+                          count: kept.length,
                           locale: from,
                           fields: formatList(skipped),
                       })
-                    : t('ai.translate.done', { count: answer.fields.length, locale: from }),
+                    : t('ai.translate.done', { count: kept.length, locale: from }),
+                'success',
+                undo,
             );
-            const first = answer.fields[0];
+            const first = kept[0];
             if (first) {
                 reveal(first);
             }

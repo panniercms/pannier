@@ -5735,6 +5735,18 @@ const it: Catalogue = {
         many: 'L’IA ha compilato {count} campi per i motori di ricerca. Controllali, poi salva.',
         other: 'L’IA ha compilato {count} campi per i motori di ricerca. Controllali, poi salva.',
     },
+    'ai.lockedByKey':
+        'Impostato dall’ambiente del server: finché {variable} è impostata, la chiave va solo al fornitore e all’indirizzo indicati dall’ambiente.',
+    'ai.key.destinationChanged':
+        'Cambiare il fornitore o l’indirizzo rimuove la chiave salvata; inserisci la chiave per quello nuovo.',
+    'ai.limitInvalid':
+        'Inserisci un numero intero da 1 a {max}, senza separatori, oppure lascia vuoto per non avere limiti.',
+    'ai.altText.filled': 'L’IA ha scritto il testo alternativo, non salvato. Controllalo, poi salva.',
+    'ai.changedMeanwhile': {
+        one: 'Il campo {fields} è cambiato mentre l’IA lavorava, quindi l’IA l’ha lasciato come l’hai scritto.',
+        many: 'I campi {fields} sono cambiati mentre l’IA lavorava, quindi l’IA li ha lasciati come li hai scritti.',
+        other: 'I campi {fields} sono cambiati mentre l’IA lavorava, quindi l’IA li ha lasciati come li hai scritti.',
+    },
     'activity.e.record.shortenedAI':
         '{actor} ha accorciato del testo in <b>{title}</b> in {collection} con l’IA ({model})',
     'activity.e.record.rewroteAI':

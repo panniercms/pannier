@@ -86,6 +86,14 @@ func TestCheck(t *testing.T) {
 		{"2001:0:4136:e378:8000:63bf:5601:5601", true, netguard.IsMetadata}, // 169.254.169.254
 		{"2001:0:4136:e378:8000:63bf:a247:28f1", false, ""},                 // 93.184.215.14
 		{"2001:0:4136:e378:8000:63bf:f5ff:fffe", false, netguard.Private},   // 10.0.0.1
+		// A zone names an interface: the address is checked without it.
+		{"fd00:ec2::254%eth0", true, netguard.IsMetadata},
+		{"fd00:ec2::23%1", true, netguard.IsMetadata},
+		{"fe80::1%eth0", false, netguard.Private},
+		{"fd12:3456::1%en0", false, netguard.Private},
+		{"ff02::1%eth0", true, netguard.Unroutable},
+		{"64:ff9b::a9fe:a9fe%eth0", true, netguard.IsMetadata},
+		{"::ffff:169.254.169.254%eth0", true, netguard.IsMetadata},
 	}
 	for _, c := range cases {
 		got := netguard.Check(netip.MustParseAddr(c.addr), c.allowPrivate)
@@ -96,6 +104,22 @@ func TestCheck(t *testing.T) {
 		if reason != c.want {
 			t.Errorf("Check(%s, %v) = %q, want %q", c.addr, c.allowPrivate, reason, c.want)
 		}
+	}
+}
+
+// A scoped address as the dialer hands it to Control, with its zone, is
+// refused as the address itself.
+func TestControlReadsScopedAddresses(t *testing.T) {
+	control := netguard.Control(true)
+	for _, address := range []string{"[fd00:ec2::254%eth0]:80", "[fd00:ec2::254%25eth0]:80", "[fd00:ec2::23%2]:443"} {
+		err := control("tcp6", address, nil)
+		var ge *netguard.Error
+		if !errors.As(err, &ge) || (ge.Reason != netguard.IsMetadata && ge.Reason != netguard.Unreadable) {
+			t.Errorf("Control(%s) = %v, want it refused", address, err)
+		}
+	}
+	if err := netguard.Control(false)("tcp6", "[fe80::1%eth0]:80", nil); err == nil {
+		t.Error("a scoped link-local address was allowed without private hosts")
 	}
 }
 

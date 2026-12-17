@@ -119,6 +119,9 @@ func allLocalesInput(reg *schema.Registry, c *schema.Collection) Object {
 	s := inputSchema(reg, c)
 	props := s["properties"].(Object)
 	for _, f := range c.LocalizedFields() {
+		if !writable(f) {
+			continue
+		}
 		props[f.Name] = byLocale(reg, f, func(f *schema.Field) *schema.Field { return f }, true)
 	}
 	delete(s, "required")
@@ -126,6 +129,11 @@ func allLocalesInput(reg *schema.Registry, c *schema.Collection) Object {
 	s["description"] = "As ?locale=* takes it: each localized field an object keyed by locale code. A locale left out keeps its values; null removes one. The default locale's required fields apply."
 	return s
 }
+
+// writable reports whether input may set f: not a sequence, which Pannier
+// fills, nor a field the application's code sets (ADR 0050). A localized
+// one of those is in the records only.
+func writable(f *schema.Field) bool { return f.Sequence == "" && !f.SetByCode }
 
 // localize adds what a localized collection's API has to the document.
 func localize(reg *schema.Registry, c *schema.Collection, name, base string, tag []string, schemas, paths Object) {
@@ -145,6 +153,9 @@ func localize(reg *schema.Registry, c *schema.Collection, name, base string, tag
 		rec["required"] = append(required, localeProperties(props, false, hasReadDefaults(c))...)
 	}
 	for _, f := range c.LocalizedFields() {
+		if !writable(f) {
+			continue
+		}
 		s := schemas[name+"Input"].(Object)["properties"].(Object)[f.Name].(Object)
 		desc, _ := s["description"].(string)
 		s["description"] = strings.TrimSpace(desc + " " + localizedNote + " Sets the value in the locale the write names.")

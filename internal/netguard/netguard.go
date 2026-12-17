@@ -136,9 +136,11 @@ func (e *Error) Error() string {
 // unique local), link-local, shared (100.64.0.0/10), protocol
 // (192.0.0.0/24), benchmarking (198.18.0.0/15), site-local and local-use
 // NAT64 addresses unless allowPrivate. An address of NAT64 (64:ff9b::/96),
-// 6to4 or Teredo is checked by the IPv4 address it reaches.
+// 6to4 or Teredo is checked by the IPv4 address it reaches. A scoped IPv6
+// address (fe80::1%eth0) is checked without its zone, which names the
+// interface, not another address.
 func Check(addr netip.Addr, allowPrivate bool) *Error {
-	addr = addr.Unmap()
+	addr = plain(addr)
 	if v4, ok := embedded(addr); ok {
 		if e := Check(v4, allowPrivate); e != nil {
 			return &Error{Address: addr.String(), Reason: e.Reason}
@@ -164,12 +166,17 @@ func Check(addr netip.Addr, allowPrivate bool) *Error {
 // or another range not on the public internet, directly or through the
 // IPv4 address a NAT64, 6to4 or Teredo address reaches.
 func IsPrivate(addr netip.Addr) bool {
-	addr = addr.Unmap()
+	addr = plain(addr)
 	if v4, ok := embedded(addr); ok {
 		return IsPrivate(v4)
 	}
 	return addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() || inAny(addr, nonPublic)
 }
+
+// plain is addr without an IPv4-mapped prefix and without an IPv6 zone: a
+// zoned address compares unequal to the same address unzoned, and no
+// prefix contains it, so every check reads it plain.
+func plain(addr netip.Addr) netip.Addr { return addr.Unmap().WithZone("") }
 
 // Control returns a net.Dialer's Control function that refuses what Check
 // refuses. The error it returns is an *Error, wrapped by the dialer in a

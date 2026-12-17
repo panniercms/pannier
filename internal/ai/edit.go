@@ -47,6 +47,9 @@ type TextEdit struct {
 // editable reports whether f is a field a text task changes: a top-level
 // text, long text or rich text field.
 func editable(f *schema.Field) bool {
+	if managed(f) {
+		return false
+	}
 	switch f.Kind {
 	case schema.KindText, schema.KindLongText, schema.KindRichText:
 		return true
@@ -54,11 +57,36 @@ func editable(f *schema.Field) bool {
 	return false
 }
 
+// managed reports whether f is left to the application's code or to the
+// collection's record actions (ADR 0050): a person's save never sets it,
+// so no AI task fills it.
+func managed(f *schema.Field) bool { return f.SetByCode || f.SetByActions }
+
+// localeDecision decides whether p may save a change to f made in locale,
+// as the store decides it (ADR 0029): a localized field is saved in
+// locale, a field that is the same in every language in the default
+// locale. Allowed when c has no localized field, where no locale rule
+// applies.
+func (s *Service) localeDecision(ctx context.Context, p access.Principal, c *schema.Collection, f *schema.Field, locale string) access.Decision {
+	la, ok := s.Store.Authorizer().(access.LocaleAuthorizer)
+	if !ok || !c.IsLocalized() {
+		return access.Decision{Allowed: true}
+	}
+	reg := s.Store.Registry()
+	code := reg.DefaultLocale()
+	if f.Localized && locale != "" {
+		code = locale
+	}
+	return la.DecideLocale(ctx, p, access.Update, c.Name, access.ContentLocale{Code: code, Label: reg.LocaleLabel(code)})
+}
+
 // EditableFields returns the fields of collection whose menu offers the
-// text tasks to p: text, long text and rich text fields p may change,
-// never private ones unless the site opts the collection in; none when p
-// may update no record of it.
-func (s *Service) EditableFields(ctx context.Context, p access.Principal, collection string) ([]string, error) {
+// text tasks to p in locale: text, long text and rich text fields p may
+// change there (a field that is the same in every language needs the
+// default locale), never private ones unless the site opts the collection
+// in, nor those code or record actions set; none when p may update no
+// record of it.
+func (s *Service) EditableFields(ctx context.Context, p access.Principal, collection, locale string) ([]string, error) {
 	c := s.Store.Registry().Collection(collection)
 	if c == nil {
 		return nil, store.ErrUnknownCollection
@@ -73,34 +101,34 @@ func (s *Service) EditableFields(ctx context.Context, p access.Principal, collec
 	rules := view.Rules()
 	var out []string
 	for _, f := range c.Fields {
-		if editable(f) && !f.SetByCode && s.sendable(c, f) && rules.State(f.Name) == "" {
+		if editable(f) && s.sendable(c, f) && rules.State(f.Name) == "" && s.localeDecision(ctx, p, c, f, locale).Allowed {
 			out = append(out, f.Name)
 		}
 	}
 	return out, nil
 }
 
-// mayChange checks that p may save a change to record id of collection c
-// in locale: update on the record as stored (own records included), and
-// on the locale when the change is to a localized field. It returns the
-// record as p reads it in locale.
-func (s *Service) mayChange(ctx context.Context, p access.Principal, task string, c *schema.Collection, id, locale string, localized bool) (store.Record, error) {
+// mayChange checks that p may save a change to fields of record id of
+// collection c, made in locale: update on the record as stored (own
+// records and the application's record rules included), and on the locale
+// each field is saved in (localeDecision). It returns the record as p
+// reads it in locale. A read p is refused is recorded as ai.refused; a
+// record p may not see is not found, naming nobody.
+func (s *Service) mayChange(ctx context.Context, p access.Principal, task string, c *schema.Collection, id, locale string, fields ...*schema.Field) (store.Record, error) {
 	record, err := s.Store.Get(ctx, p, c.Name, id, store.ReadOptions{Draft: c.Drafts, Locale: locale})
 	if err != nil {
-		return nil, err
+		return nil, s.refuse(ctx, p, task, err)
 	}
 	d, err := s.Store.CanRecord(ctx, p, access.Update, c.Name, record)
 	if err != nil {
-		return nil, err
+		return nil, s.refuse(ctx, p, task, err)
 	}
 	if !d.Allowed {
 		return nil, s.refuse(ctx, p, task, &store.DeniedError{Decision: d})
 	}
-	if localized && locale != "" {
-		if la, ok := s.Store.Authorizer().(access.LocaleAuthorizer); ok {
-			if d := la.DecideLocale(ctx, p, access.Update, c.Name, access.ContentLocale{Code: locale, Label: s.Store.Registry().LocaleLabel(locale)}); !d.Allowed {
-				return nil, s.refuse(ctx, p, task, &store.DeniedError{Decision: d})
-			}
+	for _, f := range fields {
+		if d := s.localeDecision(ctx, p, c, f, locale); !d.Allowed {
+			return nil, s.refuse(ctx, p, task, &store.DeniedError{Decision: d})
 		}
 	}
 	return record, nil
@@ -176,11 +204,11 @@ func (s *Service) EditText(ctx context.Context, p access.Principal, task, collec
 	if err != nil {
 		return TextEdit{}, err
 	}
-	if _, err := s.mayChange(ctx, p, task, c, id, language, f.Localized); err != nil {
+	if _, err := s.mayChange(ctx, p, task, c, id, language, f); err != nil {
 		return TextEdit{}, err
 	}
 	// The field itself: one p may change, and may send.
-	fields, err := s.EditableFields(ctx, p, c.Name)
+	fields, err := s.EditableFields(ctx, p, c.Name, language)
 	if err != nil {
 		return TextEdit{}, err
 	}
@@ -226,6 +254,9 @@ func (s *Service) EditText(ctx context.Context, p access.Principal, task, collec
 			return TextEdit{}, err
 		}
 		msg += "\n" + wrapped
+	}
+	if err := cl.reserve(ctx); err != nil {
+		return TextEdit{}, err
 	}
 	answer, err := cl.provider.JSON(ctx, strings.Join(system, "\n"), msg, map[string]any{
 		"type": "object", "properties": map[string]any{"text": map[string]any{"type": "string"}},
@@ -309,9 +340,10 @@ func mainTextField(c *schema.Collection) *schema.Field {
 }
 
 // SEOFields returns the search engine fields Search engine fields fills
-// for p in collection: the search title and description p may change, and
-// may send to the provider (they are written there).
-func (s *Service) SEOFields(ctx context.Context, p access.Principal, collection string) ([]string, error) {
+// for p in collection, editing locale: the search title and description p
+// may change there (one that is the same in every language needs the
+// default locale), never one code or record actions set.
+func (s *Service) SEOFields(ctx context.Context, p access.Principal, collection, locale string) ([]string, error) {
 	c := s.Store.Registry().Collection(collection)
 	if c == nil {
 		return nil, store.ErrUnknownCollection
@@ -329,7 +361,7 @@ func (s *Service) SEOFields(ctx context.Context, p access.Principal, collection 
 	rules := view.Rules()
 	var out []string
 	for _, name := range []string{schema.SEOTitle, schema.SEODescription} {
-		if f := c.Field(name); f != nil && !f.SetByCode && rules.State(name) == "" {
+		if f := c.Field(name); f != nil && !managed(f) && rules.State(name) == "" && s.localeDecision(ctx, p, c, f, locale).Allowed {
 			out = append(out, name)
 		}
 	}
@@ -364,15 +396,20 @@ func (s *Service) SuggestSEO(ctx context.Context, p access.Principal, collection
 	if err != nil {
 		return SEOSuggestion{}, err
 	}
-	record, err := s.mayChange(ctx, p, TaskSEO, c, id, language, c.IsLocalized())
+	record, err := s.mayChange(ctx, p, TaskSEO, c, id, language)
 	if err != nil {
 		return SEOSuggestion{}, err
 	}
-	targets, err := s.SEOFields(ctx, p, c.Name)
+	targets, err := s.SEOFields(ctx, p, c.Name, locale)
 	if err != nil {
 		return SEOSuggestion{}, err
 	}
 	if len(targets) == 0 {
+		if titleField != nil {
+			if d := s.localeDecision(ctx, p, c, titleField, locale); !d.Allowed {
+				return SEOSuggestion{}, s.refuse(ctx, p, TaskSEO, &store.DeniedError{Decision: d})
+			}
+		}
 		view, err := s.Store.View(ctx, p, c.Name)
 		if err != nil {
 			return SEOSuggestion{}, err
@@ -441,6 +478,9 @@ func (s *Service) SuggestSEO(ctx context.Context, p access.Principal, collection
 	}, "\n")
 	msg, err := data("page", sent)
 	if err != nil {
+		return SEOSuggestion{}, err
+	}
+	if err := cl.reserve(ctx); err != nil {
 		return SEOSuggestion{}, err
 	}
 	answer, err := cl.provider.JSON(ctx, system, msg, map[string]any{

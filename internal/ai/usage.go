@@ -76,6 +76,65 @@ type Usage struct {
 	At               time.Time
 }
 
+// Pending is the failure of a usage row whose request is still with the
+// provider: reserve writes it, finish replaces it. A row left pending by a
+// server that stopped mid-request still counts as a request.
+const Pending ErrorKind = "pending"
+
+// reserve counts a request against the limits before it is sent (ADR 0053,
+// review fixes): in one transaction, it locks the settings row (writers
+// queue on it on PostgreSQL; SQLite's immediate transactions serialize
+// them), checks the limits as that row holds them, and writes the
+// request's usage row as pending, at start. Two requests at once can then
+// not both take the last one of a day. The provider is asked outside the
+// transaction, and finish fills in the row. It returns the row's ID, ""
+// before the usage table exists, or a LimitError.
+func reserve(ctx context.Context, u Usage, s Settings, p access.Principal) (string, error) {
+	if !audit.Ready(ctx, UsageTable) {
+		return "", nil
+	}
+	id := uuid.Must(uuid.NewV7()).String()
+	// Its own branch: a request served at the same time within one
+	// transaction, as tests serve them, waits its turn behind this one.
+	// Outside a transaction it changes nothing.
+	err := db.Transaction(db.Concurrent(context.WithoutCancel(ctx)), func(ctx context.Context) error {
+		if Ready(ctx) {
+			var rows []settingsRow
+			if err := db.Table(SettingsTable).Select("id", "monthly_tokens", "daily_requests").OrderBy("id").Limit(1).LockForUpdate().GetInto(ctx, &rows); err != nil {
+				return err
+			}
+			if len(rows) == 1 {
+				s.MonthlyTokens, s.DailyRequests = rows[0].MonthlyTokens, rows[0].DailyRequests
+			}
+		}
+		if err := checkLimits(ctx, s, p, u.At); err != nil {
+			return err
+		}
+		u.Failure = Pending
+		return insertUsage(ctx, id, u)
+	})
+	if err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+// finish fills in a reserved usage row with the request's outcome and
+// tokens; its time stays the start's, so a request that ends after
+// midnight counts in the day it began.
+func finish(ctx context.Context, id string, u Usage) {
+	if id == "" {
+		recordUsage(ctx, u)
+		return
+	}
+	_, err := db.Table(UsageTable).WhereEq("id", id).Update(context.WithoutCancel(ctx), db.Values{
+		"input_tokens": u.InputTokens, "output_tokens": u.OutputTokens, "ok": u.OK, "failure": string(u.Failure),
+	})
+	if err != nil {
+		slog.ErrorContext(ctx, "pannier: could not record AI usage", "error", err)
+	}
+}
+
 // recordUsage writes a usage row. It runs outside any transaction of the
 // request, so a refused answer is counted too.
 func recordUsage(ctx context.Context, u Usage) {
@@ -85,19 +144,22 @@ func recordUsage(ctx context.Context, u Usage) {
 	if u.At.IsZero() {
 		u.At = time.Now()
 	}
+	if err := insertUsage(context.WithoutCancel(ctx), uuid.Must(uuid.NewV7()).String(), u); err != nil {
+		slog.ErrorContext(ctx, "pannier: could not record AI usage", "error", err)
+	}
+}
+
+func insertUsage(ctx context.Context, id string, u Usage) error {
 	var user any
 	if u.UserID != "" {
 		user = u.UserID
 	}
-	err := db.Table(UsageTable).Insert(context.WithoutCancel(ctx), db.Values{
-		"id": uuid.Must(uuid.NewV7()).String(), "user_id": user, "user_name": truncate(u.UserName, 255),
+	return db.Table(UsageTable).Insert(ctx, db.Values{
+		"id": id, "user_id": user, "user_name": truncate(u.UserName, 255),
 		"task": u.Task, "provider": u.Provider, "model": truncate(u.Model, 200),
 		"input_tokens": u.InputTokens, "output_tokens": u.OutputTokens, "ok": u.OK, "failure": string(u.Failure),
 		"created_at": u.At.UTC().Truncate(time.Microsecond),
 	})
-	if err != nil {
-		slog.ErrorContext(ctx, "pannier: could not record AI usage", "error", err)
-	}
 }
 
 func truncate(s string, n int) string {
@@ -179,10 +241,11 @@ func checkLimits(ctx context.Context, s Settings, p access.Principal, now time.T
 }
 
 // noteRefusal records ai.refused: the task and the reason, at most once
-// per person and reason an hour (ADR 0053, section 7). Errors are logged,
-// never the request's.
+// per person and reason an hour (ADR 0053, section 7), whichever task
+// came first; the task is in the event's data. Errors are logged, never
+// the request's.
 func noteRefusal(ctx context.Context, p access.Principal, task, reason string, data map[string]any) {
-	sum := sha256.Sum256([]byte(task + "\x00" + reason))
+	sum := sha256.Sum256([]byte(reason))
 	key := "pannier-ai-refused:" + p.ID + ":" + hex.EncodeToString(sum[:8])
 	if _, err := rate.Attempt(context.WithoutCancel(ctx), key, rate.PerHour(1)); err != nil {
 		var limited *rate.TooManyAttemptsError
@@ -244,10 +307,11 @@ func MonthUsage(ctx context.Context, now time.Time) (Month, error) {
 		InputTokens  int64   `db:"input_tokens"`
 		OutputTokens int64   `db:"output_tokens"`
 		OK           bool    `db:"ok"`
+		Failure      string  `db:"failure"`
 	}
 	// A month's rows are few (one per request a person asked for), so they
 	// are summed here rather than in SQL the two databases write alike.
-	if err := db.Table(UsageTable).Select("user_id", "user_name", "provider", "model", "input_tokens", "output_tokens", "ok").
+	if err := db.Table(UsageTable).Select("user_id", "user_name", "provider", "model", "input_tokens", "output_tokens", "ok", "failure").
 		WhereGe("created_at", out.Start).GetInto(ctx, &rows); err != nil {
 		return out, err
 	}
@@ -263,7 +327,7 @@ func MonthUsage(ctx context.Context, now time.Time) (Month, error) {
 			models[key] = m
 		}
 		m.Requests++
-		if !r.OK {
+		if !r.OK && r.Failure != string(Pending) {
 			m.Failed++
 		}
 		m.InputTokens += r.InputTokens

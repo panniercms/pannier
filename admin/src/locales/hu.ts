@@ -5495,6 +5495,17 @@ const hu: Catalogue = {
         one: 'Az MI kitöltött {count} keresőmezőt. Ellenőrizze, majd mentse.',
         other: 'Az MI kitöltött {count} keresőmezőt. Ellenőrizze őket, majd mentse.',
     },
+    'ai.lockedByKey':
+        'A szerver környezete állítja be: amíg a {variable} be van állítva, a kulcs csak a környezet által megadott szolgáltatóhoz és címre megy.',
+    'ai.key.destinationChanged':
+        'A szolgáltató vagy a cím módosítása eltávolítja a mentett kulcsot; adja meg az új kulcsát.',
+    'ai.limitInvalid':
+        'Adjon meg egy egész számot 1 és {max} között, elválasztók nélkül, vagy hagyja üresen, ha nem kér korlátot.',
+    'ai.altText.filled': 'Az MI megírta a helyettesítő szöveget, mentés nélkül. Ellenőrizze, majd mentse.',
+    'ai.changedMeanwhile': {
+        one: 'A(z) {fields} mező megváltozott, amíg az MI dolgozott, ezért az MI úgy hagyta, ahogy Ön írta.',
+        other: 'A(z) {fields} mezők megváltoztak, amíg az MI dolgozott, ezért az MI úgy hagyta őket, ahogy Ön írta.',
+    },
     'activity.e.record.shortenedAI': '{actor} MI-vel rövidített szöveget itt: <b>{title}</b> ({collection}, {model})',
     'activity.e.record.rewroteAI': '{actor} MI-vel átírt szöveget itt: <b>{title}</b> ({collection}, {model})',
     'activity.e.record.spellingAI':

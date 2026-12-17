@@ -330,3 +330,42 @@ Phase 2 is built as decided ([docs/ai.md](../ai.md)). Where this record left a c
   lists the tasks of a save that had several.
 - A field that is the same in every language showed only that mark; it now shows
   "Suggested by AI" beside it, since Search engine fields may fill such fields.
+
+## Note, 2026-12-17: review fixes
+
+An independent review of phases 1 and 2 found three high and ten lesser problems; each is
+fixed, with a test that fails without the fix. What changed in what this record decided:
+
+- **A key is bound to where it goes.** A saved key is removed when a save changes the
+  provider or the address without bringing a new key, and the settings screen says so
+  before saving. A key from `PANNIER_AI_API_KEY` goes only to the provider and address the
+  environment sets (the provider's own address without `PANNIER_AI_BASE_URL`): the saved
+  ones do not apply while it is set, and the screen shows them as set by the environment.
+  An environment holding an empty `PANNIER_AI_API_KEY` means no key; the server's own
+  environment reads an empty variable as unset, as Laravel Go reads every variable.
+  Changes to the environment itself are the deployment's, and are not checked against a
+  saved key.
+- **Limits are taken before a request is sent.** Each request reserves its usage row, as
+  pending, in a transaction that locks the settings row (PostgreSQL) or takes SQLite's
+  write lock, after checking the limits there; the answer fills the row in. Two requests
+  at once can no longer both take the last of a day. A request is counted in the day it
+  began. The monthly allowance counts the tokens of finished requests, so requests already
+  running when it is reached may still finish.
+- **Every task makes the save's checks.** Translate checks update on the record as stored
+  (own records, the application's record rules), as the text tasks did. A field that is the
+  same in every language is saved in the default locale (ADR 0029), so the text tasks and
+  Search engine fields need that locale for it. No task sends or fills a field set by code
+  or record actions (ADR 0050). A refused read is recorded as `ai.refused`; a record the
+  person may not see is not found. `ai.refused` is coalesced per person and reason, the
+  task in its data.
+- **The form keeps what the person typed.** An answer fills only the fields the person left
+  as they were when it was asked; the others keep their text, and a toast names them.
+  Translate and Alt text have the Undo the others had, which puts back the values and marks
+  from just before. A mark ends for good with an edit, and the form tells the server which
+  task filled which field, so the cause names only the tasks of the fields it keeps.
+- **Rich text** read back from Markdown keeps the source's link addresses exactly (a closing
+  parenthesis included) and its decorative images decorative.
+- Activity's AI filter includes media saves; the providers share one HTTP client with
+  bounded idle connections; the address guard reads a zoned IPv6 address as the address.
+- The review also met a panic of the OpenAPI document on a localized field set by code,
+  which predates AI; it is fixed.

@@ -5722,6 +5722,17 @@ const pt: Catalogue = {
         many: 'A IA preencheu {count} campos para motores de pesquisa. Reveja-os e depois guarde.',
         other: 'A IA preencheu {count} campos para motores de pesquisa. Reveja-os e depois guarde.',
     },
+    'ai.lockedByKey':
+        'Definido pelo ambiente do servidor: enquanto {variable} estiver definida, a chave só vai para o fornecedor e o endereço que o ambiente indica.',
+    'ai.key.destinationChanged':
+        'Alterar o fornecedor ou o endereço remove a chave guardada; introduza a chave do novo.',
+    'ai.limitInvalid': 'Introduza um número inteiro de 1 a {max}, sem separadores, ou deixe vazio para não ter limite.',
+    'ai.altText.filled': 'A IA escreveu o texto alternativo, por guardar. Reveja-o e depois guarde.',
+    'ai.changedMeanwhile': {
+        one: 'O campo {fields} mudou enquanto a IA trabalhava, por isso a IA deixou-o como o escreveu.',
+        many: 'Os campos {fields} mudaram enquanto a IA trabalhava, por isso a IA deixou-os como os escreveu.',
+        other: 'Os campos {fields} mudaram enquanto a IA trabalhava, por isso a IA deixou-os como os escreveu.',
+    },
     'activity.e.record.shortenedAI': '{actor} encurtou texto em <b>{title}</b> em {collection} com IA ({model})',
     'activity.e.record.rewroteAI': '{actor} reescreveu texto em <b>{title}</b> em {collection} com IA ({model})',
     'activity.e.record.spellingAI': '{actor} corrigiu a ortografia em <b>{title}</b> em {collection} com IA ({model})',

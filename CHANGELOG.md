@@ -42,6 +42,22 @@ release may break the public API; a patch release never does. See
   can keep only those (`?ai=true`). Audit events `ai.settings_changed` and `ai.refused`.
 - `pannier:doctor` reports a saved AI key that cannot be decrypted, and AI on in production
   without HTTPS; `pannier:reencrypt` moves the AI key too.
+- Fixes from a review of AI in the editor (ADR 0053's note of 2026-12-17): a saved key is
+  removed when the provider or address changes without a new key, and a key from
+  `PANNIER_AI_API_KEY` goes only to the provider and address the environment sets;
+  Translate checks the record as a save does (own records, the application's rules); limits
+  hold when requests arrive together; the text tasks and Search engine fields follow the
+  locale rules (a field that is the same in every language needs the default locale) and
+  leave out fields set by code or record actions; an answer that arrives after the person
+  changed the field leaves their text; Translate and Alt text have Undo; a mark ends for good
+  with an edit; limits such as "12,000" are refused with a field error; rich text keeps link
+  addresses with parentheses and decorative images; Activity's AI filter includes alt text
+  saves; zoned IPv6 addresses are checked as the address itself.
+
+### Fixed
+
+- The OpenAPI document no longer panics on a localized field set by code
+  (`schema.Localized` with `schema.SetByCode`); the field is read-only and in no input.
 - A new dependency, the official Anthropic Go SDK (`github.com/anthropics/anthropic-sdk-go/v2`
   v2.17.0), used only in `internal/ai`.
 

@@ -11,9 +11,11 @@ import {
     isSuggested,
     modelLabel,
     noSuggestions,
+    settle,
     suggest,
     aiNote,
     suggestionDiff,
+    withdraw,
     type AltTextAnswer,
     type TextAnswer,
     type TextTask,
@@ -118,6 +120,40 @@ export function useAltText() {
     return { busy, write };
 }
 
+// useAltFill keeps an alt text field's suggestion: it fills AI's answer
+// only while the field holds what it held when AI was asked (else a toast
+// says so and the person's text stays), marks it until the person edits
+// it, and offers an Undo that puts back the text and mark it had.
+export function useAltFill(alt: string, setAlt: (alt: string) => void) {
+    const toast = useToast();
+    const [suggestions, setSuggestions] = useState(noSuggestions);
+    const now = useRef(alt);
+    now.current = alt;
+    const marks = useRef(suggestions);
+    marks.current = suggestions;
+    useEffect(() => setSuggestions((s) => settle(s, { alt })), [alt]);
+    function fill(answer: AltTextAnswer, sent: string): boolean {
+        if (now.current !== sent) {
+            toast(t('ai.changedMeanwhile', { count: 1, fields: t('media.altText') }), 'error');
+            return false;
+        }
+        const before = now.current;
+        const prev = marks.current;
+        setAlt(answer.alt);
+        setSuggestions((s) => suggest(s, 'alt_text', answer.model, { alt: answer.alt }));
+        toast(t('ai.altText.filled'), 'success', {
+            label: t('common.undo'),
+            undo: true,
+            onSelect: () => {
+                setAlt(before);
+                setSuggestions((s) => withdraw(s, prev, ['alt']));
+            },
+        });
+        return true;
+    }
+    return { suggestions, setSuggestions, fill };
+}
+
 // altTextNote says what Alt text sends, beside its button.
 export function altTextNote(model: string, edge: number, withTitle: boolean): string {
     return withTitle
@@ -146,8 +182,8 @@ export function AltTextDialog({
     const toast = useToast();
     const ai = useAI();
     const { busy, write } = useAltText();
-    const [suggestions, setSuggestions] = useState(noSuggestions);
     const form = useForm<{ alt: string }>('patch', `${paths.media}/${item.id}`, { alt: item.alt ?? '' });
+    const { suggestions, setSuggestions, fill } = useAltFill(form.data.alt, (alt) => form.setData('alt', alt));
     useEffect(() => {
         if (open) {
             form.setDefaults({ alt: item.alt ?? '' });
@@ -160,10 +196,9 @@ export function AltTextDialog({
     const suggested = isSuggested(suggestions, 'alt', form.data.alt);
 
     async function writeAlt() {
+        const sent = form.data.alt;
         const answer = await write({ media: item.id, ...record });
-        if (answer) {
-            form.setData('alt', answer.alt);
-            setSuggestions((s) => suggest(s, 'alt_text', answer.model, { alt: answer.alt }));
+        if (answer && fill(answer, sent)) {
             document.getElementById('field-alt-text')?.focus();
         }
     }
@@ -209,6 +244,7 @@ export function AltTextDialog({
                             rows={3}
                             maxLength={500}
                             disabled={!canEdit || form.processing}
+                            readOnly={busy}
                             value={form.data.alt}
                             onChange={(e) => form.setData('alt', e.target.value)}
                             aria-describedby={describedBy(id, help, form.errors.alt)}

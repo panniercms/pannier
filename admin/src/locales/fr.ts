@@ -5821,6 +5821,18 @@ const fr: Catalogue = {
         many: 'L’IA a rempli {count} champs pour les moteurs de recherche. Vérifiez-les, puis enregistrez.',
         other: 'L’IA a rempli {count} champs pour les moteurs de recherche. Vérifiez-les, puis enregistrez.',
     },
+    'ai.lockedByKey':
+        'Défini par l’environnement du serveur : tant que {variable} est défini, la clé ne va qu’au fournisseur et à l’adresse que l’environnement indique.',
+    'ai.key.destinationChanged':
+        'Changer de fournisseur ou d’adresse supprime la clé enregistrée ; saisissez la clé du nouveau.',
+    'ai.limitInvalid':
+        'Saisissez un nombre entier de 1 à {max}, sans séparateurs, ou laissez vide pour n’avoir aucune limite.',
+    'ai.altText.filled': 'L’IA a rédigé le texte alternatif, non enregistré. Vérifiez-le, puis enregistrez.',
+    'ai.changedMeanwhile': {
+        one: 'Le champ {fields} a changé pendant que l’IA travaillait ; l’IA l’a laissé tel que vous l’avez écrit.',
+        many: 'Les champs {fields} ont changé pendant que l’IA travaillait ; l’IA les a laissés tels que vous les avez écrits.',
+        other: 'Les champs {fields} ont changé pendant que l’IA travaillait ; l’IA les a laissés tels que vous les avez écrits.',
+    },
     'activity.e.record.shortenedAI':
         '{actor} a raccourci du texte dans <b>{title}</b> dans {collection} avec l’IA ({model})',
     'activity.e.record.rewroteAI':

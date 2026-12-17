@@ -5463,6 +5463,17 @@ const nl: Catalogue = {
         one: 'AI heeft {count} zoekmachineveld ingevuld. Controleer het en sla dan op.',
         other: 'AI heeft {count} zoekmachinevelden ingevuld. Controleer ze en sla dan op.',
     },
+    'ai.lockedByKey':
+        'Ingesteld door de serveromgeving: zolang {variable} is ingesteld, gaat de sleutel alleen naar de aanbieder en het adres die de omgeving opgeeft.',
+    'ai.key.destinationChanged':
+        'Als je de aanbieder of het adres wijzigt, wordt de opgeslagen sleutel verwijderd; vul de sleutel voor de nieuwe in.',
+    'ai.limitInvalid':
+        'Vul een geheel getal van 1 tot {max} in, zonder scheidingstekens, of laat het leeg voor geen limiet.',
+    'ai.altText.filled': 'AI heeft de alt-tekst geschreven, niet opgeslagen. Controleer hem en sla dan op.',
+    'ai.changedMeanwhile': {
+        one: 'Het veld {fields} is gewijzigd terwijl AI bezig was, dus AI heeft het gelaten zoals je het schreef.',
+        other: 'De velden {fields} zijn gewijzigd terwijl AI bezig was, dus AI heeft ze gelaten zoals je ze schreef.',
+    },
     'activity.e.record.shortenedAI': '{actor} heeft tekst in <b>{title}</b> in {collection} met AI ingekort ({model})',
     'activity.e.record.rewroteAI': '{actor} heeft tekst in <b>{title}</b> in {collection} met AI herschreven ({model})',
     'activity.e.record.spellingAI':

@@ -5917,6 +5917,18 @@ const cs: Catalogue = {
         many: 'AI vyplnila {count} pole pro vyhledávače. Zkontrolujte je a pak uložte.',
         other: 'AI vyplnila {count} polí pro vyhledávače. Zkontrolujte je a pak uložte.',
     },
+    'ai.lockedByKey':
+        'Nastaveno prostředím serveru: dokud je nastavena proměnná {variable}, klíč jde jen k poskytovateli a na adresu, které určuje prostředí.',
+    'ai.key.destinationChanged': 'Změna poskytovatele nebo adresy odstraní uložený klíč; zadejte klíč pro nového.',
+    'ai.limitInvalid':
+        'Zadejte celé číslo od 1 do {max} bez oddělovačů, nebo pole nechte prázdné, pokud limit nechcete.',
+    'ai.altText.filled': 'AI napsala alternativní text, zatím neuložený. Zkontrolujte ho a pak uložte.',
+    'ai.changedMeanwhile': {
+        one: 'Pole {fields} se změnilo, zatímco AI pracovala, takže ho AI nechala tak, jak jste ho napsali.',
+        few: 'Pole {fields} se změnila, zatímco AI pracovala, takže je AI nechala tak, jak jste je napsali.',
+        many: 'Pole {fields} se změnila, zatímco AI pracovala, takže je AI nechala tak, jak jste je napsali.',
+        other: 'Pole {fields} se změnila, zatímco AI pracovala, takže je AI nechala tak, jak jste je napsali.',
+    },
     'activity.e.record.shortenedAI':
         '{actor} zkrátil(a) text v <b>{title}</b> v kolekci {collection} pomocí AI ({model})',
     'activity.e.record.rewroteAI':

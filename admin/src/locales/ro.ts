@@ -5727,6 +5727,18 @@ const ro: Catalogue = {
         few: 'IA a completat {count} câmpuri pentru motoarele de căutare. Verificați-le, apoi salvați.',
         other: 'IA a completat {count} de câmpuri pentru motoarele de căutare. Verificați-le, apoi salvați.',
     },
+    'ai.lockedByKey':
+        'Setat de mediul serverului: cât timp {variable} este setată, cheia merge doar la furnizorul și adresa indicate de mediu.',
+    'ai.key.destinationChanged':
+        'Schimbarea furnizorului sau a adresei elimină cheia salvată; introduceți cheia pentru cel nou.',
+    'ai.limitInvalid':
+        'Introduceți un număr întreg de la 1 la {max}, fără separatori, sau lăsați gol pentru nicio limită.',
+    'ai.altText.filled': 'IA a scris textul alternativ, nesalvat. Verificați-l, apoi salvați.',
+    'ai.changedMeanwhile': {
+        one: 'Câmpul {fields} s-a schimbat cât timp IA lucra, așa că IA l-a lăsat cum l-ați scris.',
+        few: 'Câmpurile {fields} s-au schimbat cât timp IA lucra, așa că IA le-a lăsat cum le-ați scris.',
+        other: 'Câmpurile {fields} s-au schimbat cât timp IA lucra, așa că IA le-a lăsat cum le-ați scris.',
+    },
     'activity.e.record.shortenedAI': '{actor} a scurtat text în <b>{title}</b> în {collection} cu IA ({model})',
     'activity.e.record.rewroteAI': '{actor} a reformulat text în <b>{title}</b> în {collection} cu IA ({model})',
     'activity.e.record.spellingAI': '{actor} a corectat ortografia în <b>{title}</b> în {collection} cu IA ({model})',

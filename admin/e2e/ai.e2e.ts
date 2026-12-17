@@ -129,6 +129,47 @@ test('an administrator turns AI on with a key, which the page never shows', asyn
     await context.close();
 });
 
+test('a limit that is not a whole number is said, and the key goes only where it was saved for', async ({
+    browser,
+    baseURL,
+}) => {
+    const { context, page } = await as(browser, baseURL, 'aria@example.com');
+    await page.goto('/admin/ai');
+    await settle(page);
+    // "12,000" is not a number the server takes: the field says so, and
+    // nothing is saved as no limit.
+    const daily = page.getByRole('textbox', { name: 'Requests a day per person' });
+    await daily.fill('12,000');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(daily).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText(/^Enter a whole number from 1 to 100,000/)).toBeVisible();
+    await expectAccessible(page, 'the AI settings, a limit refused');
+    await daily.fill('12000');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(daily).not.toHaveAttribute('aria-invalid', 'true');
+    await page.reload();
+    await settle(page);
+    await expect(daily).toHaveValue('12000');
+    await daily.fill('');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.reload();
+    await settle(page);
+    await expect(daily).toHaveValue('');
+
+    // Another provider would need its own key: the page says so before
+    // saving, and going back says nothing more.
+    const provider = page.getByRole('combobox', { name: 'Provider' });
+    const warning = page.getByText(
+        'Changing the provider or address removes the saved key; enter the key for the new one.',
+    );
+    await provider.selectOption({ label: 'OpenAI-compatible service' });
+    await expect(warning).toBeVisible();
+    await provider.selectOption({ label: 'Anthropic' });
+    await expect(warning).toBeHidden();
+    await expect(page.getByText(/^A key ending in 7f3a is saved/)).toBeVisible();
+    await context.close();
+});
+
 test('Translate fills the form unsaved, marked until edited, and the save says so', async ({ browser, baseURL }) => {
     expect(articleURL).not.toBe('');
     const { context, page } = await as(browser, baseURL, 'ivy@example.com');
@@ -160,10 +201,24 @@ test('Translate fills the form unsaved, marked until edited, and the save says s
         'FR · A walk along the old harbour, from the lighthouse to the fish market.',
     );
 
-    // Editing a suggestion ends its mark.
+    // Undo in its toast puts back what the form held, marks and all; then
+    // the translation again.
+    await toasts(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(title).toHaveValue('');
+    await expect(marks).toHaveCount(0);
+    await page.getByRole('button', { name: 'Translate from English', exact: true }).click();
+    await expect(title).toHaveValue(`FR · ${articleTitle}`);
+    await expect(marks).toHaveCount(marked);
+
+    // Editing a suggestion ends its mark, for good: typing its text back
+    // is the person's own.
     await title.focus();
     await page.keyboard.press('End');
     await page.keyboard.type(' !');
+    await expect(marks).toHaveCount(marked - 1);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await expect(title).toHaveValue(`FR · ${articleTitle}`);
     await expect(marks).toHaveCount(marked - 1);
 
     await page.keyboard.press('ControlOrMeta+s');

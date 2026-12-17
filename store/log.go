@@ -96,8 +96,8 @@ type LogQuery struct {
 	// versions that record a failure: a schedule or a scheduled release
 	// that could not be carried out.
 	FailedOnly bool
-	// AIOnly keeps the record versions saved with AI suggestions, whose
-	// cause has "ai" (ADR 0053), and no events.
+	// AIOnly keeps the record and media versions saved with AI
+	// suggestions, whose cause has "ai" (ADR 0053), and no events.
 	AIOnly bool
 	// Cursor continues after a page's NextCursor.
 	Cursor string
@@ -706,12 +706,16 @@ func (s *Store) logQueries(scope LogScope, q LogQuery) (version.FeedQuery, audit
 	}
 	var matches []version.Match
 	if q.AIOnly {
-		subjects := subjectsOf["record"]
-		if q.Subject != "" {
-			subjects = slices.DeleteFunc(slices.Clone(subjects), func(s string) bool { return s != q.Subject })
-		}
-		if len(subjects) > 0 && q.wanted(eventName("record", version.Updated)) {
-			matches = append(matches, version.Match{Subjects: subjects, Ops: []version.Op{version.Updated}, Within: scope.within, Where: aiAssisted})
+		// Saves of records and of the media library (an alt text) can
+		// carry the ai cause.
+		for _, class := range []string{"record", "media"} {
+			subjects := subjectsOf[class]
+			if q.Subject != "" {
+				subjects = slices.DeleteFunc(slices.Clone(subjects), func(s string) bool { return s != q.Subject })
+			}
+			if len(subjects) > 0 && q.wanted(eventName(class, version.Updated)) {
+				matches = append(matches, version.Match{Subjects: subjects, Ops: []version.Op{version.Updated}, Within: scope.within, Where: aiAssisted})
+			}
 		}
 	} else if q.FailedOnly {
 		// The versions that record a failure: a schedule, or a scheduled

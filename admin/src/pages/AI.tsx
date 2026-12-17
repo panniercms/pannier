@@ -7,7 +7,7 @@ import { LockMark, Section } from '@/components/MailConnection';
 import Studio from '@/components/Studio';
 import { useToast } from '@/components/Toasts';
 import { Button, Field, Page, describedBy, inputClass, readingColumn } from '@/components/ui';
-import { modelLabel, providerLabel } from '@/lib/ai';
+import { modelLabel, parseLimit, providerLabel } from '@/lib/ai';
 import { formatDate } from '@/lib/format';
 import { formatNumber, t } from '@/lib/i18n';
 import { usePaths } from '@/lib/paths';
@@ -22,6 +22,12 @@ interface Props {
     edge: number;
     can: { update: Permission };
 }
+
+// The limits' bounds, as the server checks them.
+const maxLimits = { monthly_tokens: 1_000_000_000_000, daily_requests: 100_000 } as const;
+
+// keyVariable sets the key; while it does, it also sets where requests go.
+const keyVariable = 'PANNIER_AI_API_KEY';
 
 interface AIForm {
     provider: string;
@@ -54,7 +60,16 @@ export default function AI({ ai, usage, providers, defaultModel, edge, can }: Pr
     });
     const d = form.data;
     const locked = (field: string) => ai.locked[field];
-    const lockHelp = (field: string) => (locked(field) ? t('ai.locked', { variable: locked(field) ?? '' }) : undefined);
+    const lockHelp = (field: string) => {
+        const variable = locked(field);
+        if (!variable) {
+            return undefined;
+        }
+        // A key from the environment goes only where the environment says.
+        return variable === keyVariable && field !== 'api_key'
+            ? t('ai.lockedByKey', { variable })
+            : t('ai.locked', { variable });
+    };
     const openai = d.provider === 'openai';
 
     function submit(e: FormEvent) {
@@ -62,11 +77,22 @@ export default function AI({ ai, usage, providers, defaultModel, edge, can }: Pr
         if (!editable || form.processing) {
             return;
         }
-        const limit = (v: string) => (v.trim() === '' ? null : Number(v));
+        // A limit that is not a whole number is said, never saved as none.
+        form.clearErrors('monthly_tokens', 'daily_requests');
+        let invalid = false;
+        for (const field of ['monthly_tokens', 'daily_requests'] as const) {
+            if (parseLimit(d[field], maxLimits[field]) === undefined) {
+                form.setError(field, t('ai.limitInvalid', { max: formatNumber(maxLimits[field]) }));
+                invalid = true;
+            }
+        }
+        if (invalid) {
+            return;
+        }
         form.transform((data) => ({
             ...data,
-            monthly_tokens: limit(data.monthly_tokens),
-            daily_requests: limit(data.daily_requests),
+            monthly_tokens: parseLimit(data.monthly_tokens, maxLimits.monthly_tokens) ?? null,
+            daily_requests: parseLimit(data.daily_requests, maxLimits.daily_requests) ?? null,
         }));
         form.submit({
             preserveScroll: true,
@@ -263,10 +289,19 @@ function TextInput({
 // KeyField takes a new key; a saved one stays unless replaced or removed.
 function KeyField({ ai, form, editable }: { ai: AISettings; form: AIFormHandle; editable: boolean }) {
     const variable = ai.locked.api_key;
-    const saved = (ai.key.state === 'set' || ai.key.state === 'previous_key') && !form.data.remove_key;
+    const stored = (ai.key.state === 'set' || ai.key.state === 'previous_key') && !form.data.remove_key;
+    // A saved key goes only to the provider and address it was saved for:
+    // a save that changes either removes it, unless it brings a new key.
+    const moving =
+        stored &&
+        form.data.api_key.trim() === '' &&
+        (form.data.provider !== ai.provider || form.data.base_url.trim().replace(/\/+$/, '') !== ai.base_url);
+    const saved = stored && !moving;
     let help: string | undefined;
     if (variable) {
         help = t('ai.locked', { variable });
+    } else if (moving) {
+        help = t('ai.key.destinationChanged');
     } else if (saved) {
         help = ai.key.hint
             ? t('ai.key.savedHint', { hint: ai.key.hint, when: formatDate(ai.key.setAt), name: ai.key.setBy })

@@ -40,6 +40,74 @@ export function isSuggested(s: Suggestions, name: string, current: Value): boole
     return name in s.values && sameValue(s.values[name] ?? null, current);
 }
 
+// settle forgets each suggestion the form no longer holds, so a manual
+// edit ends its mark for good: typing AI's text again is the person's
+// own. It returns s itself when nothing changed.
+export function settle(s: Suggestions, data: Record<string, Value>): Suggestions {
+    const gone = Object.keys(s.values).filter((name) => !sameValue(s.values[name] ?? null, data[name] ?? null));
+    if (gone.length === 0) {
+        return s;
+    }
+    const values = { ...s.values };
+    const tasks = { ...s.tasks };
+    for (const name of gone) {
+        delete values[name];
+        delete tasks[name];
+    }
+    return { ...s, values, tasks };
+}
+
+// withdraw takes back what a task filled in names, for its Undo: each
+// field gets the suggestion it had before, or none.
+export function withdraw(s: Suggestions, before: Suggestions, names: string[]): Suggestions {
+    const values = { ...s.values };
+    const tasks = { ...s.tasks };
+    for (const name of names) {
+        if (name in before.values) {
+            values[name] = before.values[name] ?? null;
+            const task = before.tasks[name];
+            if (task) {
+                tasks[name] = task;
+            }
+        } else {
+            delete values[name];
+            delete tasks[name];
+        }
+    }
+    return { ...s, values, tasks, model: before.model || s.model };
+}
+
+// unchangedSince splits the fields of an answer into those the form still
+// holds as they were when the request was sent, which the answer may fill,
+// and those the person changed meanwhile, which it leaves alone.
+export function unchangedSince(
+    sent: Record<string, Value>,
+    now: Record<string, Value>,
+    names: string[],
+): { kept: string[]; changed: string[] } {
+    const kept: string[] = [];
+    const changed: string[] = [];
+    for (const name of names) {
+        (sameValue(sent[name] ?? null, now[name] ?? null) ? kept : changed).push(name);
+    }
+    return { kept, changed };
+}
+
+// parseLimit reads a limit as typed: empty is no limit (null), digits a
+// whole number from 1 to max; anything else, such as "12,000" or "1.5",
+// is not a limit (undefined), so the form says so rather than saving none.
+export function parseLimit(text: string, max: number): number | null | undefined {
+    const v = text.trim();
+    if (v === '') {
+        return null;
+    }
+    if (!/^\d+$/.test(v)) {
+        return undefined;
+    }
+    const n = Number(v);
+    return Number.isSafeInteger(n) && n >= 1 && n <= max ? n : undefined;
+}
+
 // suggestedFields are the fields that still hold AI's value, among names.
 export function suggestedFields(s: Suggestions, data: Record<string, Value>, names: string[]): string[] {
     return names.filter((name) => isSuggested(s, name, data[name] ?? null));
@@ -48,6 +116,9 @@ export function suggestedFields(s: Suggestions, data: Record<string, Value>, nam
 export interface AINote {
     tasks: AITask[];
     fields: string[];
+    // by names the task that filled each field, so the server keeps only
+    // the tasks of the fields the save changes.
+    by: Record<string, AITask>;
     model: string;
 }
 
@@ -61,7 +132,14 @@ export function aiNote(s: Suggestions, data: Record<string, Value>, sent: string
         return undefined;
     }
     const tasks = [...new Set(fields.map((f) => s.tasks[f]).filter((task): task is AITask => !!task))];
-    return { tasks, fields, model: s.model };
+    const by: Record<string, AITask> = {};
+    for (const f of fields) {
+        const task = s.tasks[f];
+        if (task) {
+            by[f] = task;
+        }
+    }
+    return { tasks, fields, by, model: s.model };
 }
 
 // modelLabel names a model as people know it: "anthropic/claude-opus-5-5"

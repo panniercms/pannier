@@ -5978,6 +5978,18 @@ const pl: Catalogue = {
         many: 'AI wypełniła {count} pól dla wyszukiwarek. Sprawdź je, a potem zapisz.',
         other: 'AI wypełniła {count} pola dla wyszukiwarek. Sprawdź je, a potem zapisz.',
     },
+    'ai.lockedByKey':
+        'Ustawione przez środowisko serwera: dopóki zmienna {variable} jest ustawiona, klucz trafia tylko do dostawcy i pod adres wskazane przez środowisko.',
+    'ai.key.destinationChanged': 'Zmiana dostawcy lub adresu usuwa zapisany klucz; wpisz klucz dla nowego.',
+    'ai.limitInvalid':
+        'Wpisz liczbę całkowitą od 1 do {max}, bez separatorów, albo zostaw puste pole, jeśli nie chcesz limitu.',
+    'ai.altText.filled': 'AI napisała tekst alternatywny, niezapisany. Sprawdź go, a potem zapisz.',
+    'ai.changedMeanwhile': {
+        one: 'Pole {fields} zmieniło się, gdy AI pracowała, więc AI zostawiła je tak, jak je wpisano.',
+        few: 'Pola {fields} zmieniły się, gdy AI pracowała, więc AI zostawiła je tak, jak je wpisano.',
+        many: 'Pola {fields} zmieniły się, gdy AI pracowała, więc AI zostawiła je tak, jak je wpisano.',
+        other: 'Pola {fields} zmieniły się, gdy AI pracowała, więc AI zostawiła je tak, jak je wpisano.',
+    },
     'activity.e.record.shortenedAI':
         '{actor} skrócił(a) tekst w <b>{title}</b> w kolekcji {collection} z pomocą AI ({model})',
     'activity.e.record.rewroteAI':

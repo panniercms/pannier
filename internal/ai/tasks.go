@@ -68,10 +68,15 @@ type call struct {
 	task     string
 	settings Settings
 	provider Provider
+	// usage is the request's reserved usage row, and start when it began.
+	usage string
+	start time.Time
 }
 
 // begin checks that AI is on, that p may use it, and the limits. A
-// refusal for a permission or a limit is recorded as ai.refused.
+// refusal for a permission or a limit is recorded as ai.refused. The
+// limits are checked again, atomically, when the request is reserved,
+// right before it is sent (call.reserve).
 func (s *Service) begin(ctx context.Context, p access.Principal, task string) (*call, error) {
 	settings, err := s.Settings(ctx)
 	if err != nil {
@@ -107,12 +112,37 @@ func (s *Service) refuse(ctx context.Context, p access.Principal, task string, e
 	return err
 }
 
-// done records the usage of a request.
-func (c *call) done(ctx context.Context, a Answer, err error) {
-	recordUsage(ctx, Usage{
+// reserve takes the request's place within the limits, after every other
+// check and before anything is sent: a limit reached since begin, by a
+// request made at the same time, refuses it here.
+func (c *call) reserve(ctx context.Context) error {
+	c.start = c.s.now()
+	id, err := reserve(ctx, c.usageRow(Answer{}, nil), c.settings, c.p)
+	if err != nil {
+		var le *LimitError
+		if errors.As(err, &le) {
+			noteRefusal(ctx, c.p, c.task, le.Reason, nil)
+		}
+		return err
+	}
+	c.usage = id
+	return nil
+}
+
+func (c *call) usageRow(a Answer, err error) Usage {
+	at := c.start
+	if at.IsZero() {
+		at = c.s.now()
+	}
+	return Usage{
 		UserID: c.p.ID, UserName: c.p.Name, Task: c.task, Provider: c.settings.ProviderOrDefault(), Model: c.settings.ModelOrDefault(),
-		InputTokens: a.InputTokens, OutputTokens: a.OutputTokens, OK: err == nil, Failure: KindOf(err), At: c.s.now(),
-	})
+		InputTokens: a.InputTokens, OutputTokens: a.OutputTokens, OK: err == nil, Failure: KindOf(err), At: at,
+	}
+}
+
+// done records the outcome of a reserved request: a failed one counts too.
+func (c *call) done(ctx context.Context, a Answer, err error) {
+	finish(ctx, c.usage, c.usageRow(a, err))
 }
 
 // sendable reports whether f's value may be sent from collection c: a
@@ -150,6 +180,9 @@ type Translation struct {
 // top-level text, long text or rich text field, the search engine fields
 // among them.
 func translatable(f *schema.Field) bool {
+	if managed(f) {
+		return false
+	}
 	switch f.Kind {
 	case schema.KindText, schema.KindLongText, schema.KindRichText:
 		return f.Localized
@@ -160,8 +193,8 @@ func translatable(f *schema.Field) bool {
 // TranslateFields returns the fields Translate would send from record id
 // of collection into locale to, as p may read and change them: localized
 // text, long text and rich text fields (the search engine fields among
-// them), never private ones unless the site opts the collection in, and
-// none p may not change.
+// them), never private ones unless the site opts the collection in, nor
+// those code or record actions set, and none p may not change.
 func (s *Service) TranslateFields(ctx context.Context, p access.Principal, collection string) ([]*schema.Field, error) {
 	c := s.Store.Registry().Collection(collection)
 	if c == nil {
@@ -211,6 +244,12 @@ func (s *Service) Translate(ctx context.Context, p access.Principal, collection,
 	if reach := view.Reach(access.Update); reach.Reach == access.ReachNone {
 		return Translation{}, s.refuse(ctx, p, TaskTranslate, &store.DeniedError{Decision: reach.Decision})
 	}
+	// Update on this record as stored, as a save checks it: a role that
+	// may update only its own records translates only those, and the
+	// application's record rules apply.
+	if _, err := s.mayChange(ctx, p, TaskTranslate, c, id, to); err != nil {
+		return Translation{}, err
+	}
 	if la, ok := s.Store.Authorizer().(access.LocaleAuthorizer); ok {
 		if d := la.DecideLocale(ctx, p, access.Update, c.Name, access.ContentLocale{Code: to, Label: reg.LocaleLabel(to)}); !d.Allowed {
 			return Translation{}, s.refuse(ctx, p, TaskTranslate, &store.DeniedError{Decision: d})
@@ -224,7 +263,7 @@ func (s *Service) Translate(ctx context.Context, p access.Principal, collection,
 	// the record at all.
 	record, err := s.Store.Get(ctx, p, c.Name, id, store.ReadOptions{Draft: c.Drafts, Locale: from, NoFallback: true})
 	if err != nil {
-		return Translation{}, err
+		return Translation{}, s.refuse(ctx, p, TaskTranslate, err)
 	}
 	source := map[string]string{}
 	docs := map[string]*richtext.Node{}
@@ -268,6 +307,9 @@ func (s *Service) Translate(ctx context.Context, p access.Principal, collection,
 	properties := map[string]any{}
 	for _, name := range order {
 		properties[name] = map[string]any{"type": "string"}
+	}
+	if err := cl.reserve(ctx); err != nil {
+		return Translation{}, err
 	}
 	answer, err := cl.provider.JSON(ctx, system, text, map[string]any{
 		"type": "object", "properties": properties, "required": order, "additionalProperties": false,
@@ -320,7 +362,8 @@ func readTranslation(f *schema.Field, v any, source *richtext.Node) (any, bool) 
 	if err != nil || doc == nil {
 		return nil, false
 	}
-	keepLinks(doc, links)
+	keepLinks(doc, linkAddresses(links))
+	keepDecorative(doc, source)
 	return doc, true
 }
 
@@ -350,15 +393,81 @@ func identifiers(doc *richtext.Node) (media, links []string) {
 	return media, links
 }
 
-// keepLinks takes off every link whose address the source does not have,
-// keeping its text: a translation adds no address.
-func keepLinks(n *richtext.Node, allowed []string) {
+// linkAddresses maps each address a source link may come back as to the
+// source's own: as it is, and as Markdown wrote it (a closing parenthesis
+// as %29), so /article_(topic) is read back as it was.
+func linkAddresses(links []string) map[string]string {
+	out := map[string]string{}
+	for _, href := range links {
+		out[href] = href
+		if written := strings.ReplaceAll(href, ")", "%29"); written != href {
+			if _, ok := out[written]; !ok {
+				out[written] = href
+			}
+		}
+	}
+	return out
+}
+
+// keepLinks gives each link the source's own address, and takes off every
+// link whose address the source does not have, keeping its text: a
+// translation adds no address.
+func keepLinks(n *richtext.Node, allowed map[string]string) {
 	n.Marks = slices.DeleteFunc(n.Marks, func(m richtext.Mark) bool {
+		if m.Type != "link" {
+			return false
+		}
 		href, _ := m.Attrs["href"].(string)
-		return m.Type == "link" && !slices.Contains(allowed, href)
+		source, ok := allowed[href]
+		if ok {
+			m.Attrs["href"] = source
+		}
+		return !ok
 	})
 	for _, c := range n.Content {
 		keepLinks(c, allowed)
+	}
+}
+
+// keepDecorative keeps an image the source marks decorative (alt "", no
+// alt text on purpose) decorative: Markdown writes it as it writes an
+// image that takes the library's alt text (alt null), so it is read back
+// as that. Images are matched by media ID, in order.
+func keepDecorative(doc, source *richtext.Node) {
+	decorative := map[string][]bool{}
+	var collect func(n *richtext.Node)
+	collect = func(n *richtext.Node) {
+		if n == nil {
+			return
+		}
+		if n.Type == "image" {
+			id, _ := n.Attrs["media"].(string)
+			alt, isString := n.Attrs["alt"].(string)
+			decorative[strings.ToLower(id)] = append(decorative[strings.ToLower(id)], isString && alt == "")
+		}
+		for _, c := range n.Content {
+			collect(c)
+		}
+	}
+	collect(source)
+	var apply func(n *richtext.Node)
+	apply = func(n *richtext.Node) {
+		if n.Type == "image" {
+			id, _ := n.Attrs["media"].(string)
+			id = strings.ToLower(id)
+			if queue := decorative[id]; len(queue) > 0 {
+				if queue[0] && n.Attrs["alt"] == nil {
+					n.Attrs["alt"] = ""
+				}
+				decorative[id] = queue[1:]
+			}
+		}
+		for _, c := range n.Content {
+			apply(c)
+		}
+	}
+	if doc != nil {
+		apply(doc)
 	}
 }
 
@@ -428,6 +537,9 @@ func (s *Service) AltTextFor(ctx context.Context, p access.Principal, media, col
 			return AltText{}, err
 		}
 		text = wrapped + "\n" + text
+	}
+	if err := cl.reserve(ctx); err != nil {
+		return AltText{}, err
 	}
 	answer, err := cl.provider.Image(ctx, system, text, Image{MediaType: img.MediaType, Data: img.Data})
 	alt := ""

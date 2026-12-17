@@ -770,6 +770,9 @@ Done so far:
   text before it replaces it; Suggest in the Search engines card for a search title and
   description; each its own task in usage rows and the `ai` cause, with its own History and
   Activity sentence.
+- AI inside the admin, review fixes (2026-12-17): keys bound to where they go, Translate's
+  record check, limits held under concurrent requests, locale rules on every task, late
+  answers and Undo, and the rest of the review's findings (ADR 0053's dated note).
 
 After 0.1, not yet given a release:
 

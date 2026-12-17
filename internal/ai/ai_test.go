@@ -172,3 +172,21 @@ func TestCleanAlt(t *testing.T) {
 		}
 	}
 }
+
+// Every task shares one client, whose transport keeps few idle
+// connections, for a limited time, so a provider that holds connections
+// open leaves nothing behind per request.
+func TestProvidersShareOneGuardedTransport(t *testing.T) {
+	a, _ := New(Config{Provider: OpenAI, BaseURL: "http://127.0.0.1:1/v1", Key: "k", Model: "m"})
+	b, _ := New(Config{Provider: OpenAI, BaseURL: "http://127.0.0.1:2/v1", Key: "k", Model: "m"})
+	if a.(*openAIProvider).http != b.(*openAIProvider).http {
+		t.Fatal("each provider has a client of its own")
+	}
+	tr, ok := httpClient().Transport.(*http.Transport)
+	if !ok || tr.IdleConnTimeout <= 0 || tr.IdleConnTimeout > time.Minute || tr.MaxIdleConns <= 0 || tr.MaxConnsPerHost <= 0 {
+		t.Fatalf("the transport keeps idle connections without bounds: %+v", tr)
+	}
+	if httpClient().CheckRedirect == nil {
+		t.Fatal("the shared client follows redirects")
+	}
+}

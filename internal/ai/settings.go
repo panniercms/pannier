@@ -174,20 +174,22 @@ type Settings struct {
 	// Locked are the fields the environment sets, by variable.
 	Locked map[string]string
 
-	key     string // ciphertext, from the database
-	envKey  string // plain, from the environment
+	key    string // ciphertext, from the database
+	envKey string // plain, from the environment
+	// fromEnv is PANNIER_AI_API_KEY present, even empty: the saved key
+	// then never applies, and an empty one means AI is off.
 	fromEnv bool
 }
 
 // HasKey reports whether a key is saved or set in the environment.
-func (s Settings) HasKey() bool { return s.key != "" || s.fromEnv }
+func (s Settings) HasKey() bool { return s.key != "" || s.envKey != "" }
 
 // KeyState says whether the key can be read, and with which APP_KEY.
 func (s Settings) KeyState(ctx context.Context) string {
 	switch {
-	case s.fromEnv:
+	case s.fromEnv && s.envKey != "":
 		return KeyEnv
-	case s.key == "":
+	case s.fromEnv, s.key == "":
 		return KeyNone
 	}
 	_, previous, err := decrypt(ctx, s.key)
@@ -307,6 +309,13 @@ func read(ctx context.Context) (settingsRow, error) {
 	return row, nil
 }
 
+// merge lays the environment over the saved settings. A key is bound to
+// its destination (ADR 0053, review fixes): a key from the environment goes
+// only to the provider and address the environment sets (the provider's
+// own address when PANNIER_AI_BASE_URL is unset), so the saved provider
+// and address do not apply while PANNIER_AI_API_KEY is set, and the screen
+// shows them as set by the environment. A present but empty
+// PANNIER_AI_API_KEY is no key: the saved one does not apply either.
 func merge(row settingsRow, env *Env) Settings {
 	s := Settings{
 		ID: row.ID, Provider: row.Provider, Model: row.Model, BaseURL: row.BaseURL,
@@ -318,6 +327,16 @@ func merge(row settingsRow, env *Env) Settings {
 		at := row.UpdatedAt
 		s.UpdatedAt = &at
 	}
+	if variable, v, ok := env.Lookup(FieldKey); ok {
+		s.envKey, s.fromEnv = v, true
+		s.key, s.KeyHint, s.KeySetAt, s.KeySetBy = "", "", nil, ""
+		s.Provider, s.BaseURL = "", ""
+		for _, field := range []string{FieldProvider, FieldBaseURL} {
+			if _, set := s.Locked[field]; !set {
+				s.Locked[field] = variable
+			}
+		}
+	}
 	if _, v, ok := env.Lookup(FieldProvider); ok {
 		s.Provider = strings.ToLower(v)
 	}
@@ -327,15 +346,19 @@ func merge(row settingsRow, env *Env) Settings {
 	if _, v, ok := env.Lookup(FieldBaseURL); ok {
 		s.BaseURL = v
 	}
-	if _, v, ok := env.Lookup(FieldKey); ok {
-		s.envKey, s.fromEnv = v, v != ""
-		s.KeyHint, s.KeySetAt, s.KeySetBy = "", nil, ""
-	}
 	return s
 }
 
+// EnvKey reports whether the key comes from the environment, which then
+// also sets where requests go.
+func (s Settings) EnvKey() bool { return s.fromEnv }
+
+// destination is where requests with the key go.
+func (s Settings) destination() string { return s.ProviderOrDefault() + " " + s.BaseURL }
+
 // Input is what the AI settings screen sends. Fields the environment sets
-// are ignored.
+// are ignored; with PANNIER_AI_API_KEY set, the provider and the address
+// are too.
 type Input struct {
 	Provider string `json:"provider"`
 	Model    string `json:"model"`
@@ -358,7 +381,9 @@ const (
 // change mail settings, ADR 0053 section 3), validation, the write, and an
 // ai.settings_changed event naming the fields that changed, never the
 // key, in one transaction. A new key is encrypted with APP_KEY; a key
-// saved with a previous APP_KEY is encrypted again with the current one.
+// saved with a previous APP_KEY is encrypted again with the current one. A
+// saved key is bound to the provider and address it was saved for:
+// changing either removes it, unless the same save brings a new key.
 func Save(ctx context.Context, auth access.Authorizer, actor access.Principal, env *Env, in Input) (Settings, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (Settings, error) {
 		if d := auth.Decide(ctx, actor, access.Update, access.Mail); !d.Allowed {
@@ -369,7 +394,14 @@ func Save(ctx context.Context, auth access.Authorizer, actor access.Principal, e
 			return Settings{}, err
 		}
 		before := merge(row, env)
-		locked := func(field string) bool { _, _, ok := env.Lookup(field); return ok }
+		locked := func(field string) bool {
+			if _, _, ok := env.Lookup(field); ok {
+				return true
+			}
+			// A key from the environment sets where it goes.
+			_, _, envKey := env.Lookup(FieldKey)
+			return envKey && (field == FieldProvider || field == FieldBaseURL)
+		}
 		var errs i18n.Problems
 		if !locked(FieldProvider) {
 			p := strings.ToLower(strings.TrimSpace(in.Provider))
@@ -393,13 +425,11 @@ func Save(ctx context.Context, auth access.Authorizer, actor access.Principal, e
 				errs.Add(FieldBaseURL, i18n.M("server.ai.baseURLInvalid"))
 			}
 		}
-		provider := row.Provider
-		if _, v, ok := env.Lookup(FieldProvider); ok {
-			provider = strings.ToLower(v)
-		}
-		if provider == OpenAI {
-			if merged := merge(row, env); merged.BaseURL == "" {
-				errs.Add(FieldBaseURL, i18n.M("server.ai.baseURLRequired"))
+		if merged := merge(row, env); merged.ProviderOrDefault() == OpenAI {
+			if merged.BaseURL == "" {
+				if !locked(FieldBaseURL) {
+					errs.Add(FieldBaseURL, i18n.M("server.ai.baseURLRequired"))
+				}
 			} else if merged.Model == "" {
 				errs.Add(FieldModel, i18n.M("server.ai.modelRequired"))
 			}
@@ -436,7 +466,10 @@ func Save(ctx context.Context, auth access.Authorizer, actor access.Principal, e
 					row.KeyHint = &hint
 				}
 				changed = append(changed, FieldKey)
-			case in.RemoveKey && row.APIKey != nil:
+			case row.APIKey != nil && (in.RemoveKey || merge(row, env).destination() != before.destination()):
+				// Removed, or bound to a provider or address no longer in
+				// use: the key never goes to a destination it was not
+				// saved for.
 				row.APIKey, row.KeyHint, row.KeySetAt, row.KeySetBy = nil, nil, nil, nil
 				changed = append(changed, FieldKey)
 			case row.APIKey != nil:

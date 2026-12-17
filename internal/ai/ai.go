@@ -19,6 +19,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/panniercms/pannier/i18n"
@@ -114,17 +115,25 @@ func New(cfg Config) (Provider, error) {
 
 // httpClient is the client providers use: a local, self-hosted server is
 // allowed (ADR 0053, section 4), cloud metadata addresses never are, and
-// redirects are not followed, so the key goes only where it was set.
-func httpClient() *http.Client {
-	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: netguard.Control(true)}
+// redirects are not followed, so the key goes only where it was set. Every
+// task shares it, so connections are reused, with few idle ones kept and
+// none for longer than IdleTimeout: a server that holds connections open
+// leaves no socket behind per request.
+var httpClient = sync.OnceValue(func() *http.Client {
+	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second, Control: netguard.Control(true)}
 	return &http.Client{
 		Transport: &http.Transport{
 			DialContext: dialer.DialContext, TLSHandshakeTimeout: 10 * time.Second,
-			ResponseHeaderTimeout: Timeout, MaxIdleConnsPerHost: 2, ForceAttemptHTTP2: true,
+			ResponseHeaderTimeout: Timeout, ForceAttemptHTTP2: true,
+			MaxIdleConns: 8, MaxIdleConnsPerHost: 2, MaxConnsPerHost: 16, IdleConnTimeout: IdleTimeout,
 		},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-}
+})
+
+// IdleTimeout is how long a connection to a provider is kept open
+// between requests.
+const IdleTimeout = 30 * time.Second
 
 // ErrorKind says why a request failed, in terms a person can act on.
 type ErrorKind string

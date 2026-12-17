@@ -5,6 +5,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
 )
 
@@ -70,5 +71,40 @@ func TestTextTaskIntro(t *testing.T) {
 	}
 	if got := textTaskIntro(TaskShorten, title, "", reg); !strings.Contains(got, "Keep it in the language it is written in.") {
 		t.Errorf("without a locale: %q", got)
+	}
+}
+
+// A rich text answer read back from Markdown keeps the source's link
+// addresses exactly, a closing parenthesis included (Markdown writes it as
+// %29), and keeps a decorative image decorative (alt ""), apart from one
+// that takes the library's alt text (alt null).
+func TestReadBackKeepsLinksAndDecorativeImages(t *testing.T) {
+	const decorative, inherited = "0193a4b2-0000-7000-8000-000000000001", "0193a4b2-0000-7000-8000-000000000002"
+	source := &richtext.Node{Type: "doc", Content: []*richtext.Node{
+		{Type: "paragraph", Content: []*richtext.Node{
+			{Type: "text", Text: "See "},
+			{Type: "text", Text: "the topic", Marks: []richtext.Mark{{Type: "link", Attrs: map[string]any{"href": "/article_(topic)"}}}},
+		}},
+		{Type: "image", Attrs: map[string]any{"media": decorative, "alt": "", "caption": nil}},
+		{Type: "image", Attrs: map[string]any{"media": inherited, "alt": nil, "caption": nil}},
+	}}
+	answer := richtext.Markdown(source) + "\n\nMore."
+	got, ok := readTranslation(schema.RichText("body", schema.AllowImages), answer, source)
+	if !ok {
+		t.Fatalf("the answer %q was not read", answer)
+	}
+	doc := got.(*richtext.Node)
+	_, links := identifiers(doc)
+	if len(links) != 1 || links[0] != "/article_(topic)" {
+		t.Fatalf("links = %v, want the source's address", links)
+	}
+	var alts []any
+	for _, n := range doc.Content {
+		if n.Type == "image" {
+			alts = append(alts, n.Attrs["alt"])
+		}
+	}
+	if len(alts) != 2 || alts[0] != "" || alts[1] != nil {
+		t.Fatalf("alts = %#v, want the decorative one kept and the other inherited", alts)
 	}
 }
