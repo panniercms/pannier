@@ -751,12 +751,12 @@ preview first, then the rest below.
   refused in a person's edit) and owner controls only where owners mean something (no
   Owner row or Mine on bookings). Next: background work (phase 4).
 
-## 0.2 (planned)
+## 0.2 (released 2026-12-17)
 
-- AI inside the admin ([ADR 0053](docs/adr/0053-ai-in-the-admin.md), accepted 2026-12-16): phase 3,
-  bulk work, which needs a dated note on the ADR first.
+AI inside the admin ([ADR 0053](docs/adr/0053-ai-in-the-admin.md), accepted 2026-12-16),
+phases 1 and 2, and `llms.txt`.
 
-Done so far:
+Done:
 
 - `llms.txt` ([ideas #30](docs/ideas.md#30-llmstxt), [docs/seo.md](docs/seo.md#llmstxt)).
 - AI inside the admin, phase 1 ([docs/ai.md](docs/ai.md)): `internal/ai` with Anthropic
@@ -777,8 +777,10 @@ Done so far:
   providers) in Settings → AI, off by default, with `PANNIER_AI_REASONING` and
   `PANNIER_AI_SPEED` locks (ADR 0053's note on reasoning and speed).
 
-After 0.1, not yet given a release:
+Not yet given a release:
 
+- AI inside the admin, [ADR 0053](docs/adr/0053-ai-in-the-admin.md) phase 3: bulk work,
+  which needs ADR 0050 phase 4 and a dated note on the ADR first.
 - Background work, [ADR 0050](docs/adr/0050-applications.md) phase 4: queued jobs and
   workflows, the Jobs tool, calendar sync with iCal feeds out and in.
 - Creating a record from an empty timeline cell

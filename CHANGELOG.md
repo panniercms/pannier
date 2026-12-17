@@ -8,6 +8,10 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-17
+
+Starters: what changed in them since v0.1.0 is `git diff v0.1.0 v0.2.0 -- starters/`.
+
 ### Added
 
 - `/llms.txt` for AI tools ([llmstxt.org](https://llmstxt.org)): the site's name and
