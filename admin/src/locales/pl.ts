@@ -5796,6 +5796,8 @@ const pl: Catalogue = {
     'server.ai.modelInvalid': 'Wpisz identyfikator modelu bez spacji, na przykład claude-opus-5-5.',
     'server.ai.modelRequired': 'Wpisz model, którego ma używać usługa.',
     'server.ai.baseURLInvalid': 'Wpisz adres taki jak https://api.example.com/v1, bez parametrów.',
+    'server.ai.baseURLOpenAI':
+        'To jest adres OpenAI. Zostaw go pustym dla API Anthropic albo wpisz adres usługi, która obsługuje format Anthropic.',
     'server.ai.baseURLRequired': 'Wpisz adres usługi, na przykład https://api.openai.com/v1.',
     'server.ai.keyInvalid': 'Klucz API nie może zawierać spacji i może mieć najwyżej 500 znaków.',
     'server.ai.limitRange': 'Wpisz liczbę całkowitą większą od 0 albo zostaw puste, aby nie było limitu.',
@@ -5857,6 +5859,27 @@ const pl: Catalogue = {
     'ai.modelsLoad': 'Pokaż modele',
     'ai.modelsReload': 'Pokaż ponownie',
     'ai.modelsNone': 'Dostawca nie podaje żadnego modelu, którego ten klucz mógłby użyć do tych zadań.',
+    'ai.field.reasoning': 'Rozumowanie',
+    'ai.reasoning.default': 'Domyślne ustawienie usługi',
+    'ai.reasoning.low': 'Niskie',
+    'ai.reasoning.medium': 'Średnie',
+    'ai.reasoning.high': 'Wysokie',
+    'ai.reasoningHelp':
+        'Niskie pasuje do tych krótkich zadań w modelach rozumujących, takich jak modele OpenAI; wybierz Domyślne ustawienie usługi dla modelu lub usługi, które nie przyjmują tego ustawienia.',
+    'ai.field.speed': 'Szybkość',
+    'ai.speed.standard': 'Standardowa',
+    'ai.speed.fast': 'Szybka',
+    'ai.speedHelp': 'Szybka odpowiada wcześniej i kosztuje dwa razy więcej. Jest dostępna w modelach {models}.',
+    'ai.speedUnavailable': '{model} nie ma trybu szybkiego. Szybka jest dostępna w modelach {models}.',
+    'ai.speedHelpOpenAI':
+        'Szybka prosi o przetwarzanie priorytetowe, które kosztuje więcej; usługa bez niego odrzuca żądanie.',
+    'server.ai.reasoningRefused':
+        'Usługa AI nie przyjmuje ustawienia rozumowania dla tego modelu. Administrator może wybrać Domyślne ustawienie usługi w ustawieniach AI.',
+    'server.ai.speedRefused':
+        'Usługa AI nie oferuje szybszego poziomu dla tego modelu. Administrator może wybrać Standardowa w ustawieniach AI.',
+    'server.ai.reasoningInvalid': 'Wybierz Domyślne ustawienie usługi, Niskie, Średnie lub Wysokie.',
+    'server.ai.speedInvalid': 'Wybierz Standardowa lub Szybka.',
+    'server.ai.speedModel': '{model} nie ma trybu szybkiego. Wybierz Standardową albo model, który go ma.',
     'ai.limits': 'Limity',
     'ai.limitsIntro': 'Pusty limit jest wyłączony. Żądanie odrzucone przez limit mówi dlaczego.',
     'ai.monthlyHelp':

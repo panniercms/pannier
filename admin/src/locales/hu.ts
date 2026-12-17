@@ -5322,6 +5322,8 @@ const hu: Catalogue = {
     'server.ai.modelInvalid': 'Adja meg egy modell azonosítóját szóközök nélkül, például claude-opus-5-5.',
     'server.ai.modelRequired': 'Adja meg, melyik modellt használja a szolgáltatás.',
     'server.ai.baseURLInvalid': 'Adjon meg egy címet, például https://api.example.com/v1, paraméterek nélkül.',
+    'server.ai.baseURLOpenAI':
+        'Ez az OpenAI címe. Az Anthropic saját API-jához hagyja üresen, vagy adja meg egy olyan szolgáltatás címét, amely az Anthropic formátumát használja.',
     'server.ai.baseURLRequired': 'Adja meg a szolgáltatás címét, például https://api.openai.com/v1.',
     'server.ai.keyInvalid': 'Az API-kulcs nem tartalmazhat szóközt, és legfeljebb 500 karakter lehet.',
     'server.ai.limitRange': 'Adjon meg 0-nál nagyobb egész számot, vagy hagyja üresen, ha nincs korlát.',
@@ -5382,6 +5384,28 @@ const hu: Catalogue = {
     'ai.modelsLoad': 'Modellek listázása',
     'ai.modelsReload': 'Újbóli listázás',
     'ai.modelsNone': 'A szolgáltató nem listáz olyan modellt, amelyet ez a kulcs ezekhez a feladatokhoz használhat.',
+    'ai.field.reasoning': 'Gondolkodás',
+    'ai.reasoning.default': 'A szolgáltatás alapértéke',
+    'ai.reasoning.low': 'Alacsony',
+    'ai.reasoning.medium': 'Közepes',
+    'ai.reasoning.high': 'Magas',
+    'ai.reasoningHelp':
+        'Az Alacsony illik ezekhez a rövid feladatokhoz az olyan gondolkodó modelleken, mint az OpenAI modelljei; A szolgáltatás alapértéke lehetőséget válassza olyan modellhez vagy szolgáltatáshoz, amely nem fogadja el a beállítást.',
+    'ai.field.speed': 'Sebesség',
+    'ai.speed.standard': 'Normál',
+    'ai.speed.fast': 'Gyors',
+    'ai.speedHelp': 'A Gyors hamarabb válaszol és kétszer annyiba kerül. Elérhető ezeken: {models}.',
+    'ai.speedUnavailable': 'A(z) {model} modellnek nincs gyors módja. A Gyors ezeken érhető el: {models}.',
+    'ai.speedHelpOpenAI':
+        'A Gyors elsőbbségi feldolgozást kér, ami többe kerül; az ezt nem kínáló szolgáltatás elutasítja a kérést.',
+    'server.ai.reasoningRefused':
+        'Az MI-szolgáltatás ennél a modellnél nem fogad el gondolkodási beállítást. Egy rendszergazda az MI-beállításokban választhatja A szolgáltatás alapértéke lehetőséget.',
+    'server.ai.speedRefused':
+        'Az MI-szolgáltatás ennél a modellnél nem kínál gyorsabb szintet. Egy rendszergazda az MI-beállításokban választhatja a Normál lehetőséget.',
+    'server.ai.reasoningInvalid': 'Válassza A szolgáltatás alapértéke, Alacsony, Közepes vagy Magas lehetőséget.',
+    'server.ai.speedInvalid': 'Válassza a Normál vagy a Gyors lehetőséget.',
+    'server.ai.speedModel':
+        'A(z) {model} modellnek nincs gyors módja. Válassza a Normált, vagy egy olyan modellt, amelynek van.',
     'ai.limits': 'Korlátok',
     'ai.limitsIntro': 'Üresen mindegyik ki van kapcsolva. A korlát által elutasított kérés megmondja, miért.',
     'ai.monthlyHelp':

@@ -369,3 +369,26 @@ fixed, with a test that fails without the fix. What changed in what this record 
   bounded idle connections; the address guard reads a zoned IPv6 address as the address.
 - The review also met a panic of the OpenAPI document on a localized field set by code,
   which predates AI; it is fixed.
+
+## Note, 2026-12-17: reasoning and speed
+
+- The OpenAI-compatible provider takes an optional **reasoning** setting (`low`, `medium`,
+  `high`), sent as `reasoning_effort`, empty by default so that nothing is sent: the
+  parameter is not accepted everywhere (OpenAI's non-reasoning models refuse it with a 400,
+  and other services differ), so the administrator chooses. Anthropic stays at effort low,
+  and a save with Anthropic stores no reasoning setting.
+- A **speed** setting for both providers: Standard (nothing sent) or Fast. Anthropic's Fast
+  is fast mode (`speed: "fast"`, twice the price), offered for the models in one allow-list
+  (`claude-opus-5-5`, `claude-fable-5-2`), since the Models API does not report fast mode
+  among a model's capabilities; saving Fast with another model is a field error. The request
+  keeps `fallbacks: "default"`: under the `server-side-fallback-2026-07-01` beta a fallback
+  that sets no speed runs fast only where the organisation can use fast mode on the fallback
+  model, and at standard speed otherwise, so a fast request does not fail for its fallback.
+  A 429 on a fast request is the rate limit, as before, and is not retried at standard
+  speed. The OpenAI-compatible provider's Fast is priority processing
+  (`service_tier: "priority"`).
+- A 400 that names the setting (OpenAI's `error.param`, or the message) gets its own plain
+  sentence, on the BadRequest kind, so usage rows still say `bad_request`. The variables
+  `PANNIER_AI_REASONING` and `PANNIER_AI_SPEED` lock the fields; a value that does not apply
+  is not sent, and `pannier:doctor` warns. Columns `reasoning` and `speed` are added to
+  `pannier_ai_settings` by a new migration.

@@ -19,6 +19,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -41,6 +42,63 @@ var Providers = []string{Anthropic, OpenAI}
 
 // DefaultModel is Anthropic's default model, used at effort low.
 const DefaultModel = "claude-opus-5-5"
+
+// The reasoning settings an OpenAI-compatible service may be sent, as
+// reasoning_effort. Empty sends nothing: the service's default, since not
+// every model or service takes the parameter. Anthropic always runs at
+// effort low.
+var ReasoningLevels = []string{"", "low", "medium", "high"}
+
+// The speeds. Standard sends nothing; Fast asks Anthropic for fast mode
+// (speed "fast") and an OpenAI-compatible service for priority processing
+// (service_tier "priority"), both at a higher price.
+const (
+	SpeedStandard = ""
+	SpeedFast     = "fast"
+)
+
+// Speeds lists the speeds, the default first.
+var Speeds = []string{SpeedStandard, SpeedFast}
+
+// FastModels are the Anthropic models that have fast mode. The Models API
+// does not report it among a model's capabilities, so the list is kept
+// here, the one place to change when a model gains or loses it (it was
+// removed from Claude Opus 4.8; Claude Opus 5 has it only as a research
+// preview that needs access).
+var FastModels = []string{"claude-opus-5-5", "claude-fable-5-2"}
+
+// ModelLabel names a model as people know it: "claude-opus-5-5" is
+// "Claude Opus 5.5"; any other ID is itself.
+func ModelLabel(id string) string {
+	parts := strings.Split(id, "-")
+	if len(parts) < 3 || len(parts) > 4 || parts[0] != "claude" || parts[1] == "" {
+		return id
+	}
+	for _, p := range parts[2:] {
+		if p == "" || strings.Trim(p, "0123456789") != "" {
+			return id
+		}
+	}
+	version := parts[2]
+	if len(parts) == 4 {
+		version += "." + parts[3]
+	}
+	return "Claude " + strings.ToUpper(parts[1][:1]) + parts[1][1:] + " " + version
+}
+
+// FastModel reports whether an Anthropic model has fast mode; "" is the
+// default model.
+func FastModel(model string) bool {
+	if model == "" {
+		model = DefaultModel
+	}
+	for _, id := range FastModels {
+		if model == id || strings.HasPrefix(model, id+"-") {
+			return true
+		}
+	}
+	return false
+}
 
 // Timeout is how long a request may take, retries included.
 const Timeout = 60 * time.Second
@@ -91,6 +149,11 @@ type Config struct {
 	// BaseURL is the service's address: required for OpenAI, optional for
 	// Anthropic (its own API by default).
 	BaseURL string
+	// Reasoning is OpenAI's reasoning_effort, or "" to send none; only the
+	// OpenAI-compatible provider uses it.
+	Reasoning string
+	// Speed is SpeedStandard or SpeedFast.
+	Speed string
 	// HTTP is the client requests go through; nil uses one that refuses
 	// cloud metadata addresses and follows no redirects.
 	HTTP *http.Client
@@ -165,7 +228,10 @@ type Error struct {
 	Kind ErrorKind
 	// Status is the HTTP status the provider answered, or 0.
 	Status int
-	err    error
+	// setting is the request's setting a BadRequest names, when the
+	// service said which: FieldReasoning or FieldSpeed.
+	setting string
+	err     error
 }
 
 func (e *Error) Error() string { return i18n.English(e.Message()) }
@@ -194,6 +260,12 @@ func (e *Error) Message() i18n.Message {
 	case TimedOut:
 		return i18n.M("server.ai.timeout")
 	case BadRequest:
+		switch e.setting {
+		case FieldReasoning:
+			return i18n.M("server.ai.reasoningRefused")
+		case FieldSpeed:
+			return i18n.M("server.ai.speedRefused")
+		}
 		return i18n.M("server.ai.badRequest")
 	case BadAnswer:
 		return i18n.M("server.ai.badAnswer")

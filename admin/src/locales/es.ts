@@ -5559,6 +5559,8 @@ const es: Catalogue = {
     'server.ai.modelInvalid': 'Escribe el ID de un modelo, sin espacios, como claude-opus-5-5.',
     'server.ai.modelRequired': 'Escribe el modelo que debe usar el servicio.',
     'server.ai.baseURLInvalid': 'Escribe una dirección como https://api.example.com/v1, sin parámetros.',
+    'server.ai.baseURLOpenAI':
+        'Esta es la dirección de OpenAI. Déjala vacía para la API de Anthropic o escribe la dirección de un servicio que use el formato de Anthropic.',
     'server.ai.baseURLRequired': 'Escribe la dirección del servicio, como https://api.openai.com/v1.',
     'server.ai.keyInvalid': 'La clave de API no puede tener espacios y debe tener como máximo 500 caracteres.',
     'server.ai.limitRange': 'Escribe un número entero mayor que 0, o déjalo vacío para no poner límite.',
@@ -5620,6 +5622,27 @@ const es: Catalogue = {
     'ai.modelsLoad': 'Listar modelos',
     'ai.modelsReload': 'Volver a listar',
     'ai.modelsNone': 'El proveedor no lista ningún modelo que esta clave pueda usar para estas tareas.',
+    'ai.field.reasoning': 'Razonamiento',
+    'ai.reasoning.default': 'Valor predeterminado del servicio',
+    'ai.reasoning.low': 'Bajo',
+    'ai.reasoning.medium': 'Medio',
+    'ai.reasoning.high': 'Alto',
+    'ai.reasoningHelp':
+        'Bajo va bien para estas tareas cortas en modelos de razonamiento como los de OpenAI; elige Valor predeterminado del servicio para un modelo o servicio que no admita el ajuste.',
+    'ai.field.speed': 'Velocidad',
+    'ai.speed.standard': 'Estándar',
+    'ai.speed.fast': 'Rápida',
+    'ai.speedHelp': 'Rápida responde antes y cuesta el doble. Está disponible en {models}.',
+    'ai.speedUnavailable': '{model} no tiene modo rápido. Rápida está disponible en {models}.',
+    'ai.speedHelpOpenAI':
+        'Rápida pide procesamiento prioritario, que cuesta más; un servicio que no lo ofrece rechaza la solicitud.',
+    'server.ai.reasoningRefused':
+        'El servicio de IA no admite un ajuste de razonamiento para este modelo. Un administrador puede elegir Valor predeterminado del servicio en los ajustes de IA.',
+    'server.ai.speedRefused':
+        'El servicio de IA no ofrece un nivel más rápido para este modelo. Un administrador puede elegir Estándar en los ajustes de IA.',
+    'server.ai.reasoningInvalid': 'Elige Valor predeterminado del servicio, Bajo, Medio o Alto.',
+    'server.ai.speedInvalid': 'Elige Estándar o Rápida.',
+    'server.ai.speedModel': '{model} no tiene modo rápido. Elige Estándar o un modelo que lo tenga.',
     'ai.limits': 'Límites',
     'ai.limitsIntro': 'Cada uno está desactivado si está vacío. Una solicitud que un límite rechaza dice por qué.',
     'ai.monthlyHelp':

@@ -3,6 +3,7 @@ package pannier
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net"
 	"net/url"
 	"slices"
@@ -81,6 +82,12 @@ func (g *Pannier) checkAI(e *doctor.Env) []doctor.Result {
 			"use the service's https:// address, or run it on this server"))
 	default:
 		results = append(results, doctor.OK("ai", "on: %s", s.ModelRef()))
+	}
+	// A reasoning or speed value from the environment that does not
+	// apply: requests run without it, and the administrator should know.
+	problems := s.TuningProblems()
+	for _, variable := range slices.Sorted(maps.Keys(problems)) {
+		results = append(results, doctor.Warn("ai settings", variable+" "+problems[variable], "set "+variable+" to a value that applies, or remove it"))
 	}
 	return results
 }

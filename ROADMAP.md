@@ -773,6 +773,9 @@ Done so far:
 - AI inside the admin, review fixes (2026-12-17): keys bound to where they go, Translate's
   record check, limits held under concurrent requests, locale rules on every task, late
   answers and Undo, and the rest of the review's findings (ADR 0053's dated note).
+- AI inside the admin: Reasoning (OpenAI-compatible services) and Speed (Fast, for both
+  providers) in Settings → AI, off by default, with `PANNIER_AI_REASONING` and
+  `PANNIER_AI_SPEED` locks (ADR 0053's note on reasoning and speed).
 
 After 0.1, not yet given a release:
 

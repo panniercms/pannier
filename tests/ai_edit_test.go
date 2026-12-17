@@ -185,6 +185,24 @@ func TestAITextTasksKeepRichTextIdentifiers(t *testing.T) {
 		t.Fatalf("the answer keeps a link the text does not have: %s", out)
 	}
 
+	// A model that copies the quotation marks of the JSON string the body
+	// went in, as some OpenAI models do, gets them taken off: the first
+	// paragraph does not start with one and the last does not end with one.
+	fake.set(func(w http.ResponseWriter, req fakeRequest) {
+		echo, _ := json.Marshal(strings.Replace(sentText(t, req), "Helo", "Hello", 1))
+		raw, _ := json.Marshal(map[string]string{"text": strings.ReplaceAll(string(echo), `\n`, "\n")})
+		anthropicText(w, string(raw))
+	})
+	got = site.edit(ai.TaskSpelling, "body", "en", body, "").AssertOK().JSON[map[string]any]()
+	out, _ = json.Marshal(got["value"])
+	if strings.Contains(string(out), `\"`) || !strings.Contains(string(out), `"text":"Hello "`) {
+		t.Fatalf("the answer keeps the copied quotation marks: %s", out)
+	}
+	got = site.edit(ai.TaskSpelling, "summary", "en", "Helo harbour.", "").AssertOK().JSON[map[string]any]()
+	if got["value"] != "Hello harbour." {
+		t.Fatalf("the answer keeps the copied quotation marks: %v", got["value"])
+	}
+
 	// An image the text does not have makes the answer unreadable.
 	fake.set(editAnswer(t, func(s string) string { return s + "\n\n![x](media:00000000-0000-0000-0000-000000000000)" }))
 	res := site.edit(ai.TaskShorten, "body", "en", body, "").AssertStatus(http.StatusBadGateway)

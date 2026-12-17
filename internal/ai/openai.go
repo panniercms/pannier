@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -14,19 +15,27 @@ import (
 // openAIProvider calls any service that speaks OpenAI's Chat Completions
 // format at the administrator's base URL, over plain HTTP: the format is a
 // de facto standard and changes slowly (ADR 0053, section 2). JSON answers
-// use response_format with a JSON schema; an image goes as a data URL.
+// use response_format with a JSON schema; an image goes as a data URL. The
+// reasoning setting and priority processing go only when the
+// administrator chose them: not every model or service takes them.
 type openAIProvider struct {
-	http  *http.Client
-	base  string
-	key   string
-	model string
+	http      *http.Client
+	base      string
+	key       string
+	model     string
+	reasoning string
+	tier      string
 }
 
 // maxBody is the most of an answer Pannier reads.
 const maxBody = 4 << 20
 
 func newOpenAI(cfg Config) *openAIProvider {
-	return &openAIProvider{http: cfg.HTTP, base: strings.TrimRight(cfg.BaseURL, "/"), key: cfg.Key, model: cfg.Model}
+	o := &openAIProvider{http: cfg.HTTP, base: strings.TrimRight(cfg.BaseURL, "/"), key: cfg.Key, model: cfg.Model, reasoning: cfg.Reasoning}
+	if cfg.Speed == SpeedFast {
+		o.tier = "priority"
+	}
+	return o
 }
 
 type chatMessage struct {
@@ -38,6 +47,11 @@ type chatRequest struct {
 	Model          string         `json:"model"`
 	Messages       []chatMessage  `json:"messages"`
 	ResponseFormat map[string]any `json:"response_format,omitempty"`
+	// ReasoningEffort is OpenAI's reasoning setting; a model without
+	// reasoning refuses it, so it goes only when set.
+	ReasoningEffort string `json:"reasoning_effort,omitempty"`
+	// ServiceTier "priority" asks for priority processing; only when set.
+	ServiceTier string `json:"service_tier,omitempty"`
 }
 
 type chatResponse struct {
@@ -76,7 +90,7 @@ func (o *openAIProvider) JSON(ctx context.Context, system, text string, schema m
 }
 
 func (o *openAIProvider) send(ctx context.Context, req chatRequest) (Answer, error) {
-	req.Model = o.model
+	req.Model, req.ReasoningEffort, req.ServiceTier = o.model, o.reasoning, o.tier
 	body, err := json.Marshal(req)
 	if err != nil {
 		return Answer{}, err
@@ -150,10 +164,64 @@ func (o *openAIProvider) do(ctx context.Context, method, path string, body []byt
 		return transportError(ctx, err)
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return ofStatus(res.StatusCode, nil)
+		e := ofStatus(res.StatusCode, serviceError(res.StatusCode, data))
+		// A 400 that names a setting the administrator chose says which,
+		// so they know what to change.
+		if res.StatusCode == http.StatusBadRequest {
+			switch {
+			case o.reasoning != "" && namesSetting(string(data), "reasoning_effort"):
+				e.setting = FieldReasoning
+			case o.tier != "" && namesSetting(string(data), "service_tier"):
+				e.setting = FieldSpeed
+			}
+		}
+		return e
 	}
 	if err := json.Unmarshal(data, out); err != nil {
 		return &Error{Kind: BadAnswer, err: err}
 	}
 	return nil
+}
+
+// serviceError is the cause of a refused request, for the server's log: the
+// status and the code, type and message of OpenAI's error object, so an
+// administrator can tell a wrong key from a missing permission or an
+// unpaid account. The page still shows only the plain sentence.
+func serviceError(status int, data []byte) error {
+	e := errorObject(data)
+	msg := e.Message
+	if r := []rune(msg); len(r) > 300 {
+		msg = string(r[:300]) + "…"
+	}
+	return fmt.Errorf("the service answered %d (type %q, code %v): %s", status, e.Type, e.Code, msg)
+}
+
+// apiError is the error object OpenAI answers with, which Anthropic's
+// resembles; not every service answers with this shape.
+type apiError struct {
+	Message string `json:"message"`
+	Type    string `json:"type"`
+	Code    any    `json:"code"`
+	Param   string `json:"param"`
+}
+
+func errorObject(data []byte) apiError {
+	var body struct {
+		Error apiError `json:"error"`
+	}
+	_ = json.Unmarshal(data, &body) // Any other shape names nothing.
+	return body.Error
+}
+
+// namesSetting reports whether an error body names one of the request's
+// settings: as the error's param, or in its message.
+func namesSetting(data string, names ...string) bool {
+	e := errorObject([]byte(data))
+	msg := strings.ToLower(e.Message)
+	for _, name := range names {
+		if strings.EqualFold(e.Param, name) || strings.Contains(msg, name) {
+			return true
+		}
+	}
+	return false
 }

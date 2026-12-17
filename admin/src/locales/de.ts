@@ -5371,6 +5371,8 @@ const de: Catalogue = {
     'server.ai.modelInvalid': 'Gib die ID eines Modells ohne Leerzeichen ein, etwa claude-opus-5-5.',
     'server.ai.modelRequired': 'Gib das Modell ein, das der Dienst verwenden soll.',
     'server.ai.baseURLInvalid': 'Gib eine Adresse wie https://api.example.com/v1 ohne Abfrage ein.',
+    'server.ai.baseURLOpenAI':
+        'Das ist die Adresse von OpenAI. Lass sie für die eigene API von Anthropic leer oder gib die Adresse eines Dienstes ein, der das Format von Anthropic spricht.',
     'server.ai.baseURLRequired': 'Gib die Adresse des Dienstes ein, etwa https://api.openai.com/v1.',
     'server.ai.keyInvalid': 'Der API-Schlüssel darf keine Leerzeichen enthalten und höchstens 500 Zeichen lang sein.',
     'server.ai.limitRange': 'Gib eine ganze Zahl über 0 ein oder lass das Feld leer für kein Limit.',
@@ -5433,6 +5435,27 @@ const de: Catalogue = {
     'ai.modelsLoad': 'Modelle auflisten',
     'ai.modelsReload': 'Erneut auflisten',
     'ai.modelsNone': 'Der Anbieter listet kein Modell, das dieser Schlüssel für diese Aufgaben nutzen kann.',
+    'ai.field.reasoning': 'Denkaufwand',
+    'ai.reasoning.default': 'Voreinstellung des Dienstes',
+    'ai.reasoning.low': 'Niedrig',
+    'ai.reasoning.medium': 'Mittel',
+    'ai.reasoning.high': 'Hoch',
+    'ai.reasoningHelp':
+        'Niedrig passt zu diesen kurzen Aufgaben bei Reasoning-Modellen wie denen von OpenAI; wähle Voreinstellung des Dienstes für ein Modell oder einen Dienst, der die Einstellung nicht annimmt.',
+    'ai.field.speed': 'Geschwindigkeit',
+    'ai.speed.standard': 'Standard',
+    'ai.speed.fast': 'Schnell',
+    'ai.speedHelp': 'Schnell antwortet früher und kostet doppelt so viel. Es gibt sie bei {models}.',
+    'ai.speedUnavailable': '{model} hat keinen schnellen Modus. Schnell gibt es bei {models}.',
+    'ai.speedHelpOpenAI':
+        'Schnell fordert eine bevorzugte Verarbeitung an, die mehr kostet; ein Dienst ohne sie lehnt die Anfrage ab.',
+    'server.ai.reasoningRefused':
+        'Der KI-Dienst nimmt für dieses Modell keine Einstellung zum Denkaufwand an. Ein Administrator kann in den KI-Einstellungen Voreinstellung des Dienstes wählen.',
+    'server.ai.speedRefused':
+        'Der KI-Dienst bietet für dieses Modell keine schnellere Stufe an. Ein Administrator kann in den KI-Einstellungen Standard wählen.',
+    'server.ai.reasoningInvalid': 'Wähle Voreinstellung des Dienstes, Niedrig, Mittel oder Hoch.',
+    'server.ai.speedInvalid': 'Wähle Standard oder Schnell.',
+    'server.ai.speedModel': '{model} hat keinen schnellen Modus. Wähle Standard oder ein Modell, das ihn hat.',
     'ai.limits': 'Limits',
     'ai.limitsIntro': 'Jedes ist aus, wenn es leer ist. Eine Anfrage, die ein Limit ablehnt, sagt, warum.',
     'ai.monthlyHelp':

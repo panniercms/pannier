@@ -501,9 +501,11 @@ export function AITextDialog({
         <section
             aria-labelledby={`${id}-${which}`}
             // It scrolls when the text is long, so it takes focus to be read
-            // from the keyboard.
+            // from the keyboard. Relative: the diff's screen-reader words
+            // are absolutely placed, and must stay inside this side rather
+            // than stretch the dialog.
             tabIndex={0}
-            className="max-h-[45vh] min-w-0 overflow-y-auto rounded-lg p-0.5 focus-visible:outline-2 focus-visible:outline-accent"
+            className="relative max-h-[45vh] min-w-0 overflow-y-auto rounded-lg p-0.5 focus-visible:outline-2 focus-visible:outline-accent"
         >
             <h3 id={`${id}-${which}`} className="mb-1.5 text-[12px] font-medium text-subtle">
                 {which === 'before' ? t('ai.text.now') : t('ai.text.suggestion')}

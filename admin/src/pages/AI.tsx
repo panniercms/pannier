@@ -9,7 +9,7 @@ import { useToast } from '@/components/Toasts';
 import { Button, Field, Page, describedBy, inputClass, readingColumn } from '@/components/ui';
 import { modelLabel, parseLimit, providerLabel } from '@/lib/ai';
 import { formatDate } from '@/lib/format';
-import { formatNumber, t } from '@/lib/i18n';
+import { formatList, formatNumber, t } from '@/lib/i18n';
 import { usePaths } from '@/lib/paths';
 import type { AISettings, Permission, SharedProps } from '@/types';
 
@@ -18,6 +18,8 @@ interface Props {
     usage: { tokens: number; requests: number; start: string };
     providers: string[];
     defaultModel: string;
+    // The Anthropic models that have fast mode, as the server checks them.
+    fastModels: string[];
     // The longer side of the copy of an image Alt text sends.
     edge: number;
     can: { update: Permission };
@@ -37,6 +39,8 @@ interface AIForm {
     remove_key: boolean;
     monthly_tokens: string;
     daily_requests: string;
+    reasoning: string;
+    speed: string;
 }
 
 // AI is where an administrator sets up AI in the editor (ADR 0053): the
@@ -45,7 +49,7 @@ interface AIForm {
 // never comes to the page: it knows only whether one is saved, when and by
 // whom, and its last four characters. Nothing is sent until a role is
 // given "Use AI" in Roles.
-export default function AI({ ai, usage, providers, defaultModel, edge, can }: Props) {
+export default function AI({ ai, usage, providers, defaultModel, fastModels, edge, can }: Props) {
     const { pannier } = usePage<SharedProps>().props;
     const paths = usePaths();
     const editable = can.update.allowed;
@@ -57,6 +61,8 @@ export default function AI({ ai, usage, providers, defaultModel, edge, can }: Pr
         remove_key: false,
         monthly_tokens: ai.monthly_tokens === null ? '' : String(ai.monthly_tokens),
         daily_requests: ai.daily_requests === null ? '' : String(ai.daily_requests),
+        reasoning: ai.reasoning,
+        speed: ai.speed,
     });
     const d = form.data;
     const locked = (field: string) => ai.locked[field];
@@ -71,6 +77,37 @@ export default function AI({ ai, usage, providers, defaultModel, edge, can }: Pr
             : t('ai.locked', { variable });
     };
     const openai = d.provider === 'openai';
+    // Fast is Anthropic's fast mode on the models that have it, named from
+    // the server's list; any OpenAI-compatible model may ask for priority.
+    const modelInForm = d.model.trim() || defaultModel;
+    const fastNames = formatList(fastModels.map(modelLabel));
+    const fastHere = openai || fastModels.some((m) => modelInForm === m || modelInForm.startsWith(`${m}-`));
+    const speedHelp = openai
+        ? t('ai.speedHelpOpenAI')
+        : fastHere
+          ? t('ai.speedHelp', { models: fastNames })
+          : t('ai.speedUnavailable', { model: modelLabel(modelInForm), models: fastNames });
+
+    // Another provider starts from a clean slate: its model, address,
+    // reasoning and speed are not the old one's, and a key typed for the
+    // old one is not sent to it. Coming back restores what is saved.
+    // Fields the environment sets stay as they are.
+    function changeProvider(next: string) {
+        const back = next === ai.provider;
+        const keep = (field: 'model' | 'base_url' | 'reasoning' | 'speed', prev: AIForm) =>
+            locked(field) ? prev[field] : back ? ai[field] : '';
+        form.setData((prev) => ({
+            ...prev,
+            provider: next,
+            api_key: '',
+            remove_key: false,
+            model: keep('model', prev),
+            base_url: keep('base_url', prev),
+            reasoning: keep('reasoning', prev),
+            speed: keep('speed', prev),
+        }));
+        form.clearErrors('provider', 'api_key', 'model', 'base_url', 'reasoning', 'speed');
+    }
 
     function submit(e: FormEvent) {
         e.preventDefault();
@@ -122,7 +159,7 @@ export default function AI({ ai, usage, providers, defaultModel, edge, can }: Pr
                                 className={inputClass}
                                 value={d.provider}
                                 disabled={!editable || !!locked('provider')}
-                                onChange={(e) => form.setData('provider', e.target.value)}
+                                onChange={(e) => changeProvider(e.target.value)}
                                 aria-describedby={describedBy(
                                     'ai-provider',
                                     lockHelp('provider'),
@@ -153,7 +190,45 @@ export default function AI({ ai, usage, providers, defaultModel, edge, can }: Pr
                             />
                         )}
                         <KeyField ai={ai} form={form} editable={editable} />
-                        <ModelField ai={ai} form={form} editable={editable} defaultModel={defaultModel} />
+                        {/* Keyed by provider: a listed model belongs to the provider it was listed from. */}
+                        <ModelField
+                            key={d.provider}
+                            ai={ai}
+                            form={form}
+                            editable={editable}
+                            defaultModel={defaultModel}
+                        />
+                        {openai && (
+                            <Choice
+                                form={form}
+                                field="reasoning"
+                                label={t('ai.field.reasoning')}
+                                help={lockHelp('reasoning') ?? t('ai.reasoningHelp')}
+                                editable={editable && !locked('reasoning')}
+                                locked={!!locked('reasoning')}
+                                options={[
+                                    ['', t('ai.reasoning.default')],
+                                    ['low', t('ai.reasoning.low')],
+                                    ['medium', t('ai.reasoning.medium')],
+                                    ['high', t('ai.reasoning.high')],
+                                ]}
+                            />
+                        )}
+                        <Choice
+                            form={form}
+                            field="speed"
+                            label={t('ai.field.speed')}
+                            help={lockHelp('speed') ?? speedHelp}
+                            editable={editable && !locked('speed')}
+                            locked={!!locked('speed')}
+                            options={[
+                                ['', t('ai.speed.standard')],
+                                ['fast', t('ai.speed.fast')],
+                            ]}
+                            // A model without fast mode cannot be given Fast; a Fast
+                            // already chosen stays visible, and the help says why.
+                            unavailable={fastHere || d.speed === 'fast' ? [] : ['fast']}
+                        />
                     </Section>
 
                     <Section title={t('ai.limits')} intro={t('ai.limitsIntro')}>
@@ -282,6 +357,55 @@ function TextInput({
                 aria-describedby={describedBy(id, help, error)}
                 onChange={(e) => form.setData(field, e.target.value)}
             />
+        </Field>
+    );
+}
+
+// Choice is a select of a few settings, such as the reasoning setting and
+// the speed: the first option sends nothing.
+function Choice({
+    form,
+    field,
+    label,
+    help,
+    editable,
+    locked,
+    options,
+    unavailable = [],
+}: {
+    form: AIFormHandle;
+    field: 'reasoning' | 'speed';
+    label: string;
+    help: string;
+    editable: boolean;
+    locked: boolean;
+    options: [string, string][];
+    // Options shown but not choosable.
+    unavailable?: string[];
+}) {
+    const id = `ai-${field}`;
+    const errors: Record<string, string | undefined> = form.errors;
+    const error = errors[field];
+    const value = form.data[field];
+    return (
+        <Field id={id} label={label} help={help} error={error} hint={<LockMark locked={locked} />}>
+            <select
+                id={id}
+                className={inputClass}
+                value={value}
+                disabled={!editable}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={describedBy(id, help, error)}
+                onChange={(e) => form.setData(field, e.target.value)}
+            >
+                {/* A value set by the environment that is not an option still shows. */}
+                {!options.some(([v]) => v === value) && <option value={value}>{value}</option>}
+                {options.map(([v, text]) => (
+                    <option key={v} value={v} disabled={unavailable.includes(v)}>
+                        {text}
+                    </option>
+                ))}
+            </select>
         </Field>
     );
 }

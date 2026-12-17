@@ -5289,6 +5289,8 @@ const nl: Catalogue = {
     'server.ai.modelInvalid': 'Vul de ID van een model in, zonder spaties, zoals claude-opus-5-5.',
     'server.ai.modelRequired': 'Vul het model in dat de dienst moet gebruiken.',
     'server.ai.baseURLInvalid': 'Vul een adres in zoals https://api.example.com/v1, zonder parameters.',
+    'server.ai.baseURLOpenAI':
+        'Dit is het adres van OpenAI. Laat het leeg voor de eigen API van Anthropic, of vul het adres in van een dienst die het formaat van Anthropic spreekt.',
     'server.ai.baseURLRequired': 'Vul het adres van de dienst in, zoals https://api.openai.com/v1.',
     'server.ai.keyInvalid': 'De API-sleutel mag geen spaties bevatten en is hoogstens 500 tekens lang.',
     'server.ai.limitRange': 'Vul een heel getal boven 0 in, of laat het leeg voor geen limiet.',
@@ -5352,6 +5354,27 @@ const nl: Catalogue = {
     'ai.modelsLoad': 'Modellen tonen',
     'ai.modelsReload': 'Opnieuw tonen',
     'ai.modelsNone': 'De aanbieder toont geen model dat deze sleutel voor deze taken mag gebruiken.',
+    'ai.field.reasoning': 'Redeneren',
+    'ai.reasoning.default': 'Standaard van de dienst',
+    'ai.reasoning.low': 'Laag',
+    'ai.reasoning.medium': 'Gemiddeld',
+    'ai.reasoning.high': 'Hoog',
+    'ai.reasoningHelp':
+        'Laag past bij deze korte taken op redeneermodellen zoals die van OpenAI; kies Standaard van de dienst voor een model of dienst die de instelling niet accepteert.',
+    'ai.field.speed': 'Snelheid',
+    'ai.speed.standard': 'Normaal',
+    'ai.speed.fast': 'Snel',
+    'ai.speedHelp': 'Snel antwoordt eerder en kost twee keer zoveel. Het is beschikbaar op {models}.',
+    'ai.speedUnavailable': '{model} heeft geen snelle modus. Snel is beschikbaar op {models}.',
+    'ai.speedHelpOpenAI':
+        'Snel vraagt om verwerking met voorrang, die meer kost; een dienst zonder die optie weigert het verzoek.',
+    'server.ai.reasoningRefused':
+        'De AI-dienst accepteert geen redeneerinstelling voor dit model. Een beheerder kan Standaard van de dienst kiezen in de AI-instellingen.',
+    'server.ai.speedRefused':
+        'De AI-dienst biedt geen snellere laag voor dit model. Een beheerder kan Normaal kiezen in de AI-instellingen.',
+    'server.ai.reasoningInvalid': 'Kies Standaard van de dienst, Laag, Gemiddeld of Hoog.',
+    'server.ai.speedInvalid': 'Kies Normaal of Snel.',
+    'server.ai.speedModel': '{model} heeft geen snelle modus. Kies Normaal, of een model dat die heeft.',
     'ai.limits': 'Limieten',
     'ai.limitsIntro': 'Elke limiet staat uit als hij leeg is. Een verzoek dat een limiet weigert, zegt waarom.',
     'ai.monthlyHelp': 'Invoer- en uitvoertokens samen, zoals de aanbieder ze telt. Een maand begint op de 1e, in UTC.',

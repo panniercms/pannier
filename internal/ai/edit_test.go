@@ -108,3 +108,22 @@ func TestReadBackKeepsLinksAndDecorativeImages(t *testing.T) {
 		t.Fatalf("alts = %#v, want the decorative one kept and the other inherited", alts)
 	}
 }
+
+// A model may copy the quotation marks of the JSON string the content went
+// in. They go; quotation marks that belong to the text stay.
+func TestUnwrapEcho(t *testing.T) {
+	for _, c := range []struct{ answer, sent, want string }{
+		{`"Hello harbour."`, "Helo harbour.", "Hello harbour."},
+		{"\"First line.\n\n## Heading\n\nLast \\\"quoted\\\" line.\"", "x", "First line.\n\n## Heading\n\nLast \"quoted\" line."},
+		{`"First line.\n\nSecond line."`, "x", "First line.\n\nSecond line."},
+		{`"A" and "B"`, "A and B", `"A" and "B"`},
+		{`"Hello," she said, "goodbye."`, `"Hello," she said, "goodbye."`, `"Hello," she said, "goodbye."`},
+		{`"Quoted."`, `"Quoted."`, `"Quoted."`},
+		{"Plain text.", "Plain text.", "Plain text."},
+		{`"`, "x", `"`},
+	} {
+		if got := unwrapEcho(c.answer, c.sent); got != c.want {
+			t.Errorf("unwrapEcho(%q, %q) = %q, want %q", c.answer, c.sent, got, c.want)
+		}
+	}
+}

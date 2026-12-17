@@ -34,6 +34,17 @@ release may break the public API; a patch release never does. See
   text and address. Each is its own task in the usage rows and the `ai` cause, and History
   and Activity say what AI did ("shortened text", "fixed the spelling", "wrote the search
   engine fields", or the tasks of a save that had several).
+- **Reasoning** and **Speed** in Settings → AI ([docs/ai.md](docs/ai.md#reasoning-and-speed)):
+  an OpenAI-compatible service can be sent a reasoning setting (`reasoning_effort` Low,
+  Medium or High; by default nothing, the service's own), and either provider can run Fast:
+  Anthropic's fast mode on Claude Opus 5.5 and Claude Fable 5.2, or an OpenAI-compatible
+  service's priority processing. Both cost or behave differently per model, so both are off
+  by default; `PANNIER_AI_REASONING` and `PANNIER_AI_SPEED` lock them, and a service that
+  refuses either says which setting to change. Choosing another provider clears the old
+  one's model, address, reasoning, speed and a typed key; choosing the saved one again
+  restores them, and Anthropic is never saved with OpenAI's own address. The Speed help names
+  the models that have fast mode from the server's list, and a model without it is said
+  before saving, with Fast unavailable for it.
 - A monthly token allowance for the site and a daily request count per person, a usage row
   per request (no content), and the System page's AI section with this month's usage per
   model and per person.
@@ -52,10 +63,16 @@ release may break the public API; a patch release never does. See
   changed the field leaves their text; Translate and Alt text have Undo; a mark ends for good
   with an edit; limits such as "12,000" are refused with a field error; rich text keeps link
   addresses with parentheses and decorative images; Activity's AI filter includes alt text
-  saves; zoned IPv6 addresses are checked as the address itself.
+  saves; zoned IPv6 addresses are checked as the address itself; a request the provider
+  refuses writes the provider's status and reason (such as an expired key) to the server's
+  log, while the page keeps its plain sentence; Shorten, Rewrite and Fix spelling take off
+  the quotation marks some OpenAI models copy from the JSON string the text is sent in.
 
 ### Fixed
 
+- The compare of Shorten, Rewrite and Fix spelling no longer grows an empty area and a
+  second scrollbar below its buttons on a long text: the diff's screen-reader words stay
+  inside each side.
 - The OpenAPI document no longer panics on a localized field set by code
   (`schema.Localized` with `schema.SetByCode`); the field is read-only and in no input.
 - A new dependency, the official Anthropic Go SDK (`github.com/anthropics/anthropic-sdk-go/v2`

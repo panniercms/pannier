@@ -243,7 +243,7 @@ func (s *Service) EditText(ctx context.Context, p access.Principal, task, collec
 	if n := f.MaxLen(); n > 0 && f.Kind != schema.KindRichText {
 		system = append(system, "The answer may be at most "+strconv.Itoa(n)+" characters long.")
 	}
-	system = append(system, "Answer with the JSON object the schema describes: the new text in \"text\".")
+	system = append(system, "Answer with the JSON object the schema describes: the new text in \"text\", as plain text, without the quotation marks that wrap the content's JSON string.")
 	msg, err := data("content", text)
 	if err != nil {
 		return TextEdit{}, err
@@ -269,7 +269,7 @@ func (s *Service) EditText(ctx context.Context, p access.Principal, task, collec
 		}
 		ok := false
 		if json.Unmarshal([]byte(answer.Text), &got) == nil && got.Text != nil {
-			out, ok = readTranslation(f, *got.Text, source)
+			out, ok = readTranslation(f, unwrapEcho(*got.Text, text), source)
 		}
 		if !ok {
 			err = &Error{Kind: BadAnswer}
@@ -538,4 +538,26 @@ func cutRunes(s string, n int) string {
 		cut = cut[:i]
 	}
 	return strings.TrimSpace(cut)
+}
+
+// unwrapEcho takes off the quotation marks a model copied from the JSON
+// string the content went in: an answer wrapped in straight double quotes,
+// when the text sent was not. The answer is read as that JSON string, its
+// line breaks allowed, so its escapes are undone; failing that, the two
+// marks go only when no other double quote is inside, so an answer such as
+// "A" and "B" is left whole.
+func unwrapEcho(answer, sent string) string {
+	a := strings.TrimSpace(answer)
+	t := strings.TrimSpace(sent)
+	if len(a) < 2 || a[0] != '"' || a[len(a)-1] != '"' || (strings.HasPrefix(t, `"`) && strings.HasSuffix(t, `"`)) {
+		return answer
+	}
+	var s string
+	if json.Unmarshal([]byte(strings.NewReplacer("\n", "\\n", "\r", "\\r", "\t", "\\t").Replace(a)), &s) == nil {
+		return s
+	}
+	if inner := a[1 : len(a)-1]; !strings.Contains(inner, `"`) {
+		return inner
+	}
+	return answer
 }

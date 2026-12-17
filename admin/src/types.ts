@@ -1572,6 +1572,10 @@ export interface AISettings {
     base_url: string;
     monthly_tokens: number | null;
     daily_requests: number | null;
+    // The reasoning setting an OpenAI-compatible service is sent ('' for
+    // its default), and the speed ('' for Standard, or 'fast').
+    reasoning: string;
+    speed: string;
     key: {
         state: 'none' | 'set' | 'env' | 'unreadable' | 'previous_key';
         hint: string;

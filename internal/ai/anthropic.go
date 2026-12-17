@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -14,10 +15,12 @@ import (
 // SDK (ADR 0053, section 2), which retries rate limits and overloads and
 // types the responses. Requests run at effort low, send no thinking or
 // sampling settings, ask for JSON with structured outputs, and opt into
-// the server-side refusal fallback where the model has one.
+// the server-side refusal fallback where the model has one. Fast sends
+// speed "fast", which only some models have (FastModels).
 type anthropicProvider struct {
 	client anthropic.Client
 	model  string
+	fast   bool
 }
 
 // maxTokens is the ceiling of an answer: a translated article fits, and a
@@ -40,7 +43,7 @@ func newAnthropic(cfg Config) *anthropicProvider {
 	if cfg.BaseURL != "" {
 		opts = append(opts, option.WithBaseURL(strings.TrimRight(cfg.BaseURL, "/")+"/"))
 	}
-	return &anthropicProvider{client: anthropic.NewClient(opts...), model: model}
+	return &anthropicProvider{client: anthropic.NewClient(opts...), model: model, fast: cfg.Speed == SpeedFast}
 }
 
 func (a *anthropicProvider) Text(ctx context.Context, system, text string) (Answer, error) {
@@ -75,15 +78,25 @@ func (a *anthropicProvider) send(ctx context.Context, system string, content []a
 	if schema != nil {
 		params.OutputConfig.Format = anthropic.BetaJSONOutputFormatParam{Schema: schema}
 	}
+	if a.fast {
+		// Fast mode: sooner, at twice the price, with a rate limit of its
+		// own. A 429 says so like any other; it is never retried at
+		// standard speed behind the administrator's back.
+		params.Speed = anthropic.BetaMessageNewParamsSpeedFast
+	}
 	if fallbackModel(a.model) {
 		// A request a safety check declines is served by another model,
-		// not dropped (ADR 0053, section 2).
+		// not dropped (ADR 0053, section 2). The default form sets no
+		// speed for the fallback, so under this beta the fallback runs
+		// fast only where the organisation can use fast mode on that
+		// model, and at standard speed otherwise: a fast request never
+		// fails because its fallback model has no fast mode.
 		params.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
 		params.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
 	}
 	msg, err := a.client.Beta.Messages.New(ctx, params)
 	if err != nil {
-		return Answer{}, anthropicError(ctx, err)
+		return Answer{}, a.error(ctx, err)
 	}
 	answer := Answer{InputTokens: msg.Usage.InputTokens, OutputTokens: msg.Usage.OutputTokens}
 	switch msg.StopReason {
@@ -114,6 +127,21 @@ func fallbackModel(model string) bool {
 		}
 	}
 	return false
+}
+
+// error is anthropicError, and on a fast request a 400 that names the
+// speed says that the model has no fast mode.
+func (a *anthropicProvider) error(ctx context.Context, err error) error {
+	out := anthropicError(ctx, err)
+	var (
+		apierr *anthropic.Error
+		e      *Error
+	)
+	if errors.As(out, &e) && a.fast && e.Kind == BadRequest && errors.As(err, &apierr) &&
+		apierr.StatusCode == http.StatusBadRequest && namesSetting(apierr.RawJSON(), "speed", "fast mode", "fast_mode") {
+		e.setting = FieldSpeed
+	}
+	return out
 }
 
 // anthropicError turns the SDK's error into a plain failure.

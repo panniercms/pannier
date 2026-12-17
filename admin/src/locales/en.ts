@@ -3686,6 +3686,20 @@ export const en = {
     'ai.modelsLoad': 'List models',
     'ai.modelsReload': 'List again',
     'ai.modelsNone': 'The provider lists no model this key may use for these tasks.',
+    'ai.field.reasoning': 'Reasoning',
+    'ai.reasoning.default': "The service's default",
+    'ai.reasoning.low': 'Low',
+    'ai.reasoning.medium': 'Medium',
+    'ai.reasoning.high': 'High',
+    'ai.reasoningHelp':
+        "Low suits these short tasks on reasoning models such as OpenAI's; choose The service's default for a model or service that does not take the setting.",
+    'ai.field.speed': 'Speed',
+    'ai.speed.standard': 'Standard',
+    'ai.speed.fast': 'Fast',
+    'ai.speedHelp': 'Fast answers sooner and costs twice as much. It is available on {models}.',
+    'ai.speedUnavailable': '{model} has no fast mode. Fast is available on {models}.',
+    'ai.speedHelpOpenAI':
+        'Fast asks for priority processing, which costs more; a service without it refuses the request.',
     'ai.limits': 'Limits',
     'ai.limitsIntro': 'Each is off when empty. A request a limit refuses says why.',
     'ai.monthlyHelp':

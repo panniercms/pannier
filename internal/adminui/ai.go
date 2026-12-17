@@ -3,6 +3,7 @@ package adminui
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -56,6 +57,7 @@ func (h *Handlers) aiPage(r *web.Request) *web.Response {
 		},
 		"providers":    ai.Providers,
 		"defaultModel": ai.DefaultModel,
+		"fastModels":   ai.FastModels,
 		"edge":         ai.AltTextEdge,
 		"can":          map[string]any{"update": h.decision(r, h.Store.Can(r, principal(r), access.Update, access.Mail))},
 	})
@@ -66,6 +68,7 @@ func (h *Handlers) aiSettingsProps(r *web.Request, s ai.Settings) map[string]any
 	return map[string]any{
 		"provider": s.ProviderOrDefault(), "model": s.Model, "modelInUse": s.ModelOrDefault(), "base_url": s.BaseURL,
 		"monthly_tokens": s.MonthlyTokens, "daily_requests": s.DailyRequests,
+		"reasoning": s.Reasoning, "speed": s.Speed,
 		"key": map[string]any{
 			"state": s.KeyState(r), "hint": s.KeyHint, "setAt": s.KeySetAt, "setBy": s.KeySetBy,
 		},
@@ -272,8 +275,13 @@ func (h *Handlers) aiFailed(r *web.Request, err error) *web.Response {
 		return bulkProblem(http.StatusUnprocessableEntity, h.text(r, i18n.M("server.ai.notImage")))
 	case errors.As(err, &provider):
 		if provider.Kind != ai.Unset {
-			// The cause stays in the server's log, never on the page.
+			// The cause stays in the server's log, never on the page:
+			// the provider's status and its own words, which tell a wrong
+			// key from a missing permission or an unpaid account.
 			laravel.Report(r, err)
+			if cause := errors.Unwrap(provider); cause != nil {
+				slog.WarnContext(r, "pannier: the AI provider's answer", "status", provider.Status, "cause", cause.Error())
+			}
 		}
 		return bulkProblem(provider.StatusCode(), h.text(r, provider.Message()))
 	case errors.As(err, &limit):

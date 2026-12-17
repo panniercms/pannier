@@ -40,16 +40,20 @@ const (
 	FieldKey           = "api_key"
 	FieldModel         = "model"
 	FieldBaseURL       = "base_url"
+	FieldReasoning     = "reasoning"
+	FieldSpeed         = "speed"
 	FieldMonthlyTokens = "monthly_tokens"
 	FieldDailyRequests = "daily_requests"
 )
 
 // Variables names the environment variable that locks each field.
 var Variables = map[string]string{
-	FieldProvider: "PANNIER_AI_PROVIDER",
-	FieldKey:      "PANNIER_AI_API_KEY",
-	FieldModel:    "PANNIER_AI_MODEL",
-	FieldBaseURL:  "PANNIER_AI_BASE_URL",
+	FieldProvider:  "PANNIER_AI_PROVIDER",
+	FieldKey:       "PANNIER_AI_API_KEY",
+	FieldModel:     "PANNIER_AI_MODEL",
+	FieldBaseURL:   "PANNIER_AI_BASE_URL",
+	FieldReasoning: "PANNIER_AI_REASONING",
+	FieldSpeed:     "PANNIER_AI_SPEED",
 }
 
 // Env is what the environment says about AI, read once at start.
@@ -115,9 +119,11 @@ type settingsRow struct {
 	KeySetBy      *string    `db:"key_set_by"`
 	MonthlyTokens *int64     `db:"monthly_tokens"`
 	DailyRequests *int64     `db:"daily_requests"`
-	CreatedAt     time.Time  `db:"created_at"`
-	UpdatedAt     time.Time  `db:"updated_at"`
-	UpdatedBy     *string    `db:"updated_by"`
+	Reasoning     string
+	Speed         string
+	CreatedAt     time.Time `db:"created_at"`
+	UpdatedAt     time.Time `db:"updated_at"`
+	UpdatedBy     *string   `db:"updated_by"`
 }
 
 func (settingsRow) TableName() string { return SettingsTable }
@@ -141,6 +147,16 @@ var SettingsMigration = db.Migration{Name: "2026_12_17_000100_create_pannier_ai_
 		return err
 	}
 	return createUsage(ctx)
+}}
+
+// TuningMigration adds the reasoning setting, for an OpenAI-compatible
+// service, and the speed, for both providers. Empty is the default:
+// nothing is sent.
+var TuningMigration = db.Migration{Name: "2026_12_17_000200_add_reasoning_and_speed_to_pannier_ai_settings", Run: func(ctx context.Context) error {
+	return schema.Alter(ctx, SettingsTable, func(t *schema.Blueprint) {
+		t.String("reasoning").Length(10).Default("")
+		t.String("speed").Length(10).Default("")
+	})
 }}
 
 // The states of the key.
@@ -169,8 +185,14 @@ type Settings struct {
 	// DailyRequests the requests a person may make a day; nil for none.
 	MonthlyTokens *int64
 	DailyRequests *int64
-	UpdatedAt     *time.Time
-	UpdatedBy     string
+	// Reasoning is the reasoning setting an OpenAI-compatible service is
+	// sent, "" for its default; Speed is SpeedStandard or SpeedFast. Both
+	// may come from the environment unchecked: ReasoningInUse and
+	// SpeedInUse are what requests send.
+	Reasoning string
+	Speed     string
+	UpdatedAt *time.Time
+	UpdatedBy string
 	// Locked are the fields the environment sets, by variable.
 	Locked map[string]string
 
@@ -209,6 +231,49 @@ func (s Settings) ModelOrDefault() string {
 		return s.Model
 	}
 	return DefaultModel
+}
+
+// ReasoningInUse is the reasoning setting requests send: only to an
+// OpenAI-compatible service, and only a known one. An unknown value from
+// the environment sends nothing, and pannier:doctor says so.
+func (s Settings) ReasoningInUse() string {
+	if s.ProviderOrDefault() != OpenAI || !slices.Contains(ReasoningLevels, s.Reasoning) {
+		return ""
+	}
+	return s.Reasoning
+}
+
+// SpeedInUse is the speed requests use: Fast only where the provider and
+// model have it. A value from the environment that does not apply runs at
+// standard speed, and pannier:doctor says so.
+func (s Settings) SpeedInUse() string {
+	if s.Speed != SpeedFast || (s.ProviderOrDefault() == Anthropic && !FastModel(s.ModelOrDefault())) {
+		return SpeedStandard
+	}
+	return SpeedFast
+}
+
+// TuningProblems are the environment's reasoning and speed values that do
+// not apply as set, for pannier:doctor: the variable and why.
+func (s Settings) TuningProblems() map[string]string {
+	out := map[string]string{}
+	if v, ok := s.Locked[FieldReasoning]; ok {
+		switch {
+		case !slices.Contains(ReasoningLevels, s.Reasoning):
+			out[v] = "is not low, medium or high, so the service's default applies"
+		case s.Reasoning != "" && s.ProviderOrDefault() != OpenAI:
+			out[v] = "applies only to an OpenAI-compatible service; Anthropic runs at effort low"
+		}
+	}
+	if v, ok := s.Locked[FieldSpeed]; ok {
+		switch {
+		case !slices.Contains(Speeds, s.Speed):
+			out[v] = "is not fast, so requests run at standard speed"
+		case s.Speed == SpeedFast && s.SpeedInUse() != SpeedFast:
+			out[v] = s.ModelOrDefault() + " has no fast mode, so requests run at standard speed"
+		}
+	}
+	return out
 }
 
 // ProviderOrDefault is the provider requests go to.
@@ -251,7 +316,10 @@ func (s Settings) Open(ctx context.Context, client *http.Client) (Provider, erro
 		}
 		key = plain
 	}
-	cfg := Config{Provider: s.ProviderOrDefault(), Key: key, Model: s.ModelOrDefault(), BaseURL: s.BaseURL}
+	cfg := Config{
+		Provider: s.ProviderOrDefault(), Key: key, Model: s.ModelOrDefault(), BaseURL: s.BaseURL,
+		Reasoning: s.ReasoningInUse(), Speed: s.SpeedInUse(),
+	}
 	cfg.HTTP = client
 	return New(cfg)
 }
@@ -321,6 +389,7 @@ func merge(row settingsRow, env *Env) Settings {
 		ID: row.ID, Provider: row.Provider, Model: row.Model, BaseURL: row.BaseURL,
 		KeyHint: deref(row.KeyHint), KeySetAt: row.KeySetAt, KeySetBy: deref(row.KeySetBy),
 		MonthlyTokens: row.MonthlyTokens, DailyRequests: row.DailyRequests, UpdatedBy: deref(row.UpdatedBy),
+		Reasoning: row.Reasoning, Speed: row.Speed,
 		Locked: env.Locked(), key: deref(row.APIKey),
 	}
 	if row.ID != "" {
@@ -346,6 +415,12 @@ func merge(row settingsRow, env *Env) Settings {
 	if _, v, ok := env.Lookup(FieldBaseURL); ok {
 		s.BaseURL = v
 	}
+	if _, v, ok := env.Lookup(FieldReasoning); ok {
+		s.Reasoning = strings.ToLower(v)
+	}
+	if _, v, ok := env.Lookup(FieldSpeed); ok {
+		s.Speed = strings.ToLower(v)
+	}
 	return s
 }
 
@@ -369,6 +444,9 @@ type Input struct {
 	RemoveKey     bool   `json:"remove_key"`
 	MonthlyTokens *int64 `json:"monthly_tokens"`
 	DailyRequests *int64 `json:"daily_requests"`
+	// Reasoning is "", low, medium or high; Speed is "" or fast.
+	Reasoning string `json:"reasoning"`
+	Speed     string `json:"speed"`
 }
 
 // The limits' bounds.
@@ -425,7 +503,34 @@ func Save(ctx context.Context, auth access.Authorizer, actor access.Principal, e
 				errs.Add(FieldBaseURL, i18n.M("server.ai.baseURLInvalid"))
 			}
 		}
-		if merged := merge(row, env); merged.ProviderOrDefault() == OpenAI {
+		if !locked(FieldReasoning) {
+			row.Reasoning = strings.ToLower(strings.TrimSpace(in.Reasoning))
+			if !slices.Contains(ReasoningLevels, row.Reasoning) {
+				errs.Add(FieldReasoning, i18n.M("server.ai.reasoningInvalid"))
+			}
+		}
+		if !locked(FieldSpeed) {
+			row.Speed = strings.ToLower(strings.TrimSpace(in.Speed))
+			if !slices.Contains(Speeds, row.Speed) {
+				errs.Add(FieldSpeed, i18n.M("server.ai.speedInvalid"))
+			}
+		}
+		merged := merge(row, env)
+		// OpenAI's own API never answers Anthropic's requests: an address
+		// carried over from the other provider would send the key there.
+		if !locked(FieldBaseURL) && merged.ProviderOrDefault() == Anthropic && openAIHost(merged.BaseURL) {
+			errs.Add(FieldBaseURL, i18n.M("server.ai.baseURLOpenAI"))
+		}
+		// The reasoning setting is for an OpenAI-compatible service:
+		// Anthropic keeps effort low, and stores none.
+		if !locked(FieldReasoning) && merged.ProviderOrDefault() != OpenAI {
+			row.Reasoning = ""
+		}
+		// Fast only where the model has it.
+		if !locked(FieldSpeed) && merged.Speed == SpeedFast && merged.SpeedInUse() != SpeedFast {
+			errs.Add(FieldSpeed, i18n.M("server.ai.speedModel", "model", ModelLabel(merged.ModelOrDefault())))
+		}
+		if merged.ProviderOrDefault() == OpenAI {
 			if merged.BaseURL == "" {
 				if !locked(FieldBaseURL) {
 					errs.Add(FieldBaseURL, i18n.M("server.ai.baseURLRequired"))
@@ -502,6 +607,8 @@ func Save(ctx context.Context, auth access.Authorizer, actor access.Principal, e
 			FieldProvider:      before.ProviderOrDefault() == after.ProviderOrDefault(),
 			FieldModel:         before.Model == after.Model,
 			FieldBaseURL:       before.BaseURL == after.BaseURL,
+			FieldReasoning:     before.Reasoning == after.Reasoning,
+			FieldSpeed:         before.Speed == after.Speed,
 			FieldMonthlyTokens: equalLimit(before.MonthlyTokens, after.MonthlyTokens),
 			FieldDailyRequests: equalLimit(before.DailyRequests, after.DailyRequests),
 		} {
@@ -529,6 +636,12 @@ func validBaseURL(s string) bool {
 		return false
 	}
 	return (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && u.User == nil && u.RawQuery == "" && u.Fragment == ""
+}
+
+// openAIHost reports whether an address is OpenAI's own API.
+func openAIHost(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && strings.EqualFold(u.Hostname(), "api.openai.com")
 }
 
 func equalLimit(a, b *int64) bool {

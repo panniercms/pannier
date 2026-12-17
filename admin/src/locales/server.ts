@@ -95,6 +95,8 @@ export const server = {
     'server.ai.badRequest':
         'The AI service refused the request. An administrator can check the model in the AI settings.',
     'server.ai.baseURLInvalid': 'Enter an address such as https://api.example.com/v1, without a query.',
+    'server.ai.baseURLOpenAI':
+        "This is OpenAI's address. Leave it empty for Anthropic's own API, or enter the address of a service that speaks Anthropic's format.",
     'server.ai.baseURLRequired': "Enter the service's address, such as https://api.openai.com/v1.",
     'server.ai.cannotChange': 'You may not change this field.',
     'server.ai.dailyLimit': {
@@ -118,9 +120,16 @@ export const server = {
     'server.ai.private': 'This field is private, so it is never sent to AI.',
     'server.ai.providerUnknown': 'Choose Anthropic or an OpenAI-compatible service.',
     'server.ai.rateLimited': "The provider's rate limit was reached. Try again in a minute.",
+    'server.ai.reasoningInvalid': "Choose The service's default, Low, Medium or High.",
+    'server.ai.reasoningRefused':
+        "The AI service does not accept a reasoning setting for this model. An administrator can choose The service's default in the AI settings.",
     'server.ai.refused': 'The provider declined this request.',
     'server.ai.saved': 'The AI settings were saved.',
     'server.ai.seoNothing': 'Write a title or some text first: the search engine fields are written from them.',
+    'server.ai.speedInvalid': 'Choose Standard or Fast.',
+    'server.ai.speedModel': '{model} has no fast mode. Choose Standard, or a model that has it.',
+    'server.ai.speedRefused':
+        'The AI service does not offer a faster tier for this model. An administrator can choose Standard in the AI settings.',
     'server.ai.taskUnknown': 'Choose Shorten, Rewrite or Fix spelling.',
     'server.ai.timeout': 'The AI service took longer than 60 seconds to answer. Try again.',
     'server.ai.tooLong': 'This text is too long for AI to change in one go.',

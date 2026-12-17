@@ -52,6 +52,20 @@ func TestDoctorChecksAI(t *testing.T) {
 	if r := check(remote, "production", "https://example.com")["ai"]; r.Status != doctor.StatusOK || r.Message != "on: openai/llama" {
 		t.Fatalf("ai = %+v, want on: a server on this machine needs no HTTPS", r)
 	}
+	if r, ok := check(remote, "production", "https://example.com")["ai settings"]; ok {
+		t.Fatalf("ai settings = %+v, want nothing to say", r)
+	}
+
+	// A reasoning or speed value from the environment that does not apply
+	// is not sent, and said.
+	remote["PANNIER_AI_REASONING"] = "maximum"
+	if r := check(remote, "local", "http://localhost")["ai settings"]; r.Status != doctor.StatusWarn || !strings.Contains(r.Message, "PANNIER_AI_REASONING") {
+		t.Fatalf("ai settings = %+v, want a warning for an unknown reasoning setting", r)
+	}
+	fast := map[string]string{"PANNIER_AI_API_KEY": "sk-test-key-0123456789", "PANNIER_AI_MODEL": "claude-haiku-5-5", "PANNIER_AI_SPEED": "fast"}
+	if r := check(fast, "local", "http://localhost")["ai settings"]; r.Status != doctor.StatusWarn || !strings.Contains(r.Message, "claude-haiku-5-5 has no fast mode") {
+		t.Fatalf("ai settings = %+v, want a warning for fast on a model without it", r)
+	}
 
 	// A saved key that no key in APP_KEY or APP_PREVIOUS_KEYS can read.
 	now := time.Now().UTC()

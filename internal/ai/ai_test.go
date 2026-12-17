@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -106,6 +107,26 @@ func TestOpenAICompatible(t *testing.T) {
 			t.Errorf("%d %s: %v (%s), want %s", c.status, c.body, err, KindOf(err), c.want)
 		}
 	}
+
+	// The service's own reason stays in the cause, for the server's log,
+	// so an administrator can tell an expired key from a wrong one.
+	answer = func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, `{"error":{"message":"Your API key has expired.","type":"invalid_request_error","code":"expired_secret_key"}}`)
+	}
+	_, err = p.Text(ctx, "sys", "text")
+	cause := errors.Unwrap(err)
+	if KindOf(err) != KeyRefused || cause == nil {
+		t.Fatalf("expired key: %v, cause %v", err, cause)
+	}
+	for _, want := range []string{"401", "expired_secret_key", "Your API key has expired."} {
+		if !strings.Contains(cause.Error(), want) {
+			t.Errorf("cause %q lacks %q", cause, want)
+		}
+	}
+	if strings.Contains(err.Error(), "expired_secret_key") {
+		t.Errorf("the page's sentence carries the service's words: %q", err)
+	}
 }
 
 // A model without the server-side refusal fallback, such as a Haiku, is
@@ -188,5 +209,212 @@ func TestProvidersShareOneGuardedTransport(t *testing.T) {
 	}
 	if httpClient().CheckRedirect == nil {
 		t.Fatal("the shared client follows redirects")
+	}
+}
+
+// The reasoning setting and priority processing go to an
+// OpenAI-compatible service only when chosen, with every kind of request;
+// a 400 that names either says which setting to change, without the
+// service's words.
+func TestOpenAIReasoningAndSpeed(t *testing.T) {
+	var bodies []map[string]any
+	answer := func(w http.ResponseWriter) {
+		_, _ = io.WriteString(w, `{"choices":[{"finish_reason":"stop","message":{"content":"{}"}}]}`)
+	}
+	srv := server(t, func(w http.ResponseWriter, r *http.Request) {
+		var got map[string]any
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &got)
+		bodies = append(bodies, got)
+		answer(w)
+	})
+	ctx := context.Background()
+	all := func(p Provider) {
+		t.Helper()
+		bodies = nil
+		if _, err := p.Text(ctx, "sys", "text"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Image(ctx, "sys", "text", Image{MediaType: "image/png", Data: []byte{1}}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.JSON(ctx, "sys", "text", map[string]any{"type": "object"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	plain, _ := New(Config{Provider: OpenAI, Key: "k", Model: "gpt", BaseURL: srv.URL})
+	all(plain)
+	for _, body := range bodies {
+		if _, ok := body["reasoning_effort"]; ok {
+			t.Errorf("reasoning_effort went unasked: %v", body)
+		}
+		if _, ok := body["service_tier"]; ok {
+			t.Errorf("service_tier went unasked: %v", body)
+		}
+	}
+	tuned, _ := New(Config{Provider: OpenAI, Key: "k", Model: "gpt", BaseURL: srv.URL, Reasoning: "low", Speed: SpeedFast})
+	all(tuned)
+	for _, body := range bodies {
+		if body["reasoning_effort"] != "low" || body["service_tier"] != "priority" {
+			t.Errorf("the settings did not go: %v", body)
+		}
+	}
+
+	for _, c := range []struct {
+		body string
+		want string
+	}{
+		{`{"error":{"message":"SECRET Unsupported parameter","type":"invalid_request_error","param":"reasoning_effort","code":"unsupported_parameter"}}`,
+			"The AI service does not accept a reasoning setting for this model. An administrator can choose The service's default in the AI settings."},
+		{`{"error":{"message":"SECRET: 'reasoning_effort' is not supported with this model."}}`,
+			"The AI service does not accept a reasoning setting for this model. An administrator can choose The service's default in the AI settings."},
+		{`{"error":{"message":"SECRET","param":"service_tier"}}`,
+			"The AI service does not offer a faster tier for this model. An administrator can choose Standard in the AI settings."},
+		{`{"error":{"message":"SECRET unknown model","param":"model"}}`,
+			"The AI service refused the request. An administrator can check the model in the AI settings."},
+	} {
+		answer = func(w http.ResponseWriter) {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, c.body)
+		}
+		_, err := tuned.Text(ctx, "sys", "text")
+		if KindOf(err) != BadRequest || err.Error() != c.want || strings.Contains(err.Error(), "SECRET") {
+			t.Errorf("%s: %v", c.body, err)
+		}
+		if cause := errors.Unwrap(err); cause == nil || !strings.Contains(cause.Error(), "SECRET") {
+			t.Errorf("%s: the cause lost the service's words: %v", c.body, cause)
+		}
+	}
+	// Without the setting, a 400 that mentions it is the plain refusal.
+	answer = func(w http.ResponseWriter) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"error":{"message":"x","param":"reasoning_effort"}}`)
+	}
+	if _, err := plain.Text(ctx, "sys", "text"); err == nil || err.Error() != "The AI service refused the request. An administrator can check the model in the AI settings." {
+		t.Errorf("without the setting: %v", err)
+	}
+}
+
+// A fast request to Anthropic sends speed "fast" with the default
+// refusal fallback, whose own speed the server sets; a standard one sends
+// no speed. A fast request's 429 is the rate limit, never retried at
+// standard speed.
+func TestAnthropicFast(t *testing.T) {
+	var bodies []map[string]any
+	var betas []string
+	limit, refuse := false, false
+	srv := server(t, func(w http.ResponseWriter, r *http.Request) {
+		var got map[string]any
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &got)
+		bodies = append(bodies, got)
+		betas = append(betas, r.Header.Get("Anthropic-Beta"))
+		w.Header().Set("Content-Type", "application/json")
+		if refuse {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"type":"error","error":{"type":"invalid_request_error","message":"SECRET: speed 'fast' is not supported for this model"}}`)
+			return
+		}
+		if limit {
+			w.Header().Set("Retry-After-Ms", "1")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = io.WriteString(w, `{"type":"error","error":{"type":"rate_limit_error","message":"SECRET"}}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"id":"m","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}`)
+	})
+	ctx := context.Background()
+	fast, _ := New(Config{Provider: Anthropic, Key: "k", BaseURL: srv.URL, Speed: SpeedFast})
+	if _, err := fast.Text(ctx, "sys", "text"); err != nil {
+		t.Fatal(err)
+	}
+	body := bodies[len(bodies)-1]
+	if body["speed"] != "fast" || body["fallbacks"] != "default" || body["model"] != DefaultModel {
+		t.Fatalf("fast request: %v", body)
+	}
+	if beta := betas[len(betas)-1]; !strings.Contains(beta, "server-side-fallback-2026-07-01") || strings.Contains(beta, "fast-mode") {
+		t.Fatalf("fast request betas %q", beta)
+	}
+	if effort := body["output_config"].(map[string]any)["effort"]; effort != "low" {
+		t.Fatalf("effort %v", effort)
+	}
+
+	standard, _ := New(Config{Provider: Anthropic, Key: "k", BaseURL: srv.URL})
+	if _, err := standard.Text(ctx, "sys", "text"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := bodies[len(bodies)-1]["speed"]; ok {
+		t.Fatalf("a standard request sent a speed: %v", bodies[len(bodies)-1])
+	}
+
+	limit = true
+	bodies = nil
+	_, err := fast.Text(ctx, "sys", "text")
+	if KindOf(err) != RateLimited || strings.Contains(err.Error(), "SECRET") {
+		t.Fatalf("fast 429: %v", err)
+	}
+	for _, b := range bodies {
+		if b["speed"] != "fast" {
+			t.Fatalf("a fast request was retried at standard speed: %v", b)
+		}
+	}
+	// A 400 that names the speed says to choose Standard; on a standard
+	// request it is the plain refusal.
+	limit, refuse = false, true
+	if _, err := fast.Text(ctx, "sys", "text"); KindOf(err) != BadRequest ||
+		err.Error() != "The AI service does not offer a faster tier for this model. An administrator can choose Standard in the AI settings." {
+		t.Fatalf("fast 400: %v", err)
+	}
+	if _, err := standard.Text(ctx, "sys", "text"); err == nil || strings.Contains(err.Error(), "faster tier") {
+		t.Fatalf("standard 400: %v", err)
+	}
+}
+
+func TestFastModels(t *testing.T) {
+	for model, want := range map[string]bool{
+		"": true, "claude-opus-5-5": true, "claude-fable-5-2": true,
+		"claude-sonnet-5-5": false, "claude-haiku-5-5": false, "claude-opus-4-8": false, "claude-opus-5": false, "claude-opus-5-50": false,
+	} {
+		if FastModel(model) != want {
+			t.Errorf("FastModel(%q) = %v", model, !want)
+		}
+	}
+}
+
+// Values from the environment are not checked when they are read: what
+// does not apply is not sent, and pannier:doctor names it.
+func TestTuningFromTheEnvironment(t *testing.T) {
+	for _, c := range []struct {
+		env              map[string]string
+		reasoning, speed string
+		problems         int
+	}{
+		{map[string]string{"PANNIER_AI_PROVIDER": "openai", "PANNIER_AI_REASONING": "LOW", "PANNIER_AI_SPEED": "fast"}, "low", SpeedFast, 0},
+		{map[string]string{"PANNIER_AI_PROVIDER": "openai", "PANNIER_AI_REASONING": "max", "PANNIER_AI_SPEED": "turbo"}, "", SpeedStandard, 2},
+		{map[string]string{"PANNIER_AI_REASONING": "low", "PANNIER_AI_SPEED": "fast"}, "", SpeedFast, 1},
+		{map[string]string{"PANNIER_AI_MODEL": "claude-haiku-5-5", "PANNIER_AI_SPEED": "fast"}, "", SpeedStandard, 1},
+	} {
+		s := merge(settingsRow{}, TestEnv(c.env))
+		if s.ReasoningInUse() != c.reasoning || s.SpeedInUse() != c.speed || len(s.TuningProblems()) != c.problems {
+			t.Errorf("%v: reasoning %q, speed %q, problems %v", c.env, s.ReasoningInUse(), s.SpeedInUse(), s.TuningProblems())
+		}
+	}
+}
+
+// A model's name as people know it, from its ID.
+func TestModelLabel(t *testing.T) {
+	for id, want := range map[string]string{
+		"claude-opus-5-5":   "Claude Opus 5.5",
+		"claude-haiku-5-5":  "Claude Haiku 5.5",
+		"claude-opus-5":     "Claude Opus 5",
+		"claude-fable-5-2":  "Claude Fable 5.2",
+		"gpt-6-luna":        "gpt-6-luna",
+		"claude-opus-5-5x":  "claude-opus-5-5x",
+		"claude--5":         "claude--5",
+		"claude-opus-5-5-1": "claude-opus-5-5-1",
+	} {
+		if got := ModelLabel(id); got != want {
+			t.Errorf("ModelLabel(%q) = %q, want %q", id, got, want)
+		}
 	}
 }

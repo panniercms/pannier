@@ -18,7 +18,9 @@ Search engine fields. Bulk work comes in phase 3.
    `APP_KEY` and never shown again; the page says "A key ending in … is saved", with when
    and by whom. A saved key goes only to the provider and address it was saved for:
    changing either removes it unless the same save brings a new key, and the page says so
-   before you save.
+   before you save. Choosing another provider clears the old one's model, address,
+   reasoning and speed, and Anthropic is never saved with OpenAI's own address, which
+   would send the Anthropic key to OpenAI.
 2. **Settings → Roles**: tick **Use** under **AI** for each role that should have it. No
    role has it by default, Administrator included, so a key saved by mistake sends nothing.
 
@@ -51,9 +53,32 @@ Anthropic requests opt into the provider's server-side refusal fallback where th
 has one (`fallbacks: "default"`), so a request a safety check declines is served by
 another model. A refusal that still comes back says "The provider declined this request."
 
+### Reasoning and Speed
+
+Two settings under Model tune how requests run. Both are off by default, and each is sent
+only when chosen:
+
+- **Reasoning**, for an OpenAI-compatible service only: The service's default (nothing is
+  sent), Low, Medium or High, sent as `reasoning_effort`. Low suits these short tasks on
+  reasoning models such as OpenAI's, which are otherwise slower and cost more than the tasks
+  need. Not every model or service takes the parameter (OpenAI's non-reasoning models refuse
+  it), so keep The service's default for one that does not; a service that refuses it says
+  "The AI service does not accept a reasoning setting for this model." Anthropic always runs
+  at effort low, and saving with Anthropic stores no reasoning setting.
+- **Speed**: Standard (nothing is sent) or Fast. With Anthropic, Fast asks for fast mode
+  (`speed: "fast"`), which answers sooner and costs twice as much; Claude Opus 5.5 and Claude
+  Fable 5.2 have it, and saving Fast with another model is refused. The refusal fallback of a
+  fast request runs at standard speed where its model has no fast mode. Fast mode has a rate
+  limit of its own: reaching it says the rate limit was reached, and the request is not
+  repeated at standard speed. With an OpenAI-compatible service, Fast asks for priority
+  processing (`service_tier: "priority"`), which costs more; a service without it refuses the
+  request, and the page says "The AI service does not offer a faster tier for this model."
+
 A request times out after 60 seconds. A failure is said in plain words (the provider
 refused the key, its rate limit was reached, the service is not answering, the request
-took too long), never with the provider's own response.
+took too long), never with the provider's own response. The server's log keeps the
+provider's status and its own reason, such as "Your API key has expired", so an
+administrator can tell an expired key from a wrong one or an unpaid account.
 
 ### Running it on your own machines
 
@@ -87,6 +112,12 @@ unset, as for every variable the server reads.
 | `PANNIER_AI_API_KEY` | the key; it is never stored or shown |
 | `PANNIER_AI_MODEL` | the model's ID |
 | `PANNIER_AI_BASE_URL` | the service's address (required for `openai`; for `anthropic`, a proxy's) |
+| `PANNIER_AI_REASONING` | `low`, `medium` or `high` for an OpenAI-compatible service; unset for the service's default |
+| `PANNIER_AI_SPEED` | `fast`, or unset for standard speed |
+
+A value of `PANNIER_AI_REASONING` or `PANNIER_AI_SPEED` that does not apply (an unknown one,
+reasoning with Anthropic, or Fast with a model that has no fast mode) is not sent, and
+`pannier:doctor` says so.
 
 The SDK reads nothing else from the server's environment: `ANTHROPIC_API_KEY` and a
 profile from `ant auth login` are ignored, so the key in use is always the one the
@@ -188,6 +219,7 @@ the latter at most once per person and reason an hour, whichever task came first
 - a saved key that no key in `APP_KEY` or `APP_PREVIOUS_KEYS` can decrypt (AI is then off:
   enter the key again, or run `pannier:reencrypt` with the old key in `APP_PREVIOUS_KEYS`);
 - AI on in production without HTTPS: an `APP_URL` that is not `https://`, or a provider
-  on another machine at an `http://` address.
+  on another machine at an `http://` address;
+- a `PANNIER_AI_REASONING` or `PANNIER_AI_SPEED` that does not apply, and so is not sent.
 
 `pannier:reencrypt` moves the AI key to the current `APP_KEY` with the other secrets.

@@ -5550,6 +5550,8 @@ const ro: Catalogue = {
     'server.ai.modelInvalid': 'Introduceți ID-ul unui model, fără spații, de exemplu claude-opus-5-5.',
     'server.ai.modelRequired': 'Introduceți modelul pe care trebuie să îl folosească serviciul.',
     'server.ai.baseURLInvalid': 'Introduceți o adresă de tipul https://api.example.com/v1, fără parametri.',
+    'server.ai.baseURLOpenAI':
+        'Aceasta este adresa OpenAI. Lăsați-o goală pentru API-ul Anthropic sau introduceți adresa unui serviciu care folosește formatul Anthropic.',
     'server.ai.baseURLRequired': 'Introduceți adresa serviciului, de exemplu https://api.openai.com/v1.',
     'server.ai.keyInvalid': 'Cheia API nu poate conține spații și poate avea cel mult 500 de caractere.',
     'server.ai.limitRange': 'Introduceți un număr întreg mai mare decât 0 sau lăsați gol pentru nicio limită.',
@@ -5611,6 +5613,26 @@ const ro: Catalogue = {
     'ai.modelsLoad': 'Listează modelele',
     'ai.modelsReload': 'Listează din nou',
     'ai.modelsNone': 'Furnizorul nu listează niciun model pe care această cheie îl poate folosi pentru aceste sarcini.',
+    'ai.field.reasoning': 'Raționament',
+    'ai.reasoning.default': 'Valoarea implicită a serviciului',
+    'ai.reasoning.low': 'Scăzut',
+    'ai.reasoning.medium': 'Mediu',
+    'ai.reasoning.high': 'Ridicat',
+    'ai.reasoningHelp':
+        'Scăzut se potrivește acestor sarcini scurte pe modelele de raționament precum cele de la OpenAI; alegeți Valoarea implicită a serviciului pentru un model sau un serviciu care nu acceptă setarea.',
+    'ai.field.speed': 'Viteză',
+    'ai.speed.standard': 'Standard',
+    'ai.speed.fast': 'Rapidă',
+    'ai.speedHelp': 'Rapidă răspunde mai repede și costă de două ori mai mult. Este disponibilă pe {models}.',
+    'ai.speedUnavailable': '{model} nu are mod rapid. Rapidă este disponibilă pe {models}.',
+    'ai.speedHelpOpenAI': 'Rapidă cere procesare prioritară, care costă mai mult; un serviciu fără ea refuză cererea.',
+    'server.ai.reasoningRefused':
+        'Serviciul IA nu acceptă o setare de raționament pentru acest model. Un administrator poate alege Valoarea implicită a serviciului în setările IA.',
+    'server.ai.speedRefused':
+        'Serviciul IA nu oferă un nivel mai rapid pentru acest model. Un administrator poate alege Standard în setările IA.',
+    'server.ai.reasoningInvalid': 'Alegeți Valoarea implicită a serviciului, Scăzut, Mediu sau Ridicat.',
+    'server.ai.speedInvalid': 'Alegeți Standard sau Rapidă.',
+    'server.ai.speedModel': '{model} nu are mod rapid. Alegeți Standard sau un model care îl are.',
     'ai.limits': 'Limite',
     'ai.limitsIntro': 'Fiecare este dezactivată când e goală. O cerere refuzată de o limită spune de ce.',
     'ai.monthlyHelp':

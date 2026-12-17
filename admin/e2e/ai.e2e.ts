@@ -167,6 +167,41 @@ test('a limit that is not a whole number is said, and the key goes only where it
     await provider.selectOption({ label: 'Anthropic' });
     await expect(warning).toBeHidden();
     await expect(page.getByText(/^A key ending in 7f3a is saved/)).toBeVisible();
+
+    // Another provider starts clean: the old one's model, speed and
+    // address do not carry over, and coming back restores what is saved.
+    const model = page.getByRole('textbox', { name: 'Model' });
+    const speed = page.getByRole('combobox', { name: 'Speed' });
+    const savedModel = await model.inputValue();
+    const savedSpeed = await speed.inputValue();
+    // Fast names the models that have it, from the server's list; a model
+    // without it is said before saving, and Fast cannot be chosen for it.
+    await expect(
+        page.getByText(
+            'Fast answers sooner and costs twice as much. It is available on Claude Opus 5.5 and Claude Fable 5.2.',
+        ),
+    ).toBeVisible();
+    await speed.selectOption({ label: 'Fast' });
+    await model.fill('claude-sonnet-5-5');
+    const noFast = page.getByText(
+        'Claude Sonnet 5.5 has no fast mode. Fast is available on Claude Opus 5.5 and Claude Fable 5.2.',
+    );
+    await expect(noFast).toBeVisible();
+    await speed.selectOption({ label: 'Standard' });
+    await expect(speed.getByRole('option', { name: 'Fast' })).toBeDisabled();
+    await expect(noFast).toBeVisible();
+    await provider.selectOption({ label: 'OpenAI-compatible service' });
+    await expect(page.getByRole('textbox', { name: 'Model' })).toHaveValue('');
+    await expect(speed).toHaveValue('');
+    // The address here comes from the environment (the fake provider's),
+    // so it is locked and stays.
+    await expect(page.getByRole('textbox', { name: 'Address' })).toBeDisabled();
+    await expect(page.getByRole('textbox', { name: 'Address' })).not.toHaveValue('');
+    await expect(page.getByRole('combobox', { name: 'Reasoning' })).toHaveValue('');
+    await provider.selectOption({ label: 'Anthropic' });
+    await expect(page.getByRole('textbox', { name: 'Model' })).toHaveValue(savedModel);
+    await expect(speed).toHaveValue(savedSpeed);
+    await expect(page.getByText(/^A key ending in 7f3a is saved/)).toBeVisible();
     await context.close();
 });
 
@@ -317,6 +352,16 @@ test('Shorten from a field’s menu: compare, accept, marked, and the save says 
     const suggestion = dialog.getByRole('region', { name: 'Suggestion' });
     await expect(suggestion).toContainText('A walk along the old harbour.');
     await expect(now.locator('del').first()).toBeVisible();
+    // The screen-reader words ("removed", "added") are placed within their
+    // own side, which scrolls: placed against the dialog, a long text's
+    // would stretch the dialog past its sides and give it a scrollbar.
+    for (const side of [now, suggestion]) {
+        expect(
+            await side.evaluate((el) =>
+                [...el.querySelectorAll<HTMLElement>('.sr-only')].every((s) => s.offsetParent === el),
+            ),
+        ).toBe(true);
+    }
     await expect(body).toContainText('from the lighthouse');
     const accept = dialog.getByRole('button', { name: 'Accept', exact: true });
     await expect(accept).toBeFocused();

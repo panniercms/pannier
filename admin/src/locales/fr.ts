@@ -5641,6 +5641,8 @@ const fr: Catalogue = {
     'server.ai.modelInvalid': 'Saisissez l’identifiant d’un modèle, sans espaces, par exemple claude-opus-5-5.',
     'server.ai.modelRequired': 'Saisissez le modèle que le service doit utiliser.',
     'server.ai.baseURLInvalid': 'Saisissez une adresse comme https://api.example.com/v1, sans paramètres.',
+    'server.ai.baseURLOpenAI':
+        "C'est l'adresse d'OpenAI. Laissez-la vide pour l'API d'Anthropic, ou saisissez l'adresse d'un service qui parle le format d'Anthropic.",
     'server.ai.baseURLRequired': 'Saisissez l’adresse du service, par exemple https://api.openai.com/v1.',
     'server.ai.keyInvalid': 'La clé d’API ne peut pas contenir d’espaces et fait au plus 500 caractères.',
     'server.ai.limitRange': 'Saisissez un nombre entier supérieur à 0, ou laissez le champ vide pour aucune limite.',
@@ -5704,6 +5706,27 @@ const fr: Catalogue = {
     'ai.modelsLoad': 'Lister les modèles',
     'ai.modelsReload': 'Lister à nouveau',
     'ai.modelsNone': 'Le fournisseur ne liste aucun modèle que cette clé peut utiliser pour ces tâches.',
+    'ai.field.reasoning': 'Raisonnement',
+    'ai.reasoning.default': 'Valeur par défaut du service',
+    'ai.reasoning.low': 'Faible',
+    'ai.reasoning.medium': 'Moyen',
+    'ai.reasoning.high': 'Élevé',
+    'ai.reasoningHelp':
+        'Faible convient à ces tâches courtes sur les modèles de raisonnement comme ceux d’OpenAI ; choisissez Valeur par défaut du service pour un modèle ou un service qui n’accepte pas ce réglage.',
+    'ai.field.speed': 'Vitesse',
+    'ai.speed.standard': 'Standard',
+    'ai.speed.fast': 'Rapide',
+    'ai.speedHelp': 'Rapide répond plus tôt et coûte deux fois plus cher. Elle est disponible sur {models}.',
+    'ai.speedUnavailable': "{model} n'a pas de mode rapide. Rapide est disponible sur {models}.",
+    'ai.speedHelpOpenAI':
+        'Rapide demande un traitement prioritaire, qui coûte plus cher ; un service qui ne l’offre pas refuse la demande.',
+    'server.ai.reasoningRefused':
+        'Le service d’IA n’accepte pas de réglage de raisonnement pour ce modèle. Un administrateur peut choisir Valeur par défaut du service dans les réglages d’IA.',
+    'server.ai.speedRefused':
+        'Le service d’IA ne propose pas de niveau plus rapide pour ce modèle. Un administrateur peut choisir Standard dans les réglages d’IA.',
+    'server.ai.reasoningInvalid': 'Choisissez Valeur par défaut du service, Faible, Moyen ou Élevé.',
+    'server.ai.speedInvalid': 'Choisissez Standard ou Rapide.',
+    'server.ai.speedModel': "{model} n'a pas de mode rapide. Choisissez Standard, ou un modèle qui en a un.",
     'ai.limits': 'Limites',
     'ai.limitsIntro': 'Chacune est désactivée si elle est vide. Une requête refusée par une limite dit pourquoi.',
     'ai.monthlyHelp':
