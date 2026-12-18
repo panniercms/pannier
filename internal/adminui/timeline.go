@@ -171,6 +171,13 @@ func laneOverlap(c *schema.Collection, t *schema.TimelineSpec) *schema.Overlap {
 // left out. A person who may not read the lanes' collection sees the lanes
 // of the bars, by title.
 func (h *Handlers) lanes(r *web.Request, c *schema.Collection, t *schema.TimelineSpec, filters []store.Filter, bars []map[string]any) []map[string]any {
+	out, _ := h.lanesMatching(r, c, t, filters, bars, "")
+	return out
+}
+
+// lanesMatching is lanes, of those whose title search matches when it is
+// not "", and whether the list stopped at laneMax.
+func (h *Handlers) lanesMatching(r *web.Request, c *schema.Collection, t *schema.TimelineSpec, filters []store.Filter, bars []map[string]any, search string) ([]map[string]any, bool) {
 	lb := h.labels(r)
 	target := h.Store.Registry().Collection(c.Field(t.Lanes).Target)
 	locale := h.contentLocale(r)
@@ -197,8 +204,13 @@ func (h *Handlers) lanes(r *web.Request, c *schema.Collection, t *schema.Timelin
 		}
 		out = append(out, lane)
 	}
-	opts := store.ListOptions{Limit: 100, Sort: cmpOr(t.LaneSort, target.TitleField), Draft: h.draft(r, target), Locale: locale}
-	for len(out) < laneMax {
+	opts := store.ListOptions{Limit: 100, Sort: cmpOr(t.LaneSort, target.TitleField), Draft: h.draft(r, target), Locale: locale, Search: search}
+	cut := false
+	for {
+		if len(out) >= laneMax {
+			cut = true
+			break
+		}
 		page, err := h.Store.List(r, principal(r), target.Name, opts)
 		if err != nil {
 			break
@@ -224,7 +236,7 @@ func (h *Handlers) lanes(r *web.Request, c *schema.Collection, t *schema.Timelin
 		seen[id] = true
 		out = append(out, map[string]any{"id": id, "title": nil})
 	}
-	return out
+	return out, cut
 }
 
 // fillValues fills a pattern's {field} from rec: a select's option by its

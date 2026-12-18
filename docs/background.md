@@ -143,7 +143,13 @@ reserved, so a reporting database's queue table may have a collection's name. Re
 Laravel Go's table another name in `.env`, such as `DB_QUEUE_TABLE=laravel_jobs` (also
 `DB_QUEUE_FAILED_TABLE`, `DB_CACHE_TABLE`, `DB_CACHE_LOCK_TABLE`; the batch tables in
 `config.Queue.Batches`). The workflows' tables have fixed names. Pannier cannot choose other
-names itself: Laravel Go lets only the application set them.
+names itself: Laravel Go lets only the application set them. Two of these tables given one
+name, such as `DB_QUEUE_TABLE=failed_jobs`, stop the application at start-up too, naming
+both settings, since one of them would be left without its table; several queues may share
+one jobs table. A setting may not name a table `pannier_…`, Pannier's own.
+
+The workflows' five tables are one set: the migration creates them together, and finding
+some but not all of them it stops, naming the missing ones, rather than record itself done.
 
 A new name applies to the migration that creates the table. It does not move a table that
 exists, nor run a migration again that has run: on a site that has migrated, rename the

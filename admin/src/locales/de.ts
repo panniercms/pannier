@@ -5662,6 +5662,10 @@ const de: Catalogue = {
     'calendars.feedsIntro':
         'Ein Feed ist eine private Adresse, die Google Kalender, Outlook, Apple Kalender oder eine Buchungsplattform abonnieren kann. Er zeigt nur, was seine Rolle lesen darf, und lässt weg, was seine Termine nicht mehr belegt, etwa eine stornierte Buchung.',
     'calendars.wholeCollection': 'Alle {label}',
+    'calendars.lanesCut':
+        'Nicht jeder Eintrag ({lane}) ist hier aufgeführt. Suchen Sie, um einen zu finden; jeder mit einem Feed oder einem importierten Kalender ist immer aufgeführt.',
+    'calendars.findLane': 'Nach Namen suchen',
+    'calendars.search': 'Suchen',
     'calendars.feedOn': 'Hat eine Adresse',
     'calendars.feedOff': 'Keine Adresse',
     'calendars.feedLine': 'Liest als {role} · Adresse endet auf {hint} · erstellt {date} · zuletzt gelesen {read}',
@@ -5747,6 +5751,10 @@ const de: Catalogue = {
         'Dein Zugriff auf {collection} ist auf einige Einträge oder Felder beschränkt, daher könnte ein Feed, den du erstellst oder erneuerst, mehr zeigen, als du sehen darfst. Bitte jemanden, dessen Zugriff nicht beschränkt ist.',
     'server.calendars.roleRotate':
         'Dieser Feed liest als {role}, was deine Rolle nicht abdeckt, daher darfst du ihm keine neue Adresse geben. Widerrufe ihn, oder bitte jemanden, dessen Rolle {role} abdeckt.',
+    'server.calendars.roleFields':
+        'Die Rolle {role} darf {field} nicht lesen, das ein Feed braucht, um seine Termine einzuordnen. Wählen Sie eine Rolle, die es lesen darf.',
+    'server.calendars.roleFieldsRotate':
+        'Dieser Feed liest als {role}, die {field} nicht mehr lesen darf, daher zeigt seine Adresse nichts. Widerrufen Sie ihn und erstellen Sie einen Feed mit einer Rolle, die {field} lesen darf.',
     'server.notification.calendarFailing':
         'Ein importierter Kalender wurde seit über einem Tag nicht abgerufen. Seine letzte gute Kopie bleibt erhalten; die Kalendersynchronisierung sagt, welcher und warum.',
     'roles.lock.calendarActions': 'Für die Kalendersynchronisierung gelten nur Lesen und Bearbeiten.',

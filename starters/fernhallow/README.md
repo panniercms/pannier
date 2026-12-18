@@ -136,15 +136,17 @@ booking or the room. Edit dashboard moves or removes it like any other widget.
 
 ## Calendar sync
 
-**Calendar sync**, in the timeline's toolbar, gives each room (and the whole house) a
+**Calendar sync**, in the timeline's toolbar, offers each room (and the whole house) a
 private iCal feed for Google Calendar, Outlook or a booking site to subscribe to, carrying
 each stay's reference and number of guests, never the guest's name; and lets each room
 import a booking site's calendar, whose dates are blocked on the timeline, on the booking
 pages and for every new booking. The demo's Riverside room imports **Moorland Stays**, a
 made-up booking site, from a copy the seed stores; the site serves that calendar at
 `/calendars/moorland-stays.ics` (`handlers/calendar.go`), which a site at a public https://
-address fetches like any other. Remove the handler, its route and the seed's `calendars`
-entry once you import real calendars. See Pannier's docs/calendar-sync.md.
+address fetches like any other. Fernhallow makes no feed addresses: an administrator makes
+each one under Bookings → Calendar sync. Imported calendars are fetched by the scheduler
+(`go run . schedule:work`, or `schedule:run` from cron every minute), which a real site runs
+alongside the queue worker. See Pannier's docs/calendar-sync.md.
 
 ## What is where
 
@@ -187,8 +189,12 @@ of the screen with the stay or its price, and "Your stay" follows the form.
    features, then publish.
 3. **The home page and pages.**
 4. **The demo content.** Delete the demo bookings and records, or run `go run . pannier:seed
-   fernhallow --forget` to keep some as your own. Then delete `seed/` and the `Seeds` line
-   in `content/content.go`.
+   fernhallow --forget` to keep some as your own. Moorland Stays blocks Riverside's nights
+   until it is removed: `--forget` removes it, or remove it yourself under Bookings →
+   Calendar sync (Remove), and check on the timeline that Riverside's nights are free.
+   Only then delete `seed/`, the `Seeds` line in `content/content.go`, and the Moorland
+   Stays handler (`handlers/calendar.go`) and its route in `routes/web.go`: deleting the
+   code alone leaves the calendar's last good copy blocking those nights.
 
 After changing a collection, run `go run . pannier:migrate` and `make types`.
 
@@ -200,7 +206,8 @@ computer, and its error pages show code and settings), `APP_URL` to the site's a
 sent: without one, Laravel Go's log mailer writes each confirmation to the log, the guest's
 name, email address and stay included, and sends nothing. Set a real queue
 (`QUEUE_CONNECTION=database` with `go run . queue:work`) so a slow mail server never holds up
-a guest's page. `POST /book` takes ten tries a minute and thirty a day from one address
+a guest's page, and run the scheduler beside it (`go run . schedule:work`, or `schedule:run`
+from cron every minute), which fetches the imported calendars. `POST /book` takes ten tries a minute and thirty a day from one address
 (`routes/web.go`), and three bookings a day for one email (`handlers/booking.go`). See
 Pannier's documentation for backups and deployment.
 

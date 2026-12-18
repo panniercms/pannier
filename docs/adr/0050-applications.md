@@ -1317,3 +1317,46 @@ revision two edits can share on PostgreSQL, a refund reported before it finished
 than hold 0.3, whose background work and calendar sync are reviewed and ready, part 3 moves to
 0.4; the work and the reviews are kept (the `payments-0.4` branch). Fernhallow keeps paying on
 arrival in 0.3.
+
+## Note, 2026-12-18: the 0.3 final review
+
+The final release review of 0.3 found six defects; each is fixed with a test that fails
+without its fix.
+
+- **Two of Laravel Go's tables given one name** (`DB_QUEUE_TABLE=failed_jobs`) lost one of
+  them: the list of framework tables kept the first of a name. Two tables of different kinds
+  given one name now stop the application at start-up, naming both settings (or the setting
+  and the fixed name), before the names are made one; queues may still share one jobs
+  table. The cache, queue and workflow migrations check the same. The framework-table check
+  now runs at the end of `Register`, once the mailers and template functions are in place,
+  so its refusal is the only error Laravel Go reports.
+- **Calendar sync listed only the timeline's first 300 lanes**, so a lane's feed or calendar
+  past them had no Rotate, Revoke, Fetch now or Remove. The page now adds every lane with a
+  feed or calendar (that the person may read), says when it does not list every lane, and
+  finds lanes by title (`?q=`).
+- **The workflow migration took `workflow_runs` for the whole set.** It now checks all five
+  (each that exists must have Laravel Go's columns and keys): none are created together,
+  all pass, and some without the others is an error naming the missing ones, so the
+  migration is not recorded as done.
+- **A feed's role that may not read the timeline's start, end or (for a lane's feed) lane
+  field made an address that always answered 500**, since the feed's list filters and
+  sorts on them. Making or rotating such a feed is refused (`server.calendars.roleFields`
+  on `reads_as`, and `server.calendars.roleFieldsRotate`), and a feed whose role lost one
+  since answers 404, as a feed whose role is gone does, with a warning in the log. Other
+  fields the role may not read, such as the title, stay blank as before.
+- **The upgrade notes** now list every start-up refusal first, under Breaking, separating
+  the fixed names (`calendars`, the workflow tables), for which there is no data-preserving
+  route yet (Pannier cannot rename a collection with its records, references and history),
+  from Laravel Go's configurable ones, for which a setting keeps the collection as it is.
+- **Fernhallow's clean-up left Moorland Stays blocking Riverside.** `pannier:seed --forget`
+  now removes the calendars a seed's lanes import (they are the demo's, and a failed fetch
+  keeps their last good copy), and keeps the seed's other records as before (ADR 0037's
+  note). The README and the calendar guide say to remove it before deleting the demo code,
+  to check the timeline, and to run the scheduler beside the queue worker. Fernhallow offers
+  feeds; the seed makes no feed address.
+
+Public API this adds, for confirmation: `store.CheckFrameworkTableNames(ctx)`,
+`(*store.Store).HiddenFields(ctx, p, collection, fields...)`; the messages
+`server.calendars.roleFields` and `server.calendars.roleFieldsRotate`; the Calendar sync
+page's `q` query and its `lanesCut` and `search` props; and `pannier:seed --forget` removing
+a seed's imported calendars.

@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, CalendarPlus, Check, Copy, Plus, RefreshCw, RotateCw, Rss, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Check, Copy, Plus, RefreshCw, RotateCw, Rss, Search, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 
 import Studio from '@/components/Studio';
@@ -18,6 +18,7 @@ import {
     Page,
     PageHeader,
     pageTitleClass,
+    searchInputClass,
 } from '@/components/ui';
 import { display, formatDate } from '@/lib/format';
 import { formatNumber, t, type MessageKey } from '@/lib/i18n';
@@ -58,7 +59,11 @@ interface ImportRow {
 
 interface Props {
     collection: { name: string; label: string; singular: string; laneLabel: string; laneField: string };
+    // lanes are the first lanes, or those the search finds, and every lane
+    // with a feed or calendar; lanesCut says the first ones were not all.
     lanes: TimelineLane[];
+    lanesCut: boolean;
+    search: string;
     feedsOn: boolean;
     importsOn: boolean;
     feeds: FeedRow[];
@@ -151,6 +156,15 @@ export default function CalendarSync(props: Props) {
             />
             <div className="space-y-4">
                 {address && <AddressOnce key={address.url} url={address.url} />}
+
+                {(props.lanesCut || props.search !== '') && (
+                    <LaneSearch
+                        key={props.search}
+                        base={base}
+                        search={props.search}
+                        lane={collection.laneLabel.toLowerCase()}
+                    />
+                )}
 
                 {props.feedsOn && (
                     <section aria-labelledby="calendar-feeds" className={cardClass}>
@@ -369,6 +383,45 @@ export default function CalendarSync(props: Props) {
 }
 
 CalendarSync.layout = (page: React.ReactNode) => <Studio>{page}</Studio>;
+
+// LaneSearch finds a lane by name when the page does not list them all:
+// it lists the first ones and every one with a feed or calendar, so those
+// stay within reach, and a search lists the lanes it finds instead.
+function LaneSearch({ base, search, lane }: { base: string; search: string; lane: string }) {
+    const [value, setValue] = useState(search);
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        const q = value.trim();
+        router.get(base, q ? { q } : {}, { preserveScroll: true });
+    };
+    return (
+        <form role="search" onSubmit={submit} className={`${cardClass} space-y-2 px-4 py-3`}>
+            <p id="calendar-lane-search-hint" className="text-[13px] text-muted">
+                {t('calendars.lanesCut', { lane })}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-48 flex-1">
+                    <Search
+                        className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-subtle"
+                        aria-hidden
+                    />
+                    <input
+                        type="search"
+                        aria-label={t('calendars.findLane')}
+                        aria-describedby="calendar-lane-search-hint"
+                        placeholder={t('calendars.findLane')}
+                        value={value}
+                        onChange={(e) => setValue(e.target.value)}
+                        className={`${searchInputClass} h-8 pe-3 ps-8 text-[14px]`}
+                    />
+                </div>
+                <Button size="sm" tone="secondary" type="submit">
+                    {t('calendars.search')}
+                </Button>
+            </div>
+        </form>
+    );
+}
 
 // ImportItem is an imported calendar: its name and masked address, its
 // last good copy and, when the last fetch failed, why.

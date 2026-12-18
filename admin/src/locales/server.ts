@@ -167,6 +167,10 @@ export const server = {
         'Your access to {collection} is limited to some records or fields, so a feed you make or rotate could show more than you may see. Ask someone whose access is not limited.',
     'server.calendars.notMigrated': "Calendar sync's tables are not made yet: run pannier:migrate.",
     'server.calendars.role': 'Choose a role from the list; you may not give a feed the role {role}.',
+    'server.calendars.roleFields':
+        'The role {role} may not read {field}, which a feed needs to place its events. Choose a role that may read it.',
+    'server.calendars.roleFieldsRotate':
+        'This feed reads as {role}, which may no longer read {field}, so its address shows nothing. Revoke it and make a feed with a role that may read {field}.',
     'server.calendars.roleRotate':
         'This feed reads as {role}, which your role does not cover, so you may not give it a new address. Revoke it, or ask someone whose role covers {role}.',
     'server.calendars.unknownLane': 'Choose one from the list.',

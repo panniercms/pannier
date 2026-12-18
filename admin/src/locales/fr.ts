@@ -5939,6 +5939,10 @@ const fr: Catalogue = {
     'calendars.feedsIntro':
         'Un flux est une adresse privée à laquelle Google Agenda, Outlook, Apple Calendrier ou un site de réservation peut s’abonner. Il ne montre que ce que son rôle peut lire, et laisse de côté ce qui n’occupe plus ses dates, comme une réservation annulée.',
     'calendars.wholeCollection': 'Tout : {label}',
+    'calendars.lanesCut':
+        'Tous les éléments ({lane}) ne sont pas listés ici. Recherchez-en un ; ceux qui ont un flux ou un calendrier importé sont toujours listés.',
+    'calendars.findLane': 'Rechercher par nom',
+    'calendars.search': 'Rechercher',
     'calendars.feedOn': 'A une adresse',
     'calendars.feedOff': 'Pas d’adresse',
     'calendars.feedLine':
@@ -6025,6 +6029,10 @@ const fr: Catalogue = {
         'Votre accès à {collection} est limité à certains enregistrements ou champs : un flux que vous créez ou renouvelez pourrait montrer plus que ce que vous pouvez voir. Demandez à quelqu’un dont l’accès n’est pas limité.',
     'server.calendars.roleRotate':
         'Ce flux lit en tant que {role}, que votre rôle ne couvre pas : vous ne pouvez donc pas lui donner une nouvelle adresse. Révoquez-le, ou demandez à quelqu’un dont le rôle couvre {role}.',
+    'server.calendars.roleFields':
+        'Le rôle {role} ne peut pas lire {field}, dont un flux a besoin pour placer ses événements. Choisissez un rôle qui peut le lire.',
+    'server.calendars.roleFieldsRotate':
+        'Ce flux lit en tant que {role}, qui ne peut plus lire {field} : son adresse ne montre donc rien. Révoquez-le et créez un flux avec un rôle qui peut lire {field}.',
     'server.notification.calendarFailing':
         'Un calendrier importé n’a pas été récupéré depuis plus d’un jour. Sa dernière bonne copie est conservée ; la synchronisation des calendriers dit lequel et pourquoi.',
     'roles.lock.calendarActions':

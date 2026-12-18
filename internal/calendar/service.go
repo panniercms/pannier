@@ -397,6 +397,17 @@ func (s *Service) CreateFeed(ctx context.Context, p access.Principal, name strin
 		if !ok {
 			errs.Add("reads_as", i18n.M("server.calendars.role", "role", in.ReadsAs))
 		}
+		if ok {
+			// A role that may not read the dates or the lane would make an
+			// address that never works.
+			f, err := s.feedHides(ctx, c, in.ReadsAs, in.Lane)
+			if err != nil {
+				return FeedRow{}, err
+			}
+			if f != nil {
+				errs.Add("reads_as", i18n.M("server.calendars.roleFields", "role", in.ReadsAs, "field", c.FieldLabel(f)))
+			}
+		}
 		if len(errs) > 0 {
 			return FeedRow{}, store.NewInvalidError(errs)
 		}
@@ -468,6 +479,13 @@ func (s *Service) RotateFeed(ctx context.Context, p access.Principal, name, id s
 		if !ok {
 			return store.NewConflictError(i18n.M("server.calendars.roleRotate", "role", f.ReadsAs))
 		}
+		hidden, err := s.feedHides(ctx, c, f.ReadsAs, f.Lane)
+		if err != nil {
+			return err
+		}
+		if hidden != nil {
+			return store.NewConflictError(i18n.M("server.calendars.roleFieldsRotate", "role", f.ReadsAs, "field", c.FieldLabel(hidden)))
+		}
 		if err := s.delegable(ctx, p, c, f.Lane); err != nil {
 			return err
 		}
@@ -512,7 +530,8 @@ func (s *Service) RevokeFeed(ctx context.Context, p access.Principal, name, id s
 }
 
 // ErrNoFeed is a token that names no feed, or a feed of a collection that
-// no longer offers them, or one whose role no longer reads it.
+// no longer offers them, or one whose role no longer reads it or the
+// fields it needs (its start, end and lane).
 var ErrNoFeed = errors.New("calendar: no such feed")
 
 // Rendered is a feed's iCal body.
@@ -527,6 +546,29 @@ type Rendered struct {
 // feedPrincipal is who a feed reads as.
 func feedPrincipal(f FeedRow) access.Principal {
 	return access.Principal{Kind: access.User, Name: "Calendar feed", Role: access.Role(f.ReadsAs)}
+}
+
+// feedHides returns the first of the fields a feed of lane ("" for the
+// whole collection) filters or sorts on, the timeline's start and end and,
+// for a lane's feed, its lane, that the role may not read, or nil: the
+// feed's list would be refused (the 0.3 final review, medium 4). A role
+// that may not read the collection at all hides none; its feed is empty.
+// Other fields, such as the title, are left blank when hidden.
+func (s *Service) feedHides(ctx context.Context, c *schema.Collection, role, lane string) (*schema.Field, error) {
+	t := c.TimelineOf()
+	need := []string{t.Start, t.End}
+	if lane != "" {
+		need = append(need, t.Lanes)
+	}
+	hidden, err := s.Store.HiddenFields(ctx, feedPrincipal(FeedRow{ReadsAs: role}), c.Name, need...)
+	var denied *store.DeniedError
+	if errors.As(err, &denied) {
+		return nil, nil
+	}
+	if err != nil || len(hidden) == 0 {
+		return nil, err
+	}
+	return c.Field(hidden[0]), nil
 }
 
 // Feed returns the feed a token opens, rendered. It notes when the feed
@@ -559,6 +601,15 @@ func (s *Service) Feed(ctx context.Context, token string) (Rendered, error) {
 	}
 	if err := s.stillReads(ctx, f); err != nil {
 		return Rendered{}, err
+	}
+	// A role that may no longer read the dates or the lane, as when a
+	// field rule hid one after the feed was made, answers as no feed, not
+	// as an error of the server.
+	if hidden, err := s.feedHides(ctx, c, f.ReadsAs, f.Lane); err != nil {
+		return Rendered{}, err
+	} else if hidden != nil {
+		slog.WarnContext(ctx, "pannier: a calendar feed's role may not read a field the feed needs; the feed is refused", "feed", f.ID, "role", f.ReadsAs, "field", hidden.Name)
+		return Rendered{}, ErrNoFeed
 	}
 	out, err := s.render(ctx, c, f)
 	if err != nil {
@@ -636,6 +687,11 @@ func (s *Service) render(ctx context.Context, c *schema.Collection, f FeedRow) (
 		var denied *store.DeniedError
 		if errors.As(err, &denied) {
 			break // the role reads nothing: an empty feed
+		}
+		var invalid *store.InvalidError
+		if errors.As(err, &invalid) {
+			// A field rule changed since Feed checked the role's fields.
+			return Rendered{}, ErrNoFeed
 		}
 		if err != nil {
 			return Rendered{}, err

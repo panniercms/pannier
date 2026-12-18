@@ -814,14 +814,20 @@ Done so far:
 - Calendar sync ([docs/calendar-sync.md](docs/calendar-sync.md)): iCal feeds per lane and
   per collection at private addresses, imported calendars as blocked ranges that
   `NoOverlap` refuses, the Calendar sync page and `@calendars`; Fernhallow House's room
-  feeds and sample import. The security review's 25 findings are fixed, and the gaps the
-  first version left: deleting a lane, `pannier:reencrypt` and `pannier:doctor` for the
-  imported addresses, Windows time zone names, and a calendar failing for a day reported
+  feeds on offer and sample import. The security review's 25 findings are fixed, and the
+  gaps the first version left: deleting a lane, `pannier:reencrypt` and `pannier:doctor`
+  for the imported addresses, Windows time zone names, and a calendar failing for a day reported
   and told once. A second review's 14 findings are fixed too (application rules and feeds,
   tokens in refusal logs, lane IDs' case, deletion during creation, incomplete
   migrations, misplaced events, and availability that could look free), and a third's
   eight (tokens in traces, readiness as a recorded migration, old redirect details, exact
   `BEGIN`/`END` lines, calendar sync taken out, the agenda's free lanes, unsent notices).
+- The final release review's six findings fixed (ADR 0050, note of 2026-12-18): two of
+  Laravel Go's tables given one name refused at start-up; every lane with a feed or
+  calendar listed on Calendar sync, with a lane search past 300; the workflow tables checked
+  as a set; a feed's role must read its dates and lane (404 once it cannot); the upgrade
+  notes list every start-up refusal first; `pannier:seed --forget` removes a seed's imported
+  calendars, and Fernhallow's README says to remove Moorland Stays first.
 
 Moved to 0.4: Fernhallow's held bookings, deposit payment workflow, pre-arrival mail and
 arrivals report (phase 4, part 3). They were built and reviewed three times, and the last

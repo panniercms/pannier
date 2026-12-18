@@ -58,6 +58,10 @@ under `@calendar-feeds` and `@calendar-imports` and show in Activity, to whoever
 calendar sync; an entry names its lane only to someone who may read the collection and that
 lane, as they read it now.
 
+The page lists the lanes as the timeline does, at most 300, and every lane with a feed or an
+imported calendar besides, so their controls are always there. When it does not list every
+lane it says so, with a search that finds lanes by title (`?q=` on the page's address).
+
 ## Feeds out
 
 Each lane, and the whole collection, can have one feed: a private address such as
@@ -79,7 +83,10 @@ Calendar (New calendar subscription) or a booking site's calendar import subscri
   its address is made (the collection's `FeedRole`, among the roles the person's own role
   covers; never a full-access role), so field rules, own grants and record authorisers
   apply: a field the role may not read is empty in the text, a record it may not read is
-  not there. It holds the records that end after 90 days ago and start before two years
+  not there. The role must read the timeline's start and end and, for a lane's feed, the
+  lane field, which the feed's list filters and sorts on: making or rotating a feed for a
+  role that may not is refused, and a feed whose role has lost one since answers 404, as a
+  feed whose role is gone does. It holds the records that end after 90 days ago and start before two years
   from now, at most 5,000 of those that hold their lane.
 - **Nothing the maker could not read.** A role's permissions are not all that decides what a
   person reads: an application's own rules (a `RecordAuthorizer` that limits a manager to
@@ -253,14 +260,18 @@ or `webcal://`) and a name, such as "Airbnb", which the timeline and refusals sh
 ## Fernhallow House
 
 The guesthouse starter ([starters.md](starters.md)) offers a feed for each room and for the
-house; their events carry the reference and the number of guests, never a guest's name or
-email. Its Riverside room imports **Moorland Stays**, a made-up booking site, whose last good
+house, which an administrator makes under Bookings → Calendar sync (the seed makes none);
+their events carry the reference and the number of guests, never a guest's name or email. Its Riverside room imports **Moorland Stays**, a made-up booking site, whose last good
 copy the seed stores (`calendars` in `seed/seed.json`), so the demo shows blocked dates
 without fetching anything. The starter also serves that calendar at
 `/calendars/moorland-stays.ics`: on a site at a public `https://` address the scheduler
 fetches it like any booking site's; on `localhost` the fetch is refused, and the page shows
-why while the seeded copy stays. Delete the handler, its route and the seed's `calendars`
-entry once real calendars are imported.
+why while the seed's copy stays. Before deleting the demo code, remove Moorland Stays:
+`pannier:seed fernhallow --forget` removes the calendars the seed added (and keeps its
+other records as yours), or remove it under Bookings → Calendar sync. Deleting the handler
+and its route alone leaves the last good copy blocking Riverside's nights, since a failed
+fetch keeps it. Check on the timeline that the nights are free, then delete the handler,
+its route and the seed.
 
 A seed's `calendars` entry names its `collection`, the `lane` by handle, a `name`, a `url`
 (one starting with `/` is the site's own, from `APP_URL`) and `events` with a `start` and an

@@ -8,6 +8,35 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Breaking
+
+- **A collection that takes a table Pannier now reserves stops the application at
+  start-up**, before even `pannier:migrate` can run: its name, or a `<collection>__…` name,
+  matches one of these tables on the site's own database (compared without regard to case).
+  - **Fixed names:** `calendars` (the feeds' address, `/api/v1/calendars/…`), and the
+    workflow tables `workflow_runs`, `workflow_steps`, `workflow_waits`, `workflow_resumes`
+    and `workflow_attributes`, reserved even without workflows. No setting moves them, and
+    Pannier cannot yet rename a collection with its records, references and history: a site
+    with such a collection should stay on 0.2 for now. Moving the records into a new
+    collection by hand gives them new IDs, so references, history and addresses do not
+    follow.
+  - **Configurable names:** Laravel Go's `jobs`, `failed_jobs`, `job_batches`,
+    `job_batch_jobs`, `cache` and `cache_locks`. Keep the collection and its data, and give
+    Laravel Go's table another name before the first `pannier:migrate` on 0.3:
+    `DB_QUEUE_TABLE`, `DB_QUEUE_FAILED_TABLE`, `DB_CACHE_TABLE`, `DB_CACHE_LOCK_TABLE`, or
+    in code `config.Queue.Batches.Table` and `.JobsTable` (such as
+    `DB_QUEUE_TABLE=laravel_jobs`). The error names the setting. The same applies to a
+    configured name that a collection's `<collection>__…` tables would take, such as
+    `DB_QUEUE_TABLE=articles__jobs` with a collection `articles`.
+- **Laravel Go table settings that are now refused at start-up:** a name starting with
+  `pannier_` for a table on the site's own database (choose another name), and two tables
+  of different columns given one name, such as `DB_QUEUE_TABLE=failed_jobs` (the error
+  names both settings; give one another name). Queues may still share one jobs table.
+- **The workflow tables are one set:** with `Config.Workflows`, a migration that finds some
+  of the five but not all stops with the missing ones' names. Drop the existing ones if
+  they hold no runs you need, or create the missing ones with Laravel Go's columns, then
+  migrate again.
+
 ### Added
 
 - Calendar sync ([ADR 0050](docs/adr/0050-applications.md) phase 4,
@@ -16,8 +45,11 @@ release may break the public API; a patch release never does. See
   revokes (`schema.CalendarFeeds`); and calendars a lane imports from booking sites, fetched
   every 15 minutes through the webhooks' outbound guard, whose dates `NoOverlap` refuses
   and the timeline shows as "Blocked: <name>" (`schema.CalendarImports`). Managed on the
-  collection's Calendar sync page, under the new `@calendars` subject. Fernhallow House has
-  a feed per room and imports a sample calendar for its Riverside room. After its security
+  collection's Calendar sync page, under the new `@calendars` subject. Fernhallow House
+  offers a feed for each room (an administrator makes each address) and imports a sample
+  calendar for its Riverside room, which `pannier:seed fernhallow --forget` removes:
+  `--forget` removes the calendars a seed's lanes import, and keeps its other records as
+  yours. After its security
   review: a lane's feed and calendars are shown and changed only by someone who may read
   the lane; rotating needs a role covering the feed's; a feed whose role was made full
   access is refused, and deleting a role revokes its feeds; deleting a lane removes its
@@ -46,7 +78,13 @@ release may break the public API; a patch release never does. See
   out of a timeline, its feed addresses still answer 404 with redacted logs, and deleting a
   lane still removes its feed and calendars; the phone agenda never counts a lane the person
   may not read as free, nor any when the day's records were cut short; and a failure notice
-  that reaches no one is tried again rather than marked sent.
+  that reaches no one is tried again rather than marked sent. After the final review: the
+  page lists every lane with a feed or an imported calendar however many lanes sort before
+  it, and when it does not list every lane it says so and finds others by name (`?q=`); a
+  feed's role must read the timeline's start and end and, for a lane's feed, the lane
+  (`server.calendars.roleFields`; rotating refuses one that no longer does,
+  `server.calendars.roleFieldsRotate`), and a feed whose role lost one answers 404, never
+  500; a hidden title or text field stays blank.
 - Background work ([ADR 0050](docs/adr/0050-applications.md) phase 4, part 1,
   [docs/background.md](docs/background.md)): **Settings → Jobs** lists the jobs waiting on
   the database queue, the jobs that failed for good and the runs of the application's
@@ -70,16 +108,41 @@ release may break the public API; a patch release never does. See
 - Pannier's migrations create Laravel Go's queue tables (`jobs`, `failed_jobs`, the batch
   tables), so `QUEUE_CONNECTION=database` and `queue:work` need no migration of your own,
   and its workflow tables for an application that lists workflows in the new
-  `Config.Workflows`. A collection whose tables would take one of these tables or the
-  cache's (such as `jobs`, `cache`, or `articles` with `DB_QUEUE_TABLE=articles__jobs`,
-  compared without regard to case) stops the application at start-up, saying which setting
-  gives Laravel Go's table another name (`DB_QUEUE_TABLE=laravel_jobs`); before, the two
-  shared the table. The workflows' names are reserved even without workflows, and a table in
-  the place of one of Laravel Go's must have all its columns and unique keys. What is
-  reserved is what the migrations create, from one list: tables on the site's own database,
-  none on another connection.
+  `Config.Workflows`. These tables are reserved: a collection that would take one stops the
+  application at start-up (see Breaking); before, the two shared the table. A table in the
+  place of one of Laravel Go's must have all its columns and unique keys. What is reserved is
+  what the migrations create, from one list: tables on the site's own database, none on
+  another connection. A start-up refusal is the only error reported, not also a mailer
+  that `MAIL_MAILER` names.
 - Audit events `job.retried`, `job.dismissed`, `job.cancelled`, `workflow_run.retried` and
   `workflow_run.cancelled`.
+- Public API ([ADR 0050](docs/adr/0050-applications.md) lists each with its notes):
+  - Routes: `GET /api/v1/calendars/{token}.ics` (the feed, for guests) and the admin's
+    Calendar sync and Jobs pages.
+  - `pannier`: `Config.Workflows`, `Pannier.CalendarBlocks`, `CalendarBlock`,
+    `Pannier.FetchCalendars`, `CalendarFeedPath`, `CalendarsFetchTask`; `calendars` in a
+    seed's `seed.json`.
+  - `schema`: `CalendarFeeds`, `FeedTitle`, `FeedDescription`, `FeedRole`, `FeedOption`,
+    `FeedSpec` (`FeedRoleOf`), `CalendarImports`, `DefaultFeedRole`, `CalendarsName`;
+    `TimelineSpec.Feeds` and `.Imports`; `Collection.LaneOverlap`, `ImportsCalendars` and
+    `CalendarFeedsOf`.
+  - `access`: `Calendars` (`@calendars`), `CalendarActions`, `CalendarFeeds`
+    (`@calendar-feeds`), `CalendarImports` (`@calendar-imports`), `Jobs` (`@jobs`),
+    `JobActions`.
+  - `audit`: `JobRetried`, `JobDismissed`, `JobCancelled`, `WorkflowRunRetried`,
+    `WorkflowRunCancelled`, the `Via` values `Job` and `Workflow`, `BackgroundOrigin`,
+    `Origin.Job` and `.JobID`, `Changeset.Job` and `.JobID`, `MaxJob`, `JobMigration`.
+  - `version`: `ForBackground`.
+  - `store`: `Block`, `Blocks`, `BlocksTable`, `BlocksMigration`, `BlocksReady`,
+    `ReplaceBlocks`, `RenameBlocks`, `DeleteBlocks`, `BlockValue`, `ErrBlocksUnavailable`,
+    `CanonicalID`, `CanonicalLanesMigration`, `MigrationRan`, `(*Store).Holding`,
+    `(*Store).Narrowed`, `(*Store).HiddenFields`, `FrameworkTable`, the `Table…` kinds,
+    `FrameworkTables`, `FrameworkTablesOf`, `OnOwnDatabase`, `FrameworkTableError`,
+    `CheckFrameworkTables`, `CheckFrameworkTable`, `CheckFrameworkTableNames`;
+    `LogEntry.Job` and `LogScope.Calendars` in the activity log.
+  - Tables: `pannier_calendar_feeds`, `pannier_calendar_imports`, `pannier_calendar_blocks`,
+    `pannier_job_claims`, the changesets' `job` and `job_id` columns, and Laravel Go's queue
+    and workflow tables, which Pannier's migrations now create.
 
 ## [0.2.0] - 2026-12-17
 

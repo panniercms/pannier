@@ -6032,6 +6032,10 @@ const cs: Catalogue = {
     'calendars.feedsIntro':
         'Kanál je soukromá adresa, kterou mohou odebírat Kalendář Google, Outlook, Kalendář Apple nebo rezervační web. Ukazuje jen to, co smí číst jeho role, a vynechává to, co už jeho termíny nezabírá, například zrušenou rezervaci.',
     'calendars.wholeCollection': 'Vše: {label}',
+    'calendars.lanesCut':
+        'Ne každá položka ({lane}) je zde uvedena. Vyhledejte ji; každá s kanálem nebo importovaným kalendářem je uvedena vždy.',
+    'calendars.findLane': 'Najít podle názvu',
+    'calendars.search': 'Hledat',
     'calendars.feedOn': 'Má adresu',
     'calendars.feedOff': 'Bez adresy',
     'calendars.feedLine': 'Čte jako {role} · adresa končí na {hint} · vytvořena {date} · naposledy čtena {read}',
@@ -6112,6 +6116,10 @@ const cs: Catalogue = {
         'Váš přístup ke kolekci {collection} je omezen na některé záznamy nebo pole, takže feed, který vytvoříte nebo obnovíte, by mohl ukázat víc, než smíte vidět. Požádejte někoho, jehož přístup omezen není.',
     'server.calendars.roleRotate':
         'Tento kanál čte jako {role}, kterou vaše role nepokrývá, takže mu nemůžete dát novou adresu. Zrušte ho, nebo požádejte někoho, jehož role pokrývá {role}.',
+    'server.calendars.roleFields':
+        'Role {role} nesmí číst pole {field}, které kanál potřebuje k umístění událostí. Vyberte roli, která je číst smí.',
+    'server.calendars.roleFieldsRotate':
+        'Tento kanál čte jako {role}, která už nesmí číst pole {field}, takže jeho adresa nic neukazuje. Zrušte jej a vytvořte kanál s rolí, která smí číst pole {field}.',
     'server.notification.calendarFailing':
         'Importovaný kalendář se déle než den nepodařilo stáhnout. Jeho poslední dobrá kopie zůstává; synchronizace kalendářů řekne, který to je a proč.',
     'roles.lock.calendarActions': 'Na synchronizaci kalendářů se vztahuje jen čtení a úpravy.',

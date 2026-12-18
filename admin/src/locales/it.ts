@@ -5853,6 +5853,10 @@ const it: Catalogue = {
     'calendars.feedsIntro':
         'Un feed è un indirizzo privato a cui Google Calendar, Outlook, Calendario di Apple o un sito di prenotazioni possono abbonarsi. Mostra solo ciò che il suo ruolo può leggere e tralascia ciò che non occupa più le sue date, come una prenotazione annullata.',
     'calendars.wholeCollection': 'Tutto: {label}',
+    'calendars.lanesCut':
+        'Non tutti gli elementi ({lane}) sono elencati qui. Cerca per trovarne uno; quelli con un feed o un calendario importato sono sempre elencati.',
+    'calendars.findLane': 'Trova per nome',
+    'calendars.search': 'Cerca',
     'calendars.feedOn': 'Ha un indirizzo',
     'calendars.feedOff': 'Nessun indirizzo',
     'calendars.feedLine':
@@ -5933,6 +5937,10 @@ const it: Catalogue = {
         'Il tuo accesso a {collection} è limitato ad alcuni record o campi, quindi un feed che crei o rinnovi potrebbe mostrare più di quanto puoi vedere. Chiedi a qualcuno il cui accesso non è limitato.',
     'server.calendars.roleRotate':
         'Questo feed legge come {role}, che il tuo ruolo non copre, quindi non puoi dargli un nuovo indirizzo. Revocalo, o chiedi a qualcuno il cui ruolo copre {role}.',
+    'server.calendars.roleFields':
+        'Il ruolo {role} non può leggere {field}, che serve a un feed per collocare i suoi eventi. Scegli un ruolo che possa leggerlo.',
+    'server.calendars.roleFieldsRotate':
+        'Questo feed legge come {role}, che non può più leggere {field}, quindi il suo indirizzo non mostra nulla. Revocalo e crea un feed con un ruolo che possa leggere {field}.',
     'server.notification.calendarFailing':
         'Un calendario importato non viene recuperato da più di un giorno. La sua ultima copia buona è conservata; la sincronizzazione dei calendari dice quale e perché.',
     'roles.lock.calendarActions': 'Alla sincronizzazione dei calendari si applicano solo lettura e modifica.',

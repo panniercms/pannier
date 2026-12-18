@@ -2,6 +2,7 @@ package pannier
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync"
 
@@ -173,6 +174,10 @@ func stepRun(ctx context.Context) (run string, ok bool) {
 var queueTablesMigration = db.Migration{
 	Name: "2026_12_17_000200_create_queue_tables",
 	Run: func(ctx context.Context) error {
+		// Two of them given one name would leave one without its table.
+		if err := store.CheckFrameworkTableNames(ctx); err != nil {
+			return err
+		}
 		for _, t := range store.FrameworkTablesOf(ctx) {
 			var define func(*schema.Blueprint)
 			switch t.Kind {
@@ -240,29 +245,45 @@ var queueTablesMigration = db.Migration{
 // alone. As the queue's, they are created when store.FrameworkTablesOf
 // lists them, on the application's own database; an application that sets
 // DB_WORKFLOW_CONNECTION creates them on that connection itself.
+//
+// The five are one set, which workflow.CreateTables creates together: each
+// that exists must have Laravel Go's columns and unique keys, and some
+// without the others is an error naming the missing ones, never a
+// migration recorded as done that leaves a worker querying a missing table.
 var workflowTablesMigration = db.Migration{
 	Name: "2026_12_17_000300_create_workflow_tables",
 	Run: func(ctx context.Context) error {
-		listed := false
+		if err := store.CheckFrameworkTableNames(ctx); err != nil {
+			return err
+		}
+		var have, missing []string
 		for _, t := range store.FrameworkTablesOf(ctx) {
 			if t.Kind != store.TableWorkflow {
 				continue
 			}
-			listed = true
 			// A table in the place of one of them is another's, such as a
 			// collection's (store.CheckFrameworkTable).
 			if err := store.CheckFrameworkTable(ctx, t.Name); err != nil {
 				return err
 			}
+			exists, err := schema.HasTable(ctx, t.Name)
+			if err != nil {
+				return err
+			}
+			if exists {
+				have = append(have, t.Name)
+			} else {
+				missing = append(missing, t.Name)
+			}
 		}
-		if !listed {
+		switch {
+		case len(missing) == 0:
 			return nil
+		case len(have) == 0:
+			return workflow.CreateTables(ctx)
 		}
-		exists, err := schema.HasTable(ctx, "workflow_runs")
-		if err != nil || exists {
-			return err
-		}
-		return workflow.CreateTables(ctx)
+		return fmt.Errorf("pannier: the workflow tables are incomplete: %s exist, %s do not. Laravel Go creates the five together (workflow.CreateTables), so Pannier will not create some of them. If the existing ones hold no workflow runs you need, drop them and migrate again; otherwise create the missing ones with Laravel Go's columns, then migrate again",
+			strings.Join(have, ", "), strings.Join(missing, ", "))
 	},
 }
 

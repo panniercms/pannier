@@ -1052,9 +1052,28 @@ func (g *Pannier) seedEdited(ctx context.Context, name string) ([]string, error)
 }
 
 // forgetSeed stops tracking what a seed made (--forget): the records stay
-// and become the site's own.
-func forgetSeed(ctx context.Context, name string) (int64, error) {
-	return db.Table(seedsTable).WhereEq("seed", name).Delete(ctx)
+// and become the site's own, and it returns how many. The calendars the
+// seed's lanes import are removed instead, and counted apart: they are the
+// demo's (seed.json's calendars, such as one the demo's own code serves),
+// and kept they would go on blocking their lanes' dates after the demo
+// code is gone, from their last good copy.
+func (g *Pannier) forgetSeed(ctx context.Context, s Seed) (forgot, removed int64, err error) {
+	rows, err := seedRows(ctx, s.Name)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, row := range rows {
+		if row.Subject != access.CalendarImports || g.calendars == nil {
+			continue
+		}
+		err := g.calendars.DeleteSeeded(ctx, g.System(s.ActorName()).Principal(), row.SubjectID)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return 0, removed, fmt.Errorf("remove %s/%s: %w", row.Subject, row.Handle, err)
+		}
+		removed++
+	}
+	n, err := db.Table(seedsTable).WhereEq("seed", s.Name).Delete(ctx)
+	return n - removed, removed, err
 }
 
 // seedPublished counts, by seed, the records a seed made that are on the

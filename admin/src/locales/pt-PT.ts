@@ -5835,6 +5835,10 @@ const pt: Catalogue = {
     'calendars.feedsIntro':
         'Um feed é um endereço privado que o Google Calendar, o Outlook, o Calendário da Apple ou um site de reservas pode subscrever. Mostra apenas o que a sua função pode ler e deixa de fora o que já não ocupa as suas datas, como uma reserva cancelada.',
     'calendars.wholeCollection': 'Tudo: {label}',
+    'calendars.lanesCut':
+        'Nem todos os elementos ({lane}) estão listados aqui. Pesquise para encontrar um; os que têm um feed ou um calendário importado estão sempre listados.',
+    'calendars.findLane': 'Procurar por nome',
+    'calendars.search': 'Pesquisar',
     'calendars.feedOn': 'Tem endereço',
     'calendars.feedOff': 'Sem endereço',
     'calendars.feedLine': 'Lê como {role} · endereço que termina em {hint} · criado {date} · última leitura {read}',
@@ -5916,6 +5920,10 @@ const pt: Catalogue = {
         'O seu acesso a {collection} está limitado a alguns registos ou campos, por isso um feed que crie ou renove poderia mostrar mais do que pode ver. Peça a alguém cujo acesso não esteja limitado.',
     'server.calendars.roleRotate':
         'Este feed lê como {role}, que a sua função não abrange, por isso não lhe pode dar um endereço novo. Revogue-o, ou peça a alguém cuja função abranja {role}.',
+    'server.calendars.roleFields':
+        'A função {role} não pode ler {field}, de que um feed precisa para situar os seus eventos. Escolha uma função que o possa ler.',
+    'server.calendars.roleFieldsRotate':
+        'Este feed lê como {role}, que já não pode ler {field}, por isso o seu endereço não mostra nada. Revogue-o e crie um feed com uma função que possa ler {field}.',
     'server.notification.calendarFailing':
         'Um calendário importado não é obtido há mais de um dia. A sua última cópia boa é mantida; a sincronização de calendários diz qual é e porquê.',
     'roles.lock.calendarActions': 'À sincronização de calendários só se aplicam ler e editar.',

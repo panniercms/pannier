@@ -333,6 +333,27 @@ func (s *Store) fieldViewOf(ctx context.Context, policy access.Policy, ok bool, 
 	return newFieldView(c, HidesPrivate(p, d), rules, role, s.appFields(ctx, policy, ok, p, c, published))
 }
 
+// HiddenFields returns those of fields, top-level fields of collection,
+// that p may not see, filter or sort by when it lists what the site shows
+// (List without Draft): those its role's or the application's field rules
+// hide, and private ones when p is shown none. It returns a *DeniedError
+// when p may not read the collection. Code that lists records as a role
+// later, such as a calendar feed, checks with it that the fields it
+// filters and sorts on stay readable.
+func (s *Store) HiddenFields(ctx context.Context, p access.Principal, collection string, fields ...string) ([]string, error) {
+	c, fv, err := s.allowWith(ctx, s.decisions(p, false), collection)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, name := range fields {
+		if f := c.Field(name); f != nil && !fv.usable(f) {
+			out = append(out, name)
+		}
+	}
+	return out, nil
+}
+
 // viewOfDecision computes the field view of c for p after decision d,
 // reading the roles.
 func (s *Store) viewOfDecision(ctx context.Context, p access.Principal, d access.Decision, c *schema.Collection, published bool) (*fieldView, error) {

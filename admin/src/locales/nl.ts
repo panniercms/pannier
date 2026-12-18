@@ -5576,6 +5576,10 @@ const nl: Catalogue = {
     'calendars.feedsIntro':
         'Een feed is een privéadres waarop Google Agenda, Outlook, Apple Agenda of een boekingssite zich kan abonneren. Hij toont alleen wat zijn rol mag lezen en laat weg wat zijn data niet meer bezet, zoals een geannuleerde boeking.',
     'calendars.wholeCollection': 'Alle {label}',
+    'calendars.lanesCut':
+        'Niet elk item ({lane}) staat hier. Zoek om er een te vinden; items met een feed of een geïmporteerde agenda staan er altijd.',
+    'calendars.findLane': 'Zoeken op naam',
+    'calendars.search': 'Zoeken',
     'calendars.feedOn': 'Heeft een adres',
     'calendars.feedOff': 'Geen adres',
     'calendars.feedLine': 'Leest als {role} · adres eindigt op {hint} · gemaakt {date} · laatst gelezen {read}',
@@ -5658,6 +5662,10 @@ const nl: Catalogue = {
         'Je toegang tot {collection} is beperkt tot sommige records of velden, dus een feed die je maakt of vernieuwt, zou meer kunnen tonen dan je mag zien. Vraag het iemand wiens toegang niet beperkt is.',
     'server.calendars.roleRotate':
         'Deze feed leest als {role}, wat jouw rol niet dekt, dus je mag hem geen nieuw adres geven. Trek hem in, of vraag iemand wiens rol {role} dekt.',
+    'server.calendars.roleFields':
+        'De rol {role} mag {field} niet lezen, dat een feed nodig heeft om zijn afspraken te plaatsen. Kies een rol die het mag lezen.',
+    'server.calendars.roleFieldsRotate':
+        'Deze feed leest als {role}, die {field} niet meer mag lezen, dus het adres toont niets. Trek de feed in en maak er een met een rol die {field} mag lezen.',
     'server.notification.calendarFailing':
         'Een geïmporteerde agenda is al meer dan een dag niet opgehaald. De laatste goede kopie blijft bewaard; agendasynchronisatie zegt welke het is en waarom.',
     'roles.lock.calendarActions': 'Voor agendasynchronisatie gelden alleen lezen en bijwerken.',

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
@@ -75,7 +76,21 @@ func (h *Handlers) calendarSyncPage(r *web.Request) *web.Response {
 	lb := h.labels(r)
 	t := c.TimelineOf()
 	target := h.Store.Registry().Collection(c.Field(t.Lanes).Target)
-	lanes := h.lanes(r, c, t, nil, nil)
+	// The lanes to offer, at most the timeline's limit of them or those a
+	// search finds, and every lane with a feed or calendar besides, so
+	// Rotate, Revoke, Fetch now and Remove stay within reach however many
+	// lanes sort before it. Overview keeps only lanes p may read.
+	search := strings.TrimSpace(r.URL.Query().Get("q"))
+	var kept []map[string]any
+	for _, f := range ov.Feeds {
+		if f.Lane != "" {
+			kept = append(kept, map[string]any{"lane": f.Lane})
+		}
+	}
+	for _, im := range ov.Imports {
+		kept = append(kept, map[string]any{"lane": im.Lane})
+	}
+	lanes, cut := h.lanesMatching(r, c, t, nil, kept, search)
 	feeds := make([]map[string]any, 0, len(ov.Feeds))
 	for _, f := range ov.Feeds {
 		feeds = append(feeds, map[string]any{
@@ -97,6 +112,8 @@ func (h *Handlers) calendarSyncPage(r *web.Request) *web.Response {
 			"laneLabel": lb.singular(target), "laneField": lb.text(c.FieldLabel(c.Field(t.Lanes))),
 		},
 		"lanes":       lanes,
+		"lanesCut":    cut,
+		"search":      search,
 		"feedsOn":     c.CalendarFeedsOf() != nil,
 		"importsOn":   c.ImportsCalendars(),
 		"feeds":       feeds,

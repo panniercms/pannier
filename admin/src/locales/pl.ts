@@ -6095,6 +6095,10 @@ const pl: Catalogue = {
     'calendars.feedsIntro':
         'Kanał to prywatny adres, który mogą subskrybować Kalendarz Google, Outlook, Kalendarz Apple lub serwis rezerwacyjny. Pokazuje tylko to, co może czytać jego rola, i pomija to, co już nie zajmuje jego terminów, na przykład anulowaną rezerwację.',
     'calendars.wholeCollection': 'Wszystko: {label}',
+    'calendars.lanesCut':
+        'Nie każda pozycja ({lane}) jest tu wymieniona. Wyszukaj, aby ją znaleźć; każda z kanałem lub zaimportowanym kalendarzem jest zawsze wymieniona.',
+    'calendars.findLane': 'Znajdź po nazwie',
+    'calendars.search': 'Szukaj',
     'calendars.feedOn': 'Ma adres',
     'calendars.feedOff': 'Bez adresu',
     'calendars.feedLine': 'Czyta jako {role} · adres kończy się na {hint} · utworzony {date} · ostatni odczyt {read}',
@@ -6179,6 +6183,10 @@ const pl: Catalogue = {
         'Twój dostęp do {collection} jest ograniczony do niektórych rekordów lub pól, więc kanał, który utworzysz lub odnowisz, mógłby pokazać więcej, niż możesz zobaczyć. Poproś kogoś, czyj dostęp nie jest ograniczony.',
     'server.calendars.roleRotate':
         'Ten kanał czyta jako {role}, czego Twoja rola nie obejmuje, więc nie możesz nadać mu nowego adresu. Unieważnij go albo poproś kogoś, czyja rola obejmuje {role}.',
+    'server.calendars.roleFields':
+        'Rola {role} nie może odczytać pola {field}, którego kanał potrzebuje do umieszczenia wydarzeń. Wybierz rolę, która może je odczytać.',
+    'server.calendars.roleFieldsRotate':
+        'Ten kanał czyta jako {role}, która nie może już odczytać pola {field}, więc jego adres nic nie pokazuje. Unieważnij go i utwórz kanał z rolą, która może odczytać pole {field}.',
     'server.notification.calendarFailing':
         'Zaimportowanego kalendarza nie udało się pobrać od ponad doby. Jego ostatnia dobra kopia zostaje; synchronizacja kalendarzy mówi, który to i dlaczego.',
     'roles.lock.calendarActions': 'Do synchronizacji kalendarzy odnoszą się tylko odczyt i edycja.',

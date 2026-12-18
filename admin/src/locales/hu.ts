@@ -5608,6 +5608,10 @@ const hu: Catalogue = {
     'calendars.feedsIntro':
         'A hírcsatorna egy privát cím, amelyre a Google Naptár, az Outlook, az Apple Naptár vagy egy foglalási oldal feliratkozhat. Csak azt mutatja, amit a szerepköre olvashat, és kihagyja azt, ami már nem foglalja a dátumait, például egy lemondott foglalást.',
     'calendars.wholeCollection': 'Összes: {label}',
+    'calendars.lanesCut':
+        'Nem minden elem ({lane}) szerepel itt. Keressen rá; a csatornával vagy importált naptárral rendelkezők mindig szerepelnek.',
+    'calendars.findLane': 'Keresés név szerint',
+    'calendars.search': 'Keresés',
     'calendars.feedOn': 'Van címe',
     'calendars.feedOff': 'Nincs címe',
     'calendars.feedLine':
@@ -5688,6 +5692,10 @@ const hu: Catalogue = {
         'A(z) {collection} gyűjteményhez való hozzáférésed néhány rekordra vagy mezőre korlátozott, így egy általad létrehozott vagy megújított hírcsatorna többet mutathatna, mint amennyit láthatsz. Kérj meg valakit, akinek a hozzáférése nem korlátozott.',
     'server.calendars.roleRotate':
         'Ez a hírcsatorna {role} szerepkörként olvas, amelyet az Ön szerepköre nem fed le, így nem adhat neki új címet. Vonja vissza, vagy kérjen meg valakit, akinek a szerepköre lefedi a(z) {role} szerepkört.',
+    'server.calendars.roleFields':
+        'A(z) {role} szerepkör nem olvashatja a(z) {field} mezőt, amelyre egy csatornának szüksége van az események elhelyezéséhez. Válasszon olyan szerepkört, amely olvashatja.',
+    'server.calendars.roleFieldsRotate':
+        'Ez a csatorna a(z) {role} szerepkörként olvas, amely már nem olvashatja a(z) {field} mezőt, így a címe semmit sem mutat. Vonja vissza, és hozzon létre csatornát olyan szerepkörrel, amely olvashatja a(z) {field} mezőt.',
     'server.notification.calendarFailing':
         'Egy importált naptárat több mint egy napja nem sikerült letölteni. Az utolsó jó másolata megmarad; a naptárszinkronizálás megmondja, melyik és miért.',
     'roles.lock.calendarActions': 'A naptárszinkronizálásra csak az olvasás és a szerkesztés vonatkozik.',

@@ -1403,6 +1403,10 @@ export const en = {
     'calendars.feedsIntro':
         'A feed is a private address that Google Calendar, Outlook, Apple Calendar or a booking site can subscribe to. It shows only what its role may read, and leaves out what no longer holds its dates, such as a cancelled booking.',
     'calendars.wholeCollection': 'All {label}',
+    'calendars.lanesCut':
+        'Not every {lane} is listed here. Search to find one; each with a feed or an imported calendar is always listed.',
+    'calendars.findLane': 'Find by name',
+    'calendars.search': 'Search',
     'calendars.feedOn': 'Has an address',
     'calendars.feedOff': 'No address',
     'calendars.feedLine': 'Reads as {role} · address ending {hint} · made {date} · last read {read}',

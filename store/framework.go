@@ -115,9 +115,9 @@ func OnOwnDatabase(cfg *config.Config, name string) bool {
 	return name == "" || cfg != nil && name == cfg.Database.Default
 }
 
-// FrameworkTables returns Laravel Go's tables on the application's own
-// database, as cfg names them, or with Laravel Go's names when cfg is nil.
-func FrameworkTables(cfg *config.Config) []FrameworkTable {
+// frameworkTables returns Laravel Go's tables on the application's own
+// database, as cfg names them, before two of one name are made one.
+func frameworkTables(cfg *config.Config) []FrameworkTable {
 	var c config.Config
 	if cfg != nil {
 		c = *cfg
@@ -151,14 +151,70 @@ func FrameworkTables(cfg *config.Config) []FrameworkTable {
 	for _, w := range workflowShapes {
 		add(c.Workflow.Connection, frameworkOf(w.name, TableWorkflow, "the workflows", "", w.tableShape))
 	}
-	// Two queues of one table are one table.
+	return out
+}
+
+// FrameworkTables returns Laravel Go's tables on the application's own
+// database, as cfg names them, or with Laravel Go's names when cfg is nil.
+// Two queues of one table are one table. Two tables of different kinds
+// given one name are an error of the configuration, which
+// CheckFrameworkTables refuses at start-up; here the first is kept.
+func FrameworkTables(cfg *config.Config) []FrameworkTable {
 	seen := map[string]bool{}
-	return slices.DeleteFunc(out, func(t FrameworkTable) bool {
+	return slices.DeleteFunc(frameworkTables(cfg), func(t FrameworkTable) bool {
 		key := strings.ToLower(t.Name)
 		dup := seen[key]
 		seen[key] = true
 		return dup
 	})
+}
+
+// sharedNames returns an error when two of tables, before they are
+// deduplicated, have one name (compared without regard to case) but are
+// not both queues' jobs tables, which share one shape: as with
+// DB_QUEUE_TABLE=failed_jobs, which would leave the failed jobs without
+// their table's columns. It names both settings.
+func sharedNames(tables []FrameworkTable) error {
+	first := map[string]FrameworkTable{}
+	for _, t := range tables {
+		key := strings.ToLower(t.Name)
+		f, ok := first[key]
+		if !ok {
+			first[key] = t
+			continue
+		}
+		if f.Kind == t.Kind && t.Kind == TableJobs {
+			continue
+		}
+		switch {
+		case f.Setting != "" && t.Setting != "":
+			return fmt.Errorf("pannier: %s and %s both name the table %s, but Laravel Go keeps %s and %s in tables of different columns: give one of them another name",
+				f.Setting, t.Setting, t.Name, f.Use, t.Use)
+		case f.Setting == "" && t.Setting == "":
+			return fmt.Errorf("pannier: %s and %s both have the table %s", f.Use, t.Use, t.Name)
+		default:
+			fixed, set := f, t
+			if f.Setting != "" {
+				fixed, set = t, f
+			}
+			return fmt.Errorf("pannier: %s is set to %q, the fixed name of the table of %s: give %s another name with %s",
+				set.Setting, set.Name, fixed.Use, set.Use, set.Setting)
+		}
+	}
+	return nil
+}
+
+// CheckFrameworkTableNames returns an error when the configuration of the
+// application ctx carries gives two of Laravel Go's tables of different
+// columns one name (sharedNames), as Pannier's migrations check before
+// creating them. Laravel Go's own names never collide.
+func CheckFrameworkTableNames(ctx context.Context) (err error) {
+	defer func() {
+		if recover() != nil {
+			err = nil
+		}
+	}()
+	return sharedNames(frameworkTables(config.From(ctx)))
 }
 
 // FrameworkTablesOf returns FrameworkTables for the application ctx
@@ -231,7 +287,14 @@ func collisions(reg *pannierschema.Registry, tables []FrameworkTable) []*Framewo
 // whose tables would take one of Laravel Go's, as cfg names them.
 // It also refuses a table the application renamed into Pannier's own
 // names (pannier_…), which Pannier's migrations create and may change.
+//
+// Before either, it refuses two of Laravel Go's tables of different
+// columns given one name, such as DB_QUEUE_TABLE=failed_jobs, naming both
+// settings: one of them would be left without its table.
 func CheckFrameworkTables(reg *pannierschema.Registry, cfg *config.Config) error {
+	if err := sharedNames(frameworkTables(cfg)); err != nil {
+		return err
+	}
 	tables := FrameworkTables(cfg)
 	for _, t := range tables {
 		if t.Setting != "" && strings.HasPrefix(strings.ToLower(t.Name), "pannier_") {

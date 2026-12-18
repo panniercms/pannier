@@ -615,11 +615,6 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	if g.cfg.Site.Index != nil {
 		g.indexed = *g.cfg.Site.Index
 	}
-	// A collection named like one of Laravel Go's tables would share it
-	// (ADR 0050, section 6): the application does not start.
-	if err := store.CheckFrameworkTables(g.Registry(), app.Config()); err != nil {
-		return err
-	}
 	if err := g.registerMail(app); err != nil {
 		return err
 	}
@@ -884,7 +879,13 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 			s.Call(CalendarsFetchTask, g.FetchCalendars).EveryFiveMinutes().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
 		}
 	})
-	return nil
+	// A collection named like one of Laravel Go's tables would share it,
+	// and two of those tables given one name would leave one without its
+	// table (ADR 0050, section 6): the application does not start. Checked
+	// last, once the mailers and template functions are registered, so the
+	// refusal is the only error Laravel Go reports, not also a mailer
+	// MAIL_MAILER names that was never registered.
+	return store.CheckFrameworkTables(g.Registry(), app.Config())
 }
 
 // commands are the console commands of internal/commands, with what they

@@ -124,3 +124,23 @@ func TestCalendarDaysAheadOfUTC(t *testing.T) {
 	client.Get("/book/rooms?check_in=" + day(3) + "&check_out=" + day(4) + "&guests=2").AssertOK().
 		AssertSee("Riverside").AssertSee("Free from " + mustDay(day(5)))
 }
+
+// The 0.3 final review, medium 6: `pannier:seed fernhallow --forget` keeps
+// the demo's records as the owner's own, but removes Moorland Stays, the
+// demo's imported calendar, which would otherwise go on blocking
+// Riverside's nights after the demo code is gone.
+func TestForgettingTheSeedRemovesTheDemoCalendar(t *testing.T) {
+	client := tests.Seeded(t)
+	ctx := client.Context()
+	client.Command("pannier:seed fernhallow --forget").AssertSuccessful().
+		AssertErrorOutputContains("Removed 1 imported calendar of the fernhallow seed")
+	blocks, err := pannier.From(ctx).CalendarBlocks(ctx, content.Bookings.Name, soon(0), soon(30))
+	if err != nil || len(blocks) != 0 {
+		t.Fatalf("blocks after --forget: %+v %v; want none", blocks, err)
+	}
+	// The rooms and bookings stay.
+	rooms, err := pannier.From(ctx).System("Feature test").Collection(content.Rooms.Name).List(ctx)
+	if err != nil || rooms.Total == 0 {
+		t.Fatalf("rooms after --forget: %v %v", rooms.Total, err)
+	}
+}

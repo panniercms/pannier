@@ -29,6 +29,9 @@ import (
 var cacheTablesMigration = db.Migration{
 	Name: "2026_12_09_000615_create_cache_tables",
 	Run: func(ctx context.Context) error {
+		if err := store.CheckFrameworkTableNames(ctx); err != nil {
+			return err
+		}
 		for _, t := range store.FrameworkTablesOf(ctx) {
 			var define func(*schema.Blueprint)
 			switch t.Kind {

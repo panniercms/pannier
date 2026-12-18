@@ -706,6 +706,8 @@ var english = map[string]Forms{
 	"server.calendars.feedExists":              s("This already has a feed. Rotate its address to get a new one."),
 	"server.calendars.narrowed":                s("Your access to {collection} is limited to some records or fields, so a feed you make or rotate could show more than you may see. Ask someone whose access is not limited."),
 	"server.calendars.roleRotate":              s("This feed reads as {role}, which your role does not cover, so you may not give it a new address. Revoke it, or ask someone whose role covers {role}."),
+	"server.calendars.roleFields":              s("The role {role} may not read {field}, which a feed needs to place its events. Choose a role that may read it."),
+	"server.calendars.roleFieldsRotate":        s("This feed reads as {role}, which may no longer read {field}, so its address shows nothing. Revoke it and make a feed with a role that may read {field}."),
 	"server.calendars.feedMade":                s("The feed's address is ready. Copy it now: it is not shown again."),
 	"server.calendars.feedRotated":             s("The feed has a new address, and the old one no longer works. Copy it now: it is not shown again."),
 	"server.calendars.feedRevoked":             s("The feed's address no longer works."),

@@ -5839,6 +5839,10 @@ const ro: Catalogue = {
     'calendars.feedsIntro':
         'Un feed este o adresă privată la care se pot abona Google Calendar, Outlook, Calendarul Apple sau un site de rezervări. Arată doar ce poate citi rolul său și lasă deoparte ce nu-i mai ocupă datele, cum ar fi o rezervare anulată.',
     'calendars.wholeCollection': 'Toate: {label}',
+    'calendars.lanesCut':
+        'Nu fiecare element ({lane}) este listat aici. Căutați pentru a găsi unul; cele cu un flux sau un calendar importat sunt listate întotdeauna.',
+    'calendars.findLane': 'Găsiți după nume',
+    'calendars.search': 'Căutați',
     'calendars.feedOn': 'Are adresă',
     'calendars.feedOff': 'Fără adresă',
     'calendars.feedLine': 'Citește ca {role} · adresa se termină în {hint} · creată {date} · citită ultima dată {read}',
@@ -5922,6 +5926,10 @@ const ro: Catalogue = {
         'Accesul tău la {collection} este limitat la unele înregistrări sau câmpuri, așa că un feed pe care îl creezi sau îl reînnoiești ar putea arăta mai mult decât ai voie să vezi. Roagă pe cineva al cărui acces nu este limitat.',
     'server.calendars.roleRotate':
         'Acest flux citește ca {role}, rol pe care rolul dvs. nu îl acoperă, așa că nu îi puteți da o adresă nouă. Revocați-l sau rugați pe cineva al cărui rol acoperă {role}.',
+    'server.calendars.roleFields':
+        'Rolul {role} nu poate citi {field}, de care un flux are nevoie pentru a-și plasa evenimentele. Alegeți un rol care îl poate citi.',
+    'server.calendars.roleFieldsRotate':
+        'Acest flux citește ca {role}, care nu mai poate citi {field}, așa că adresa lui nu arată nimic. Revocați-l și creați un flux cu un rol care poate citi {field}.',
     'server.notification.calendarFailing':
         'Un calendar importat nu a mai fost preluat de peste o zi. Ultima lui copie bună este păstrată; sincronizarea calendarelor spune care este și de ce.',
     'roles.lock.calendarActions': 'Pentru sincronizarea calendarelor se aplică doar citirea și actualizarea.',

@@ -411,6 +411,10 @@ restored from History. This is the difference from Payload's seed, which drops t
 
 `--forget` deletes the seed's rows from `pannier_seeds` and nothing else: the demo records
 become ordinary records, for someone who builds their real site on the demo pages.
+(2026-12-18, the 0.3 final review: the one exception is the calendars a seed's lanes
+import (ADR 0050, calendar sync), which `--forget` removes. They are the demo's, often
+served by the demo's own code, and kept they would go on blocking their lanes' dates from
+their last good copy after that code is gone.)
 
 Why a table and not matching by a unique field (slug, email): several collections have no
 unique field (testimonials, FAQ-like records), media have none, and a table also tells

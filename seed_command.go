@@ -79,7 +79,11 @@ func (sc *seedCommand) Run(ctx context.Context, c *console.Console) error {
 	}
 	for _, s := range seeds {
 		if sc.forget {
-			n, err := forgetSeed(ctx, s.Name)
+			n, removed, err := g.forgetSeed(ctx, s)
+			if removed > 0 {
+				c.Successf("Removed %s of the %s seed: kept, %s go on blocking dates after the demo is gone.",
+					cli.Counted(removed, "imported calendar", "imported calendars"), s.Name, cli.Plural(removed, "it would", "they would"))
+			}
 			if err != nil {
 				return err
 			}
