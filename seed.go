@@ -1005,7 +1005,7 @@ func (r *seedRun) removeAll(ctx context.Context) error {
 			case access.Roles:
 				err = accounts.DeleteRole(ctx, p, row.Handle)
 			case access.CalendarImports:
-				err = r.g.calendars.DeleteSeeded(ctx, p, row.SubjectID)
+				_, err = r.g.calendars.DeleteSeeded(ctx, p, row.SubjectID)
 			default:
 				if r.g.Registry().Collection(subject) == nil {
 					continue
@@ -1057,23 +1057,40 @@ func (g *Pannier) seedEdited(ctx context.Context, name string) ([]string, error)
 // demo's (seed.json's calendars, such as one the demo's own code serves),
 // and kept they would go on blocking their lanes' dates after the demo
 // code is gone, from their last good copy.
-func (g *Pannier) forgetSeed(ctx context.Context, s Seed) (forgot, removed int64, err error) {
+//
+// With dryRun it changes nothing and returns what it would do.
+func (g *Pannier) forgetSeed(ctx context.Context, s Seed, dryRun bool) (forgot, removed int64, err error) {
 	rows, err := seedRows(ctx, s.Name)
 	if err != nil {
 		return 0, 0, err
 	}
+	var imports int64
 	for _, row := range rows {
-		if row.Subject != access.CalendarImports || g.calendars == nil {
+		if row.Subject != access.CalendarImports {
 			continue
 		}
-		err := g.calendars.DeleteSeeded(ctx, g.System(s.ActorName()).Principal(), row.SubjectID)
-		if err != nil && !errors.Is(err, store.ErrNotFound) {
+		imports++
+		if g.calendars == nil {
+			continue
+		}
+		var there bool
+		if dryRun {
+			there, err = g.calendars.SeededExists(ctx, row.SubjectID)
+		} else {
+			there, err = g.calendars.DeleteSeeded(ctx, g.System(s.ActorName()).Principal(), row.SubjectID)
+		}
+		if err != nil {
 			return 0, removed, fmt.Errorf("remove %s/%s: %w", row.Subject, row.Handle, err)
 		}
-		removed++
+		if there {
+			removed++
+		}
+	}
+	if dryRun {
+		return int64(len(rows)) - imports, removed, nil
 	}
 	n, err := db.Table(seedsTable).WhereEq("seed", s.Name).Delete(ctx)
-	return n - removed, removed, err
+	return n - imports, removed, err
 }
 
 // seedPublished counts, by seed, the records a seed made that are on the

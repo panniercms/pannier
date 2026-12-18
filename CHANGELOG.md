@@ -48,8 +48,9 @@ release may break the public API; a patch release never does. See
   collection's Calendar sync page, under the new `@calendars` subject. Fernhallow House
   offers a feed for each room (an administrator makes each address) and imports a sample
   calendar for its Riverside room, which `pannier:seed fernhallow --forget` removes:
-  `--forget` removes the calendars a seed's lanes import, and keeps its other records as
-  yours. After its security
+  `--forget` removes the calendars the seed itself created (whether or not the timeline
+  still imports calendars; `--dry-run` shows what it would do and changes nothing), and keeps
+  its other records as yours. After its security
   review: a lane's feed and calendars are shown and changed only by someone who may read
   the lane; rotating needs a role covering the feed's; a feed whose role was made full
   access is refused, and deleting a role revokes its feeds; deleting a lane removes its

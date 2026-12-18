@@ -1483,14 +1483,33 @@ func (s *Service) SeedImport(ctx context.Context, actor access.Principal, name s
 	return r.ID, true, s.store(ctx, claimed, claimed.Generation, Parsed{Busy: busy}, clock.Now(ctx).UTC(), "", "")
 }
 
-// DeleteSeeded removes an imported calendar a seed made, as actor.
-func (s *Service) DeleteSeeded(ctx context.Context, actor access.Principal, id string) error {
-	r, err := findImport(ctx, id, false)
+// DeleteSeeded removes an imported calendar a seed made, as actor, with its
+// blocked ranges and a version, and reports whether there was one to
+// remove. It does not ask whether the collection still offers imports: a
+// timeline whose imports were taken out keeps the rows, which would block
+// dates again when they come back.
+func (s *Service) DeleteSeeded(ctx context.Context, actor access.Principal, id string) (bool, error) {
+	removed := false
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		r, err := findImport(ctx, id, true)
+		if errors.Is(err, errNoRow) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		removed = true
+		return removeImport(ctx, actor, r, r.Lane)
+	})
+	return removed, err
+}
+
+// SeededExists reports whether the imported calendar a seed made is still
+// there, for a dry run of pannier:seed --forget.
+func (s *Service) SeededExists(ctx context.Context, id string) (bool, error) {
+	_, err := findImport(ctx, id, false)
 	if errors.Is(err, errNoRow) {
-		return nil
+		return false, nil
 	}
-	if err != nil {
-		return err
-	}
-	return s.RemoveImport(ctx, actor, r.Collection, id)
+	return err == nil, err
 }

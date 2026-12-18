@@ -78,8 +78,17 @@ func (sc *seedCommand) Run(ctx context.Context, c *console.Console) error {
 		}
 	}
 	for _, s := range seeds {
+		if sc.forget && sc.dryRun {
+			n, removed, err := g.forgetSeed(ctx, s, true)
+			if err != nil {
+				return err
+			}
+			c.Infof("Dry run: --forget would remove %s of the %s seed and stop tracking %s, which would stay as your own. Nothing was changed.",
+				cli.Counted(removed, "imported calendar", "imported calendars"), s.Name, cli.Counted(n, "record", "records"))
+			continue
+		}
 		if sc.forget {
-			n, removed, err := g.forgetSeed(ctx, s)
+			n, removed, err := g.forgetSeed(ctx, s, false)
 			if removed > 0 {
 				c.Successf("Removed %s of the %s seed: kept, %s go on blocking dates after the demo is gone.",
 					cli.Counted(removed, "imported calendar", "imported calendars"), s.Name, cli.Plural(removed, "it would", "they would"))

@@ -144,3 +144,22 @@ func TestForgettingTheSeedRemovesTheDemoCalendar(t *testing.T) {
 		t.Fatalf("rooms after --forget: %v %v", rooms.Total, err)
 	}
 }
+
+// A dry run of --forget changes nothing: the demo calendar keeps blocking
+// and the seed still tracks its records (the final recheck).
+func TestForgettingTheSeedDryRunChangesNothing(t *testing.T) {
+	client := tests.Seeded(t)
+	ctx := client.Context()
+	before, err := pannier.From(ctx).CalendarBlocks(ctx, content.Bookings.Name, soon(0), soon(30))
+	if err != nil || len(before) == 0 {
+		t.Fatalf("blocks before: %+v %v", before, err)
+	}
+	client.Command("pannier:seed fernhallow --forget --dry-run").AssertSuccessful().
+		AssertErrorOutputContains("Nothing was changed")
+	after, err := pannier.From(ctx).CalendarBlocks(ctx, content.Bookings.Name, soon(0), soon(30))
+	if err != nil || len(after) != len(before) {
+		t.Fatalf("blocks after a dry run: %d, want %d (%v)", len(after), len(before), err)
+	}
+	client.Command("pannier:seed fernhallow --forget").AssertSuccessful().
+		AssertErrorOutputContains("Removed 1 imported calendar of the fernhallow seed")
+}

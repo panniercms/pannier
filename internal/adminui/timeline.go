@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
@@ -213,6 +214,10 @@ func (h *Handlers) lanesMatching(r *web.Request, c *schema.Collection, t *schema
 		}
 		page, err := h.Store.List(r, principal(r), target.Name, opts)
 		if err != nil {
+			// Never a short list that looks whole: the page says the lanes
+			// were cut, and the cause is in the server's log.
+			laravel.Report(r, err)
+			cut = true
 			break
 		}
 		h.fillTitles(r, target, page.Items, locale)

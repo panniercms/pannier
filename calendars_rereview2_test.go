@@ -359,3 +359,41 @@ func TestCalendarFormerLaneWaitsForTheUpgrade(t *testing.T) {
 		t.Fatalf("a record no feed names: %v", err)
 	}
 }
+
+// A seed's imported calendar is removed with its blocked ranges even when
+// the timeline no longer imports calendars, and only a calendar that was
+// there counts as removed (the final recheck).
+func TestDeleteSeededIgnoresTheTimelinesOptions(t *testing.T) {
+	client, g := berths(t, func(_, sailings *schema.Collection) {
+		sailings.Views = nil
+	}, nil, laravel.Options{}, nil)
+	ctx := client.Context()
+	cabins := g.System("Test").Collection("cabins")
+	rec, err := cabins.Create(ctx, map[string]any{"name": "Fore"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fore := rec["id"].(string)
+	importID := "01a00000-0000-7000-8000-0000000000f4"
+	now := time.Now().UTC()
+	if err := db.Table(calendar.ImportsTable).Insert(ctx, db.Values{
+		"id": importID, "collection": "sailings", "lane": fore, "name": "Seaways", "url": "sealed", "url_masked": "https://example.com/…", "created_at": now, "updated_at": now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ReplaceBlocks(ctx, importID, "Seaways", "sailings", "cabins", fore, []store.Block{{Start: "2027-12-19", End: "2027-12-21"}}); err != nil {
+		t.Fatal(err)
+	}
+	removed, err := g.CalendarService().DeleteSeeded(ctx, g.System("Test").Principal(), importID)
+	if err != nil || !removed {
+		t.Fatalf("DeleteSeeded: %v %v; want removed", removed, err)
+	}
+	for _, table := range []string{calendar.ImportsTable, store.BlocksTable} {
+		if n, err := db.Table(table).Count(ctx); err != nil || n != 0 {
+			t.Fatalf("%s after DeleteSeeded: %d %v", table, n, err)
+		}
+	}
+	if removed, err := g.CalendarService().DeleteSeeded(ctx, g.System("Test").Principal(), importID); err != nil || removed {
+		t.Fatalf("a second DeleteSeeded: %v %v; want nothing removed", removed, err)
+	}
+}
