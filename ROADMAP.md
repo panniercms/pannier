@@ -798,7 +798,7 @@ Not yet given a release:
   per subscription, payload projections or a Slack-shaped format, static egress addresses,
   and an ML-DSA scheme if receivers ask.
 
-## 0.3 (planned)
+## 0.3 (released 2026-12-18)
 
 Background work and calendar sync ([ADR 0050](docs/adr/0050-applications.md) phase 4).
 

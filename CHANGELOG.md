@@ -8,6 +8,10 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-18
+
+Starters: what changed in them since v0.2.0 is `git diff v0.2.0 v0.3.0 -- starters/`.
+
 ### Breaking
 
 - **A collection that takes a table Pannier now reserves stops the application at
