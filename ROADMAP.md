@@ -834,6 +834,21 @@ arrivals report (phase 4, part 3). They were built and reviewed three times, and
 review still found the payment pattern unsafe to copy (a mail retry to an old address, a
 revision race on PostgreSQL, refund states); the work is kept on the `payments-0.4` branch.
 
+## Before 1.0
+
+After 1.0 a minor release never breaks a site's code, so what changes import paths or the
+public API's shape happens before it, a little at a time, each step under Breaking.
+
+- **Split the root package.** `github.com/panniercms/pannier` holds 55 files and 165
+  exported names: forms, SEO, menus, redirects, calendars, mail, webhooks and the rest
+  beside the core. Features move into packages of their own (`pannier/forms`,
+  `pannier/seo`, …) so each one's API and guide stand apart and the root keeps only what
+  every application uses (`Config`, `Content`, the hooks). Each move needs an ADR note
+  listing the names it changes, and the starters and `app/` move with it.
+- **An "Upgrading Pannier" guide** (`docs/upgrading.md`): what `go get` changes and what it
+  never touches, back up, build, `pannier:migrate`, deploy, roll back; what a starter's
+  copy gets (nothing, the starter diff by hand); and v2's new import path.
+
 ## Later
 
 GraphQL, SSO, per-locale publishing (localisation phase 3, ADR 0029), live
