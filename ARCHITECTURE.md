@@ -124,6 +124,22 @@ internal/webhooksvc The webhooks' service over internal/webhooks: the permission
                   the API's and pannier:webhooks' adapters. The root package
                   (webhooks.go) keeps the public types and hands it Pannier's
                   events.
+internal/calendar Calendar sync (ADR 0050, phase 4): RFC 5545 written and read
+                  with the standard library, the feeds' hashed tokens
+                  (pannier_calendar_feeds), the imported calendars
+                  (pannier_calendar_imports, addresses encrypted with APP_KEY),
+                  the guarded fetch, and the service the admin, the feed's
+                  address, the scheduler and seeds call. The blocked ranges
+                  are the store's (pannier_calendar_blocks), which NoOverlap
+                  reads.
+internal/netguard The dial-time address check shared by the mailer, webhooks and
+                  calendar sync:
+internal/jobs     The Jobs tool's reads and actions (ADR 0050, section 6): Laravel Go's
+                  database queue, failed jobs and workflow runs, by name, never a
+                  payload; Retry and Cancel with their audit events under @jobs.
+internal/background Which queued job or workflow step a ctx runs in, for audit (a
+                  core package, which may not import Laravel Go's queue): the root
+                  package fills it in from queue.AttemptOf and workflow.CurrentStep.
 internal/netguard The dial-time address check shared by the mailer and webhooks:
                   cloud metadata always refused, private and loopback unless
                   allowed. Standard library only.

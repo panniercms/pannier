@@ -546,7 +546,10 @@ comparison recommends moving them to Milestone 2.
 
 ### 34. A Jobs tool in the admin
 
-- **Status:** planned as part of ADR 0050 phase 4 (background work), after 0.1.
+- **Status:** built (2026-12-17) as ADR 0050 phase 4, part 1: Settings → Jobs with queued,
+  failed and workflow runs ("processes"), Retry and Cancel, under `@jobs`
+  ([docs/background.md](background.md#the-jobs-tool)). Recent jobs that succeeded are not
+  shown: Laravel Go keeps no record of them (an open question in ADR 0050's note).
 - **Problem:** Scheduled publishes, mail and (later) webhooks run on Laravel Go's queue,
   and nobody can see a failed job without the logs.
 - **Idea:** A Jobs tool listing queued, failed and recent jobs with their error, Retry and

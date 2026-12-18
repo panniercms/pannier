@@ -73,8 +73,10 @@ func isAllowedInternal(pkg string) bool {
 	// HTTP (ADR 0033), so the generators' fixtures can use the collection.
 	// internal/sitestrings keeps the string screen's source hashes with
 	// the store and no HTTP (ADR 0046); it is core itself.
+	// internal/background imports nothing: the root package tells audit
+	// through it which job a ctx runs in (ADR 0050, section 6).
 	return strings.HasSuffix(pkg, "/internal/brand") || strings.HasSuffix(pkg, "/internal/redirects") ||
-		strings.HasSuffix(pkg, "/internal/sitestrings")
+		strings.HasSuffix(pkg, "/internal/sitestrings") || strings.HasSuffix(pkg, "/internal/background")
 }
 
 // TestMailerStandsAlone keeps the mailer package free of Pannier's own

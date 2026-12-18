@@ -144,10 +144,17 @@ func (p Plan) Apply(ctx context.Context, allowDestructive bool) error {
 // that strips it. Steps that move such items also update the index of
 // references inside them, and a last step records the new shapes.
 func PlanMigration(ctx context.Context, reg *pannierschema.Registry) (Plan, error) {
+	// A collection whose tables would take one of Laravel Go's would take
+	// that table for its own and drop its columns: the plan is refused
+	// whole (FrameworkTable).
+	if refused := frameworkSteps(ctx, reg); len(refused) > 0 {
+		return Plan{Steps: refused}, nil
+	}
 	tables, err := schema.Tables(ctx)
 	if err != nil {
 		return Plan{}, err
 	}
+	tables = withoutFrameworkTables(ctx, tables)
 	have := map[string]bool{}
 	for _, t := range tables {
 		have[t.Name] = true
@@ -313,6 +320,16 @@ func PlanMigration(ctx context.Context, reg *pannierschema.Registry) (Plan, erro
 		plan.Steps = append(plan.Steps, recordLocalesStep(def))
 	}
 	return plan, nil
+}
+
+// frameworkSteps returns a refused step for each collection whose tables
+// would take one of Laravel Go's (FrameworkTable).
+func frameworkSteps(ctx context.Context, reg *pannierschema.Registry) []Step {
+	var out []Step
+	for _, e := range collisions(reg, FrameworkTablesOf(ctx)) {
+		out = append(out, Step{Risk: Refused, Summary: e.Error()})
+	}
+	return out
 }
 
 // isLinkTable reports whether table is the link table of one of c's fields.

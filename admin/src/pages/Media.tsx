@@ -74,6 +74,7 @@ import {
 } from '@/components/ui';
 import { changeLabeler } from '@/lib/changes';
 import { useDelayedFlag, useReloading } from '@/lib/delayed';
+import { historyActor } from '@/lib/jobs';
 import { inlineArrow, isRtl } from '@/lib/direction';
 import { display, formatDate, opVerb, timeAgo } from '@/lib/format';
 import { aiNote, isSuggested, noSuggestions } from '@/lib/ai';
@@ -1834,7 +1835,7 @@ function MediaDetails({
                             <li key={v.number} className="flex items-start gap-2.5 text-[13px]">
                                 <Avatar name={v.actor} size="sm" kind={v.actorKind} />
                                 <p className="min-w-0 flex-1">
-                                    <span className="font-medium">{v.actor}</span>{' '}
+                                    <span className="font-medium">{historyActor(v)}</span>{' '}
                                     <span className="text-muted">
                                         {v.op === 'create'
                                             ? t('media.uploadedIt')

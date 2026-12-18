@@ -117,6 +117,10 @@ const (
 	// after a success, then at most one a day per webhook.
 	WebhookFailing = "webhook.failing"
 
+	// CalendarFailing: an imported calendar has failed to fetch for a
+	// day (ADR 0050, calendar sync); once until it is fetched again.
+	CalendarFailing = "calendar.failing"
+
 	// ReleaseFailed: a scheduled release could not be published and is
 	// open again (ADR 0031, section 3).
 	ReleaseFailed = "release.failed"
@@ -133,7 +137,7 @@ const (
 )
 
 // Kinds lists the kinds Pannier writes today.
-var Kinds = []string{ScheduleFailed, UserDeactivated, UserReactivated, InviteAccepted, ResetLinkUsed, MailFailed, MailAlert, CommentMentioned, CommentReplied, ReviewRequested, ReviewApproved, ChangesRequested, WebhookDisabled, WebhookFailing, ReleaseFailed, ReleasePublished}
+var Kinds = []string{ScheduleFailed, UserDeactivated, UserReactivated, InviteAccepted, ResetLinkUsed, MailFailed, MailAlert, CommentMentioned, CommentReplied, ReviewRequested, ReviewApproved, ChangesRequested, WebhookDisabled, WebhookFailing, CalendarFailing, ReleaseFailed, ReleasePublished}
 
 // Account is the subject of an item about the recipient's own account,
 // such as "an administrator reactivated your account".

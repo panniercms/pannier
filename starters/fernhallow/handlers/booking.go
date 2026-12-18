@@ -353,6 +353,18 @@ func options(r *web.Request, ask Ask) ([]Option, error) {
 		}
 		taken[room] = append(taken[room], [2]time.Time{content.ToDate(b["check_in"]), content.ToDate(b["check_out"])})
 	}
+	// Dates a booking site's calendar blocks are taken too: NoOverlap
+	// refuses them as it refuses another stay (content/bookings.go).
+	blocks, err := pannier.From(r).CalendarBlocks(r, content.Bookings.Name, ask.CheckIn.Format(time.DateOnly), horizon.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range blocks {
+		taken[b.Lane] = append(taken[b.Lane], [2]time.Time{content.ToDate(b.Start), content.ToDate(b.End)})
+	}
+	for room := range taken {
+		slices.SortFunc(taken[room], func(a, b [2]time.Time) int { return a[0].Compare(b[0]) })
+	}
 	nights := ask.Nights()
 	var out []Option
 	for _, room := range rooms {
@@ -440,6 +452,14 @@ func calendar(r *web.Request, rooms []store.Record) (*Calendar, error) {
 	end := last.AddDate(0, 0, maxNights)
 	nights := content.Nights(from, end)
 	taken := map[string][]bool{}
+	take := func(room string, in, out time.Time) {
+		if taken[room] == nil {
+			taken[room] = make([]bool, nights)
+		}
+		for i := max(0, content.Nights(from, in)); i < nights && from.AddDate(0, 0, i).Before(out); i++ {
+			taken[room][i] = true
+		}
+	}
 	for b, err := range pannier.From(r).Site().Collection("bookings").
 		Where("check_in", pannier.Lt, end.Format(time.DateOnly)).
 		Where("check_out", pannier.Gt, from.Format(time.DateOnly)).
@@ -452,13 +472,15 @@ func calendar(r *web.Request, rooms []store.Record) (*Calendar, error) {
 		if m, ok := b["room"].(map[string]any); ok {
 			room = fmt.Sprint(m["id"])
 		}
-		if taken[room] == nil {
-			taken[room] = make([]bool, nights)
-		}
-		in, out := content.ToDate(b["check_in"]), content.ToDate(b["check_out"])
-		for i := max(0, content.Nights(from, in)); i < nights && from.AddDate(0, 0, i).Before(out); i++ {
-			taken[room][i] = true
-		}
+		take(room, content.ToDate(b["check_in"]), content.ToDate(b["check_out"]))
+	}
+	// Dates a booking site's calendar blocks are taken too.
+	blocks, err := pannier.From(r).CalendarBlocks(r, content.Bookings.Name, from.Format(time.DateOnly), end.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range blocks {
+		take(b.Lane, content.ToDate(b.Start), content.ToDate(b.End))
 	}
 	c := &Calendar{From: from.Format(time.DateOnly), Last: last.Format(time.DateOnly), Max: maxNights}
 	for _, room := range rooms {

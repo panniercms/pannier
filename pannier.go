@@ -62,11 +62,13 @@ import (
 	"github.com/panniercms/pannier/internal/api"
 	"github.com/panniercms/pannier/internal/backup"
 	"github.com/panniercms/pannier/internal/brand"
+	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/commands"
 	"github.com/panniercms/pannier/internal/dashboard"
 	"github.com/panniercms/pannier/internal/doctor"
+	"github.com/panniercms/pannier/internal/jobs"
 	"github.com/panniercms/pannier/internal/labels"
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
@@ -150,6 +152,14 @@ type Config struct {
 	// ("@actions/<ID>"), and runs as the person in one transaction. See
 	// actions.go and docs/applications.md.
 	Actions []Action
+	// Workflows lists a zero value of each of the application's workflows
+	// (ADR 0050, section 6), such as workflows.HoldBooking{}: Laravel Go's
+	// durable processes, which wait for a webhook or a time. Pannier
+	// registers them with Laravel Go, as laravel.Options.Workflows does,
+	// and creates Laravel Go's workflow tables in its migrations, which it
+	// does only for an application that lists some here. List them here
+	// rather than in laravel.Options.Workflows. See docs/background.md.
+	Workflows []any
 	// APIVersion is the version reported in the OpenAPI document, such as
 	// your application's release. It defaults to 0.0.0.
 	APIVersion string
@@ -376,6 +386,8 @@ type Pannier struct {
 	// hooks is the webhooks' delivery (ADR 0045, webhooks.go), set by
 	// Register.
 	hooks *webhooksvc.Service
+	// calendars is calendar sync (ADR 0050): feeds out, calendars in.
+	calendars *calendar.Service
 }
 
 // New checks the collections and returns a Pannier ready to install.
@@ -517,7 +529,7 @@ func New(cfg Config) (*Pannier, error) {
 	g.releases = g.releaseListeners()
 	// Pannier's own hooks run before the application's, so these see the
 	// redirects' paths normalised.
-	options = append(append(append(append(append(options, g.redirectHooks()...), g.formHooks()...), g.stringHooks()...), hooks...), store.WithDispatch(g.dispatch), store.WithComputed(computed{g}), store.WithCommented(g.commented), store.WithReviewed(g.reviewed), store.WithReleaseChanges(g.releaseChanged), store.WithThreadResolved(g.threadResolved), store.WithSubmissionsErased(g.submissionsErased))
+	options = append(append(append(append(append(append(options, g.redirectHooks()...), g.formHooks()...), g.stringHooks()...), g.calendarHooks()...), hooks...), store.WithDispatch(g.dispatch), store.WithComputed(computed{g}), store.WithCommented(g.commented), store.WithReviewed(g.reviewed), store.WithReleaseChanges(g.releaseChanged), store.WithThreadResolved(g.threadResolved), store.WithSubmissionsErased(g.submissionsErased))
 	g.store = store.New(reg, options...)
 	return g, nil
 }
@@ -603,6 +615,11 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	if g.cfg.Site.Index != nil {
 		g.indexed = *g.cfg.Site.Index
 	}
+	// A collection named like one of Laravel Go's tables would share it
+	// (ADR 0050, section 6): the application does not start.
+	if err := store.CheckFrameworkTables(g.Registry(), app.Config()); err != nil {
+		return err
+	}
 	if err := g.registerMail(app); err != nil {
 		return err
 	}
@@ -661,6 +678,15 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		g.admin.Redirects = adminRedirects{g}
 	}
 	g.admin.Webhooks = g.hooks.Admin()
+	// Calendar sync (ADR 0050): feeds and imported calendars. A feed's
+	// token is its credential: it leaves every request's path before
+	// anything else runs (feedPaths), whether or not a collection offers
+	// feeds today, so no log line or trace keeps it.
+	g.calendars = g.newCalendars()
+	if g.hasCalendars() {
+		g.admin.Calendars = g.calendars
+	}
+	app.Middleware(func(m *laravel.Middleware) { m.Global.Prepend(feedPaths{}) })
 	// The string translation screen (ADR 0046).
 	g.admin.Strings = g.stringsName
 	// The application's dashboard widgets (ADR 0047, phase 2).
@@ -669,8 +695,11 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	if len(g.cfg.Actions) > 0 {
 		g.admin.Actions = actionService{g}
 	}
+	g.admin.Workflows = len(g.cfg.Workflows) > 0
 
-	app.Migrations(systemMigrations()...)
+	app.Migrations(g.migrations()...)
+	// The application's workflows (ADR 0050, section 6).
+	app.Workflows(g.cfg.Workflows...)
 	// Transports wrapped with mailer.Logged find the email log here.
 	app.Services(mailLogger{g})
 	app.Seeders(laravel.Seeder{Name: brand.Slug, Run: g.seedDevAdmin})
@@ -782,14 +811,15 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 			Forms:     g.apiForms(),
 			Preview:   apiPreview{g},
 			Webhooks:  g.hooks.API(),
+			Calendars: g.calendarFeeds(),
 		}.Routes(route)
 	})
 
 	app.Commands(g.commands().Commands()...)
 	app.Commands(
 		&doctor.Command{Env: g.doctorEnv, Checks: g.doctorChecks},
-		&backup.BackupCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: systemMigrations()},
-		&backup.RestoreCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: systemMigrations(), PauseWebhooks: webhooksvc.PauseAfterRestore, Reapply: g.reapplyDeletions},
+		&backup.BackupCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: g.migrations()},
+		&backup.RestoreCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: g.migrations(), PauseWebhooks: webhooksvc.PauseAfterRestore, Reapply: g.reapplyDeletions},
 		&seedCommand{g: g},
 		&mailsvc.Command{Tester: g.mailTester},
 		&mailsvc.Reencrypt{},
@@ -848,6 +878,11 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		s.Call(WebhooksPruneTask, g.PruneWebhooks).DailyAt("03:45").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// Idempotency keys of creates (ADR 0050), a day after they were sent.
 		s.Call(IdempotencyPruneTask, g.PruneIdempotency).DailyAt("03:50").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		// Imported calendars (ADR 0050, calendar sync), each at most every
+		// fifteen minutes.
+		if g.hasCalendars() {
+			s.Call(CalendarsFetchTask, g.FetchCalendars).EveryFiveMinutes().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
+		}
 	})
 	return nil
 }
@@ -856,7 +891,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 // read from this installation.
 func (g *Pannier) commands() *commands.Install {
 	return &commands.Install{
-		Store: g.store, Migrations: systemMigrations(), Admin: g.admin,
+		Store: g.store, Migrations: g.migrations(), Admin: g.admin,
 		AuditRetention: g.cfg.AuditRetention,
 		Translations:   g.translations, TranslationsSet: g.cfg.AdminTranslations != nil, AppLabels: g.appLabels(),
 		OpenAPI:      g.OpenAPI,
@@ -876,7 +911,7 @@ func (g *Pannier) commands() *commands.Install {
 // them with the application's migrations; pannier:migrate runs them too, so
 // an application without migrations of its own needs only pannier:migrate.
 func systemMigrations() []db.Migration {
-	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, webhooks.Migration, webhooks.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, webhooks.ReadsAsMigration, webhooks.URLMigration, sitestrings.Migration, dashboard.Migration, webhooks.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration, ai.TuningMigration)
+	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, webhooks.Migration, webhooks.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, webhooks.ReadsAsMigration, webhooks.URLMigration, sitestrings.Migration, dashboard.Migration, webhooks.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration, ai.TuningMigration, calendar.Migration, store.BlocksMigration, calendar.StateMigration, calendar.UpgradeMigration, audit.JobMigration, queueTablesMigration, jobs.ClaimsMigration)
 }
 
 // seedDevAdmin creates an admin account when db:seed runs in a local

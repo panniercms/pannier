@@ -65,6 +65,8 @@ three merged, newest first.
 | `access.simulated` | A full-access administrator opened the admin as another user ("View as", [permissions.md](permissions.md#view-as)) | The administrator is the actor, the user the subject; `title` (their name) and `role` |
 | `agent.refused` | An AI agent's tool call was refused for want of permission ([agents.md](agents.md)) | `tool`, `collection`, `reason`, `scope`, `client`; once per token and reason an hour |
 | `action.run` | A record action ran, or was refused ([applications.md](applications.md#record-actions)) | The collection and record as subject; `action`, `label`, `title`, and `message` or `reason`; the changeset of its writes. Outcome `denied` without the grant, `failed` when `When`, the form or a write refused it |
+| `job.retried`, `job.dismissed`, `job.cancelled` | A failed job retried, a failed job whose retry did not confirm dismissed after an administrator checked it, a queued job cancelled, in Settings → Jobs ([background.md](background.md#the-jobs-tool)) | `@jobs` and the job's ID as subject; `name`, `title`, `connection`, `queue`; for a retry whose dispatch returned an error (the job may have run or been queued), outcome `failed`, `error_kind` and `error_ref` (a reference the server log carries with the error); for one handed off whose failure stayed in the list, `settled: false`. Never what the job carries, nor the error's text |
+| `workflow_run.retried`, `workflow_run.cancelled` | A failed process (a workflow run) retried, an unfinished one cancelled | `@jobs` and the run's ID as subject; `name` and `title`; when it failed, outcome `failed`, `error_kind` and `error_ref` |
 
 None of the submission events carries an answer, an email address or a hash of one; each
 keeps the form's title when it happened, so Activity names the form after it is deleted.
@@ -107,8 +109,9 @@ Each changeset row has:
 
 | Column | Holds |
 | --- | --- |
-| `via` | `admin`, `api` (REST), `local` (the local API), `cli` (a command), `schedule` (scheduled publishing), `system` (migrations), `agent` (an AI agent's tool call, [agents.md](agents.md)), `release` (a release published or reverted), `action` (a record action's run) |
+| `via` | `admin`, `api` (REST), `local` (the local API), `cli` (a command), `schedule` (scheduled publishing), `system` (migrations), `agent` (an AI agent's tool call, [agents.md](agents.md)), `release` (a release published or reverted), `action` (a record action's run), `job` (a queued job), `workflow` (a workflow's step, [background.md](background.md)) |
 | `action`, `action_by_kind`, `action_by_id`, `action_by_name` | For `action`: the action's ID and the person who ran it, kept even when the action wrote as the system |
+| `job`, `job_id` | For `job`: the job's name as Laravel Go records it and its ID; for `workflow`: the workflow's name and the run |
 | `client` | For `agent`: the agent's own name and version, as it reported them (self-reported) |
 | `actor_kind`, `actor_id`, `actor_name` | Who: a user, a token, or the system with a name |
 | `ip`, `user_agent`, `request_id` | For web requests, per the IP setting below |
@@ -119,7 +122,9 @@ Commands (`pannier:user`, `pannier:token`, `pannier:role`, `pannier:migrate`,
 `pannier:backup`, `pannier:restore`, `pannier:media prune`, `pannier:publish-due`) are
 recorded as `cli` with the operating-system user and host. Scheduled publishing is
 `schedule`. A write through the local API is `local`, with the request's address when the
-context is a request.
+context is a request. A write in a queued job is `job`, and in a workflow's step `workflow`,
+with the machine that ran it, whichever queue connection ran it, unless the job set an origin
+of its own ([background.md](background.md#where-a-change-came-from)).
 
 ## The Activity view
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/adminui"
 	"github.com/panniercms/pannier/internal/brand"
+	"github.com/panniercms/pannier/internal/jobs"
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
 	"github.com/panniercms/pannier/store"
@@ -37,6 +39,14 @@ import (
 // SendSubmissionMail is the job that sends one email of a submission.
 type SendSubmissionMail struct {
 	ID string `json:"id"`
+}
+
+func init() {
+	// Cancelled in the Jobs tool, the email would stay marked as queued
+	// in pannier_submission_mail, so the tool refuses (ADR 0050, section
+	// 6). Laravel Go names the job by its type's package path and name.
+	t := reflect.TypeFor[SendSubmissionMail]()
+	jobs.Protect(t.PkgPath()+"."+t.Name(), i18n.M("server.jobs.keptSubmissionMail"))
 }
 
 // JobOptions are Pannier's mail jobs' five tries.

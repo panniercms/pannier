@@ -30,6 +30,9 @@ func Options() laravel.Options {
 		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver},
 		Migrations: migrations.All,
 		Seeders:    seeders.All,
+		// Background work (content/background.go, docs/background.md).
+		Jobs:     content.Jobs,
+		Commands: []laravel.Command{content.SampleJobs{}, content.SyncFailure{}},
 	}
 }
 

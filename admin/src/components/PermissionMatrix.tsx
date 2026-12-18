@@ -137,6 +137,18 @@ function webhooksLock(subject: Subject, action: Action): string | null {
     return subject.name === '@webhooks' && !['read', 'update'].includes(action) ? t('roles.lock.webhookActions') : null;
 }
 
+// Only read and update apply to calendar sync (ADR 0050).
+function calendarsLock(subject: Subject, action: Action): string | null {
+    return subject.name === '@calendars' && !['read', 'update'].includes(action)
+        ? t('roles.lock.calendarActions')
+        : null;
+}
+
+// Only read and update apply to the jobs (ADR 0050, section 6).
+function jobsLock(subject: Subject, action: Action): string | null {
+    return subject.name === '@jobs' && !['read', 'update'].includes(action) ? t('roles.lock.jobActions') : null;
+}
+
 // Read, create, update and delete apply to the releases (ADR 0031).
 function releasesLock(subject: Subject, action: Action): string | null {
     return subject.name === '@releases' && !['read', 'create', 'update', 'delete'].includes(action)
@@ -185,6 +197,8 @@ function builtInLock(subject: Subject, action: Action): string | null {
               mailLock(subject, action) ??
               workflowsLock(subject, action) ??
               webhooksLock(subject, action) ??
+              calendarsLock(subject, action) ??
+              jobsLock(subject, action) ??
               releasesLock(subject, action) ??
               dashboardLock(subject, action))
             : null) ?? draftsLock(subject, action)

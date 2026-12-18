@@ -55,8 +55,16 @@ func (h *Handlers) mediaPage(r *web.Request, id string) *web.Response {
 			return h.fail(r, err)
 		}
 		entries := make([]map[string]any, 0, len(history))
+		vias, err := backgroundVias(r, history)
+		if err != nil {
+			return h.fail(r, err)
+		}
 		for _, v := range history {
-			entries = append(entries, historyEntry(v))
+			e := historyEntry(v)
+			if via, ok := vias[v.ChangesetID]; ok {
+				e["via"] = via
+			}
+			entries = append(entries, e)
 		}
 		usedBy, err := h.Store.MediaUsedBy(r, p, id, h.contentLocale(r), usedByLimit)
 		if err != nil {

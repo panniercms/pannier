@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
@@ -192,8 +193,15 @@ func (h *Handlers) document(r *web.Request, c *schema.Collection, id string, vie
 			}
 		}
 		entries := make([]map[string]any, 0, len(history))
+		vias, err := backgroundVias(r, history)
+		if err != nil {
+			return h.fail(r, err)
+		}
 		for _, v := range history {
 			e := historyEntry(v)
+			if via, ok := vias[v.ChangesetID]; ok {
+				e["via"] = via
+			}
 			if cause := historyCause(v.Cause, causes); cause != nil {
 				if v.Cause.RemovedLocale != "" {
 					cause["removedLocaleLabel"] = h.Store.Registry().LocaleLabel(v.Cause.RemovedLocale)
@@ -391,6 +399,30 @@ func (h *Handlers) document(r *web.Request, c *schema.Collection, id string, vie
 		props["list"] = list
 	}
 	return inertia.Render("Document", props)
+}
+
+// backgroundVias returns, by changeset, the versions of history made by a
+// queued job or a workflow step (ADR 0050, section 6), which History marks
+// "(job)" or "(process)" beside the name they were saved under. The
+// other changesets are left out.
+func backgroundVias(ctx context.Context, history []version.Version) (map[string]audit.Via, error) {
+	ids := make([]string, 0, len(history))
+	for _, v := range history {
+		if v.ChangesetID != "" {
+			ids = append(ids, v.ChangesetID)
+		}
+	}
+	changesets, err := audit.Changesets(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]audit.Via{}
+	for id, c := range changesets {
+		if c.Via == audit.Job || c.Via == audit.Workflow {
+			out[id] = c.Via
+		}
+	}
+	return out, nil
 }
 
 func historyEntry(v version.Version) map[string]any {

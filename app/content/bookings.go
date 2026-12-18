@@ -63,10 +63,14 @@ var Reservations = &schema.Collection{
 		schema.CheckFunc("guests fit the room", guestsFit),
 	},
 	// The timeline (ADR 0050, section 4): rooms down the side, a bar per
-	// stay. The table stays the default view here.
+	// stay. The table stays the default view here. Calendar sync gives
+	// each room an iCal feed and lets it import a booking site's
+	// calendar, whose dates NoOverlap refuses.
 	Views: []schema.View{
 		schema.Timeline("check_in", "check_out", schema.Lanes("room"), schema.LaneNote("Sleeps {sleeps}"),
-			schema.BarText("{guest_name} · {guests}"), schema.ToneBy("status")),
+			schema.BarText("{guest_name} · {guests}"), schema.ToneBy("status"),
+			schema.CalendarFeeds(schema.FeedTitle("{reference}"), schema.FeedDescription("{guests} guests")),
+			schema.CalendarImports),
 	},
 }
 

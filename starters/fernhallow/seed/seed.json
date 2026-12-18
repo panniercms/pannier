@@ -26,5 +26,19 @@
         }
       }
     }
+  ],
+  "calendars": [
+    {
+      "handle": "riverside-moorland-stays",
+      "collection": "bookings",
+      "lane": "riverside",
+      "name": "Moorland Stays",
+      "url": "/calendars/moorland-stays.ics",
+      "events": [
+        { "start": "+2d", "end": "+5d" },
+        { "start": "+10d", "end": "+12d" },
+        { "start": "+19d", "end": "+22d" }
+      ]
+    }
   ]
 }

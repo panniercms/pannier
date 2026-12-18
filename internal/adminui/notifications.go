@@ -45,7 +45,7 @@ func (h *Handlers) notificationItem(r *web.Request, it notifications.Item) map[s
 		readAt = it.ReadAt.UTC()
 	}
 	tone := "neutral"
-	if it.Kind == notifications.ScheduleFailed || it.Kind == notifications.MailFailed || it.Kind == notifications.MailAlert || it.Kind == notifications.WebhookDisabled || it.Kind == notifications.WebhookFailing || it.Kind == notifications.ReleaseFailed {
+	if it.Kind == notifications.ScheduleFailed || it.Kind == notifications.MailFailed || it.Kind == notifications.MailAlert || it.Kind == notifications.WebhookDisabled || it.Kind == notifications.WebhookFailing || it.Kind == notifications.CalendarFailing || it.Kind == notifications.ReleaseFailed {
 		tone = "danger"
 	}
 	return map[string]any{
@@ -81,6 +81,12 @@ func (h *Handlers) notificationLink(it notifications.Item) string {
 			return h.Path + "/webhooks/" + url.PathEscape(id)
 		}
 		return h.Path + "/webhooks"
+	case notifications.CalendarFailing:
+		// The collection's Calendar sync, where the error is shown.
+		if collection, _ := it.Values()["collection"].(string); collection != "" {
+			return h.Path + "/collections/" + url.PathEscape(collection) + "/calendar-sync"
+		}
+		return h.Path + "/notifications"
 	case notifications.ReviewRequested, notifications.ReviewApproved, notifications.ChangesRequested:
 		if id != "" {
 			return h.Path + "/collections/" + url.PathEscape(subject) + "/" + url.PathEscape(id)

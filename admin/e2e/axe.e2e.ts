@@ -12,7 +12,7 @@ import {
     test,
 } from './fixtures';
 import { changedArticle } from './drafts';
-import { newReservation, newRoom, timeline } from './reservations';
+import { importedCalendar, newReservation, newRoom, timeline } from './reservations';
 
 // axe with the WCAG 2.2 AA tags on every screen docs/accessibility.md
 // lists. The projects in playwright.config.ts run this file in the light
@@ -59,6 +59,8 @@ const screens: [name: string, path: string][] = [
     // Its timeline (ADR 0050, phase 3): the grid, or the day's agenda when
     // narrow.
     ['a timeline', '/admin/collections/reservations?view=timeline'],
+    // Its calendar sync (ADR 0050, phase 4): feeds and imported calendars.
+    ['calendar sync', '/admin/collections/reservations/calendar-sync'],
     // The site strings (ADR 0040) on the string translation screen (ADR
     // 0046), in English, where each shows its default from Go.
     ['the site strings', '/admin/strings?locale=en'],
@@ -75,6 +77,10 @@ const screens: [name: string, path: string][] = [
     ['My reviews', '/admin/reviews'],
     // Settings → Webhooks (ADR 0045, phase 2).
     ['Webhooks', '/admin/webhooks'],
+    // Settings → Jobs (ADR 0050, section 6): queued, failed, processes.
+    ['Jobs', '/admin/jobs'],
+    ['Jobs, Failed', '/admin/jobs?tab=failed'],
+    ['Jobs, Processes', '/admin/jobs?tab=processes'],
     // The Mail tool's backup connection and alerts (ADR 0035, phase 3). The
     // Domain check reads DNS, so mail-alerts.e2e.ts checks it with a fake
     // answer.
@@ -98,6 +104,17 @@ test('a timeline with a reservation', async ({ page }) => {
     await timeline(page, room.id, '2031-07-01');
     await expect(page.locator('main')).toBeVisible();
     await expectAccessible(page, 'a timeline with a reservation');
+});
+
+// A timeline with dates an imported calendar blocks (ADR 0050, phase 4),
+// beside a reservation: the grid, or the day's agenda when narrow.
+test('a timeline with blocked dates', async ({ page }) => {
+    const room = await newRoom(page);
+    await newReservation(page, room.id, 'Ada Lovelace', '2031-07-01', '2031-07-03');
+    importedCalendar(room.id, 'Moorland Stays', [['2031-07-03', '2031-07-06']]);
+    await timeline(page, room.id, '2031-07-01');
+    await expect(page.locator('main')).toBeVisible();
+    await expectAccessible(page, 'a timeline with blocked dates');
 });
 
 // A form's editor and its submissions, with one open (ADR 0034).

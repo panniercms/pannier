@@ -134,6 +134,18 @@ Because bookings open on their timeline, the admin's Home opens on **Bookings to
 who arrives, leaves and stays today, and the rooms free tonight, each a link to the
 booking or the room. Edit dashboard moves or removes it like any other widget.
 
+## Calendar sync
+
+**Calendar sync**, in the timeline's toolbar, gives each room (and the whole house) a
+private iCal feed for Google Calendar, Outlook or a booking site to subscribe to, carrying
+each stay's reference and number of guests, never the guest's name; and lets each room
+import a booking site's calendar, whose dates are blocked on the timeline, on the booking
+pages and for every new booking. The demo's Riverside room imports **Moorland Stays**, a
+made-up booking site, from a copy the seed stores; the site serves that calendar at
+`/calendars/moorland-stays.ics` (`handlers/calendar.go`), which a site at a public https://
+address fetches like any other. Remove the handler, its route and the seed's `calendars`
+entry once you import real calendars. See Pannier's docs/calendar-sync.md.
+
 ## What is where
 
 | Path | What |

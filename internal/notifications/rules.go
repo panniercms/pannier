@@ -100,7 +100,7 @@ func visible(ctx context.Context, s *store.Store, p access.Principal, subject st
 	switch subject {
 	case "", Account:
 		return true
-	case access.Users, access.Mail, access.Roles, access.Media, access.Audit, access.Webhooks, access.Releases:
+	case access.Users, access.Mail, access.Roles, access.Media, access.Audit, access.Webhooks, access.Jobs, access.Releases, access.Calendars:
 		return s.Can(ctx, p, access.Read, subject).Allowed
 	}
 	c := s.Registry().Collection(subject)
@@ -574,6 +574,9 @@ func Text(it Item, collection func(name string) *schema.Collection) i18n.Message
 		return i18n.M("server.notification.mailFailover", "count", max(it.Count, 1), "reason", i18n.M("server.notification.mailReason."+code))
 	}
 	if m, ok := webhookText(it); ok {
+		return m
+	}
+	if m, ok := calendarText(it); ok {
 		return m
 	}
 	if m, ok := releaseText(it); ok {

@@ -813,3 +813,507 @@ confirm (the first adds to the public API):
   a collection option to opt out, which an application would have to remember.
 
 The owner accepted this on 2026-12-15, including `schema.SetByCode`.
+
+## Note, 2026-12-17: phase 4 part 2, calendar sync is built (for the owner to confirm)
+
+Calendar sync is built as the note of 2026-12-15 describes ([docs/calendar-sync.md](../calendar-sync.md)),
+and Fernhallow House uses it: a feed per room and for the house, and its Riverside room
+importing a made-up booking site's calendar, whose last good copy the seed stores. The
+choices the note left open:
+
+- **Cancelled records drop out of a feed** rather than appear as `STATUS:CANCELLED`:
+  booking sites block every event a calendar holds, so a cancelled stay left in would keep
+  the room closed there. "Cancelled" is the lane's `NoOverlap` rule's `Unless`, read from
+  the stored values whatever the feed's role may see.
+- **The feed's role** is chosen when its address is made, from the roles the person's own
+  covers, never a full-access one; `FeedRole` names the default ("viewer" when unset). Its
+  text may not name a private field, checked at start, so no role makes a feed show one.
+- **Repeating events are left out** of an import and counted, not expanded: booking sites
+  write each stay as its own event, and one rule could close a lane for ever.
+- **Imported dates are not re-exported** in feeds: a booking site would import them back as
+  its own and they could never be freed.
+- **Managing it is a new subject, `@calendars`** (read, update), not covered by every
+  collection, like `@webhooks`: a feed sends records to whoever holds its address.
+- **The admin's place** is a page of the collection opened from the timeline's toolbar,
+  since it is about the lanes together.
+- **Tokens are hashed** (SHA-256) and the address shown once, as API tokens; an imported
+  calendar's address is encrypted with `APP_KEY`, as webhook URLs are, and covered by
+  `pannier:reencrypt` and `pannier:doctor` (after review, below).
+- **The fetch** shares the webhooks' dial-time guard with no setting to open it (https only,
+  no private or metadata address, no redirect, 2 MB, 20 seconds); tests give the fetcher an
+  HTTP client of their own.
+
+Public API and storage this adds:
+
+| Kind | Name |
+| --- | --- |
+| schema | `schema.CalendarFeeds(...FeedOption) TimelineOption`, `schema.FeedTitle`, `schema.FeedDescription`, `schema.FeedRole`, `schema.FeedOption`, `schema.FeedSpec` (`Title`, `Description`, `Role`, `FeedRoleOf()`), `schema.CalendarImports` (a `TimelineOption`), `schema.DefaultFeedRole`, `schema.CalendarsName`; `TimelineSpec.Feeds` and `TimelineSpec.Imports`; `Collection.LaneOverlap()`, `ImportsCalendars()`, `CalendarFeedsOf()`; no collection may be called `calendars` |
+| store | `store.Block`, `store.BlocksTable`, `store.BlocksMigration`, `store.ReplaceBlocks` (`ErrNotFound` for a lane that is gone), `store.RenameBlocks`, `store.DeleteBlocks`, `store.BlocksReady` (`(bool, error)`), `store.Blocks` (every range, read a page at a time), `store.BlockValue`, `(*Store).Holding`; `NoOverlap` on a timeline's lanes and range refuses blocked ranges (`server.rules.blocked`, `server.rules.blockedHidden`), and refuses the write when the blocks' table is missing |
+| access | `access.Calendars` (`@calendars`), `access.CalendarActions` (read, update), `access.CalendarFeeds` (`@calendar-feeds`) and `access.CalendarImports` (`@calendar-imports`), the subjects of their versions |
+| pannier | `Pannier.CalendarBlocks(ctx, collection, from, to)`, `pannier.CalendarBlock`, `Pannier.FetchCalendars`, `pannier.CalendarsFetchTask` (`pannier:calendars fetch`, every five minutes when a collection offers calendar sync), `pannier.CalendarFeedPath` |
+| Seeds | `calendars` in `seed.json`: `handle`, `collection`, `lane`, `name`, `url`, `events` (`start`, `end`) |
+| Tables | `pannier_calendar_feeds` (id, collection, lane, reads_as, token_hash, hint, created_at, rotated_at, last_read_at), `pannier_calendar_imports` (id, collection, lane, name, url, url_masked, created_at, updated_at, fetched_at, copied_at, error, error_detail, etag, last_modified, events, recurring, skipped, and after review generation, failing_since, failing_notified_at, unknown_zone), `pannier_calendar_blocks` (id, source_id, source, collection, lane, start_at, end_at); migrations `2026_12_17_000010_create_pannier_calendar_tables`, `2026_12_17_000020_create_pannier_calendar_blocks_table` and `2026_12_18_000010_add_fetch_state_to_pannier_calendar_imports` (which also shortens the stored masked addresses and those in versions to scheme and host), and after the second review `2026_12_18_000030_canonicalize_pannier_calendar_lanes` (lane IDs lower case, old redirect details cut) |
+| Notifications | `calendar.failing` (subject `@calendars`), to the active users who may update calendar sync and read the collection and the calendar's lane; it names no calendar |
+| Routes | `GET /api/v1/calendars/{token}.ics` (guests, limited per IP address); admin `GET /admin/collections/{collection}/calendar-sync`, `POST …/calendar-sync/feeds`, `POST …/feeds/{id}/rotate`, `DELETE …/feeds/{id}`, `POST …/calendar-sync/imports`, `POST …/imports/{id}/fetch`, `DELETE …/imports/{id}` |
+| History | versions under `@calendar-feeds` and `@calendar-imports` (created, updated on a rotation, deleted), shown in Activity as `calendar_feed.*` and `calendar_import.*`; no new audit events |
+| Token format | `pannier_cal_1_` and 43 base64url characters |
+
+Not done: a `pannier:calendars` command beside the task, and OpenAPI for the feed's address
+(it is not JSON). The rest of what this list first held is done after review, below.
+
+Checked: unit tests of the writer (a golden feed: all-day and timed events, escaping,
+folding inside a character), the parser (time zones, all-day, durations, cancelled, free,
+repeating, malformed, too many) and the fetcher (the dial-time guard refusing loopback, a
+redirect, an error status, the size limit, a 304); Go tests on SQLite and PostgreSQL of
+feeds (the role's hidden field, cancelled and too-old records left out, the ETag, rotate,
+revoke, one per lane, the role ceiling, versions without the token, `@calendars` not
+covered by every collection) and imports (private and plain-http addresses refused, a
+fetch through a test client, `NoOverlap` naming the source, the timeline's props, a failed
+fetch keeping the last good copy, removing freeing the dates); schema checks; Fernhallow's
+test (the seeded import, the refusal, the booking pages, a room's feed without guests'
+names); and Playwright with axe for Calendar sync, the address shown once, rotate and
+revoke, blocked bars, a refused move, a failed fetch, the form's error, the phone's agenda,
+light, dark and 320 px.
+
+### After review (2026-12-18)
+
+An independent review found 25 defects (security, import integrity, and the admin's
+behaviour); all are fixed, each with a test that fails without its fix (the security ones
+without exception), and the four gaps above are closed. What changed:
+
+- **Access.** Every change checks `@calendars` and the collection again inside its
+  transaction. A lane's feed and calendars are listed, rotated, revoked, fetched and removed
+  only by someone who may read that lane, read as the timeline reads it (its draft with
+  preview, its published copy without; this also lets a person without preview choose a
+  published lane). Rotating needs a role that covers the feed's, as making one does;
+  revoking does not. A feed's role is looked up by name on every read, and one that is gone,
+  full access or Public is refused; deleting a role revokes its feeds in the same
+  transaction (`accounts.OnRoleDeleted`). Activity names a feed's lane, or an imported
+  calendar, only to a reader who may read the collection and the lane, with the title as
+  they read it now; the versions keep the title as the person who made the change read it,
+  no longer as the system.
+- **What a feed shows.** An empty `FeedTitle` gives the singular label, not the record's
+  title; without one, the title only when it is not private; lane titles only when theirs
+  is not private; and the timeline's start, end and lane fields may not be private when it
+  has feeds (checked at start). Cancelled records no longer count toward the 5,000. No
+  `METHOD` in the body.
+- **Secrets.** The token is taken out of the request's path before anything logs it (the
+  request log shows `pannier_cal_1_…` and the last four characters); proxies' own logs are
+  documented. Imported addresses, and a redirect's target, show scheme and host only, and
+  the logs carry the failure's code only.
+- **Imports.** The reader rejects components that do not close in order (a damaged file
+  keeps the last good copy), builds unfolded lines without quadratic copying, and limits a
+  line (256 KB), the components (80,000), nesting (8) and time (10 s). Each fetch claims a
+  generation and stores its result, error or 304 only while it is the newest and its
+  calendar and lane exist (the lane locked first, as `NoOverlap` and a deletion lock it).
+  Validators too long for their columns are dropped; a copy that cannot be stored is
+  reported (`not_saved`). `DURATION`'s days and weeks are nominal. Availability
+  (`Pannier.CalendarBlocks`, Today) reads every range; the timeline shows 5,000 and says
+  so, and reads a day either side for date-times. Without the blocks' table, writes to a
+  collection that imports calendars are refused. A seed no longer takes as its own a
+  calendar of the same name that someone added.
+- **Admin.** The new address is an Inertia flash (`calendarAddress`), not a prop, so Back
+  does not bring it back; confirmations no longer leave the page busy; the dialogs keep
+  what was entered through a refusal; a lane refused when making a feed is shown; a copy the
+  browser refuses is said and the address selected; the page counts events left out as
+  unreadable and those in an unknown zone.
+
+The gaps:
+
+1. **Deleting a lane** removes its feeds and calendars with their blocked ranges, in the
+   deletion's transaction (a `BeforeCommit` hook on each lanes collection), each with a
+   version by whoever deleted the lane, rather than refusing the deletion: the person
+   deleting a room with no bookings means it to go, and its feed and calendars mean nothing
+   without it. Restoring the lane from History restores the lane alone, under its old ID:
+   the feed's old address stays dead (its hash is gone) and its calendars must be added
+   again.
+2. **`pannier:reencrypt`** re-encrypts the imported calendars' addresses as it does the
+   webhooks' URLs; `pannier:doctor` warns about an address only a key of
+   `APP_PREVIOUS_KEYS` reads, and fails for one no key reads (such a calendar fails to
+   fetch with "the address could not be read").
+3. **Time zones.** A `TZID` resolves as an IANA name, then a Windows name through CLDR's
+   windowsZones ("001" territory; generated from CLDR release 49 into
+   `internal/calendar/windows_zones.go` by `gen_windows_zones.go`, committed, never fetched
+   at run time), then the file's `VTIMEZONE` of that name (`X-LIC-LOCATION`), then an IANA
+   name at the end of a path. An unknown zone is read in the site's zone and counted on the
+   page, rather than refusing the event: refusing would free a date someone booked, while
+   the site's zone is right for most stays, which are whole days.
+4. **A calendar that keeps failing**: after 24 hours without a good fetch (since the last
+   one, or since it was added), `pannier:doctor` reports it and the people who may update
+   calendar sync and read the collection get one `calendar.failing` notification, linking
+   to Calendar sync; no other until a good fetch and another day of failures. Hours rather
+   than a count of fetches, so it does not depend on how often the scheduler runs.
+
+Also found while testing: the seed's imported events counted relative days ("+2d") from
+the server's local date, while the seed's date fields and Fernhallow's booking pages count
+them from the UTC date, so for part of each day in zones ahead of UTC the blocked nights and
+the booking pages disagreed; they are UTC dates now, with a test at 20:00 UTC in Tokyo. And
+the phone agenda's end-to-end test took "today" in UTC, a day out just after midnight in
+Europe.
+
+### After the second review (2026-12-18)
+
+A second, independent review found 14 more defects (seven high) and 11 of the first 25
+only partly fixed. All are fixed, each with a test that fails without its fix, except where
+noted. What changed:
+
+- **Feeds and the application's own rules.** A feed reads as a role's stored permissions,
+  which `RoleDef.Covers` compares, but an application can narrow what a person reads beyond
+  them (`RecordAuthorizer`, `FieldAuthorizer`, own grants). The new `Store.Narrowed(ctx, p,
+  collection)` says whether it does. Someone narrowed on the timeline's collection, or in
+  the lanes' fields, may not make or rotate any feed of it; someone limited to some lanes
+  may make and rotate those lanes' feeds but not the whole collection's, which names every
+  lane (`server.calendars.narrowed`). Comparing two rules for coverage is not attempted:
+  refusing is the simple, safe answer, and someone whose access is not narrowed can act.
+- **Tokens in logs.** A log handler (`Registrar.LogHandler`) takes feed tokens out of every
+  record, message and attributes, so the request log of any answer the address gives is
+  clean, including those middleware gives before the handler (429, 405) and errors
+  reported with the path. OpenTelemetry's span still records the path as it arrived:
+  Laravel Go starts the span before any of Pannier's code runs, which the guide says.
+- **Lane IDs** are stored and compared lower case (`store.CanonicalID`) in the feeds',
+  imports' and blocks' tables, where PostgreSQL's `uuid` columns would read any case as the
+  same lane. The migration `2026_12_18_000030_canonicalize_pannier_calendar_lanes` lowers
+  old rows (revoking, with a version, a second feed of a lane that lowering would make) and
+  cuts old failure details that are whole addresses (a redirect's target before the first
+  fix) to scheme and host.
+- **Creation and deletion.** Making a feed locks the lane's row, then the role's
+  (`accounts.LockRole`), and adding a calendar the lane's, before checking and writing, in
+  the order the deletions take them; a deletion at the same moment waits and its hook then
+  removes what was made, or goes first and the making finds no lane or role. Tests run in
+  one transaction, so the test checks the `FOR UPDATE` statements on PostgreSQL rather
+  than racing two transactions. Reading a feed checks its role and its row again once the
+  body is written.
+- **Incomplete migrations.** `calendar.TablesState` tells absent tables (nothing to clean
+  up) from incomplete ones and from a database that cannot say. Lane and role deletion,
+  the scheduler, the page and `pannier:doctor` refuse or fail on the last two rather than
+  skipping; `pannier:reencrypt` reads only the first migration's columns, so it still moves
+  the addresses, and errors rather than reporting nothing moved.
+- **Reading.** An event anywhere but directly in the calendar, an alarm or a time zone's
+  part out of place, and a `BEGIN` or `END` line that cannot be read make the file damaged.
+  Every event counts toward the 10,000; the deadline is checked throughout, events and time
+  zones included; a duration's units come once each, in order. Validators with anything
+  but visible ASCII are dropped, and details are cut on a character's boundary.
+- **Fetches.** A claim returns the row it locked, and the fetch sends that row's address and
+  validators; the scheduler's "is it due" is checked again under the lock, and **Fetch
+  now** checks who asks inside the claim's transaction, as the note above says every change
+  does.
+- **The failure notice.** The clock runs from the last good copy (or from when the calendar
+  was added), as this record and the guide said. The mark and the notice are written in one
+  savepoint under the generation's lock, so a good fetch cannot come between them and a
+  notice that cannot be written is tried again. It goes only to those who may manage the
+  calendar as Calendar sync lists it, lane included, and names no calendar, since the inbox
+  shows it later to whoever may read calendar sync; the page says which. The refusal of a
+  booking on a lane the writer may not read no longer names the calendar either.
+- **Availability.** `store.Blocks` reads in one query (no pages to skip a row between) and
+  returns `store.ErrBlocksUnavailable` without its table, so `Pannier.CalendarBlocks` and
+  the Today widget fail rather than say every lane is free. The phone agenda withholds its
+  free list and count when the blocked dates were cut at 5,000 or could not be read.
+- **Activity** names a feed's lane as the reader reads it, or by its ID when that copy has
+  no title, never by the title the version kept, which may be a draft's; the version's
+  name stands only for a lane verified deleted.
+
+Not tested by a test that fails without the fix: the second check of a feed's role after
+rendering (it needs a promotion during a read), and the locks on SQLite, which has no row
+locks and runs one write at a time.
+
+### After the third review (2026-12-18)
+
+A third review found five high and three medium defects, most of them where the second
+review's fixes stopped short. All are fixed, each with a test that fails without its fix.
+What changed:
+
+- **Tokens in traces and outer log handlers.** The log handler of the second review only
+  saw records after Laravel Go's span events and an application's own `LogHandler` had
+  them, and the request span's `url.path` was set before any of Pannier's code. The token
+  now leaves the request's path in the first middleware of Laravel Go's global stack,
+  before routing (`feedPaths`), which also writes the redacted path over the active span's
+  `url.path`; the feed's handler takes the token from the request's context. Everything
+  after (the request log of a 200, 404, 405 or 429, span events, an outer handler) sees the
+  redacted path, tested with an in-memory exporter. The log handler is gone (the review's
+  seventh finding: it formatted every application value). Not reachable from Pannier: a
+  middleware the application prepends to the global stack itself, and a proxy's log; the
+  guide says how to drop feed spans with `laravel.Options.TracerProvider` or
+  `OTEL_TRACES_EXPORTER=none`, and to rotate an exposed address.
+- **Readiness is a recorded migration.** Columns existing did not mean the data upgrade
+  had run (it can stop or roll back after `StateMigration`). `calendar.TablesState` and
+  `store.BlocksReady` now also need Laravel Go's `migrations` table to record
+  `2026_12_18_000030_canonicalize_pannier_calendar_lanes` (`store.CanonicalLanesMigration`,
+  read with `store.MigrationRan`), which the migrator writes in the migration's own
+  transaction. Until then feeds, the page, lane deletion and availability refuse, and a
+  booking of a collection that imports calendars is refused rather than compared with
+  upper-case lanes.
+- **Old redirect details** are kept only when a scheme and host can be read from them; a
+  relative target (the first fetcher stored the raw `Location`) is cleared. A status stays as
+  its number and a refused address as an IP address, chosen by the failure's code.
+- **`BEGIN` and `END` lines are exact**: the keyword, a colon and a component's name, with
+  nothing trimmed. `BEGIN :VEVENT`, a trailing space or a parameter makes the file damaged,
+  where it was read as a property and its event's dates dropped.
+- **Calendar sync taken out.** The feed's route and its path redaction are registered
+  whether or not a collection offers feeds today (an address given out earlier is still
+  polled; it answers 404), and the lane-deletion hook runs on every collection, finding a
+  lane's feeds and calendars by its ID alone, so a lane deleted while a timeline's options
+  are out still takes them with it, and turning the options on again revives nothing.
+  Records of a collection no timeline names as lanes are not held up by calendar sync's
+  migrations.
+- **The phone agenda** never counts free a lane the person may not read (as Today), and says
+  it cannot tell which lanes are free when the day's records were cut short.
+- **A failure notice that reaches no one** (no one may manage the calendar today) leaves the
+  outage unmarked, so someone given access later is told at the next failure.
+
+`go.opentelemetry.io/otel`, `.../otel/trace` (and, for the test, `.../otel/sdk`) become direct
+requirements; they were already in the module graph through Laravel Go, at the same
+versions.
+
+### After the fourth review (2026-12-18)
+
+A fourth review found the rest small, and the main session fixed it directly, each with a
+test that fails without its fix: a BEGIN or END line that lost its colon ("BEGINVEVENT") is a
+damaged file, not a line to ignore; a record that no timeline names as a lane any more, but
+that a feed or calendar still names, cannot be deleted while the upgrade is pending (it would
+leave them to come back with the lane); and the request path is rewritten only where it holds
+a token, which on any route but the feed's means the token's exact shape (its prefix and 43
+characters), so another route keeps its path and query. The guide now says that a sampler
+must look at the starting `url.path`, since `http.route` is set as the span ends. The review's
+last point, an earlier development build of the upgrade migration under the same name, does
+not apply: no database outside throwaway tests ran it.
+
+## Note, 2026-12-17: phase 4 part 1, background work made visible
+
+Built, for the owner to confirm at review; calendar sync (part 2) and Fernhallow's holds and
+payment workflow (part 3) follow. The guide is [docs/background.md](../background.md).
+
+- **The audit origin, without a middleware.** Laravel Go has no application-wide job
+  middleware: a `queue.Middleware` belongs to each job type, so a "small job middleware"
+  would have to be added to every job, Pannier's and the application's, and Fernhallow's
+  queued confirmation email would show as a job only if someone remembered. Laravel Go
+  does put the attempt in every job's ctx (`queue.AttemptOf`) and the step in every
+  workflow step's (`workflow.CurrentStep`), so Pannier reads those instead, and nothing
+  opts in: a change made in a job is `via: job`, one made in a step `via: workflow`, with
+  the job's or workflow's name, its ID or run, and the machine. The name the change is
+  saved under stays the one the code chose (`System("Release unpaid holds")`); History
+  marks it "(job)" or "(process)", and Activity shows the origin and the job's name. A job
+  run on the `sync` connection inside a request is still the job's; an origin the job sets
+  itself (a record action run from a job) is kept. The core package `audit` may not import
+  Laravel Go's queue, so the root package tells it through `internal/background`, which
+  imports nothing (the architecture test allows it).
+- **Tables.** Laravel Go's workflow tables are a system migration that Pannier includes
+  only when the application lists workflows, as the ADR says; Laravel Go gives a package
+  no way to see `laravel.Options.Workflows`, so they are listed in a new
+  `Config.Workflows`, which Pannier registers with Laravel Go. Laravel Go's queue tables
+  are a system migration on every install, as the cache tables are: no Pannier application
+  had them, so `QUEUE_CONNECTION=database` (Laravel Go's default with a database) and the
+  guide's `queue:work` failed, and a worker could not keep a failed job for the Jobs tool.
+  Tables that exist already are left alone.
+- **The Jobs tool** (Settings → Jobs, ideas #34): queued jobs of the default connection
+  when it is a database queue, the failed jobs every connection's workers keep, and workflow
+  runs, called
+  **processes** in the admin so they are not taken for the review workflows. Retry (a
+  failed job, a failed run) and Cancel (a queued job no worker holds, an unfinished run,
+  asking first). Never a payload or a run's input. "Recent jobs" is not there: Laravel Go
+  keeps nothing of a job that succeeded, and a table of Pannier's to keep them would be a
+  storage decision of its own; the page says the worker's log has them. A question for the
+  owner: such a table (`queue.JobProcessed` into a pruned `pannier_job_runs`), or not.
+- **Fernhallow:** its confirmation email is the job it was: waiting in Settings → Jobs with a
+  worker's queue (a test), failed there if the send fails for good, and `via: job` for
+  anything it records, with no change to its code. The reference app has a sample job, a
+  workflow and `reference:sample-jobs` for the browser tests.
+- **Not done:** a REST API for jobs (the admin only), the scheduler's tasks in the tool.
+
+Public API this adds (ADR 0017), for confirmation:
+
+- `pannier.Config.Workflows []any`.
+- `access.Jobs` (`"@jobs"`, actions read and update, not covered by `*`, never Public, full
+  access included) and `access.JobActions`.
+- `audit.Job` (`"job"`) and `audit.Workflow` (`"workflow"`) values of `audit.Via`;
+  `audit.Origin.Job` and `audit.Origin.JobID`; `audit.Changeset.Job` and
+  `audit.Changeset.JobID` (JSON `job`, `job_id`); `audit.BackgroundOrigin`;
+  `audit.JobMigration` and `audit.MaxJob`.
+- The changeset columns `job` and `job_id` (`pannier_changesets`), and `job` on the audit
+  API's entries; `via` may be `job` or `workflow` there and in OpenAPI.
+- Audit events `job.retried`, `job.cancelled`, `workflow_run.retried` and
+  `workflow_run.cancelled` (`audit.JobRetried`, `audit.JobCancelled`,
+  `audit.WorkflowRunRetried`, `audit.WorkflowRunCancelled`), under `@jobs`; and the `job`
+  and `job_id` data of any event recorded in a job.
+- `store.LogEntry.Job`.
+- Migrations `2026_12_17_000100_add_job_to_pannier_changesets`,
+  `2026_12_17_000200_create_queue_tables` and, with workflows,
+  `2026_12_17_000300_create_workflow_tables`.
+- The admin's routes under `/admin/jobs` (not a public API, listed for completeness).
+
+After an independent review, before the part was pushed (twelve findings, all fixed, each
+with a test that fails without its fix):
+
+- **Table names.** Laravel Go lets the application name the queue's, failed jobs' and
+  batches' tables (`DB_QUEUE_TABLE`, `DB_QUEUE_FAILED_TABLE`, `config.Queue.Batches`), but
+  not a package: `Registrar.Config()` is the application's final configuration, and the
+  failed-job and batch stores are built from it with no hook of a package's. The workflow
+  tables have fixed names (`DatabaseStore.WithPrefix` exists, but only on a store Pannier
+  could not make the default without `WORKFLOW_STORE`). So **no tables were renamed**: Pannier
+  keeps Laravel Go's names and refuses a collection named like one of them or like the
+  database cache's tables (`store.FrameworkTables`): at start-up (`Register` returns the
+  error, naming the setting that renames Laravel Go's table), in `store.PlanMigration` (a
+  refused plan, never a dropped column), and in the queue, workflow and cache migrations,
+  which refuse an existing table without Laravel Go's columns. A collection's other tables
+  have `__` in their names, so only its name can collide.
+- **Retry** claims the failure (a delete of the row it read, by its ID, that one request
+  wins) before it dispatches, and hands Laravel Go's `Queue.Retry` an ID no row has, so its
+  trailing forget cannot delete a failure the job's next attempt recorded. A dispatch that
+  fails puts the failure back as it was; a sync run that fails keeps it with the new error
+  (Laravel Go's sync run keeps nothing). A `discard` connection is refused. The admin says
+  which happened: queued, ran, not queued (with a reference), lock taken, or done but not
+  recorded.
+- **Errors** are never shown or recorded as text: the tool shows a kind (`jobs.Problem`:
+  error, timeout, panic, tries, unknown, lock, dispatch, step) and a reference, the end of
+  the job's or run's ID, which Laravel Go's log lines carry, or a random one Pannier logs
+  with the full error. Audit events have `error_kind` and `error_ref` in place of `reason`.
+- **Cancel** lists and acts on the default connection's database queue only, takes the job's
+  ID with its row, and refuses a unique, batched or debounced job, a job whose payload
+  cannot be read, and the jobs the application protects (`jobs.Protect`; Pannier protects
+  `SendSubmissionMail`, whose email would stay queued). A reservation older than
+  `queue.Lease` shows as stopped, not running, and is not cancelled. The list is oldest
+  first, by row, as a worker takes each queue's jobs.
+- **Processes:** "Not finished" reads the newest runs of each unfinished status, so a waiting
+  run outlasts fifty that ended after it.
+- **Origins:** a workflow's name is read only when no origin of the attempt carries it, and
+  inside a transaction through the transaction (a savepoint), never from a second pool
+  connection (SQLite has one); a job that a step runs on the sync connection is the job's,
+  told apart from the advance job by its attempt; and a job's local API writes leave a
+  changeset inherited from the request that dispatched it (`version.ForBackground`), keeping
+  one the job started.
+
+Public API this adds, for confirmation: `store.FrameworkTable`, `store.FrameworkTables`,
+`store.CheckFrameworkTables`, `store.CheckFrameworkTable`, `store.FrameworkTableError`;
+`version.ForBackground`; the audit data `error_kind` and `error_ref` of a failed `job.*` or
+`workflow_run.*` event.
+
+After the second review (twelve findings and the parts of the first twelve it found
+unfinished, all fixed, each high one with a test that fails without its fix; the existing
+mail diagnostics it mentions are ADR 0035's and unchanged):
+
+- **Retry keeps the failure until the hand-off is confirmed.** Deleting the failure as the
+  claim, before the dispatch, could lose the only copy of a job (a crash in between, or a
+  failed restore). The claim is now a row of Pannier's own table `pannier_job_retries`
+  (`jobs.ClaimsTable`): the failure's row ID and job ID, a token, when, and the outcome. One
+  request inserts it; the failure is read again under it, so a retry that settled meanwhile
+  is not repeated. The admin sends the row ID with the job ID and both must match, so a
+  stale page whose failure a worker replaced (same job ID, new row) retries nothing. The
+  dispatch and the settling run under a context the request's end does not cancel, the
+  settling bounded by a timeout. Outcomes: queued (failure and claim deleted); certainly
+  not queued, by Laravel Go's errors before any hand-off (unknown job, unreadable payload,
+  connection gone, unique lock held: claim released); queued but the failure could not be
+  deleted (claim `dispatched`: Remove only); anything else uncertain (claim `uncertain`,
+  with the error's reference). Laravel Go's `queue.Retry` reports a failed trailing forget
+  after a successful push, and a sync job's error, the same way, and has no hook to tell
+  them apart, so both are uncertain rather than guessed. An uncertain claim, or one older
+  than `jobs.ClaimPatience` (fifteen minutes) that never settled, offers **Retry again**
+  (after a warning, taking the claim by its token) and **Remove** (`jobs.Remove`,
+  `job.removed`), never a plain Retry. `queue:retry` and `queue:forget` do not see claims;
+  docs/background.md says to use one or the other for a failure.
+- **The effective driver.** The configuration does not say what a connection does once
+  `laravel.Options.QueueConnections` or a package replaced it, and Laravel Go's queue
+  exposes no driver. Retry asks the queue: a driver that counts its jobs (`queue.Sizer`,
+  asked under a cancelled context so nothing reaches its server) keeps them; the sync one
+  (`Queue.Delays`, or the configuration under `APP_ENV=testing`, where Laravel Go routes to
+  the default connection) runs them; anything else, `discard` included, is refused as not
+  verified. A custom driver without `Sizes` therefore cannot be retried onto from the admin
+  (`queue:retry` still works). A process retry checks its run's queue connection the same
+  way, since Laravel Go resets a failed run before it queues the advance.
+- **Framework tables** are reserved by every physical name a collection uses (its name and
+  `<collection>__…`), compared without regard to case, with every database queue's
+  configured table; `store.PlanMigration` leaves them out of the tables it plans for, so it
+  never proposes dropping one. A table in a framework table's place must have all of
+  Laravel Go's columns and unique keys (`FrameworkTable.Columns`, `.Keys`).
+  `store.CheckFrameworkTable` now takes the table's name only.
+- **Workflow names** on a named workflow connection (`DB_WORKFLOW_CONNECTION`) are read
+  through `db.Connection`, which reuses the caller's transaction when the connection is the
+  same pool; the memory store is asked, any other store is not (the run ID stands in).
+- **Changesets.** `version.ChangesetOf` itself ignores a changeset inherited across a job's
+  boundary, so direct store writes and `version.InChangeset` inside a job start the job's
+  own; `version.ForBackground` remains, built on it.
+- **Cancel** reads only Laravel Go's payload format 1 with its known keys; anything else is
+  unreadable and kept. **Processes** list a run that changed status between reads once, and
+  name a run by the end of its ID and its start in Cancel. The audit log's readers drop a
+  `reason` the first build of the tool may have stored in a `@jobs` event.
+
+Public API this changes or adds, for confirmation: `jobs.Retry` takes the row and `again`;
+`jobs.Remove`, `jobs.Claim`, `jobs.ClaimsTable`, `jobs.ClaimPatience`, `jobs.StageUncertain`
+(`StageRun` is gone), `Retried.Sync` and `.Unsettled` (internal packages); `audit.JobRemoved`;
+`store.FrameworkTable.Columns` and `.Keys`; `store.CheckFrameworkTable(ctx, name)`; the
+migration `2026_12_18_000100_create_pannier_job_retries`; the audit data `stage` and
+`settled`; the admin route `DELETE /admin/jobs/failed/{row}`, and Retry's route now takes the
+row with `?id=`.
+
+After the third review (five high findings, three medium, and the parts of the second it
+found unfinished, all fixed, each with a test that fails without its fix where one can be
+written). Each round had added a state (Retrying, Retry not confirmed, Retried, Retry again,
+Remove, removing) and each state opened a race, so this round **simplified Retry** to the
+fewest states that are safe, and refuses with a sentence where Pannier cannot be sure:
+
+- **Two states, two actions.** A failure without a claim offers **Retry**. A claim is
+  **pending** (in progress, under `jobs.ClaimPatience`: nothing offered) or **uncertain**
+  ("This job may have run or been queued again; check before acting": **Dismiss** only).
+  The `dispatched` and `removing` outcomes, Retry again (`again=1`), `jobs.Remove`, the
+  `beforeDispatch` reading of Laravel Go's error words and the `stage` audit data are gone.
+  `queue:retry` stays for an administrator who checked that the job did not run.
+- **Claims beside the failures.** `jobs.ClaimsTable` is now `pannier_job_claims`, keyed by
+  the failure's row ID and job ID together, with a unique random token (the migration
+  `2026_12_18_000200_create_pannier_job_claims` drops the unreleased `pannier_job_retries`).
+  Retry inserts the claim and then reads the failure in one transaction on the failed jobs'
+  connection; a transaction runs on the writer, so a lagging replica never authorizes a
+  dispatch (Laravel Go's `db` sends only selects outside a transaction to replicas). Retry
+  is refused when the failed jobs are on another connection than the site's own
+  (`DB_QUEUE_FAILED_CONNECTION` naming another connection), where one transaction cannot hold
+  both.
+- **Settling by the token.** No error from `queue.Retry`: one transaction deletes the claim
+  (by token) and, when it was still there, the failure (by row and job ID; none left is a
+  failure the job's next attempt replaced under a new row). Any error, from the queue, from
+  a sync job or the next job of its chain, or from Laravel Go's trailing forget, marks the
+  claim uncertain by its token; an error text or a nested `queue.UnknownJobError` is never
+  taken as proof that nothing ran. A settle whose transaction fails marks the claim
+  uncertain; a process that stops leaves it pending, shown uncertain after the patience.
+- **Dismiss** (`jobs.Dismiss`, `DELETE /admin/jobs/failed/{row}?id=…&token=…`, audit event
+  `job.dismissed`, which replaces `job.removed`) deletes the failure and its claim in one
+  transaction, for the token the page showed and only while the claim is uncertain; it
+  needs one claim and one failure deleted, or changes nothing. A stale page, a second
+  administrator or a page that showed an earlier claim is refused. A slow retry whose claim
+  was dismissed meanwhile finds no claim to settle and changes nothing.
+- **SQLite row numbers.** Laravel Go deletes a job's failure before it records the next, so a
+  failed jobs table without `AUTOINCREMENT` can number the new failure as the old one, which
+  a settling retry would delete. The token identifies the claim, and Retry also refuses
+  such a table (checked on each read of the Jobs tool), saying how to recreate it. Pannier's
+  migration and `queue.CreateTables` use `AUTOINCREMENT`; PostgreSQL never reuses a number.
+  Pannier refuses Retry on such a table rather than refusing to start, since the rest of the
+  application uses it safely.
+- **Testing overrides.** Under `APP_ENV=testing`, Laravel Go routes dispatches to the
+  default connection but `queue.Retry` uses the named connection's own driver, so a
+  connection other than the default that cannot count its jobs is refused as not verified,
+  the configured `sync` included.
+- **Framework tables from one list.** `store.FrameworkTables` lists the tables on the site's
+  own database (`store.OnOwnDatabase`: no connection, or the default's name), each with its
+  `Kind`; the cache, queue and workflow migrations create exactly those
+  (`store.FrameworkTablesOf`), and the start-up check, the plan and the migration's shape
+  check reserve exactly those. A queue on another connection is neither created nor
+  reserved; the `database` connection keeps its configured table whatever its driver; every
+  database queue on the site's database gets its table.
+- **Wording.** A sync retry without error "was run again on the sync connection and returned
+  no error"; one with an error "finished with an error, so it may have run or been queued
+  again", never that it ran.
+
+Public API this changes, for confirmation: `jobs.Retry(ctx, p, row, id)` (no `again`);
+`jobs.Dismiss(ctx, p, row, id, token)` replaces `jobs.Remove`; `jobs.Claim.Token`;
+`jobs.Failed.Dismissable` replaces `.Again` and `.Removable`; `jobs.RetryError` has no
+`Stage`, and `jobs.StageDispatch`, `jobs.StageUncertain`, `jobs.ClaimDispatched` are gone;
+`audit.JobDismissed` (`job.dismissed`) replaces `audit.JobRemoved`; `store.OnOwnDatabase`,
+`store.FrameworkTablesOf`, `FrameworkTable.Kind` and the `store.Table…` kinds; the claims
+table and migration named above; the route `jobs.dismiss`.
+
+## Note, 2026-12-18: phase 4 part 3 moves to 0.4
+
+Fernhallow House's held bookings, its `HoldBooking` workflow and pretend provider, refunds,
+pre-arrival mail and the arrivals report were built for 0.3 and reviewed three times. Each
+review found the payment pattern closer, and the third still found it unsafe for a starter
+that people copy for real money (a mail retry sent to an address the guest had corrected, a
+revision two edits can share on PostgreSQL, a refund reported before it finished). Rather
+than hold 0.3, whose background work and calendar sync are reviewed and ready, part 3 moves to
+0.4; the work and the reviews are kept (the `payments-0.4` branch). Fernhallow keeps paying on
+arrival in 0.3.

@@ -274,3 +274,30 @@ func cleanFields(rules access.FieldRules) access.FieldRules {
 	}
 	return out
 }
+
+// Narrowed reports how p's read of collection is narrower than the
+// permissions of p's role say: records, when an own grant or the
+// application's record rule (access.RecordAuthorizer) limits p to some
+// records; fields, when the application's field rules
+// (access.FieldAuthorizer) hide or lock some fields. Code that lets p hand
+// a role's reading on to something that outlives the request, such as a
+// calendar feed, refuses when p is narrowed, since the role's stored
+// permissions (access.RoleDef.Covers) cannot show that p reads as much.
+func (s *Store) Narrowed(ctx context.Context, p access.Principal, collection string) (records, fields bool, err error) {
+	c := s.reg.Collection(collection)
+	if c == nil {
+		return false, false, ErrUnknownCollection
+	}
+	if p.Kind == access.System {
+		return false, false, nil
+	}
+	d, rule, err := s.reach(ctx, p, access.Read, collection)
+	if err != nil {
+		return false, false, err
+	}
+	records = !d.Allowed || rule != nil
+	if fa, ok := s.auth.(access.FieldAuthorizer); ok {
+		fields = len(cleanFields(fa.DecideFields(ctx, p, c.Name))) > 0
+	}
+	return records, fields, nil
+}

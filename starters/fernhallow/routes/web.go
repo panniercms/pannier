@@ -28,6 +28,10 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Middleware(middleware.Throttle{Limit: rate.PerMinute(10), And: []rate.Limit{rate.PerDay(30)}, Bucket: "book"}).
 		Post("/book", handlers.CreateBooking).Name("book.create")
 	route.Get("/book/confirmed/{reference}", handlers.Confirmed).Name("book.confirmed")
+	// A made-up booking site's calendar for the demo's Riverside room,
+	// which the seed imports (handlers/calendar.go). Remove it with the
+	// demo content.
+	route.Get("/calendars/moorland-stays.ics", handlers.SampleCalendar).Name("calendars.sample")
 	// Pages are at their slug from the root, such as /breakfast, so they
 	// are the fallback: a route like /{slug} would hide the files in
 	// public/, which are served before the fallback. An address that is

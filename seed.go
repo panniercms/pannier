@@ -27,6 +27,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/brand"
+	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/richtext"
@@ -201,6 +202,8 @@ func subjectLabel(subject string) string {
 		return "users"
 	case access.Roles:
 		return "roles"
+	case access.CalendarImports:
+		return "imported calendars"
 	}
 	return subject
 }
@@ -217,6 +220,8 @@ func (r *seedReport) subjectCount(subject string, n int) string {
 		return cli.Counted(n, "user", "users")
 	case access.Roles:
 		return cli.Counted(n, "role", "roles")
+	case access.CalendarImports:
+		return cli.Counted(n, "imported calendar", "imported calendars")
 	}
 	var c *schema.Collection
 	if r.reg != nil {
@@ -265,6 +270,9 @@ func (g *Pannier) runSeed(ctx context.Context, s Seed, opts seedOptions) (*seedR
 	for _, subject := range append([]string{access.Roles, access.Users, access.Media}, sf.manifest.Order...) {
 		report.count(subject)
 	}
+	if len(sf.manifest.Calendars) > 0 {
+		report.count(access.CalendarImports)
+	}
 	var written []string
 	err = db.Transaction(ctx, func(ctx context.Context) error {
 		r := &seedRun{
@@ -302,6 +310,9 @@ func (g *Pannier) runSeed(ctx context.Context, s Seed, opts seedOptions) (*seedR
 				}
 				return fmt.Errorf("%s: %s %q: %w", e.where(), e.collection.Name, e.handle, err)
 			}
+		}
+		if err := r.calendars(ctx); err != nil {
+			return err
 		}
 		if opts.dryRun {
 			return errSeedDryRun
@@ -970,7 +981,8 @@ func (r *seedRun) removeAll(ctx context.Context) error {
 		}
 		return len(r.sf.entries) // no longer in the files: first
 	}
-	for _, subject := range append(order, access.Media, access.Users, access.Roles) {
+	// The imported calendars first: they block their lanes' dates.
+	for _, subject := range append(append([]string{access.CalendarImports}, order...), access.Media, access.Users, access.Roles) {
 		var rows []*seedRow
 		for _, row := range r.rows {
 			if row.Subject == subject {
@@ -992,6 +1004,8 @@ func (r *seedRun) removeAll(ctx context.Context) error {
 				err = accounts.DeleteUser(ctx, p, row.SubjectID)
 			case access.Roles:
 				err = accounts.DeleteRole(ctx, p, row.Handle)
+			case access.CalendarImports:
+				err = r.g.calendars.DeleteSeeded(ctx, p, row.SubjectID)
 			default:
 				if r.g.Registry().Collection(subject) == nil {
 					continue
@@ -1102,4 +1116,54 @@ func (g *Pannier) seeder(s Seed) laravel.Seeder {
 		fmt.Println()
 		return nil
 	}}
+}
+
+// calendars adds the calendars the seed's lanes import, each with its
+// last good copy taken now (ADR 0050, calendar sync). One the seed made
+// before is kept as it is, and so is one of the same name someone added
+// to the lane, which the seed does not take as its own.
+func (r *seedRun) calendars(ctx context.Context) error {
+	for _, cal := range r.sf.manifest.Calendars {
+		if row := r.rows[seedKey(access.CalendarImports, cal.Handle)]; row != nil {
+			r.report.count(access.CalendarImports).kept++
+			continue
+		}
+		c := r.g.Registry().Collection(cal.Collection)
+		lane, err := r.ref(c.Field(c.TimelineOf().Lanes).Target, cal.Lane)
+		if err != nil {
+			return seedErrorf("seed.json: calendar %s: %v", cal.Handle, err)
+		}
+		address := cal.URL
+		if strings.HasPrefix(address, "/") {
+			address = appURLOf(ctx) + address
+		}
+		var busy []calendar.Busy
+		// A relative day ("+2d") is a UTC date, as the seed writes date
+		// fields and as the starters' booking pages count today, so the
+		// blocked nights and the stays agree whatever the server's zone.
+		day := func(s string) time.Time {
+			t, _, _ := seedTime(s, r.now)
+			t = t.UTC()
+			return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+		}
+		for _, e := range cal.Events {
+			busy = append(busy, calendar.Busy{Start: day(e.Start), End: day(e.End), AllDay: true})
+		}
+		id, created, err := r.g.calendars.SeedImport(ctx, r.sys.Principal(), c.Name, calendar.ImportInput{Lane: lane, Name: cal.Name, URL: address}, busy)
+		if err != nil {
+			return seedErrorf("seed.json: calendar %s: %v", cal.Handle, err)
+		}
+		if !created {
+			// Someone added a calendar of that name to the lane: it is
+			// theirs, so the seed neither owns nor, when removed,
+			// deletes it.
+			r.report.count(access.CalendarImports).kept++
+			continue
+		}
+		r.report.count(access.CalendarImports).created++
+		if err := r.record(ctx, access.CalendarImports, cal.Handle, id, 0, ""); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -331,7 +331,7 @@ func groupEntries(entries []store.LogEntry) []map[string]any {
 			"key": first.ID, "kind": first.Kind, "changesetId": first.ChangesetID,
 			"createdAt": first.CreatedAt, "actor": first.Actor, "via": first.Via, "ip": first.IP,
 			"userAgent": first.UserAgent, "host": first.Host, "note": first.Note, "client": first.Client, "entries": current,
-			"action": first.Action, "actionBy": first.ActionBy,
+			"action": first.Action, "actionBy": first.ActionBy, "job": first.Job,
 		})
 		current = nil
 	}

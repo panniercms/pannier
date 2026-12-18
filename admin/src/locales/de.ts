@@ -3690,6 +3690,7 @@ const de: Catalogue = {
     'activity.someone': 'Jemand',
     'activity.actorDeactivated': '{name} (deaktiviert)',
     'activity.untitled': 'Ohne Titel',
+    'activity.hiddenTitle': 'etwas, das du nicht sehen kannst',
     'activity.outcome.failed': 'Fehlgeschlagen',
     'activity.outcome.denied': 'Abgelehnt',
     'activity.via.admin': 'Admin-Bereich',
@@ -5616,6 +5617,335 @@ const de: Catalogue = {
     'system.ai.requests': 'Anfragen',
     'system.ai.input': 'Eingabe-Tokens',
     'system.ai.output': 'Ausgabe-Tokens',
+    // Calendar sync (ADR 0050, phase 4)
+    'server.access.publicCalendars':
+        'Die Rolle „Öffentlich“ kann die Kalendersynchronisierung nicht verwalten: Ein Feed sendet die Einträge der Website an jeden, der seine Adresse kennt.',
+    'server.calendars.feedExists':
+        'Hierfür gibt es schon einen Feed. Erneuere seine Adresse, um eine neue zu bekommen.',
+    'server.calendars.feedMade':
+        'Die Adresse des Feeds ist bereit. Kopiere sie jetzt: Sie wird nicht noch einmal angezeigt.',
+    'server.calendars.feedRevoked': 'Die Adresse des Feeds funktioniert nicht mehr.',
+    'server.calendars.feedRotated':
+        'Der Feed hat eine neue Adresse, die alte funktioniert nicht mehr. Kopiere sie jetzt: Sie wird nicht noch einmal angezeigt.',
+    'server.calendars.fetchFailed':
+        '{name} konnte nicht abgerufen werden. Die letzte gute Kopie bleibt erhalten; die Seite sagt, warum.',
+    'server.calendars.fetched': '{name} wurde erneut abgerufen.',
+    'server.calendars.importAdded': '{name} ist hinzugefügt, und seine Termine sind gesperrt.',
+    'server.calendars.importRemoved': 'Der Kalender ist entfernt, und die Termine, die er gesperrt hat, sind frei.',
+    'server.calendars.nameLong': 'Der Name darf höchstens {max} Zeichen lang sein.',
+    'server.calendars.nameRequired': 'Gib dem Kalender einen Namen, etwa den der Buchungsplattform.',
+    'server.calendars.notMigrated':
+        'Die Tabellen der Kalendersynchronisierung gibt es noch nicht: Führe pannier:migrate aus.',
+    'server.calendars.role': 'Wähle eine Rolle aus der Liste; die Rolle {role} darfst du einem Feed nicht geben.',
+    'server.calendars.unknownLane': 'Wähle einen Eintrag aus der Liste.',
+    'server.calendars.url.blocked_address':
+        'Diese Adresse ist privat oder lokal. Kalender werden nur aus dem Internet abgerufen.',
+    'server.calendars.url.credentials': 'Lass Benutzername und Passwort aus der Adresse weg.',
+    'server.calendars.url.scheme': 'Verwende die Adresse des Kalenders, die mit https:// oder webcal:// beginnt.',
+    'server.calendars.url.url_unreadable': 'Das ist keine Webadresse.',
+    'server.calendars.urlLong': 'Die Adresse darf höchstens {max} Zeichen lang sein.',
+    'server.calendars.urlRequired': 'Füge die Adresse des Kalenders ein.',
+    'server.roles.subject.calendars': 'Kalendersynchronisierung',
+    'server.rules.blocked': '{group} ist von {start} bis {end} durch {source} gesperrt.',
+    'server.rules.blockedHidden': '{group} ist für diese Tage durch einen importierten Kalender gesperrt.',
+    'server.subject.calendars': 'die Kalendersynchronisierung',
+    'timeline.calendarSync': 'Kalendersynchronisierung',
+    'timeline.blocked': 'Gesperrt: {source}',
+    'timeline.blockedLegend': 'Durch einen importierten Kalender gesperrt',
+    'timeline.blockedSection': 'Gesperrt',
+    'calendars.title': 'Kalendersynchronisierung',
+    'calendars.pageTitle': 'Kalendersynchronisierung: {label}',
+    'calendars.back': 'Zurück zu {label}',
+    'calendars.intro':
+        'Teile {label} über private Feeds mit Kalender-Apps und Buchungsplattformen, und sperre die Tage, an denen ein Eintrag ({lane}) anderswo gebucht ist.',
+    'calendars.feeds': 'Feeds',
+    'calendars.feedsIntro':
+        'Ein Feed ist eine private Adresse, die Google Kalender, Outlook, Apple Kalender oder eine Buchungsplattform abonnieren kann. Er zeigt nur, was seine Rolle lesen darf, und lässt weg, was seine Termine nicht mehr belegt, etwa eine stornierte Buchung.',
+    'calendars.wholeCollection': 'Alle {label}',
+    'calendars.feedOn': 'Hat eine Adresse',
+    'calendars.feedOff': 'Keine Adresse',
+    'calendars.feedLine': 'Liest als {role} · Adresse endet auf {hint} · erstellt {date} · zuletzt gelesen {read}',
+    'calendars.neverRead': 'nie',
+    'calendars.make': 'Adresse erstellen',
+    'calendars.makeFor': 'Adresse erstellen für {name}',
+    'calendars.makeTitle': 'Eine Adresse für {name} erstellen',
+    'calendars.readsAs': 'Liest als',
+    'calendars.readsAsHelp':
+        'Der Feed zeigt nur, was diese Rolle lesen darf. Wähle eine, die nicht mehr sieht, als die Person, der du die Adresse gibst, sehen soll.',
+    'calendars.rotate': 'Erneuern',
+    'calendars.rotateFor': 'Erneuern: die Adresse von {name}',
+    'calendars.rotateTitle': 'Diese Adresse erneuern?',
+    'calendars.rotateBody':
+        'Der Feed bekommt eine neue Adresse, und die alte funktioniert sofort nicht mehr. Kalender, die ihn abonniert haben, brauchen die neue.',
+    'calendars.revoke': 'Widerrufen',
+    'calendars.revokeFor': 'Widerrufen: die Adresse von {name}',
+    'calendars.revokeTitle': 'Diese Adresse widerrufen?',
+    'calendars.revokeBody':
+        'Die Adresse funktioniert sofort nicht mehr. Kalender, die sie abonniert haben, behalten den zuletzt abgerufenen Stand, bis sie es merken.',
+    'calendars.addressTitle': 'Die Adresse des Feeds',
+    'calendars.addressOnce':
+        'Kopiere sie jetzt: Sie wird nicht noch einmal angezeigt. Geht sie verloren, erneuere sie, um eine neue zu bekommen.',
+    'calendars.addressCopied': 'Adresse kopiert',
+    'calendars.addressUsage':
+        'Füge sie in Google Kalender (Kalender hinzufügen, Per URL), Outlook (Aus dem Web abonnieren), Apple Kalender (Neues Kalenderabonnement) oder den Kalenderimport einer Buchungsplattform ein. Wer sie hat, kann den Feed lesen.',
+    'calendars.imports': 'Importierte Kalender',
+    'calendars.importsIntro':
+        'Jeder Eintrag ({lane}) kann Kalender von Buchungsplattformen importieren. Ihre Termine sind hier gesperrt, und Buchungen, die sich mit ihnen überschneiden, werden abgelehnt. Sie werden alle 15 Minuten abgerufen; schlägt ein Abruf fehl, bleibt die letzte gute Kopie.',
+    'calendars.add': 'Kalender hinzufügen',
+    'calendars.addTitle': 'Einen Kalender zum Importieren hinzufügen',
+    'calendars.addSave': 'Hinzufügen und abrufen',
+    'calendars.name': 'Name',
+    'calendars.nameHelp': 'Steht an den gesperrten Tagen und in Ablehnungen, etwa „Airbnb“.',
+    'calendars.url': 'Adresse',
+    'calendars.urlHelp':
+        'Die Exportadresse des Kalenders (iCal, .ics), beginnend mit https:// oder webcal://. Sie wird verschlüsselt gespeichert.',
+    'calendars.noImports': 'Keine importierten Kalender',
+    'calendars.noImportsHint':
+        'Füge den Kalender einer Buchungsplattform hinzu, um die dort gebuchten Tage zu sperren.',
+    'calendars.upToDate': 'Aktuell',
+    'calendars.failing': 'Letzter Abruf fehlgeschlagen',
+    'calendars.copyLine': 'Letzte gute Kopie {date} · gesperrte Zeiträume: {count}',
+    'calendars.noCopy': 'Noch nicht abgerufen',
+    'calendars.recurring': 'Ausgelassene wiederkehrende Termine: {count}',
+    'calendars.failedLine': 'Der Abruf vom {date} ist fehlgeschlagen: {reason}. Die letzte gute Kopie bleibt erhalten.',
+    'calendars.fetch': 'Jetzt abrufen',
+    'calendars.fetchFor': 'Jetzt abrufen: {name}',
+    'calendars.remove': 'Entfernen',
+    'calendars.removeFor': 'Entfernen: {name}',
+    'calendars.removeTitle': '{name} entfernen?',
+    'calendars.removeBody':
+        'Die Tage, die er sperrt, sind wieder frei. Der Kalender auf der Buchungsplattform ändert sich nicht.',
+    'calendars.error.scheme': 'die Adresse beginnt nicht mit https://',
+    'calendars.error.blocked_address': 'die Adresse ist privat oder lokal ({detail})',
+    'calendars.error.redirect':
+        'die Website hat mit einer Weiterleitung geantwortet, der nicht gefolgt wird ({detail})',
+    'calendars.error.status': 'die Website hat mit dem Status {detail} geantwortet',
+    'calendars.error.too_large': 'der Kalender ist größer als 2 MB',
+    'calendars.error.timeout': 'die Website hat nicht rechtzeitig geantwortet',
+    'calendars.error.network': 'die Website war nicht erreichbar',
+    'calendars.error.not_calendar': 'die Adresse hat keinen Kalender geliefert',
+    'calendars.error.too_many': 'der Kalender enthält mehr als 10.000 Termine oder ist zu groß zum Lesen',
+    'calendars.error.url_unreadable': 'die Adresse konnte nicht gelesen werden',
+    'timeline.blocksTruncated':
+        'Die ersten {count} blockierten Termine werden gezeigt. Nach {lane} filtern, um die übrigen zu sehen.',
+    'timeline.blocksFailed':
+        'Die von importierten Kalendern blockierten Termine konnten nicht gelesen werden; eine als frei gezeigte Spur ist es vielleicht nicht.',
+    'calendars.skipped': 'Termine, deren Daten nicht gelesen werden konnten, ausgelassen: {count}',
+    'calendars.unknownZone': 'Termine in einer Zeitzone, die Pannier nicht kennt, in der der Website gelesen: {count}',
+    'calendars.copyFailed': 'Die Adresse konnte nicht kopiert werden',
+    'calendars.copyFailedHint':
+        'Der Browser hat das Kopieren nicht erlaubt. Die Adresse ist markiert: Kopiere sie über die Tastatur oder das Menü.',
+    'calendars.error.malformed':
+        'der Kalender ist beschädigt: ein Teil davon ist nicht geschlossen oder steht nicht dort, wo er stehen darf',
+    'calendars.error.not_saved': 'der Kalender wurde gelesen, aber seine Kopie konnte nicht gespeichert werden',
+    'timeline.freeUnknown':
+        'Was heute Nacht frei ist, lässt sich nicht sagen: Nicht alle von importierten Kalendern blockierten Termine konnten gelesen werden.',
+    'timeline.freeUnknownRecords':
+        'Was heute Nacht frei ist, lässt sich nicht sagen: Nicht alle Einträge dieser Tage konnten angezeigt werden.',
+    'timeline.tonightStaying': 'Heute Nacht: {staying} belegt',
+    'server.calendars.narrowed':
+        'Dein Zugriff auf {collection} ist auf einige Einträge oder Felder beschränkt, daher könnte ein Feed, den du erstellst oder erneuerst, mehr zeigen, als du sehen darfst. Bitte jemanden, dessen Zugriff nicht beschränkt ist.',
+    'server.calendars.roleRotate':
+        'Dieser Feed liest als {role}, was deine Rolle nicht abdeckt, daher darfst du ihm keine neue Adresse geben. Widerrufe ihn, oder bitte jemanden, dessen Rolle {role} abdeckt.',
+    'server.notification.calendarFailing':
+        'Ein importierter Kalender wurde seit über einem Tag nicht abgerufen. Seine letzte gute Kopie bleibt erhalten; die Kalendersynchronisierung sagt, welcher und warum.',
+    'roles.lock.calendarActions': 'Für die Kalendersynchronisierung gelten nur Lesen und Bearbeiten.',
+    'activity.subject.calendars': 'die Kalendersynchronisierung',
+    'activity.e.calendar_feed.created': '{actor} hat einen Kalender-Feed für <b>{title}</b> erstellt',
+    'activity.e.calendar_feed.updated': '{actor} hat den Kalender-Feed von <b>{title}</b> erneuert',
+    'activity.e.calendar_feed.deleted': '{actor} hat den Kalender-Feed von <b>{title}</b> widerrufen',
+    'activity.e.calendar_import.created': '{actor} hat den importierten Kalender <b>{title}</b> hinzugefügt',
+    'activity.e.calendar_import.updated': '{actor} hat den importierten Kalender <b>{title}</b> geändert',
+    'activity.e.calendar_import.deleted': '{actor} hat den importierten Kalender <b>{title}</b> entfernt',
+    // Settings › Jobs (ADR 0050, section 6).
+    'nav.jobs': 'Jobs',
+    'jobs.title': 'Jobs',
+    'jobs.intro':
+        'Was die Website im Hintergrund erledigt: Jobs, die in der Warteschlange warten, Jobs, die fehlgeschlagen sind, und Prozesse, die über Stunden oder Tage laufen.',
+    'jobs.tabs': 'Job-Listen',
+    'jobs.tabQueued': 'Wartend',
+    'jobs.tabQueuedCount': 'Wartend ({n})',
+    'jobs.tabFailed': 'Fehlgeschlagen',
+    'jobs.tabFailedCount': 'Fehlgeschlagen ({n})',
+    'jobs.tabProcesses': 'Prozesse',
+    'jobs.colJob': 'Job',
+    'jobs.colState': 'Zustand',
+    'jobs.colQueue': 'Warteschlange',
+    'jobs.colAttempts': 'Versuche',
+    'jobs.colAdded': 'Hinzugefügt',
+    'jobs.colActions': 'Aktionen',
+    'jobs.colFailedAt': 'Fehlgeschlagen',
+    'jobs.colError': 'Fehler',
+    'jobs.colStarted': 'Gestartet',
+    'jobs.colProcess': 'Prozess',
+    'jobs.colStatus': 'Status',
+    'jobs.colNext': 'Als Nächstes',
+    'jobs.state.ready': 'Wartet auf einen Worker',
+    'jobs.state.delayed': 'Wartet bis {when}',
+    'jobs.state.running': 'Läuft',
+    'jobs.advance': 'Nächster Schritt eines Prozesses',
+    'jobs.queueOn': '{queue} auf {connection}',
+    'jobs.retry': 'Erneut versuchen',
+    'jobs.cancel': 'Abbrechen',
+    'jobs.cancelJobTitle': 'Diesen Job abbrechen?',
+    'jobs.cancelJobConfirm': 'Job abbrechen',
+    'jobs.keepJob': 'Job behalten',
+    'jobs.cancelRunTitle': 'Diesen Prozess abbrechen?',
+    'jobs.cancelRunConfirm': 'Prozess abbrechen',
+    'jobs.keepRun': 'Prozess behalten',
+    'jobs.syncTitle': 'Jobs laufen, sobald sie eingereiht werden',
+    'jobs.syncBody':
+        'Die Warteschlangen-Verbindung ist {connection}. Sie führt jeden Job sofort aus, in der Anfrage, die ihn eingereiht hat, daher wartet hier nie ein Job. Ein Job, der dabei fehlschlägt, wird nicht aufbewahrt: Sein Fehler geht an den Code zurück, der ihn eingereiht hat, und ins Log.',
+    'jobs.discardTitle': 'Eingereihte Jobs werden verworfen',
+    'jobs.discardBody': 'Die Warteschlangen-Verbindung ist {connection}. Sie verwirft jeden Job, ohne ihn auszuführen.',
+    'jobs.elsewhereTitle': 'Diese Warteschlange wird hier nicht aufgelistet',
+    'jobs.elsewhereBody':
+        'Die Warteschlangen-Verbindung {connection} hält ihre Jobs in {driver}, das Pannier nicht auflisten kann. Fehlgeschlagene Jobs stehen unter „Fehlgeschlagen“.',
+    'jobs.noTableTitle': 'Die Tabelle der Warteschlange fehlt',
+    'jobs.noTableBody': 'Führe die Migrationen aus (migrate), um sie anzulegen.',
+    'jobs.queuedEmpty': 'Es warten keine Jobs',
+    'jobs.queuedEmptyHint':
+        'Ein Worker hat jeden bisher eingereihten Job ausgeführt. Erledigte Jobs hinterlassen hier nichts.',
+    'jobs.failedNotKeptTitle': 'Fehlgeschlagene Jobs werden nicht aufbewahrt',
+    'jobs.failedNotKeptBody':
+        'Die Anwendung verwirft fehlgeschlagene Jobs, oder ihre Tabelle fehlt. Das Log des Workers enthält sie.',
+    'jobs.failedEmpty': 'Kein Job ist fehlgeschlagen',
+    'jobs.failedEmptyHint':
+        'Ein Job, der endgültig fehlschlägt, nach seinem letzten Versuch, erscheint hier und lässt sich erneut versuchen.',
+    'jobs.noWorkflowTablesTitle': 'Die Tabellen der Prozesse fehlen',
+    'jobs.noWorkflowTablesBody': 'Führe die Migrationen aus (migrate), um sie anzulegen.',
+    'jobs.filterStatus': 'Anzeigen',
+    'jobs.anyStatus': 'Alle Prozesse',
+    'jobs.unfinished': 'Nicht beendet',
+    'jobs.run.pending': 'Startet',
+    'jobs.run.running': 'Läuft',
+    'jobs.run.waiting': 'Wartet',
+    'jobs.run.completed': 'Beendet',
+    'jobs.run.failed': 'Fehlgeschlagen',
+    'jobs.run.cancelled': 'Abgebrochen',
+    'jobs.runsEmpty': 'Keine Prozesse',
+    'jobs.runsEmptyHint':
+        'Ein Prozess erscheint hier, sobald die Website einen startet, etwa eine Buchung, die auf ihre Zahlung wartet.',
+    'jobs.runsLimit': 'Die neuesten {n} werden angezeigt.',
+    'jobs.showing': 'Die ersten {shown} von {n} werden angezeigt.',
+    'jobs.connection': 'Warteschlangen-Verbindung: {connection} ({driver}).',
+    'jobs.connectionOnly': 'Warteschlangen-Verbindung: {connection}.',
+    'jobs.noPayload': 'Pannier zeigt den Namen jedes Jobs, nie, was er mit sich trägt.',
+    'jobs.failedTitle': 'Fehlgeschlagener Job',
+    'jobs.id': 'ID',
+    'jobs.runTitle': 'Prozess',
+    'jobs.run': 'Lauf',
+    'jobs.finished': 'Beendet',
+    'jobs.wakes': 'Nächster Schritt',
+    'jobs.waitsFor': 'Wartet auf',
+    'jobs.next.waitsUntil': 'Wartet auf {what} bis {when}',
+    'jobs.next.waitsFor': 'Wartet auf {what}',
+    'jobs.next.wakes': 'Nächster Schritt {when}',
+    'jobs.next.finished': 'Beendet {when}',
+    'jobs.state.stalled': 'Abgebrochen, läuft erneut',
+    'jobs.cancelJobRefLabel': '{title} {ref} abbrechen',
+    'jobs.retryJobRefLabel': '{title} {ref} erneut versuchen',
+    'jobs.cancelJobRefBody':
+        '{title} ({ref}, in der Warteschlange {queue}) wird aus der Warteschlange genommen und läuft nicht. Das lässt sich nicht rückgängig machen.',
+    'jobs.queuedTitle': 'Job in der Warteschlange',
+    'jobs.due': 'Fällig',
+    'jobs.taken': 'Von einem Worker übernommen',
+    'jobs.stalledHint':
+        'Der Worker, der diesen Job übernommen hat, hielt an, bevor er fertig war. Der nächste Worker führt ihn erneut aus.',
+    'jobs.problem.error': 'Der Job hat einen Fehler gemeldet.',
+    'jobs.problem.timeout': 'Der Job lief länger als sein Zeitlimit.',
+    'jobs.problem.panic': 'Der Job brach wegen eines Programmierfehlers ab.',
+    'jobs.problem.tries': 'Der Job hat alle Versuche aufgebraucht.',
+    'jobs.problem.unknown':
+        'Die Anwendung kann diesen Job nicht lesen: Er wurde umbenannt, entfernt oder von einer neueren Version eingereiht.',
+    'jobs.problem.lock': 'Eine andere Kopie dieses Jobs hält seine Sperre.',
+    'jobs.problem.dispatch': 'Der Job konnte nicht erneut eingereiht werden.',
+    'jobs.problem.step': 'Ein Schritt des Prozesses ist fehlgeschlagen.',
+    'jobs.problemRef': 'Referenz {ref}. Das Server-Log enthält die vollständige Meldung unter dieser ID.',
+    'jobs.unreadable': 'Unlesbarer Job, Zeile {row}',
+    'jobs.claim.pending': 'Wird erneut versucht',
+    'jobs.claim.uncertain': 'Erneuter Versuch unbestätigt',
+    'jobs.claim.pendingBody': 'Ein erneuter Versuch hat {when} begonnen und ist noch nicht bestätigt.',
+    'jobs.claim.uncertainBody':
+        'Ein erneuter Versuch hat {when} begonnen und wurde nicht bestätigt. Dieser Job ist vielleicht gelaufen oder wieder eingereiht worden; prüfe das, bevor du etwas tust. Danach verwirfst du ihn hier oder versuchst ihn mit dem Befehl queue:retry erneut.',
+    'jobs.dismiss': 'Verwerfen',
+    'jobs.dismissLabel': '{title} {ref} verwerfen',
+    'jobs.dismissTitle': 'Diesen fehlgeschlagenen Job verwerfen?',
+    'jobs.dismissBody':
+        '{title} ({ref}) verlässt die Liste der fehlgeschlagenen Jobs endgültig, ohne zu laufen. Verwirf ihn erst, wenn du geprüft hast, ob sein erneuter Versuch ihn ausgeführt oder wieder eingereiht hat.',
+    'jobs.dismissConfirm': 'Job verwerfen',
+    'activity.e.job.dismissed': '{actor} hat den fehlgeschlagenen Job <b>{title}</b> verworfen',
+    'jobs.cancelRunRefLabel': '{title} {ref} abbrechen, gestartet {when}',
+    'jobs.cancelRunRefBody':
+        '{title} ({ref}, gestartet {when}) hält an: Ein Schritt, der gerade läuft, wird fertig, und danach beginnt keiner mehr. Er lässt sich nicht fortsetzen.',
+    'roles.lock.jobActions': 'Für die Jobs gelten nur Lesen und Bearbeiten.',
+    'activity.subject.jobs': 'die Jobs',
+    'history.actorJob': '{actor} (Job)',
+    'history.actorProcess': '{actor} (Prozess)',
+    'activity.origin.job': 'Job',
+    'activity.origin.process': 'Prozess',
+    'activity.via.job': 'Hintergrund-Job',
+    'activity.via.workflow': 'Prozess',
+    'activity.e.job.retried': '{actor} hat den Job <b>{title}</b> erneut versucht',
+    'activity.e.job.cancelled': '{actor} hat den wartenden Job <b>{title}</b> abgebrochen',
+    'activity.e.workflow_run.retried': '{actor} hat den Prozess <b>{title}</b> erneut versucht',
+    'activity.e.workflow_run.cancelled': '{actor} hat den Prozess <b>{title}</b> abgebrochen',
+    'server.subject.jobs': 'die Jobs',
+    'server.access.publicJobs':
+        'Die Rolle „Öffentlich“ kann die Jobs nicht sehen: Sie enthalten, was die Website im Hintergrund sendet und ausführt.',
+    'server.roles.subject.jobs': 'Jobs',
+    'server.jobs.unknownStatus': 'Wähle einen Status aus der Liste.',
+    'server.jobs.noConnection':
+        'Dieser Job lief auf der Warteschlangen-Verbindung {connection}, die die Anwendung nicht mehr hat, daher lässt er sich nicht erneut versuchen.',
+    'server.jobs.cancelAdvance':
+        'Dieser Job bringt einen Prozess zum nächsten Schritt. Brich stattdessen den Prozess ab.',
+    'server.jobs.running': 'Ein Worker führt diesen Job gerade aus, daher lässt er sich nicht mehr abbrechen.',
+    'server.jobs.runNotFailed': 'Nur ein fehlgeschlagener Prozess lässt sich erneut versuchen.',
+    'server.jobs.runPurged':
+        'Die Daten dieses Prozesses wurden bei seinem Ende gelöscht, daher lässt er sich nicht erneut versuchen.',
+    'server.jobs.runEnded': 'Dieser Prozess ist bereits beendet.',
+    'server.jobs.retried': '{title} ist wieder in seiner Warteschlange.',
+    'server.jobs.ranAgain': '{title} wurde auf der Verbindung sync erneut ausgeführt und hat keinen Fehler gemeldet.',
+    'server.jobs.cancelled': '{title} wurde abgebrochen und läuft nicht.',
+    'server.jobs.runRetried': '{title} macht beim fehlgeschlagenen Schritt weiter.',
+    'server.jobs.runCancelled': '{title} wurde abgebrochen. Nach dem Schritt, der gerade läuft, beginnt keiner mehr.',
+    'server.jobs.cancelReason': 'Im Admin-Bereich abgebrochen von {name}',
+    'server.jobs.stalled':
+        'Ein Worker hat diesen Job übernommen und hielt an, bevor er fertig war. Der nächste Worker führt ihn erneut aus, daher kann er nicht abgebrochen werden.',
+    'server.jobs.keptUnreadable': 'Dieser Job lässt sich nicht lesen, daher wäre ein Abbruch womöglich nicht sicher.',
+    'server.jobs.keptUnique':
+        'Dieser Job läuft nur einzeln und hält eine Sperre, bis er gelaufen ist. Ein Abbruch ließe die Sperre bestehen, daher kann er hier nicht abgebrochen werden.',
+    'server.jobs.keptBatch':
+        'Dieser Job gehört zu einem Batch, der ohne ihn nie fertig würde, daher kann er hier nicht abgebrochen werden.',
+    'server.jobs.keptDebounce':
+        'Eine spätere Kopie dieses Jobs kann ihn noch ersetzen, daher kann er hier nicht abgebrochen werden.',
+    'server.jobs.keptSubmissionMail':
+        'Dieser Job sendet die E-Mail einer Formulareinsendung, die als eingereiht markiert bliebe, daher kann er hier nicht abgebrochen werden.',
+    'server.jobs.discards':
+        'Seine Warteschlangen-Verbindung {connection} verwirft Jobs, ein erneuter Versuch würde also nichts ausführen.',
+    'server.jobs.retryTaken':
+        'Ein erneuter Versuch dieses Jobs läuft gerade. Lade die Seite gleich neu, um zu sehen, wie er ausging.',
+    'server.jobs.retryGone':
+        'Dieser fehlgeschlagene Job ist nicht mehr in der Liste: Er wurde inzwischen erneut versucht oder verworfen, oder er ist erneut fehlgeschlagen.',
+    'server.jobs.retryClaimed':
+        'Dieser Job ist vielleicht gelaufen oder wieder eingereiht worden; prüfe das, bevor du etwas tust. Danach verwirfst du ihn hier oder versuchst ihn mit dem Befehl queue:retry erneut.',
+    'server.jobs.dismissed': '{title} wurde aus der Liste der fehlgeschlagenen Jobs verworfen.',
+    'server.jobs.dismissStale':
+        'Dieser Job hat sich geändert, seit die Seite geladen wurde, deshalb wurde er nicht verworfen. Lade die Seite neu und prüfe ihn noch einmal.',
+    'server.jobs.failedElsewhere':
+        'Die fehlgeschlagenen Jobs liegen auf der Datenbankverbindung {connection}, getrennt von der eigenen Datenbank der Website, deshalb lassen sie sich hier nicht sicher erneut versuchen. Verwende den Befehl queue:retry.',
+    'server.jobs.idsReused':
+        'Die Tabelle {table} kann einem neuen Fehler die Nummer eines entfernten geben, da sie ohne AUTOINCREMENT angelegt wurde, deshalb lassen sich ihre Jobs hier nicht sicher erneut versuchen. Lege sie mit queue.CreateTables neu an oder verwende den Befehl queue:retry.',
+    'server.jobs.retryUncertain':
+        'Der erneute Versuch von {title} endete mit einem Fehler, also ist der Job vielleicht gelaufen oder wieder eingereiht worden. Er bleibt markiert in der Liste: Prüfe den Job, bevor du etwas tust. Referenz {ref}: Das Server-Log enthält den Grund.',
+    'server.jobs.retriedUnsettled':
+        '{title} wurde seiner Warteschlange übergeben, konnte aber nicht von der Liste der fehlgeschlagenen Jobs genommen werden. Er bleibt dort markiert: Prüfe den Job, bevor du etwas tust.',
+    'server.jobs.unverified':
+        'Die Warteschlangen-Verbindung {connection} kann nicht angeben, ob sie Jobs aufbewahrt, da ihr Treiber sie nicht zählen kann, deshalb wird hier nichts darauf erneut versucht. Verwenden Sie den Befehl queue:retry.',
+    'server.jobs.runNoQueue':
+        'Die Warteschlangen-Verbindung {connection} dieses Prozesses verwirft Jobs oder kann nicht angeben, ob sie sie aufbewahrt, ein erneuter Versuch hier brächte ihn also vielleicht nie weiter.',
+    'server.jobs.unrecorded':
+        'Erledigt, aber das Aktivitätsprotokoll konnte es nicht festhalten. Das Server-Log enthält den Grund.',
 };
 
 export default de;

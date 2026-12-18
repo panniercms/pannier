@@ -1,12 +1,12 @@
 package pannier
 
 import (
-	"cmp"
 	"context"
 
-	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
+
+	"github.com/panniercms/pannier/store"
 )
 
 // cacheTablesMigration creates the tables Laravel Go's database cache
@@ -21,43 +21,51 @@ import (
 // the database store needs no migration, as for the sessions table
 // (accounts.SessionsMigration). A table that already exists, as when the
 // application created it with cache.CreateTables, is left alone, which
-// cache.CreateTables itself would refuse. The tables are on the default
-// connection; an application that sets DB_CACHE_CONNECTION or
-// DB_CACHE_LOCK_CONNECTION creates them on that connection itself, and
-// pannier:doctor says when the store does not work.
+// cache.CreateTables itself would refuse. It creates the tables
+// store.FrameworkTablesOf lists, which Pannier also reserves: those on the
+// default connection. An application that sets DB_CACHE_CONNECTION or
+// DB_CACHE_LOCK_CONNECTION to another connection creates them there
+// itself, and pannier:doctor says when the store does not work.
 var cacheTablesMigration = db.Migration{
 	Name: "2026_12_09_000615_create_cache_tables",
 	Run: func(ctx context.Context) error {
-		values, locks := cacheTables(ctx)
-		if err := createMissing(ctx, values, func(table *schema.Blueprint) {
-			table.String("key").Primary()
-			table.MediumText("value")
-			table.Timestamp("expiration").Index()
-		}); err != nil {
-			return err
+		for _, t := range store.FrameworkTablesOf(ctx) {
+			var define func(*schema.Blueprint)
+			switch t.Kind {
+			case store.TableCache:
+				define = func(table *schema.Blueprint) {
+					table.String("key").Primary()
+					table.MediumText("value")
+					table.Timestamp("expiration").Index()
+				}
+			case store.TableCacheLocks:
+				define = func(table *schema.Blueprint) {
+					table.String("key").Primary()
+					table.String("owner")
+					table.Timestamp("expiration").Index()
+				}
+			default:
+				continue
+			}
+			if err := createMissing(ctx, t.Name, define); err != nil {
+				return err
+			}
 		}
-		return createMissing(ctx, locks, func(table *schema.Blueprint) {
-			table.String("key").Primary()
-			table.String("owner")
-			table.Timestamp("expiration").Index()
-		})
+		return nil
 	},
 }
 
+// createMissing creates the framework table name unless it exists. One
+// that exists without the columns and unique keys Laravel Go's has is
+// another table in its place, such as a collection's, and an error
+// (store.CheckFrameworkTable).
 func createMissing(ctx context.Context, name string, define func(*schema.Blueprint)) error {
+	if err := store.CheckFrameworkTable(ctx, name); err != nil {
+		return err
+	}
 	exists, err := schema.HasTable(ctx, name)
 	if err != nil || exists {
 		return err
 	}
 	return schema.Create(ctx, name, define)
-}
-
-// cacheTables are the database cache store's tables, as configured, or
-// Laravel Go's defaults when ctx carries no application, as when a test
-// migrates a bare connection.
-func cacheTables(ctx context.Context) (values, locks string) {
-	values, locks = "cache", "cache_locks"
-	defer func() { _ = recover() }()
-	cfg := config.From(ctx).Cache
-	return cmp.Or(cfg.Table, values), cmp.Or(cfg.LockTable, locks)
 }

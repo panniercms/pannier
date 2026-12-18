@@ -88,7 +88,9 @@ func TestDoctorListsHooks(t *testing.T) {
 	for _, r := range doctor.Hooks(g.doctorEnv(context.Background())) {
 		lines = append(lines, r.Status+" "+r.Name+": "+r.Message)
 	}
-	want := "ok hooks: 2, run in this order|ok hook: slug: BeforeWrite on notes, for every operation|ok hook: hook 2: AfterWrite on the media library, for create, delete"
+	// Calendar sync's cleanup of deleted lanes runs on every site, whatever
+	// its timelines declare today (docs/calendar-sync.md).
+	want := "ok hooks: 3, run in this order|ok hook: pannier: calendar sync of deleted lanes: BeforeCommit on every collection, for delete|ok hook: slug: BeforeWrite on notes, for every operation|ok hook: hook 3: AfterWrite on the media library, for create, delete"
 	if got := strings.Join(lines, "|"); got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}

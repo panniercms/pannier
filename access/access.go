@@ -122,6 +122,18 @@ const (
 	// data goes, so AllCollections does not cover them and the Public role
 	// can never hold them.
 	Webhooks = "@webhooks"
+	// Calendars are the calendar feeds and imported calendars of the
+	// collections with a timeline (ADR 0050, calendar sync): read opens
+	// Calendar sync, update makes, rotates and revokes feeds' addresses,
+	// adds and removes imported calendars and fetches them. A feed sends
+	// the site's records to whoever holds its address, so AllCollections
+	// does not cover it and the Public role can never hold it.
+	Calendars = "@calendars"
+	// CalendarFeeds and CalendarImports are the subjects of the versions
+	// of calendar feeds and imported calendars. No role names them: they
+	// follow Calendars' permissions.
+	CalendarFeeds   = "@calendar-feeds"
+	CalendarImports = "@calendar-imports"
 	// Releases are the content releases (ADR 0031, section 3): read lists
 	// them and previews through them, create makes one, update changes one
 	// and its documents, delete deletes one. Publishing, scheduling and
@@ -147,6 +159,14 @@ const (
 	// access included; AllCollections does not cover it, and the Public
 	// role can never hold it.
 	AI = "@ai"
+	// Jobs are the application's background work (ADR 0050, section 6):
+	// read opens the Jobs tool, with Laravel Go's queued and failed jobs
+	// and its workflow runs; update retries a failed job or run and
+	// cancels a queued job or an unfinished run. Jobs carry what the
+	// application gave them, and retrying one runs it again, so
+	// AllCollections does not cover them and the Public role can never
+	// hold them. Full access includes them.
+	Jobs = "@jobs"
 	// AllCollections grants an action on every collection, including ones
 	// added later, and on the media library. It does not cover Users,
 	// Roles, Audit or Mail.
@@ -210,6 +230,12 @@ var ReleaseActions = []Action{Read, Create, Update, Delete}
 
 // WebhookActions are the actions that apply to Webhooks.
 var WebhookActions = []Action{Read, Update}
+
+// CalendarActions are the actions that apply to Calendars.
+var CalendarActions = []Action{Read, Update}
+
+// JobActions are the actions that apply to Jobs.
+var JobActions = []Action{Read, Update}
 
 // DashboardActions are the actions that apply to Dashboard.
 var DashboardActions = []Action{Update}
@@ -347,6 +373,12 @@ func (r RoleDef) Normalize() RoleDef {
 			if subject == Webhooks && !slices.Contains(WebhookActions, a) {
 				continue
 			}
+			if subject == Calendars && !slices.Contains(CalendarActions, a) {
+				continue
+			}
+			if subject == Jobs && !slices.Contains(JobActions, a) {
+				continue
+			}
 			if subject == Releases && !slices.Contains(ReleaseActions, a) {
 				continue
 			}
@@ -415,6 +447,10 @@ func PublicRefusal(action Action, subject string) i18n.Message {
 		return i18n.M("server.access.publicAI")
 	case subject == Webhooks:
 		return i18n.M("server.access.publicWebhooks")
+	case subject == Calendars:
+		return i18n.M("server.access.publicCalendars")
+	case subject == Jobs:
+		return i18n.M("server.access.publicJobs")
 	case IsSubmissions(subject):
 		return i18n.M("server.access.publicSubmissions")
 	case IsRecordActions(subject):
@@ -671,6 +707,10 @@ func SubjectText(subject string) any {
 		return i18n.M("server.subject.workflows")
 	case Webhooks:
 		return i18n.M("server.subject.webhooks")
+	case Calendars:
+		return i18n.M("server.subject.calendars")
+	case Jobs:
+		return i18n.M("server.subject.jobs")
 	case Releases:
 		return i18n.M("server.subject.releases")
 	case Dashboard:

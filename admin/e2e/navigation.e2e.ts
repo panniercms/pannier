@@ -80,6 +80,7 @@ test('an area opens its list column; a single page has none', async ({ page }) =
         'Webhooks',
         'Mail',
         'AI',
+        'Jobs',
         'System',
     ]);
     await expect(column(page, 'Settings').getByRole('link', { name: 'Site settings' })).toHaveAttribute(

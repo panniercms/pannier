@@ -349,4 +349,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 	// Record actions on reservations (bookings.go, ADR 0050).
 	Actions: ReservationActions,
 	Hooks:   ReservationHooks,
+	// A workflow (background.go, ADR 0050 section 6): Pannier creates
+	// Laravel Go's workflow tables for it.
+	Workflows: Workflows,
 })

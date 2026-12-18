@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -57,7 +58,7 @@ var LogGroups = map[string][]string{
 	"auth":       {"auth.*", "token.*", "password.*", "passkey.*", "agent.*"},
 	"schema": {
 		"schema.*", "backup.*", "audit.*", "mail.*", "accounts.*", "notifications.*", "webhook.*", "webhooks.*",
-		"dashboard.*", "ai.*",
+		"dashboard.*", "ai.*", "calendar_feed.*", "calendar_import.*", "job.*", "workflow_run.*",
 	},
 	// Reviews and releases (ADR 0031): comments, workflows, stage moves,
 	// reviews and releases.
@@ -146,9 +147,12 @@ type LogEntry struct {
 	// and ActionBy the person who ran it, or empty.
 	Action   string          `json:"action,omitempty"`
 	ActionBy *audit.ActorRef `json:"action_by,omitempty"`
-	Number   int64           `json:"number,omitempty"`
-	Op       version.Op      `json:"op,omitempty"`
-	Changed  []string        `json:"changed,omitempty"`
+	// Job is the job or workflow the change or event happened in (ADR
+	// 0050, section 6), with Via job or workflow.
+	Job     string     `json:"job,omitempty"`
+	Number  int64      `json:"number,omitempty"`
+	Op      version.Op `json:"op,omitempty"`
+	Changed []string   `json:"changed,omitempty"`
 	// Cause says why a record's version was saved when it was more than
 	// an edit (ADR 0052): a restore, a duplicate, a release. Data then
 	// has "release_title", the release's title now (absent once it is
@@ -192,6 +196,9 @@ type LogScope struct {
 	// Webhooks is read on access.Webhooks: changes to the webhooks (ADR
 	// 0045).
 	Webhooks bool
+	// Calendars is read on access.Calendars: changes to the calendar
+	// feeds and imported calendars (ADR 0050).
+	Calendars bool
 	// Releases: Audit, or read on access.Releases (ADR 0031).
 	Releases bool
 	// AllSubmissions is Audit and read on every form's submissions;
@@ -205,11 +212,14 @@ type LogScope struct {
 	// within narrows the versions of a collection whose history p reads
 	// only for its own records to those records, by ID (ADR 0043).
 	within map[string]*db.Query
+	// principal is who reads the log: calendar sync's entries name a lane
+	// only as they read it.
+	principal access.Principal
 }
 
 // LogScope returns what p may see of the activity log.
 func (s *Store) LogScope(ctx context.Context, p access.Principal) LogScope {
-	scope := LogScope{views: map[string]*fieldView{}, within: map[string]*db.Query{}}
+	scope := LogScope{views: map[string]*fieldView{}, within: map[string]*db.Query{}, principal: p}
 	if p.Kind == access.Guest {
 		return scope
 	}
@@ -246,6 +256,7 @@ func (s *Store) LogScope(ctx context.Context, p access.Principal) LogScope {
 	scope.Releases = scope.Audit || s.auth.Decide(ctx, p, access.Read, access.Releases).Allowed
 	scope.Mail = s.auth.Decide(ctx, p, access.Read, access.Mail).Allowed
 	scope.Webhooks = s.auth.Decide(ctx, p, access.Read, access.Webhooks).Allowed
+	scope.Calendars = s.auth.Decide(ctx, p, access.Read, access.Calendars).Allowed
 	if s.media != nil {
 		scope.Media = s.auth.Decide(ctx, p, access.Read, access.Media).Allowed
 	}
@@ -305,6 +316,8 @@ var versionClasses = []struct {
 	{"comment", []version.Op{version.Created, version.Updated, version.Deleted}},
 	{"workflow", []version.Op{version.Created, version.Updated, version.Deleted}},
 	{"webhook", []version.Op{version.Created, version.Updated, version.Deleted}},
+	{"calendar_feed", []version.Op{version.Created, version.Updated, version.Deleted}},
+	{"calendar_import", []version.Op{version.Created, version.Updated, version.Deleted}},
 	{"stage", []version.Op{version.Created, version.Updated}},
 	{"review", []version.Op{version.Created, version.Deleted}},
 	{"release", []version.Op{version.Created, version.Updated, version.Deleted, version.Published}},
@@ -373,6 +386,10 @@ func (s *Store) subjectClass(subject string) string {
 		return "workflow"
 	case access.Webhooks:
 		return "webhook"
+	case access.CalendarFeeds:
+		return "calendar_feed"
+	case access.CalendarImports:
+		return "calendar_import"
 	case WorkflowStateTable:
 		return "stage"
 	case ReviewTable:
@@ -701,6 +718,10 @@ func (s *Store) logQueries(scope LogScope, q LogQuery) (version.FeedQuery, audit
 	if scope.Webhooks {
 		subjectsOf["webhook"] = []string{access.Webhooks}
 	}
+	if scope.Calendars {
+		subjectsOf["calendar_feed"] = []string{access.CalendarFeeds}
+		subjectsOf["calendar_import"] = []string{access.CalendarImports}
+	}
 	if scope.Releases {
 		subjectsOf["release"] = []string{ReleaseTable}
 	}
@@ -830,6 +851,7 @@ func (s *Store) withChangesets(ctx context.Context, page LogPage) (LogPage, erro
 			page.Data[i].Via, page.Data[i].IP, page.Data[i].UserAgent = cs.Via, cs.IP, cs.UserAgent
 			page.Data[i].Host, page.Data[i].Note, page.Data[i].Client = cs.Host, cs.Note, cs.Client
 			page.Data[i].Action, page.Data[i].ActionBy = cs.Action, cs.ActionBy
+			page.Data[i].Job = cs.Job
 		}
 	}
 	return page, nil
@@ -878,6 +900,9 @@ func eventEntry(e audit.Event) LogEntry {
 	}
 	if host, ok := e.Data["host"].(string); ok {
 		entry.Host = host
+	}
+	if job, ok := e.Data["job"].(string); ok {
+		entry.Job = job
 	}
 	if title, ok := e.Data["title"].(string); ok {
 		entry.Title = title
@@ -1070,6 +1095,13 @@ func (s *Store) versionEntry(ctx context.Context, scope LogScope, v version.Vers
 		if slices.Contains(v.Changed, "status") {
 			e.Data["status"], e.Data["reason"] = text("status"), text("reason")
 		}
+	case "calendar_feed", "calendar_import":
+		// The lane or calendar's name, as the reader may see it; never a
+		// feed's token, which no version holds, nor an imported
+		// calendar's whole address.
+		if e.Title = s.calendarTitle(ctx, scope, class, v.Snapshot); e.Title == "" {
+			e.Data["hidden"] = true
+		}
 	case "stage", "review":
 		// Where the document moved, or the verdict; never a review's text.
 		for _, key := range []string{"collection", "record_id", "stage", "stage_label", "from", "verdict"} {
@@ -1221,4 +1253,56 @@ func folderPath(v any) []string {
 		}
 	}
 	return out
+}
+
+// calendarTitle names a calendar sync entry (ADR 0050) for the reader of
+// the log: a feed by its lane's title and an imported calendar by its
+// name, but only when the reader may read the collection and the lane,
+// the lane's title as they read it now. A lane since deleted is named as
+// the version kept it only to someone who reads every lane. Otherwise the
+// entry has no title, and data.hidden: that a feed changed is all it says.
+func (s *Store) calendarTitle(ctx context.Context, scope LogScope, class string, snap map[string]any) string {
+	text := func(key string) string { t, _ := snap[key].(string); return t }
+	c := s.reg.Collection(text("collection"))
+	if c == nil || c.TimelineOf() == nil || !slices.Contains(scope.Collections, c.Name) {
+		return ""
+	}
+	lane := text("lane")
+	if lane == "" {
+		return text("name") // the whole collection's feed
+	}
+	target := s.reg.Collection(c.Field(c.TimelineOf().Lanes).Target)
+	if target == nil || !slices.Contains(scope.Collections, target.Name) {
+		return ""
+	}
+	draft := false
+	if target.Drafts {
+		ok, err := s.Reaches(ctx, scope.principal, access.Preview, target.Name, lane)
+		draft = err == nil && ok
+	}
+	rec, err := s.Get(ctx, scope.principal, target.Name, lane, ReadOptions{Draft: draft, Fields: []string{target.TitleField}})
+	switch {
+	case err == nil && class == "calendar_feed":
+		// The lane as the reader reads it now; without a title, its ID
+		// (as calendar sync names such a lane), never the version's name,
+		// which may be a draft's title the reader may not see.
+		if title, _ := rec[target.TitleField].(string); title != "" {
+			return title
+		}
+		return lane
+	case err == nil:
+		return text("name") // an imported calendar's own name
+	case errors.Is(err, ErrNotFound) && scope.within[target.Name] == nil && !scope.views[target.Name].hides(target.Field(target.TitleField)) &&
+		(!target.Drafts || s.Can(ctx, scope.principal, access.Preview, target.Name).Allowed) && s.laneGone(ctx, target, lane):
+		// Deleted since, to a reader of every lane: as the version kept it.
+		return text("name")
+	}
+	return ""
+}
+
+// laneGone reports whether lane is no longer a record of target at all
+// (deleted), as opposed to one the reader may not open.
+func (s *Store) laneGone(ctx context.Context, target *pannierschema.Collection, lane string) bool {
+	_, err := s.find(ctx, working(target), lane)
+	return errors.Is(err, ErrNotFound)
 }

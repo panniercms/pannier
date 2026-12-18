@@ -8,6 +8,7 @@ import { versionRows, type VersionRow } from '@/lib/versions';
 import { draftInfo, overdue, scheduleText, statusTitle } from '@/lib/drafts';
 import { display, formatDate, timeAgo } from '@/lib/format';
 import { formatList, formatLocale, formatNumber, t } from '@/lib/i18n';
+import { historyActor } from '@/lib/jobs';
 import { usePaths } from '@/lib/paths';
 import { useRovingFocus } from '@/lib/roving';
 import type {
@@ -468,12 +469,12 @@ function DocumentSection({ collection, record, history, saved, owner, onOwner, s
                 <dt className="text-muted">{t('rail.created')}</dt>
                 <dd className="min-w-0">
                     <When at={record._created_at} />
-                    {created && <span className="text-muted"> · {created.actor}</span>}
+                    {created && <span className="text-muted"> · {historyActor(created)}</span>}
                 </dd>
                 <dt className="text-muted">{t('rail.lastSaved')}</dt>
                 <dd className="min-w-0">
                     <When at={lastSave?.createdAt ?? record._updated_at} />
-                    {lastSave && <span className="text-muted"> · {lastSave.actor}</span>}
+                    {lastSave && <span className="text-muted"> · {historyActor(lastSave)}</span>}
                 </dd>
                 {seo && (
                     <>
@@ -616,7 +617,7 @@ function RecentSection({ history, fieldLabel, onView }: DetailsRailProps) {
                     <li key={v.number} className="flex items-start gap-2.5 text-[13px]">
                         <Avatar name={v.actor} kind={v.actorKind} size="sm" />
                         <p className="min-w-0 flex-1">
-                            <span className="font-medium">{v.actor}</span>{' '}
+                            <span className="font-medium">{historyActor(v)}</span>{' '}
                             <span className="text-muted">{entryText(v, fieldLabel)}</span>
                             <span className="block text-[12px] text-subtle">
                                 {/* i18n-ignore: version number */}
@@ -720,7 +721,7 @@ function HistoryView({
                                         <span className="min-w-0 flex-1 text-[13px] leading-5">
                                             <span className="flex items-center gap-1.5">
                                                 <Avatar name={v.actor} kind={v.actorKind} size="sm" />
-                                                <span className="truncate font-medium">{v.actor}</span>
+                                                <span className="truncate font-medium">{historyActor(v)}</span>
                                                 {v.number === saved && !deleted && (
                                                     <Badge tone="accent">{t('history.current')}</Badge>
                                                 )}

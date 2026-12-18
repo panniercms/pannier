@@ -501,6 +501,7 @@ Building a site or an application:
 - [docs/local-api.md](docs/local-api.md): reading and writing content in your own process, generated Go types, and rendering with views.
 - [docs/hooks.md](docs/hooks.md): hooks around writes, and the events to listen to.
 - [docs/applications.md](docs/applications.md): data collections, history that keeps changes only, rules, sequences, repeat-safe creates, record actions and the timeline view.
+- [docs/calendar-sync.md](docs/calendar-sync.md): a timeline's iCal feeds, and calendars its lanes import to block dates.
 - [docs/rich-text.md](docs/rich-text.md), [docs/media.md](docs/media.md), [docs/links.md](docs/links.md), [docs/trees.md](docs/trees.md), [docs/rules.md](docs/rules.md): rich text, the media library, link fields, page trees and conditional fields.
 - [docs/localisation.md](docs/localisation.md): content in several languages.
 - [docs/seo.md](docs/seo.md), [docs/menus.md](docs/menus.md), [docs/strings.md](docs/strings.md), [docs/forms.md](docs/forms.md): search engines and redirects, menus, site strings, and forms with their submissions.
@@ -521,6 +522,7 @@ Running it:
 - [docs/audit.md](docs/audit.md): the audit log, the Activity view, export and retention.
 - [docs/mail.md](docs/mail.md): setting up email, the email log, the backup connection and alerts.
 - [docs/webhooks.md](docs/webhooks.md): webhooks, in the admin or declared in code.
+- [docs/background.md](docs/background.md): jobs, schedules and workflows, running the worker and the scheduler, and the Jobs tool.
 - [docs/agents.md](docs/agents.md): tools for AI agents over MCP.
 
 Security:

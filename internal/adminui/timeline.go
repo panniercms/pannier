@@ -88,17 +88,21 @@ func (h *Handlers) timeline(r *web.Request, c *schema.Collection, opts store.Lis
 	lb := h.labels(r)
 	from := timelineFrom(r)
 	to := from.AddDate(0, 0, timelineDays)
-	bound := func(day time.Time) string {
-		if c.Field(t.Start).Kind == schema.KindDateTime {
-			return day.Format(time.RFC3339)
+	// Date-times are placed in the browser's zone, whose days are not
+	// UTC's: the query takes a day more on each side, which covers every
+	// zone, and the timeline leaves out what falls outside its days.
+	dateTime := c.Field(t.Start).Kind == schema.KindDateTime
+	bound := func(day time.Time, pad int) string {
+		if dateTime {
+			return day.AddDate(0, 0, pad).Format(time.RFC3339)
 		}
 		return day.Format(time.DateOnly)
 	}
 	// A record shows when it starts before the range ends and ends after
 	// it starts, as NoOverlap compares ranges.
 	opts.Filters = append(slices.Clone(opts.Filters),
-		store.Filter{Path: t.Start, Op: "lt", Values: []string{bound(to)}},
-		store.Filter{Path: t.End, Op: "gt", Values: []string{bound(from)}})
+		store.Filter{Path: t.Start, Op: "lt", Values: []string{bound(to, 1)}},
+		store.Filter{Path: t.End, Op: "gt", Values: []string{bound(from, -1)}})
 	opts.Sort = t.Start
 	opts.Limit, opts.Offset = 100, 0
 	var items []store.Record
@@ -137,12 +141,16 @@ func (h *Handlers) timeline(r *web.Request, c *schema.Collection, opts store.Lis
 		bars = append(bars, bar)
 	}
 	update, owner, err := h.Store.Reach(r, principal(r), access.Update, c.Name)
-	return map[string]any{
+	lanes := h.lanes(r, c, t, opts.Filters, bars)
+	out := map[string]any{
 		"from": from.Format(time.DateOnly), "days": timelineDays,
 		"bars": bars, "total": total, "truncated": total > len(bars),
-		"lanes":   h.lanes(r, c, t, opts.Filters, bars),
+		"lanes":   lanes,
 		"canMove": err == nil && (update.Allowed || owner != ""),
 	}
+	// Dates the lanes' imported calendars block (ADR 0050, calendar sync).
+	h.timelineBlocks(r, c, bound(from, -1), bound(to, 1), lanes, out)
+	return out
 }
 
 // laneOverlap is the collection's NoOverlap rule on the timeline's lanes

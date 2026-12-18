@@ -440,6 +440,8 @@ export interface HistoryEntry {
     changesOnly?: boolean;
     // Why it was saved, when it was more than an edit (ADR 0052).
     cause?: HistoryCause;
+    // Saved by a queued job or a workflow step (ADR 0050, section 6).
+    via?: 'job' | 'workflow';
 }
 
 // Why a version was saved (ADR 0052), as History says it: the version a
@@ -488,6 +490,23 @@ export interface TimelineProps {
     total: number;
     truncated: boolean;
     canMove: boolean;
+    // Dates the lanes' imported calendars block (ADR 0050, calendar sync).
+    blocks?: TimelineBlock[];
+    // blocksTruncated says only the first 5,000 are in blocks, and
+    // blocksFailed that they could not be read, so free lanes may not be.
+    blocksTruncated?: boolean;
+    blocksFailed?: boolean;
+    // Calendar sync's page, for whoever may open it.
+    calendarSync?: string;
+}
+
+// TimelineBlock is a range an imported calendar blocks in a lane.
+export interface TimelineBlock {
+    sourceId: string;
+    source: string;
+    lane: string;
+    start: string;
+    end: string;
 }
 
 export interface TimelineBar {
@@ -1019,6 +1038,8 @@ export interface SharedProps {
             webhooks: boolean;
             // Releases (ADR 0031, section 3).
             releases: boolean;
+            // Settings → Jobs (ADR 0050, section 6).
+            jobs: boolean;
             // Settings → AI (ADR 0053).
             ai: boolean;
         };
@@ -1519,7 +1540,18 @@ export interface ScheduledItem {
 
 // The activity log (ADR 0031): versions and audit events, merged. Keep in
 // step with store/log.go and internal/adminui/activity.go.
-export type Via = 'admin' | 'api' | 'local' | 'cli' | 'schedule' | 'system' | 'agent' | 'action';
+export type Via =
+    | 'admin'
+    | 'api'
+    | 'local'
+    | 'cli'
+    | 'schedule'
+    | 'system'
+    | 'agent'
+    | 'release'
+    | 'action'
+    | 'job'
+    | 'workflow';
 
 export interface LogActor {
     kind: 'user' | 'token' | 'system' | 'guest' | '';
@@ -1634,6 +1666,9 @@ export interface LogGroup {
     action?: string;
     actionLabel?: string;
     actionBy?: { kind: string; id?: string; name: string } | null;
+    // The queued job or workflow the changes were made in (ADR 0050,
+    // section 6), by the name Laravel Go records.
+    job?: string;
     entries: LogEntry[];
 }
 

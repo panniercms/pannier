@@ -38,6 +38,27 @@ type seedManifest struct {
 	Name   string     `json:"name"`
 	Order  []string   `json:"order"`
 	Users  []seedUser `json:"users"`
+	// Calendars are calendars the seed's lanes import (ADR 0050, calendar
+	// sync), each with a last good copy, so a demo shows blocked dates
+	// without fetching anything.
+	Calendars []seedCalendar `json:"calendars"`
+}
+
+// seedCalendar is a calendar a lane imports.
+type seedCalendar struct {
+	Handle     string `json:"handle"`
+	Collection string `json:"collection"`
+	// Lane is the lane record's handle.
+	Lane string `json:"lane"`
+	Name string `json:"name"`
+	// URL is the calendar's address; one starting with / is the site's
+	// own, resolved against APP_URL when the seed runs.
+	URL string `json:"url"`
+	// Events are its last good copy: days, relative ("+3d") or dates.
+	Events []struct {
+		Start string `json:"start"`
+		End   string `json:"end"`
+	} `json:"events"`
 }
 
 // seedUser is a demo account, made by pannier:seed --users.
@@ -184,7 +205,38 @@ func readSeed(reg *schema.Registry, s Seed) (*seedFiles, error) {
 			return nil, err
 		}
 	}
+	if err := sf.readCalendars(reg); err != nil {
+		return nil, err
+	}
 	return sf, nil
+}
+
+// readCalendars checks the calendars the seed's lanes import.
+func (sf *seedFiles) readCalendars(reg *schema.Registry) error {
+	seen := map[string]bool{}
+	for i, cal := range sf.manifest.Calendars {
+		where := fmt.Sprintf("seed.json: calendars[%d]", i)
+		c := reg.Collection(cal.Collection)
+		switch {
+		case cal.Handle == "" || cal.Lane == "" || cal.Name == "" || cal.URL == "":
+			return seedErrorf("%s: give a handle, a collection, a lane, a name and a url", where)
+		case seen[cal.Handle]:
+			return seedErrorf("%s: the handle %q is used twice", where, cal.Handle)
+		case c == nil || !c.ImportsCalendars():
+			return seedErrorf("%s: %q is not a collection whose timeline imports calendars (schema.CalendarImports)", where, cal.Collection)
+		case !slices.Contains(sf.manifest.Order, c.Field(c.TimelineOf().Lanes).Target):
+			return seedErrorf("%s: its lane is a record of %s, which seed.json's order does not name", where, c.Field(c.TimelineOf().Lanes).Target)
+		}
+		seen[cal.Handle] = true
+		for j, e := range cal.Events {
+			_, _, ok1 := seedTime(e.Start, time.Time{})
+			_, _, ok2 := seedTime(e.End, time.Time{})
+			if !ok1 || !ok2 {
+				return seedErrorf("%s: events[%d]: give a start and an end as days, \"+3d\" or 2026-12-19", where, j)
+			}
+		}
+	}
+	return nil
 }
 
 func (sf *seedFiles) readUsers() error {

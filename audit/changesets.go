@@ -35,6 +35,10 @@ type Changeset struct {
 	// ActionBy the person who ran it, or empty.
 	Action   string    `json:"action,omitempty"`
 	ActionBy *ActorRef `json:"action_by,omitempty"`
+	// Job is the job or workflow that made the changeset (ADR 0050,
+	// section 6), with Via job or workflow, and JobID its ID or run.
+	Job   string `json:"job,omitempty"`
+	JobID string `json:"job_id,omitempty"`
 }
 
 // ActorRef names a person or program without their role: who ran a
@@ -81,6 +85,10 @@ func WriteChangeset(ctx context.Context, id string, actor access.Principal, at t
 			values["action_by_name"] = truncate(by.Name, 255)
 		}
 	}
+	if (o.Job != "" || o.JobID != "") && hasJobColumns(ctx) {
+		values["job"] = nullable(truncate(o.Job, MaxJob))
+		values["job_id"] = nullable(truncate(o.JobID, 100))
+	}
 	_, err := db.Table(ChangesetTable).InsertOrIgnore(ctx, values)
 	if err != nil {
 		return fmt.Errorf("audit: record the changeset: %w", err)
@@ -105,6 +113,9 @@ func Changesets(ctx context.Context, ids []string) (map[string]Changeset, error)
 		byID[r.ID] = &c
 	}
 	if err := withActions(ctx, byID); err != nil {
+		return nil, err
+	}
+	if err := withJobs(ctx, byID); err != nil {
 		return nil, err
 	}
 	for id, c := range byID {
@@ -132,6 +143,9 @@ func ChangesetsSince(ctx context.Context, t time.Time) ([]Changeset, error) {
 		byID[r.ID] = &out[i]
 	}
 	if err := withActions(ctx, byID); err != nil {
+		return nil, err
+	}
+	if err := withJobs(ctx, byID); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -226,6 +240,41 @@ func withActions(ctx context.Context, out map[string]*Changeset) error {
 	return nil
 }
 
+// jobRow is a changeset's job columns (ADR 0050, section 6), read apart
+// so a table from before them still reads.
+type jobRow struct {
+	ID    string  `db:"id"`
+	Job   *string `db:"job"`
+	JobID *string `db:"job_id"`
+}
+
+// withJobs fills in the jobs and workflows of the changesets in out, by
+// ID, when the table has their columns.
+func withJobs(ctx context.Context, out map[string]*Changeset) error {
+	if len(out) == 0 || !hasJobColumns(ctx) {
+		return nil
+	}
+	var ids []string
+	for id, c := range out {
+		if c.Via == Job || c.Via == Workflow {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	var rows []jobRow
+	if err := db.Table(ChangesetTable).Select("id", "job", "job_id").WhereIn("id", ids).GetInto(ctx, &rows); err != nil {
+		return fmt.Errorf("audit: read changesets' jobs: %w", err)
+	}
+	for _, r := range rows {
+		if c := out[r.ID]; c != nil {
+			c.Job, c.JobID = deref(r.Job), deref(r.JobID)
+		}
+	}
+	return nil
+}
+
 func (r changesetRow) changeset() Changeset {
 	c := Changeset{
 		ID: r.ID, CreatedAt: r.CreatedAt.UTC(), ActorKind: access.PrincipalKind(r.ActorKind),
@@ -262,6 +311,30 @@ const MaxAction = 100
 func hasActionColumns(ctx context.Context) bool {
 	ok, err := schema.HasColumn(ctx, ChangesetTable, "action")
 	return err == nil && ok
+}
+
+// MaxJob is the longest job or workflow name a changeset keeps.
+const MaxJob = 200
+
+// hasJobColumns reports whether pannier_changesets has the columns of ADR
+// 0050's background work, which only changesets made in a job or a
+// workflow step fill.
+func hasJobColumns(ctx context.Context) bool {
+	ok, err := schema.HasColumn(ctx, ChangesetTable, "job")
+	return err == nil && ok
+}
+
+// JobMigration adds the job's columns (ADR 0050, section 6): the name of
+// the job or workflow a changeset was made in, and its ID or run. NULL for
+// every other changeset.
+var JobMigration = db.Migration{
+	Name: "2026_12_17_000100_add_job_to_pannier_changesets",
+	Run: func(ctx context.Context) error {
+		return schema.Alter(ctx, ChangesetTable, func(table *schema.Blueprint) {
+			table.String("job").Length(MaxJob).Nullable()
+			table.String("job_id").Length(100).Nullable()
+		})
+	},
 }
 
 // ActionMigration adds the record action's columns (ADR 0050, section 3):

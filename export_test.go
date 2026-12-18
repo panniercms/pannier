@@ -3,8 +3,10 @@ package pannier
 import (
 	"context"
 	"crypto/x509"
+	"net/http"
 
 	"github.com/panniercms/pannier/internal/ai"
+	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/doctor"
 	"github.com/panniercms/pannier/internal/mailsettings"
@@ -45,3 +47,22 @@ func (g *Pannier) CheckAI(e *doctor.Env) []doctor.Result { return g.checkAI(e) }
 // SetAIEnv replaces the environment AI reads (ADR 0053), for a test of
 // its locks and checks.
 func (g *Pannier) SetAIEnv(env *ai.Env) { g.ai.Env = env }
+
+// SetCalendarClient makes calendar sync fetch with c, a client that
+// reaches an httptest server (testkit.CalendarClient), in place of the
+// guarded one.
+func (g *Pannier) SetCalendarClient(c *http.Client) { g.calendars.Fetcher.Client = c }
+
+// CalendarService is calendar sync's service, for tests that call it
+// directly: a fetch held while the calendar is removed, a seed's import.
+func (g *Pannier) CalendarService() *calendar.Service { return g.calendars }
+
+// CheckCalendars runs pannier:doctor's look at calendar sync.
+func (g *Pannier) CheckCalendars(e *doctor.Env) []doctor.Result { return g.checkCalendars(e) }
+
+// QueueTablesMigration and WorkflowTablesMigration are the migrations of
+// Laravel Go's queue and workflow tables, for the external tests.
+var (
+	QueueTablesMigration    = queueTablesMigration
+	WorkflowTablesMigration = workflowTablesMigration
+)

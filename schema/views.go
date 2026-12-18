@@ -63,6 +63,12 @@ type TimelineSpec struct {
 	// ToneBy names a select field whose option colours the bar, with the
 	// tones the field declares (Tones).
 	ToneBy string
+	// Feeds offers iCal feeds of the records (CalendarFeeds); nil offers
+	// none.
+	Feeds *FeedSpec
+	// Imports lets each lane import external calendars, whose events
+	// block dates (CalendarImports).
+	Imports bool
 }
 
 // TimelineOption changes a timeline view.
@@ -255,7 +261,7 @@ func (c *Collection) checkTimeline(t *TimelineSpec, where string) error {
 	if strings.Contains(t.LaneSort, " ") {
 		return fmt.Errorf("%s: its lane sort %q names one field, such as \"position\" or \"-position\"", where, t.LaneSort)
 	}
-	return nil
+	return c.checkCalendars(t, where)
 }
 
 // checkViewTargets checks what a timeline reads of its lanes' collection:

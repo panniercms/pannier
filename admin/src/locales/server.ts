@@ -20,7 +20,11 @@ export const server = {
     'server.access.ownerSomeone': 'someone else',
     'server.access.publicAI': 'The Public role cannot use AI.',
     'server.access.publicActions': 'The Public role cannot run actions.',
+    'server.access.publicCalendars':
+        "The Public role cannot manage calendar sync: a feed sends the site's records to whoever holds its address.",
     'server.access.publicDrafts': 'The Public role never reads drafts. Visitors see only published records.',
+    'server.access.publicJobs':
+        'The Public role cannot see the jobs: they hold what the site sends and runs in the background.',
     'server.access.publicMail': 'The Public role cannot see the mail settings.',
     'server.access.publicNamed':
         'The Public role names collections one by one, so a collection added later is never public by accident.',
@@ -148,6 +152,31 @@ export const server = {
     'server.bulk.noDraftsPublish': '{collection} have no drafts, so there is nothing to publish.',
     'server.bulk.noDraftsUnpublish': '{collection} have no drafts, so there is nothing to unpublish.',
     'server.bulk.tooMany': 'Choose at most {max} records at a time, not {count}. Narrow the list with a filter first.',
+    'server.calendars.feedExists': 'This already has a feed. Rotate its address to get a new one.',
+    'server.calendars.feedMade': "The feed's address is ready. Copy it now: it is not shown again.",
+    'server.calendars.feedRevoked': "The feed's address no longer works.",
+    'server.calendars.feedRotated':
+        'The feed has a new address, and the old one no longer works. Copy it now: it is not shown again.',
+    'server.calendars.fetchFailed': '{name} could not be fetched. Its last good copy is kept; the page says why.',
+    'server.calendars.fetched': '{name} is fetched again.',
+    'server.calendars.importAdded': '{name} is added and its dates are blocked.',
+    'server.calendars.importRemoved': 'The calendar is removed, and the dates it blocked are free.',
+    'server.calendars.nameLong': 'Keep the name to {max} characters.',
+    'server.calendars.nameRequired': "Give the calendar a name, such as the booking site's.",
+    'server.calendars.narrowed':
+        'Your access to {collection} is limited to some records or fields, so a feed you make or rotate could show more than you may see. Ask someone whose access is not limited.',
+    'server.calendars.notMigrated': "Calendar sync's tables are not made yet: run pannier:migrate.",
+    'server.calendars.role': 'Choose a role from the list; you may not give a feed the role {role}.',
+    'server.calendars.roleRotate':
+        'This feed reads as {role}, which your role does not cover, so you may not give it a new address. Revoke it, or ask someone whose role covers {role}.',
+    'server.calendars.unknownLane': 'Choose one from the list.',
+    'server.calendars.url.blocked_address':
+        'This address is private or local. Calendars are fetched only from the internet.',
+    'server.calendars.url.credentials': 'Leave the user name and password out of the address.',
+    'server.calendars.url.scheme': "Use the calendar's address that starts with https:// or webcal://.",
+    'server.calendars.url.url_unreadable': 'This is not a web address.',
+    'server.calendars.urlLong': 'The address may be at most {max} characters long.',
+    'server.calendars.urlRequired': "Paste the calendar's address.",
     'server.comments.bodyRequired': 'Write a comment.',
     'server.comments.bodyTooLong': 'A comment can be at most {max} characters long.',
     'server.comments.data': '{collection} hold data, not content, so they have no comments.',
@@ -438,6 +467,52 @@ export const server = {
     'server.invites.taken': '{user} already has this address.',
     'server.invites.takenInactive': '{user} already has this address, and is deactivated. Reactivate them instead.',
     'server.invites.welcome': 'Welcome to {name}.',
+    'server.jobs.cancelAdvance': 'This job moves a process on to its next step. Cancel the process instead.',
+    'server.jobs.cancelReason': 'Cancelled in the admin by {name}',
+    'server.jobs.cancelled': '{title} was cancelled and will not run.',
+    'server.jobs.discards': 'Its queue connection {connection} throws jobs away, so retrying it would run nothing.',
+    'server.jobs.dismissStale':
+        'This job changed since the page was loaded, so it was not dismissed. Reload the page and check it again.',
+    'server.jobs.dismissed': '{title} was dismissed from the list of failed jobs.',
+    'server.jobs.failedElsewhere':
+        "The failed jobs are kept on the database connection {connection}, apart from the site's own, so they cannot be retried here safely. Use the queue:retry command.",
+    'server.jobs.idsReused':
+        'The table {table} can give a new failure the number of a removed one, as it was created without AUTOINCREMENT, so its jobs cannot be retried here safely. Recreate it with queue.CreateTables, or use the queue:retry command.',
+    'server.jobs.keptBatch':
+        'This job belongs to a batch, which would never finish without it, so it cannot be cancelled here.',
+    'server.jobs.keptDebounce': 'A later copy of this job may still replace it, so it cannot be cancelled here.',
+    'server.jobs.keptSubmissionMail':
+        "This job sends a form submission's email, which would stay marked as queued, so it cannot be cancelled here.",
+    'server.jobs.keptUnique':
+        'This job runs one at a time and holds a lock until it has run. Cancelling it would leave the lock in place, so it cannot be cancelled here.',
+    'server.jobs.keptUnreadable': 'This job cannot be read, so cancelling it might not be safe.',
+    'server.jobs.noConnection':
+        'This job ran on the queue connection {connection}, which the application no longer has, so it cannot be retried.',
+    'server.jobs.ranAgain': '{title} was run again on the sync connection and returned no error.',
+    'server.jobs.retried': '{title} is back on its queue.',
+    'server.jobs.retriedUnsettled':
+        '{title} was handed to its queue, but it could not be taken off the list of failed jobs. It stays there, marked: check the job before acting.',
+    'server.jobs.retryClaimed':
+        'This job may have run or been queued again; check before acting. Once you have, dismiss it here, or retry it with the queue:retry command.',
+    'server.jobs.retryGone':
+        'This failed job is no longer in the list: it was retried or dismissed meanwhile, or failed again.',
+    'server.jobs.retryTaken': 'A retry of this job is in progress. Reload the page in a moment to see how it went.',
+    'server.jobs.retryUncertain':
+        'Retrying {title} finished with an error, so it may have run or been queued again. It stays in the list, marked: check the job before acting. Reference {ref}: the server log has why.',
+    'server.jobs.runCancelled': '{title} was cancelled. No step starts after the one running now.',
+    'server.jobs.runEnded': 'This process has ended already.',
+    'server.jobs.runNoQueue':
+        "This process's queue connection {connection} throws jobs away, or cannot say whether it keeps them, so retrying it here might never move it on.",
+    'server.jobs.runNotFailed': 'Only a process that failed can be retried.',
+    'server.jobs.runPurged': "This process's data was deleted when it ended, so it cannot be retried.",
+    'server.jobs.runRetried': '{title} carries on from the step that failed.',
+    'server.jobs.running': 'A worker is running this job now, so it can no longer be cancelled.',
+    'server.jobs.stalled':
+        'A worker took this job and stopped before it finished. The next worker runs it again, so it cannot be cancelled.',
+    'server.jobs.unknownStatus': 'Choose a status from the list.',
+    'server.jobs.unrecorded': 'Done, but the activity log could not record it. The server log has why.',
+    'server.jobs.unverified':
+        'The queue connection {connection} cannot say whether it keeps jobs, as its driver cannot count them, so jobs are not retried onto it here. Use the queue:retry command.',
     'server.language.unknown': 'There is no admin language "{language}". Use one of: {languages}.',
     'server.links.expired': 'This link has expired or was already used. Ask for a new one.',
     'server.links.invalidInvite': 'This invitation is no longer valid. Ask for a new one.',
@@ -686,6 +761,8 @@ export const server = {
     'server.month.september': 'September',
     'server.notification.action.publish': 'publish',
     'server.notification.action.unpublish': 'unpublish',
+    'server.notification.calendarFailing':
+        'An imported calendar has not been fetched for over a day. Its last good copy is kept; Calendar sync says which, and why.',
     'server.notification.changesRequested': '{actor} asked for changes to {title}.',
     'server.notification.commentMentioned': '{actor} mentioned you in a comment on {title}.',
     'server.notification.commentReplied': '{actor} replied to a comment on {title}.',
@@ -900,7 +977,9 @@ export const server = {
     'server.roles.subject.ai': 'AI in the editor',
     'server.roles.subject.all': 'Every collection',
     'server.roles.subject.audit': 'Audit log',
+    'server.roles.subject.calendars': 'Calendar sync',
     'server.roles.subject.dashboard': 'Default dashboard',
+    'server.roles.subject.jobs': 'Jobs',
     'server.roles.subject.mail': 'Mail',
     'server.roles.subject.media': 'Media library',
     'server.roles.subject.releases': 'Releases',
@@ -931,6 +1010,8 @@ export const server = {
     'server.rule.on': '{field} is on',
     'server.rule.or': '{a} or {b}',
     'server.rule.starts': '{field} starts with {value}',
+    'server.rules.blocked': '{group} is blocked by {source} from {start} to {end}.',
+    'server.rules.blockedHidden': '{group} is blocked by an imported calendar for these dates.',
     'server.rules.overlap': '{group} is already taken from {start} to {end} by {record}.',
     'server.rules.overlapHidden': '{group} is already taken for these dates.',
     'server.rules.rangeOrder': '{end} must be after the {start}.',
@@ -1080,8 +1161,10 @@ export const server = {
     'server.subject.ai': 'AI in the editor',
     'server.subject.all': 'any collection',
     'server.subject.audit': 'the audit log',
+    'server.subject.calendars': 'calendar sync',
     'server.subject.dashboard': 'the default dashboard',
     'server.subject.formSubmissions': "this form's submissions",
+    'server.subject.jobs': 'the jobs',
     'server.subject.mail': 'the mail settings',
     'server.subject.media': 'the media library',
     'server.subject.releases': 'the releases',

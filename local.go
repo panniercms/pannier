@@ -15,6 +15,7 @@ import (
 	"github.com/panniercms/pannier/internal/preview"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/version"
 )
 
 // The local API (ADR 0030) lets the application that installs Pannier read
@@ -178,8 +179,16 @@ func (c *Content) registry() *schema.Registry { return c.g.store.Registry() }
 // origin marks the writes made with ctx as made through the local API
 // (ADR 0031), with the request's address and user agent when ctx is a
 // request. A ctx that carries an origin already keeps it, so a hook that
-// writes during an admin or API request is recorded as that request.
+// writes during an admin or API request is recorded as that request. A
+// queued job's or a workflow step's writes are recorded as the job's or
+// the workflow's (ADR 0050, section 6), unless the job set an origin of
+// its own; and they start changesets of their own, apart from the
+// changeset of the request that dispatched the job on the sync connection.
 func (c *Content) origin(ctx context.Context) context.Context {
+	ctx = version.ForBackground(ctx)
+	if o, ok := audit.BackgroundOrigin(ctx); ok {
+		return audit.WithOrigin(ctx, o)
+	}
 	if _, ok := audit.OriginOf(ctx); ok {
 		return ctx
 	}

@@ -534,6 +534,8 @@ func (h *Handlers) permissionSubjects(r *web.Request) []map[string]any {
 		map[string]any{"name": access.Mail, "label": h.text(r, i18n.M("server.roles.subject.mail")), "group": "system", "drafts": false},
 		map[string]any{"name": access.Workflows, "label": h.text(r, i18n.M("server.roles.subject.workflows")), "group": "system", "drafts": false},
 		map[string]any{"name": access.Webhooks, "label": h.text(r, i18n.M("server.roles.subject.webhooks")), "group": "system", "drafts": false},
+		map[string]any{"name": access.Calendars, "label": h.text(r, i18n.M("server.roles.subject.calendars")), "group": "system", "drafts": false},
+		map[string]any{"name": access.Jobs, "label": h.text(r, i18n.M("server.roles.subject.jobs")), "group": "system", "drafts": false},
 		map[string]any{"name": access.Releases, "label": h.text(r, i18n.M("server.roles.subject.releases")), "group": "system", "drafts": false},
 		map[string]any{"name": access.Dashboard, "label": h.text(r, i18n.M("server.roles.subject.dashboard")), "group": "system", "drafts": false},
 	)

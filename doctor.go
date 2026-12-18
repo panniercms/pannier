@@ -53,6 +53,7 @@ func (g *Pannier) doctorChecks() []doctor.Check {
 		{Title: "csp reports", Run: g.checkCSPReports},
 		{Title: "mail", Run: g.checkMail},
 		{Title: "webhooks", Run: func(e *doctor.Env) []doctor.Result { return g.hooks.Doctor(e) }},
+		{Title: "calendars", Run: g.checkCalendars},
 		{Title: "accounts", Run: g.checkAccounts},
 		{Title: "passkeys", Run: g.checkPasskeys},
 		{Title: "second factors", Run: g.checkSecondFactors},
@@ -67,7 +68,7 @@ func (g *Pannier) doctorChecks() []doctor.Check {
 // System page add the context, database and directory.
 func (g *Pannier) doctorEnv(context.Context) *doctor.Env {
 	return &doctor.Env{
-		Store: g.store, Migrations: systemMigrations(),
+		Store: g.store, Migrations: g.migrations(),
 		MediaDisk: g.cfg.MediaDisk, AdminPath: g.cfg.AdminPath,
 		AdminLanguage: g.cfg.AdminLanguage, AdminLanguages: g.cfg.AdminLanguages,
 		Translations: g.translations, AppLabels: g.appLabels(),

@@ -437,6 +437,11 @@ timeline: who arrives, leaves and stays, and the lanes free, each row a link to 
 ([docs/dashboard.md](dashboard.md#today)). A collection that opens in its timeline puts it
 first on Home.
 
+**Calendar sync.** A timeline may offer private iCal feeds of its records, per lane and for
+the whole collection, and let each lane import other calendars (a booking site's), whose
+dates its `NoOverlap` rule then refuses: `schema.CalendarFeeds` and `schema.CalendarImports`,
+in [calendar-sync.md](calendar-sync.md).
+
 Board and calendar views, by a select field and by one date, may follow if an
 application asks for them.
 

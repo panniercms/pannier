@@ -3885,6 +3885,7 @@ const fr: Catalogue = {
     'activity.someone': 'Quelqu’un',
     'activity.actorDeactivated': '{name} (désactivé)',
     'activity.untitled': 'Sans titre',
+    'activity.hiddenTitle': 'un élément que vous ne pouvez pas voir',
     'activity.outcome.failed': 'Échec',
     'activity.outcome.denied': 'Refusé',
     'activity.via.admin': 'Administration',
@@ -5895,6 +5896,334 @@ const fr: Catalogue = {
     'system.ai.requests': 'Requêtes',
     'system.ai.input': 'Jetons d’entrée',
     'system.ai.output': 'Jetons de sortie',
+    // Calendar sync (ADR 0050, phase 4)
+    'server.access.publicCalendars':
+        'Le rôle « Public » ne peut pas gérer la synchronisation des calendriers : un flux envoie les entrées du site à quiconque connaît son adresse.',
+    'server.calendars.feedExists': 'Un flux existe déjà ici. Renouvelez son adresse pour en obtenir une nouvelle.',
+    'server.calendars.feedMade': 'L’adresse du flux est prête. Copiez-la maintenant : elle ne sera plus affichée.',
+    'server.calendars.feedRevoked': 'L’adresse du flux ne fonctionne plus.',
+    'server.calendars.feedRotated':
+        'Le flux a une nouvelle adresse, et l’ancienne ne fonctionne plus. Copiez-la maintenant : elle ne sera plus affichée.',
+    'server.calendars.fetchFailed':
+        '{name} n’a pas pu être récupéré. Sa dernière copie valide est conservée ; la page indique pourquoi.',
+    'server.calendars.fetched': '{name} a été récupéré à nouveau.',
+    'server.calendars.importAdded': '{name} est ajouté et ses dates sont bloquées.',
+    'server.calendars.importRemoved': 'Le calendrier est retiré, et les dates qu’il bloquait sont libres.',
+    'server.calendars.nameLong': 'Le nom ne doit pas dépasser {max} caractères.',
+    'server.calendars.nameRequired': 'Donnez un nom au calendrier, par exemple celui du site de réservation.',
+    'server.calendars.notMigrated':
+        'Les tables de la synchronisation des calendriers n’existent pas encore : lancez pannier:migrate.',
+    'server.calendars.role': 'Choisissez un rôle dans la liste ; vous ne pouvez pas donner le rôle {role} à un flux.',
+    'server.calendars.unknownLane': 'Choisissez un élément de la liste.',
+    'server.calendars.url.blocked_address':
+        'Cette adresse est privée ou locale. Les calendriers ne sont récupérés que sur Internet.',
+    'server.calendars.url.credentials': 'Retirez le nom d’utilisateur et le mot de passe de l’adresse.',
+    'server.calendars.url.scheme': 'Utilisez l’adresse du calendrier qui commence par https:// ou webcal://.',
+    'server.calendars.url.url_unreadable': 'Ce n’est pas une adresse web.',
+    'server.calendars.urlLong': 'L’adresse ne doit pas dépasser {max} caractères.',
+    'server.calendars.urlRequired': 'Collez l’adresse du calendrier.',
+    'server.roles.subject.calendars': 'Synchronisation des calendriers',
+    'server.rules.blocked': '{group} est bloqué par {source} du {start} au {end}.',
+    'server.rules.blockedHidden': '{group} est bloqué par un calendrier importé à ces dates.',
+    'server.subject.calendars': 'la synchronisation des calendriers',
+    'timeline.calendarSync': 'Synchronisation des calendriers',
+    'timeline.blocked': 'Bloqué : {source}',
+    'timeline.blockedLegend': 'Bloqué par un calendrier importé',
+    'timeline.blockedSection': 'Bloqués',
+    'calendars.title': 'Synchronisation des calendriers',
+    'calendars.pageTitle': 'Synchronisation des calendriers : {label}',
+    'calendars.back': 'Retour à {label}',
+    'calendars.intro':
+        'Partagez {label} avec les applications d’agenda et les sites de réservation grâce à des flux privés, et bloquez les dates où chaque élément ({lane}) est réservé ailleurs.',
+    'calendars.feeds': 'Flux',
+    'calendars.feedsIntro':
+        'Un flux est une adresse privée à laquelle Google Agenda, Outlook, Apple Calendrier ou un site de réservation peut s’abonner. Il ne montre que ce que son rôle peut lire, et laisse de côté ce qui n’occupe plus ses dates, comme une réservation annulée.',
+    'calendars.wholeCollection': 'Tout : {label}',
+    'calendars.feedOn': 'A une adresse',
+    'calendars.feedOff': 'Pas d’adresse',
+    'calendars.feedLine':
+        'Lit en tant que {role} · adresse se terminant par {hint} · créée {date} · dernière lecture {read}',
+    'calendars.neverRead': 'jamais',
+    'calendars.make': 'Créer l’adresse',
+    'calendars.makeFor': 'Créer l’adresse pour {name}',
+    'calendars.makeTitle': 'Créer une adresse pour {name}',
+    'calendars.readsAs': 'Lit en tant que',
+    'calendars.readsAsHelp':
+        'Le flux ne montre que ce que ce rôle peut lire. Choisissez-en un qui ne voit pas plus que ce que doit voir la personne à qui vous donnez l’adresse.',
+    'calendars.rotate': 'Renouveler',
+    'calendars.rotateFor': 'Renouveler l’adresse de {name}',
+    'calendars.rotateTitle': 'Renouveler cette adresse ?',
+    'calendars.rotateBody':
+        'Le flux reçoit une nouvelle adresse et l’ancienne cesse aussitôt de fonctionner. Les agendas abonnés ont besoin de la nouvelle.',
+    'calendars.revoke': 'Révoquer',
+    'calendars.revokeFor': 'Révoquer l’adresse de {name}',
+    'calendars.revokeTitle': 'Révoquer cette adresse ?',
+    'calendars.revokeBody':
+        'L’adresse cesse aussitôt de fonctionner. Les agendas abonnés gardent ce qu’ils ont récupéré en dernier jusqu’à ce qu’ils s’en aperçoivent.',
+    'calendars.addressTitle': 'L’adresse du flux',
+    'calendars.addressOnce':
+        'Copiez-la maintenant : elle ne sera plus affichée. Si elle est perdue, renouvelez-la pour en obtenir une nouvelle.',
+    'calendars.addressCopied': 'Adresse copiée',
+    'calendars.addressUsage':
+        'Collez-la dans Google Agenda (Ajouter un agenda, À partir de l’URL), Outlook (S’abonner à partir du web), Apple Calendrier (Nouvel abonnement à un calendrier) ou l’import de calendrier d’un site de réservation. Quiconque la possède peut lire le flux.',
+    'calendars.imports': 'Calendriers importés',
+    'calendars.importsIntro':
+        'Chaque élément ({lane}) peut importer les calendriers de sites de réservation. Leurs dates sont bloquées ici, et les réservations qui les chevauchent sont refusées. Ils sont récupérés toutes les 15 minutes ; une récupération qui échoue conserve la dernière copie valide.',
+    'calendars.add': 'Ajouter un calendrier',
+    'calendars.addTitle': 'Ajouter un calendrier à importer',
+    'calendars.addSave': 'Ajouter et récupérer',
+    'calendars.name': 'Nom',
+    'calendars.nameHelp': 'Affiché sur les dates bloquées et dans les refus, par exemple « Airbnb ».',
+    'calendars.url': 'Adresse',
+    'calendars.urlHelp':
+        'L’adresse d’export du calendrier (iCal, .ics), commençant par https:// ou webcal://. Elle est enregistrée chiffrée.',
+    'calendars.noImports': 'Aucun calendrier importé',
+    'calendars.noImportsHint':
+        'Ajoutez le calendrier d’un site de réservation pour bloquer les dates réservées là-bas.',
+    'calendars.upToDate': 'À jour',
+    'calendars.failing': 'Dernière récupération en échec',
+    'calendars.copyLine': 'Dernière copie valide {date} · périodes bloquées : {count}',
+    'calendars.noCopy': 'Pas encore récupéré',
+    'calendars.recurring': 'Événements récurrents laissés de côté : {count}',
+    'calendars.failedLine': 'La récupération du {date} a échoué : {reason}. La dernière copie valide est conservée.',
+    'calendars.fetch': 'Récupérer maintenant',
+    'calendars.fetchFor': 'Récupérer maintenant : {name}',
+    'calendars.remove': 'Retirer',
+    'calendars.removeFor': 'Retirer {name}',
+    'calendars.removeTitle': 'Retirer {name} ?',
+    'calendars.removeBody':
+        'Les dates qu’il bloque redeviennent libres. Le calendrier sur le site de réservation ne change pas.',
+    'calendars.error.scheme': 'l’adresse ne commence pas par https://',
+    'calendars.error.blocked_address': 'l’adresse est privée ou locale ({detail})',
+    'calendars.error.redirect': 'le site a répondu par une redirection, qui n’est pas suivie ({detail})',
+    'calendars.error.status': 'le site a répondu avec le statut {detail}',
+    'calendars.error.too_large': 'le calendrier dépasse 2 Mo',
+    'calendars.error.timeout': 'le site n’a pas répondu à temps',
+    'calendars.error.network': 'le site était injoignable',
+    'calendars.error.not_calendar': 'l’adresse n’a pas renvoyé de calendrier',
+    'calendars.error.too_many': 'le calendrier contient plus de 10 000 événements, ou est trop grand pour être lu',
+    'calendars.error.url_unreadable': 'l’adresse n’a pas pu être lue',
+    'timeline.blocksTruncated':
+        'Affichage des {count} premières dates bloquées. Filtrez par {lane} pour voir les autres.',
+    'timeline.blocksFailed':
+        'Les dates bloquées par les calendriers importés n’ont pas pu être lues : une ligne affichée libre ne l’est peut-être pas.',
+    'calendars.skipped': 'Événements dont les dates n’ont pas pu être lues, laissés de côté : {count}',
+    'calendars.unknownZone':
+        'Événements dans un fuseau horaire que Pannier ne connaît pas, lus dans celui du site : {count}',
+    'calendars.copyFailed': 'L’adresse n’a pas pu être copiée',
+    'calendars.copyFailedHint':
+        'Le navigateur n’a pas laissé la page la copier. L’adresse est sélectionnée : copiez-la au clavier ou par le menu.',
+    'calendars.error.malformed':
+        'le calendrier est endommagé : une de ses parties n’est pas fermée, ou n’est pas à sa place',
+    'calendars.error.not_saved': 'le calendrier a été lu, mais sa copie n’a pas pu être enregistrée',
+    'timeline.freeUnknown':
+        'Impossible de dire ce qui est libre cette nuit : toutes les dates que bloquent les calendriers importés n’ont pas pu être lues.',
+    'timeline.freeUnknownRecords':
+        'Impossible de dire ce qui est libre cette nuit : tous les enregistrements de ces jours n’ont pas pu être affichés.',
+    'timeline.tonightStaying': 'Cette nuit : {staying} occupés',
+    'server.calendars.narrowed':
+        'Votre accès à {collection} est limité à certains enregistrements ou champs : un flux que vous créez ou renouvelez pourrait montrer plus que ce que vous pouvez voir. Demandez à quelqu’un dont l’accès n’est pas limité.',
+    'server.calendars.roleRotate':
+        'Ce flux lit en tant que {role}, que votre rôle ne couvre pas : vous ne pouvez donc pas lui donner une nouvelle adresse. Révoquez-le, ou demandez à quelqu’un dont le rôle couvre {role}.',
+    'server.notification.calendarFailing':
+        'Un calendrier importé n’a pas été récupéré depuis plus d’un jour. Sa dernière bonne copie est conservée ; la synchronisation des calendriers dit lequel et pourquoi.',
+    'roles.lock.calendarActions':
+        'Seules la lecture et la modification s’appliquent à la synchronisation des calendriers.',
+    'activity.subject.calendars': 'la synchronisation des calendriers',
+    'activity.e.calendar_feed.created': '{actor} a créé un flux de calendrier pour <b>{title}</b>',
+    'activity.e.calendar_feed.updated': '{actor} a renouvelé le flux de calendrier de <b>{title}</b>',
+    'activity.e.calendar_feed.deleted': '{actor} a révoqué le flux de calendrier de <b>{title}</b>',
+    'activity.e.calendar_import.created': '{actor} a ajouté le calendrier importé <b>{title}</b>',
+    'activity.e.calendar_import.updated': '{actor} a modifié le calendrier importé <b>{title}</b>',
+    'activity.e.calendar_import.deleted': '{actor} a retiré le calendrier importé <b>{title}</b>',
+    // Settings › Jobs (ADR 0050, section 6).
+    'nav.jobs': 'Tâches',
+    'jobs.title': 'Tâches',
+    'jobs.intro':
+        'Ce que le site fait en arrière-plan : les tâches qui attendent dans la file, celles qui ont échoué, et les processus qui durent des heures ou des jours.',
+    'jobs.tabs': 'Listes de tâches',
+    'jobs.tabQueued': 'En attente',
+    'jobs.tabQueuedCount': 'En attente ({n})',
+    'jobs.tabFailed': 'Échouées',
+    'jobs.tabFailedCount': 'Échouées ({n})',
+    'jobs.tabProcesses': 'Processus',
+    'jobs.colJob': 'Tâche',
+    'jobs.colState': 'État',
+    'jobs.colQueue': 'File',
+    'jobs.colAttempts': 'Essais',
+    'jobs.colAdded': 'Ajoutée',
+    'jobs.colActions': 'Actions',
+    'jobs.colFailedAt': 'Échec',
+    'jobs.colError': 'Erreur',
+    'jobs.colStarted': 'Démarré',
+    'jobs.colProcess': 'Processus',
+    'jobs.colStatus': 'Statut',
+    'jobs.colNext': 'Ensuite',
+    'jobs.state.ready': 'Attend un worker',
+    'jobs.state.delayed': 'Attend jusqu’au {when}',
+    'jobs.state.running': 'En cours',
+    'jobs.advance': 'Étape suivante d’un processus',
+    'jobs.queueOn': '{queue} sur {connection}',
+    'jobs.retry': 'Réessayer',
+    'jobs.cancel': 'Annuler',
+    'jobs.cancelJobTitle': 'Annuler cette tâche ?',
+    'jobs.cancelJobConfirm': 'Annuler la tâche',
+    'jobs.keepJob': 'Garder la tâche',
+    'jobs.cancelRunTitle': 'Annuler ce processus ?',
+    'jobs.cancelRunConfirm': 'Annuler le processus',
+    'jobs.keepRun': 'Garder le processus',
+    'jobs.syncTitle': 'Les tâches s’exécutent dès qu’elles sont mises en file',
+    'jobs.syncBody':
+        'La connexion de file est {connection}, qui exécute chaque tâche aussitôt, dans la requête qui l’a mise en file : aucune tâche n’attend donc ici. Une tâche qui y échoue n’est pas conservée : son erreur revient au code qui l’a mise en file, et au journal.',
+    'jobs.discardTitle': 'Les tâches mises en file sont jetées',
+    'jobs.discardBody': 'La connexion de file est {connection}, qui jette chaque tâche sans l’exécuter.',
+    'jobs.elsewhereTitle': 'Cette file n’est pas listée ici',
+    'jobs.elsewhereBody':
+        'La connexion de file {connection} garde ses tâches dans {driver}, que Pannier ne peut pas lister. Les tâches échouées sont listées sous « Échouées ».',
+    'jobs.noTableTitle': 'La table de la file est absente',
+    'jobs.noTableBody': 'Exécutez les migrations (migrate) pour la créer.',
+    'jobs.queuedEmpty': 'Aucune tâche n’attend',
+    'jobs.queuedEmptyHint':
+        'Un worker a exécuté toutes les tâches mises en file jusqu’ici. Les tâches terminées ne laissent rien ici.',
+    'jobs.failedNotKeptTitle': 'Les tâches échouées ne sont pas conservées',
+    'jobs.failedNotKeptBody':
+        'L’application jette les tâches échouées, ou leur table est absente. Le journal du worker les contient.',
+    'jobs.failedEmpty': 'Aucune tâche n’a échoué',
+    'jobs.failedEmptyHint':
+        'Une tâche qui échoue définitivement, après son dernier essai, apparaît ici pour être réessayée.',
+    'jobs.noWorkflowTablesTitle': 'Les tables des processus sont absentes',
+    'jobs.noWorkflowTablesBody': 'Exécutez les migrations (migrate) pour les créer.',
+    'jobs.filterStatus': 'Afficher',
+    'jobs.anyStatus': 'Tous les processus',
+    'jobs.unfinished': 'Non terminés',
+    'jobs.run.pending': 'Démarrage',
+    'jobs.run.running': 'En cours',
+    'jobs.run.waiting': 'En attente',
+    'jobs.run.completed': 'Terminé',
+    'jobs.run.failed': 'Échoué',
+    'jobs.run.cancelled': 'Annulé',
+    'jobs.runsEmpty': 'Aucun processus',
+    'jobs.runsEmptyHint':
+        'Un processus apparaît ici dès que le site en démarre un, par exemple une réservation qui attend son paiement.',
+    'jobs.runsLimit': 'Les {n} plus récents sont affichés.',
+    'jobs.showing': 'Les {shown} premières sur {n} sont affichées.',
+    'jobs.connection': 'Connexion de file : {connection} ({driver}).',
+    'jobs.connectionOnly': 'Connexion de file : {connection}.',
+    'jobs.noPayload': 'Pannier affiche le nom de chaque tâche, jamais ce qu’elle transporte.',
+    'jobs.failedTitle': 'Tâche échouée',
+    'jobs.id': 'ID',
+    'jobs.runTitle': 'Processus',
+    'jobs.run': 'Exécution',
+    'jobs.finished': 'Terminé',
+    'jobs.wakes': 'Étape suivante',
+    'jobs.waitsFor': 'Attend',
+    'jobs.next.waitsUntil': 'Attend {what} jusqu’au {when}',
+    'jobs.next.waitsFor': 'Attend {what}',
+    'jobs.next.wakes': 'Étape suivante {when}',
+    'jobs.next.finished': 'Terminé {when}',
+    'jobs.state.stalled': 'Interrompue, sera relancée',
+    'jobs.cancelJobRefLabel': 'Annuler {title} {ref}',
+    'jobs.retryJobRefLabel': 'Relancer {title} {ref}',
+    'jobs.cancelJobRefBody':
+        '{title} ({ref}, dans la file {queue}) est retirée de la file et ne s’exécutera pas. Cette action est irréversible.',
+    'jobs.queuedTitle': 'Tâche en file',
+    'jobs.due': 'Prévue',
+    'jobs.taken': 'Prise par un worker',
+    'jobs.stalledHint':
+        'Le worker qui a pris cette tâche s’est arrêté avant de la terminer. Le prochain worker la relancera.',
+    'jobs.problem.error': 'La tâche a renvoyé une erreur.',
+    'jobs.problem.timeout': 'La tâche a dépassé sa limite de temps.',
+    'jobs.problem.panic': 'La tâche s’est arrêtée sur une erreur de programmation.',
+    'jobs.problem.tries': 'La tâche a épuisé ses tentatives.',
+    'jobs.problem.unknown':
+        'L’application ne peut pas lire cette tâche : elle a été renommée, supprimée ou mise en file par une version plus récente.',
+    'jobs.problem.lock': 'Une autre copie de cette tâche détient son verrou.',
+    'jobs.problem.dispatch': 'La tâche n’a pas pu être remise en file.',
+    'jobs.problem.step': 'Une étape du processus a échoué.',
+    'jobs.problemRef': 'Référence {ref}. Le journal du serveur contient le message complet sous cet identifiant.',
+    'jobs.unreadable': 'Tâche illisible, ligne {row}',
+    'jobs.claim.pending': 'Relance en cours',
+    'jobs.claim.uncertain': 'Relance non confirmée',
+    'jobs.claim.pendingBody': 'Une relance a commencé {when} et n’est pas encore confirmée.',
+    'jobs.claim.uncertainBody':
+        'Une relance a commencé {when} et n’a pas été confirmée. Cette tâche s’est peut-être exécutée ou a peut-être été remise en file ; vérifiez-le avant d’agir. Ensuite, écartez-la ici, ou relancez-la avec la commande queue:retry.',
+    'jobs.dismiss': 'Écarter',
+    'jobs.dismissLabel': 'Écarter {title} {ref}',
+    'jobs.dismissTitle': 'Écarter cette tâche échouée ?',
+    'jobs.dismissBody':
+        '{title} ({ref}) quitte définitivement la liste des tâches échouées, sans s’exécuter. Écartez-la seulement une fois vérifié si sa relance l’a exécutée ou remise en file.',
+    'jobs.dismissConfirm': 'Écarter la tâche',
+    'activity.e.job.dismissed': '{actor} a écarté la tâche échouée <b>{title}</b>',
+    'jobs.cancelRunRefLabel': 'Annuler {title} {ref}, démarré {when}',
+    'jobs.cancelRunRefBody':
+        '{title} ({ref}, démarré {when}) s’arrête : une étape en cours se termine, et aucune ne commence après elle. Il ne pourra pas reprendre.',
+    'roles.lock.jobActions': 'Seules la lecture et la modification s’appliquent aux tâches.',
+    'activity.subject.jobs': 'les tâches',
+    'history.actorJob': '{actor} (tâche)',
+    'history.actorProcess': '{actor} (processus)',
+    'activity.origin.job': 'Tâche',
+    'activity.origin.process': 'Processus',
+    'activity.via.job': 'Tâche en arrière-plan',
+    'activity.via.workflow': 'Processus',
+    'activity.e.job.retried': '{actor} a réessayé la tâche <b>{title}</b>',
+    'activity.e.job.cancelled': '{actor} a annulé la tâche en attente <b>{title}</b>',
+    'activity.e.workflow_run.retried': '{actor} a réessayé le processus <b>{title}</b>',
+    'activity.e.workflow_run.cancelled': '{actor} a annulé le processus <b>{title}</b>',
+    'server.subject.jobs': 'les tâches',
+    'server.access.publicJobs':
+        'Le rôle Public ne peut pas voir les tâches : elles contiennent ce que le site envoie et exécute en arrière-plan.',
+    'server.roles.subject.jobs': 'Tâches',
+    'server.jobs.unknownStatus': 'Choisissez un statut dans la liste.',
+    'server.jobs.noConnection':
+        'Cette tâche s’est exécutée sur la connexion de file {connection}, que l’application n’a plus : elle ne peut donc pas être réessayée.',
+    'server.jobs.cancelAdvance':
+        'Cette tâche fait passer un processus à son étape suivante. Annulez plutôt le processus.',
+    'server.jobs.running': 'Un worker exécute cette tâche en ce moment : elle ne peut plus être annulée.',
+    'server.jobs.runNotFailed': 'Seul un processus échoué peut être réessayé.',
+    'server.jobs.runPurged':
+        'Les données de ce processus ont été supprimées à sa fin : il ne peut donc pas être réessayé.',
+    'server.jobs.runEnded': 'Ce processus est déjà terminé.',
+    'server.jobs.retried': '{title} est de retour dans sa file.',
+    'server.jobs.ranAgain': '{title} a été exécutée de nouveau sur la connexion sync et n’a renvoyé aucune erreur.',
+    'server.jobs.cancelled': '{title} a été annulée et ne s’exécutera pas.',
+    'server.jobs.runRetried': '{title} reprend à l’étape qui a échoué.',
+    'server.jobs.runCancelled': '{title} a été annulé. Aucune étape ne commence après celle en cours.',
+    'server.jobs.cancelReason': 'Annulé dans l’administration par {name}',
+    'server.jobs.stalled':
+        'Un worker a pris cette tâche et s’est arrêté avant de la terminer. Le prochain worker la relancera, elle ne peut donc pas être annulée.',
+    'server.jobs.keptUnreadable': 'Cette tâche est illisible, l’annuler pourrait donc ne pas être sans risque.',
+    'server.jobs.keptUnique':
+        'Cette tâche s’exécute une seule fois à la fois et détient un verrou jusqu’à son exécution. L’annuler laisserait le verrou en place, elle ne peut donc pas être annulée ici.',
+    'server.jobs.keptBatch':
+        'Cette tâche fait partie d’un lot qui ne se terminerait jamais sans elle, elle ne peut donc pas être annulée ici.',
+    'server.jobs.keptDebounce':
+        'Une copie plus récente de cette tâche peut encore la remplacer, elle ne peut donc pas être annulée ici.',
+    'server.jobs.keptSubmissionMail':
+        'Cette tâche envoie l’e-mail d’une soumission de formulaire, qui resterait marqué comme en file, elle ne peut donc pas être annulée ici.',
+    'server.jobs.discards': 'Sa connexion de file {connection} jette les tâches, une relance n’exécuterait donc rien.',
+    'server.jobs.retryTaken':
+        'Une relance de cette tâche est en cours. Rechargez la page dans un instant pour voir comment elle s’est passée.',
+    'server.jobs.retryGone':
+        'Cette tâche échouée n’est plus dans la liste : elle a été relancée ou écartée entre-temps, ou a échoué de nouveau.',
+    'server.jobs.retryClaimed':
+        'Cette tâche s’est peut-être exécutée ou a peut-être été remise en file ; vérifiez-le avant d’agir. Ensuite, écartez-la ici, ou relancez-la avec la commande queue:retry.',
+    'server.jobs.dismissed': '{title} a été écartée de la liste des tâches échouées.',
+    'server.jobs.dismissStale':
+        'Cette tâche a changé depuis le chargement de la page : elle n’a donc pas été écartée. Rechargez la page et vérifiez-la de nouveau.',
+    'server.jobs.failedElsewhere':
+        'Les tâches échouées sont gardées sur la connexion de base de données {connection}, à part de celle du site : elles ne peuvent donc pas être relancées ici sans risque. Utilisez la commande queue:retry.',
+    'server.jobs.idsReused':
+        'La table {table} peut donner à un nouvel échec le numéro d’un échec retiré, car elle a été créée sans AUTOINCREMENT : ses tâches ne peuvent donc pas être relancées ici sans risque. Recréez-la avec queue.CreateTables, ou utilisez la commande queue:retry.',
+    'server.jobs.retryUncertain':
+        'La relance de {title} s’est terminée par une erreur : elle s’est donc peut-être exécutée ou a peut-être été remise en file. Elle reste dans la liste, marquée : vérifiez la tâche avant d’agir. Référence {ref} : le journal du serveur indique pourquoi.',
+    'server.jobs.retriedUnsettled':
+        '{title} a été confiée à sa file, mais n’a pas pu être retirée de la liste des tâches échouées. Elle y reste, marquée : vérifiez la tâche avant d’agir.',
+    'server.jobs.unverified':
+        'La connexion de file {connection} ne peut pas dire si elle garde les tâches, car son pilote ne sait pas les compter : aucune tâche n’y est donc relancée ici. Utilisez la commande queue:retry.',
+    'server.jobs.runNoQueue':
+        'La connexion de file {connection} de ce processus jette les tâches, ou ne peut pas dire si elle les garde : une relance ici pourrait ne jamais le faire avancer.',
+    'server.jobs.unrecorded':
+        'C’est fait, mais le journal d’activité n’a pas pu l’enregistrer. Le journal du serveur indique pourquoi.',
 };
 
 export default fr;

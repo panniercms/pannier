@@ -8,6 +8,79 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Added
+
+- Calendar sync ([ADR 0050](docs/adr/0050-applications.md) phase 4,
+  [docs/calendar-sync.md](docs/calendar-sync.md)): a timeline's records as private iCal
+  feeds, one per lane and one for the collection, which an administrator makes, rotates and
+  revokes (`schema.CalendarFeeds`); and calendars a lane imports from booking sites, fetched
+  every 15 minutes through the webhooks' outbound guard, whose dates `NoOverlap` refuses
+  and the timeline shows as "Blocked: <name>" (`schema.CalendarImports`). Managed on the
+  collection's Calendar sync page, under the new `@calendars` subject. Fernhallow House has
+  a feed per room and imports a sample calendar for its Riverside room. After its security
+  review: a lane's feed and calendars are shown and changed only by someone who may read
+  the lane; rotating needs a role covering the feed's; a feed whose role was made full
+  access is refused, and deleting a role revokes its feeds; deleting a lane removes its
+  feeds and calendars; feed tokens stay out of the request log; addresses show their host
+  only; a damaged calendar keeps the last good copy; the newest fetch wins; Outlook's
+  Windows time zone names are read (CLDR); `pannier:reencrypt` and `pannier:doctor` cover
+  the imported calendars' addresses; and a calendar failing for a day is reported by
+  `pannier:doctor` and told once in the admin's notifications (`calendar.failing`). After
+  a second review: someone whom the application's own rules read less to (record or field
+  rules, own grants) may not make or rotate a feed that would show more, nor the whole
+  collection's when their lanes are limited; no log line keeps a token, throttled and
+  refused requests included; lane IDs are stored lower case (a migration lowers old rows
+  and cleans old redirect details); a lane or role deleted while a feed or calendar is
+  made takes it with it; incomplete calendar migrations refuse lane and role deletion and
+  fail `pannier:doctor` rather than skipping; an event inside another component makes the
+  file damaged; availability is an error, not "all free", without the blocked dates'
+  table, and the phone agenda withholds its free count when they are cut short; the
+  failure notice names no calendar and goes only to those who may read its lane, a day
+  after the last good copy; and the hidden-lane refusal no longer names the calendar.
+  After a third review: the feed token leaves the request's path before routing, so
+  OpenTelemetry spans, their log events and an application's own log handler never see it
+  (the log handler that formatted every value is gone); calendar sync and the blocked dates
+  count as ready only once Laravel Go records the migration that puts old rows right; an
+  old redirect detail without a readable scheme and host is cleared; a `BEGIN` or `END` line
+  that is not exactly the keyword and a name makes the file damaged; with calendar sync taken
+  out of a timeline, its feed addresses still answer 404 with redacted logs, and deleting a
+  lane still removes its feed and calendars; the phone agenda never counts a lane the person
+  may not read as free, nor any when the day's records were cut short; and a failure notice
+  that reaches no one is tried again rather than marked sent.
+- Background work ([ADR 0050](docs/adr/0050-applications.md) phase 4, part 1,
+  [docs/background.md](docs/background.md)): **Settings → Jobs** lists the jobs waiting on
+  the database queue, the jobs that failed for good and the runs of the application's
+  workflows ("processes"), with **Retry** and **Cancel**, never what a job carries nor an
+  error's text: the kind of error and a reference the server log carries with the whole
+  message. A new `@jobs` subject guards it, which every collection (`*`) does not cover;
+  full access has it. Retry queues a job once however many people press it, or however old
+  the page, and keeps the failure until the job is back on its queue: a retry whose outcome
+  is not known (any error, a stopped process) stays marked "may have run or been queued
+  again; check before acting", with **Dismiss** only, in a new table `pannier_job_claims`
+  beside the failed jobs. It refuses a connection that throws jobs away or cannot say it
+  keeps them, as the queue has it after the application's own connections, failed jobs on
+  another database connection, and on SQLite a failed jobs table without `AUTOINCREMENT`. Cancel refuses a job a worker holds, a unique, batched
+  or debounced job, a payload of an unknown format, and a form submission's email, saying
+  why.
+- A queued job's or a workflow step's changes are recorded as theirs: History says
+  "Nightly import (job)" and Activity names the job, with `via` `job` or `workflow` and the
+  new changeset columns `job` and `job_id`. Nothing has to opt in. A job run on the `sync`
+  connection from a request writes in changesets of its own, through the local API or
+  straight to the store, and a job a workflow step runs is the job's.
+- Pannier's migrations create Laravel Go's queue tables (`jobs`, `failed_jobs`, the batch
+  tables), so `QUEUE_CONNECTION=database` and `queue:work` need no migration of your own,
+  and its workflow tables for an application that lists workflows in the new
+  `Config.Workflows`. A collection whose tables would take one of these tables or the
+  cache's (such as `jobs`, `cache`, or `articles` with `DB_QUEUE_TABLE=articles__jobs`,
+  compared without regard to case) stops the application at start-up, saying which setting
+  gives Laravel Go's table another name (`DB_QUEUE_TABLE=laravel_jobs`); before, the two
+  shared the table. The workflows' names are reserved even without workflows, and a table in
+  the place of one of Laravel Go's must have all its columns and unique keys. What is
+  reserved is what the migrations create, from one list: tables on the site's own database,
+  none on another connection.
+- Audit events `job.retried`, `job.dismissed`, `job.cancelled`, `workflow_run.retried` and
+  `workflow_run.cancelled`.
+
 ## [0.2.0] - 2026-12-17
 
 Starters: what changed in them since v0.1.0 is `git diff v0.1.0 v0.2.0 -- starters/`.

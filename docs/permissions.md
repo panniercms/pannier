@@ -8,7 +8,12 @@ towards the approvals a review workflow's stage needs, in collections with draft
 ([workflows.md](workflows.md)); it has no own form, and only full access holds it until
 someone gives it. **Workflows** (`@workflows`) takes read and update, and so does
 **Webhooks** (`@webhooks`, [webhooks.md](webhooks.md)), which decides where the site's
-data goes: neither is covered by every collection (`*`), and Public never holds them.
+data goes, and **Calendar sync** (`@calendars`, [calendar-sync.md](calendar-sync.md)), whose
+feeds send records to whoever holds their address: none is covered by every collection
+(`*`), and Public never holds them.
+data goes, and **Jobs** (`@jobs`, [background.md](background.md#the-jobs-tool)), which shows,
+retries and cancels the site's background work: none is covered by every collection (`*`),
+and Public never holds them; full access includes them.
 **Actions** are the application's record actions ([applications.md](applications.md#record-actions)):
 `@actions` for every action and `@actions/<ID>` for one, with the one permission **Run**;
 every collection does not cover them either, and Public never holds them. A user has one role; a token has its user's role

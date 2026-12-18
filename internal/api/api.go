@@ -83,6 +83,9 @@ type Handlers struct {
 	Forms Forms
 	// Webhooks serves /webhooks (ADR 0045, phase 4).
 	Webhooks Webhooks
+	// Calendars answers a calendar feed's address (ADR 0050), or is nil
+	// when no collection offers feeds.
+	Calendars func(r *web.Request) *web.Response
 	// Actions runs the application's record actions (ADR 0050), or is
 	// nil without any.
 	Actions actions.Service
@@ -175,6 +178,13 @@ func (h Handlers) Routes(route *routing.Router) {
 	// Webhooks (ADR 0045, phase 4), for tokens made for them. No
 	// collection may be called "webhooks".
 	h.webhookRoutes(authed)
+
+	// Calendar feeds (ADR 0050, calendar sync): the token in the address
+	// is the credential, so no bearer token is read; each IP address is
+	// limited as guests are. No collection may be called "calendars".
+	if h.Calendars != nil {
+		v1.Middleware(guestLimit{perMinute: h.PublicRateLimit}).Get("/calendars/{token}", h.Calendars).Name("calendars.feed")
+	}
 
 	// Search engines (ADR 0033): the site's own metadata, for pages that
 	// are not records. Its values end up in every page's head, so guests

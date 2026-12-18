@@ -226,6 +226,8 @@ func (h *Handlers) userAccess(r *web.Request) *web.Response {
 		{access.Mail, access.MailActions},
 		{access.Workflows, access.WorkflowActions},
 		{access.Webhooks, access.WebhookActions},
+		{access.Calendars, access.CalendarActions},
+		{access.Jobs, access.JobActions},
 		{access.Dashboard, access.DashboardActions},
 		{access.AI, access.AIActions},
 		{access.Submissions, access.SubmissionActions},

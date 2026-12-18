@@ -30,6 +30,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/background"
 	"github.com/panniercms/pannier/internal/brand"
 )
 
@@ -160,16 +161,32 @@ var ErrNotFound = errors.New("version: not found")
 
 type changesetKey struct{}
 
+// changeset is a changeset as a context keeps it, with the job attempt it
+// was started or joined in (nil outside a job), so ForBackground can tell
+// a changeset the job started from one it inherited.
+type changeset struct {
+	id      string
+	attempt any
+}
+
+func withChangesetID(ctx context.Context, id string) context.Context {
+	c := changeset{id: id}
+	if run, ok := background.Of(ctx); ok {
+		c.attempt = run.Attempt
+	}
+	return context.WithValue(ctx, changesetKey{}, c)
+}
+
 // WithChangeset returns a context whose writes all belong to one changeset.
 // Without it, every Append starts a changeset of its own.
 func WithChangeset(ctx context.Context) context.Context {
-	return context.WithValue(ctx, changesetKey{}, newID())
+	return withChangesetID(ctx, newID())
 }
 
 // InChangeset returns ctx when its writes already belong to a changeset,
 // and WithChangeset(ctx) otherwise.
 func InChangeset(ctx context.Context) context.Context {
-	if id, _ := ctx.Value(changesetKey{}).(string); id != "" {
+	if ChangesetOf(ctx) != "" {
 		return ctx
 	}
 	return WithChangeset(ctx)
@@ -182,14 +199,44 @@ func JoinChangeset(ctx context.Context, id string) context.Context {
 	if id == "" {
 		return ctx
 	}
-	return context.WithValue(ctx, changesetKey{}, id)
+	return withChangesetID(ctx, id)
 }
 
 // ChangesetOf returns the changeset ctx's writes belong to, or "" when
 // each starts its own.
+//
+// Inside a queued job or a workflow step (ADR 0050, section 6) it returns
+// only a changeset the job started or joined itself, never one ctx
+// inherited from where the job was dispatched, as from an admin request
+// that ran it on the sync connection: the job's writes, through the local
+// API or straight to the store, then start changesets of their own, which
+// say they came from the job; InChangeset inside the job starts one; and
+// the request's later writes are not recorded as the job's.
 func ChangesetOf(ctx context.Context) string {
-	id, _ := ctx.Value(changesetKey{}).(string)
-	return id
+	c, _ := ctx.Value(changesetKey{}).(changeset)
+	if c.id == "" {
+		return ""
+	}
+	// Outside a job, a changeset started in one has been carried out of it.
+	var attempt any
+	if run, ok := background.Of(ctx); ok {
+		attempt = run.Attempt
+	}
+	if c.attempt != attempt {
+		return ""
+	}
+	return c.id
+}
+
+// ForBackground returns ctx without the changeset it inherited from where
+// the job or step it runs in was dispatched (ChangesetOf). Outside a job,
+// and with a changeset the job started or joined, it returns ctx.
+func ForBackground(ctx context.Context) context.Context {
+	c, _ := ctx.Value(changesetKey{}).(changeset)
+	if c.id == "" || ChangesetOf(ctx) != "" {
+		return ctx
+	}
+	return context.WithValue(ctx, changesetKey{}, changeset{})
 }
 
 // Pinned returns the versions of records of subject with these numbers, by
@@ -240,7 +287,7 @@ func Append(ctx context.Context, actor access.Principal, subject, subjectID stri
 		number = *latest + 1
 	}
 
-	changeset, _ := ctx.Value(changesetKey{}).(string)
+	changeset := ChangesetOf(ctx)
 	if changeset == "" {
 		changeset = newID()
 	}

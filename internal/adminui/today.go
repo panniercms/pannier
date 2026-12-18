@@ -292,11 +292,28 @@ func (h *Handlers) today(s *homeState, p access.Principal, name string) (any, er
 		}
 		return map[string]any{"count": len(list), "items": items}
 	}
+	// A lane whose imported calendar blocks tonight is not free either
+	// (ADR 0050, calendar sync).
+	blocked := map[string]bool{}
+	if c.ImportsCalendars() {
+		first, _ := time.ParseInLocation(time.DateOnly, day, loc)
+		from, to := day, first.AddDate(0, 0, 1).Format(time.DateOnly)
+		if dateTime {
+			from, to = first.UTC().Format(time.RFC3339), first.AddDate(0, 0, 1).UTC().Format(time.RFC3339)
+		}
+		found, err := store.Blocks(r, c.Name, nil, from, to)
+		if err != nil {
+			return nil, err
+		}
+		for _, b := range found {
+			blocked[b.Lane] = true
+		}
+	}
 	free := []map[string]any{}
 	freeCount := 0
 	for _, l := range lanes {
 		id, _ := l["id"].(string)
-		if id == "" || split.taken[id] || l["title"] == nil {
+		if id == "" || split.taken[id] || blocked[id] || l["title"] == nil {
 			continue
 		}
 		freeCount++

@@ -31,6 +31,7 @@ import {
 import { changeLabeler } from '@/lib/changes';
 import { formatDate } from '@/lib/format';
 import { formatList, formatLocale, formatNumber, t, type MessageKey, type Params } from '@/lib/i18n';
+import { jobTitle } from '@/lib/jobs';
 import { useContentLocales } from '@/lib/locales';
 import { aiTaskNames, modelLabel } from '@/lib/ai';
 import { usePaths } from '@/lib/paths';
@@ -498,6 +499,14 @@ function Line({
     if (group.actionBy) {
         origin.push([t('activity.origin.actionBy'), group.actionBy.name]);
     }
+    // The queued job or the workflow step that made the changes (ADR 0050,
+    // section 6), by its name.
+    if (group.job) {
+        origin.push([
+            group.via === 'workflow' ? t('activity.origin.process') : t('activity.origin.job'),
+            jobTitle(group.job),
+        ]);
+    }
     origin.push([t('activity.origin.when'), formatDate(group.createdAt)]);
 
     return (
@@ -633,6 +642,8 @@ function Sentence({ entry, collections }: { entry: LogEntry; collections: Collec
         title:
             entry.title ||
             (entry.event.startsWith('backup.') ? (entry.subject_id ?? '') : '') ||
+            // A calendar feed of a lane the reader may not see (ADR 0050).
+            (data.hidden === true ? t('activity.hiddenTitle') : '') ||
             t('activity.untitled'),
         collection: collection?.label ?? text('collection'),
         role: text('role'),
@@ -1027,6 +1038,10 @@ function subjectLabel(subject: string, collections: CollectionOption[]): string 
             return t('activity.subject.workflows');
         case '@webhooks':
             return t('activity.subject.webhooks');
+        case '@calendars':
+            return t('activity.subject.calendars');
+        case '@jobs':
+            return t('activity.subject.jobs');
         case '@releases':
             return t('activity.subject.releases');
         case '@dashboard':

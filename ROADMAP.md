@@ -781,8 +781,6 @@ Not yet given a release:
 
 - AI inside the admin, [ADR 0053](docs/adr/0053-ai-in-the-admin.md) phase 3: bulk work,
   which needs ADR 0050 phase 4 and a dated note on the ADR first.
-- Background work, [ADR 0050](docs/adr/0050-applications.md) phase 4: queued jobs and
-  workflows, the Jobs tool, calendar sync with iCal feeds out and in.
 - Creating a record from an empty timeline cell
   ([ideas #41](docs/ideas.md#41-create-a-record-from-an-empty-timeline-cell)), mock-ups first.
 - Starters, [ADR 0037](docs/adr/0037-starter-sites.md) phases 3 and 4: a demo image per
@@ -799,6 +797,36 @@ Not yet given a release:
 - The rest of the webhooks ADR's Later ([ADR 0045](docs/adr/0045-webhooks.md)): a debounce
   per subscription, payload projections or a Slack-shaped format, static egress addresses,
   and an ML-DSA scheme if receivers ask.
+
+## 0.3 (planned)
+
+Background work and calendar sync ([ADR 0050](docs/adr/0050-applications.md) phase 4).
+
+Done so far:
+
+- Background work, part 1 ([docs/background.md](docs/background.md)): a job's and a
+  workflow step's writes recorded as `job` and `workflow`; Laravel Go's queue tables, and its
+  workflow tables for an application that lists workflows (`Config.Workflows`); Settings →
+  Jobs with queued and failed jobs and processes, Retry and Cancel, under `@jobs`; the
+  independent review's twelve findings fixed, the second review's (a retry's durable claim,
+  the effective queue driver, every physical table name reserved) and the third's, which
+  simplified Retry to two states, Retry and Dismiss (ADR 0050, phase 4 part 1 note).
+- Calendar sync ([docs/calendar-sync.md](docs/calendar-sync.md)): iCal feeds per lane and
+  per collection at private addresses, imported calendars as blocked ranges that
+  `NoOverlap` refuses, the Calendar sync page and `@calendars`; Fernhallow House's room
+  feeds and sample import. The security review's 25 findings are fixed, and the gaps the
+  first version left: deleting a lane, `pannier:reencrypt` and `pannier:doctor` for the
+  imported addresses, Windows time zone names, and a calendar failing for a day reported
+  and told once. A second review's 14 findings are fixed too (application rules and feeds,
+  tokens in refusal logs, lane IDs' case, deletion during creation, incomplete
+  migrations, misplaced events, and availability that could look free), and a third's
+  eight (tokens in traces, readiness as a recorded migration, old redirect details, exact
+  `BEGIN`/`END` lines, calendar sync taken out, the agenda's free lanes, unsent notices).
+
+Moved to 0.4: Fernhallow's held bookings, deposit payment workflow, pre-arrival mail and
+arrivals report (phase 4, part 3). They were built and reviewed three times, and the last
+review still found the payment pattern unsafe to copy (a mail retry to an old address, a
+revision race on PostgreSQL, refund states); the work is kept on the `payments-0.4` branch.
 
 ## Later
 

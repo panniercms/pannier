@@ -152,6 +152,19 @@ func FindRole(ctx context.Context, name string) (RoleRecord, error) {
 	return r, err
 }
 
+// LockRole locks role name's row until the current transaction ends, so
+// DeleteRole waits for it (or it for DeleteRole), and reports whether the
+// role exists. Something made for a role, such as a calendar feed that
+// reads as it, locks the role while it checks and stores it, so that the
+// role's deletion, which removes what reads as it, sees it.
+func LockRole(ctx context.Context, name string) (bool, error) {
+	_, err := model.Query[RoleRecord]().WhereEq("name", name).LockForUpdate().First(ctx)
+	if db.IsNotFound(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // RoleUsage counts the users with each role.
 func RoleUsage(ctx context.Context) (map[string]int, error) {
 	users, err := model.Query[User]().Get(ctx)
@@ -401,7 +414,7 @@ func checkRole(name access.Role, in RoleInput) i18n.Problems {
 		}
 	}
 	for subject := range in.Permissions {
-		if subject != access.AllCollections && subject != access.Users && subject != access.Roles && subject != access.Media && subject != access.Audit && subject != access.Mail && subject != access.Workflows && subject != access.Webhooks && subject != access.Releases && subject != access.Dashboard && subject != access.AI && !access.IsSubmissions(subject) && !access.IsRecordActions(subject) &&
+		if subject != access.AllCollections && subject != access.Users && subject != access.Roles && subject != access.Media && subject != access.Audit && subject != access.Mail && subject != access.Workflows && subject != access.Webhooks && subject != access.Calendars && subject != access.Jobs && subject != access.Releases && subject != access.Dashboard && subject != access.AI && !access.IsSubmissions(subject) && !access.IsRecordActions(subject) &&
 			!regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`).MatchString(subject) {
 			errs.Add("permissions", i18n.M("server.roles.notCollection", "subject", subject))
 		}

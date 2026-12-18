@@ -56,6 +56,9 @@ func NewRegistryWith(locales LocaleSettings, collections ...*Collection) (*Regis
 		if c.Name == WebhooksName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the webhooks use that name", c.Name)
 		}
+		if c.Name == CalendarsName {
+			return nil, fmt.Errorf("schema: a collection cannot be called %q; the calendar feeds use that name", c.Name)
+		}
 		if c.Name == SEOName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the search engine endpoints use that name", c.Name)
 		}

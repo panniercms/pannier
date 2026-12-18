@@ -27,6 +27,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/background"
 )
 
 // Via says where a changeset or an event came from.
@@ -54,6 +55,13 @@ const (
 	// section 3), run by the person the changeset's ActionBy names: the
 	// changeset's row names the action.
 	Action Via = "action"
+	// Job is a queued job of Laravel Go's (ADR 0050, section 6), the
+	// application's or Pannier's, on a worker or the sync connection: the
+	// changeset's row names the job.
+	Job Via = "job"
+	// Workflow is a step of one of Laravel Go's workflows (ADR 0050,
+	// section 6): the changeset's row names the workflow and its run.
+	Workflow Via = "workflow"
 	// System is anything else: a migration, a seeder, a program that calls
 	// the store with a plain context.
 	System Via = "system"
@@ -90,13 +98,33 @@ type Origin struct {
 	// as the system (Content.System) is the system's, and the person is
 	// kept here.
 	ActionBy *access.Principal
+	// Job is the name of the job a changeset was made in, as Laravel Go
+	// names it ("app/jobs.ReleaseHolds", or its JobName), with Via Job;
+	// the workflow's name with Via Workflow (ADR 0050, section 6).
+	Job string
+	// JobID is the job's ID, or the workflow run's, with Via Job or
+	// Workflow.
+	JobID string
 }
 
 type originKey struct{}
 
+// stored is an origin as a context keeps it, with the job attempt it was
+// set in (nil outside a job), so BackgroundOrigin can tell an origin the
+// job set from one it inherited from the request that dispatched it on
+// the sync connection.
+type stored struct {
+	o       Origin
+	attempt any
+}
+
 // WithOrigin returns a context whose changesets and events come from o.
 func WithOrigin(ctx context.Context, o Origin) context.Context {
-	return context.WithValue(ctx, originKey{}, o)
+	s := stored{o: o}
+	if run, ok := background.Of(ctx); ok {
+		s.attempt = run.Attempt
+	}
+	return context.WithValue(ctx, originKey{}, s)
 }
 
 // WithOriginIfNone returns ctx when it carries an origin already, and
@@ -111,8 +139,37 @@ func WithOriginIfNone(ctx context.Context, o Origin) context.Context {
 
 // OriginOf returns the origin in ctx, and whether there was one.
 func OriginOf(ctx context.Context) (Origin, bool) {
-	o, ok := ctx.Value(originKey{}).(Origin)
-	return o, ok
+	s, ok := ctx.Value(originKey{}).(stored)
+	return s.o, ok
+}
+
+// BackgroundOrigin returns the origin of the queued job or workflow step
+// ctx runs in (ADR 0050, section 6): Via Workflow with the workflow's name
+// and run in a step's ctx, Via Job with the job's name and ID in a job's,
+// and the worker's machine. It returns false outside a job, and in a job
+// that set an origin of its own, as a record action run from a job does.
+// An origin ctx carries from before the job, as from a request that
+// dispatched it on the sync connection, gives way to the job's: the job
+// made the change, whichever connection ran it.
+//
+// Nothing has to opt in: Laravel Go puts the attempt in every job's ctx
+// and the step in every step's, which is all this reads.
+func BackgroundOrigin(ctx context.Context) (Origin, bool) {
+	run, ok := background.Of(ctx)
+	if !ok {
+		return Origin{}, false
+	}
+	if s, ok := ctx.Value(originKey{}).(stored); ok && s.attempt == run.Attempt {
+		return Origin{}, false
+	}
+	o := Origin{Via: Job, Job: run.Name, JobID: run.ID, Host: Machine()}
+	if run.Workflow {
+		// Read only now, when no origin of this attempt carries it: the
+		// local API puts it in the origin before it opens a write's
+		// transaction, and the reading never leaves the transaction.
+		o.Via, o.Job = Workflow, background.WorkflowName(ctx, run.ID)
+	}
+	return o, true
 }
 
 // Viewing is an administrator viewing the admin as another user, read
@@ -149,8 +206,12 @@ func ActorFor(ctx context.Context, p access.Principal) access.Principal {
 	return p
 }
 
-// originOrSystem returns the origin in ctx, or System.
+// originOrSystem returns the origin of the job ctx runs in
+// (BackgroundOrigin), else the origin in ctx, else System.
 func originOrSystem(ctx context.Context) Origin {
+	if o, ok := BackgroundOrigin(ctx); ok {
+		return o
+	}
 	o, ok := OriginOf(ctx)
 	if !ok || o.Via == "" {
 		o.Via = System

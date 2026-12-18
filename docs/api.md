@@ -517,6 +517,15 @@ command line, the local API, in code (`Config.Webhooks.Declared`), or through
 `/api/v1/webhooks` with a token whose permissions name `@webhooks` (ADR 0045, phase 4); no
 collection may be called `webhooks`. See [webhooks.md](webhooks.md#the-rest-api).
 
+## Calendar feeds
+
+A collection whose timeline offers calendar sync serves its iCal feeds at
+`GET /api/v1/calendars/{token}.ics`: no bearer token, as the token in the address is the
+credential, limited per IP address as guests are, `text/calendar` with an `ETag` (ADR 0050,
+phase 4). The addresses are made in the admin's Calendar sync page, not through the API,
+and the OpenAPI document leaves the route out, as its answer is not JSON. No collection may
+be called `calendars`. See [calendar-sync.md](calendar-sync.md).
+
 ## Duplicating
 
 `POST /api/v1/{collection}/{id}/duplicate` copies a record through the same create as

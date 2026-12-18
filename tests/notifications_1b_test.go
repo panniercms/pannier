@@ -9,7 +9,6 @@ import (
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
-	"go.laravel.com/queue"
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
@@ -251,9 +250,7 @@ func TestFailedEmailNotifiesOnSync(t *testing.T) {
 func TestFailedEmailNotifiesThroughAWorker(t *testing.T) {
 	client, fake, adaID, edithID := failingMail(t, map[string]string{"QUEUE_CONNECTION": "database"})
 	ctx := client.Context()
-	if err := queue.CreateTables(ctx); err != nil {
-		t.Fatal(err)
-	}
+	// Pannier's migrations created the queue's tables (docs/background.md).
 	if mailsettings.DeliveredOnSync(ctx) {
 		t.Fatal("the test application delivers on sync")
 	}

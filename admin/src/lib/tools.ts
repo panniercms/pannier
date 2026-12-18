@@ -4,6 +4,7 @@ import {
     ClipboardCheck,
     Images,
     Inbox,
+    ListChecks,
     Mail,
     Package,
     ServerCog,
@@ -154,6 +155,17 @@ export function useTools(): Tool[] {
             page: 'AI',
             group: 'settings',
             enabled: pannier.tools.ai,
+        },
+        {
+            // Background work (ADR 0050, section 6): queued and failed
+            // jobs and the workflows' runs, beside System.
+            id: 'jobs',
+            label: t('nav.jobs'),
+            icon: ListChecks,
+            href: `${paths.root}/jobs`,
+            page: 'Jobs',
+            group: 'settings',
+            enabled: pannier.tools.jobs,
         },
         {
             id: 'system',

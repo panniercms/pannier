@@ -517,7 +517,7 @@ func (rc *roleCommand) Flags(flags *flag.FlagSet) {
 	flags.BoolVar(&rc.super, "super", false, "Allow everything, including managing users and roles")
 	flags.StringVar(&rc.locales, "locales", "", "Limit writes to these `locales`, such as de,el (ADR 0029); the default is every locale")
 	flags.Var(&rc.requireSecondFactor, "require-second-factor", "Require two-step sign-in (an authenticator app or a passkey) for the role's people; --require-second-factor=false turns it off. Off by default; API tokens are not affected")
-	flags.Var(&rc.allow, "allow", "Grant `subject=actions`, such as articles=read,create,update or *=read, or for own records only, such as articles=read,update:own; repeat for more subjects ("+access.Users+" and "+access.Roles+" are Pannier's users and roles, "+access.Workflows+" its review workflows, "+access.Webhooks+" its webhooks, "+access.Dashboard+"=update sets the default dashboard, "+access.RecordActions+"=run runs every record action, "+access.RecordActions+"/<id>=run one and "+access.AI+"=use uses AI in the editor)")
+	flags.Var(&rc.allow, "allow", "Grant `subject=actions`, such as articles=read,create,update or *=read, or for own records only, such as articles=read,update:own; repeat for more subjects ("+access.Users+" and "+access.Roles+" are Pannier's users and roles, "+access.Workflows+" its review workflows, "+access.Webhooks+" its webhooks, "+access.Calendars+" its calendar feeds and imports, "+access.Jobs+" its background jobs, "+access.Dashboard+"=update sets the default dashboard, "+access.RecordActions+"=run runs every record action, "+access.RecordActions+"/<id>=run one and "+access.AI+"=use uses AI in the editor)")
 }
 
 func (rc *roleCommand) Run(ctx context.Context, c *console.Console) error {

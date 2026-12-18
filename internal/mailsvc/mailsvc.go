@@ -21,6 +21,7 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/ai"
 	"github.com/panniercms/pannier/internal/brand"
+	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/doctor"
@@ -235,9 +236,9 @@ func codeText(code int) string {
 
 // reencryptCommand encrypts again with the current APP_KEY every value
 // Pannier encrypts: the mail settings' password or API key, the AI
-// provider's key (ADR 0053), and the
-// webhooks' secrets and custom headers (ADR 0045), and the TOTP secrets of
-// people's authenticator apps (ADR 0038).
+// provider's key (ADR 0053), the webhooks' secrets and custom headers
+// (ADR 0045), the TOTP secrets of people's authenticator apps (ADR 0038),
+// and the imported calendars' addresses (ADR 0050).
 type Reencrypt struct{}
 
 func (*Reencrypt) Name() string { return brand.Slug + ":reencrypt" }
@@ -267,7 +268,12 @@ func (*Reencrypt) Run(ctx context.Context, c *console.Console) error {
 	if aiMoved {
 		moved++
 	}
-	c.Successf("Moved %d value(s) to the current key.", moved+hooksMoved+factorsMoved)
+	// The imported calendars' addresses (ADR 0050, calendar sync).
+	calendarsMoved, calendarsUnreadable, err := calendar.Reencrypt(ctx)
+	if err != nil {
+		return err
+	}
+	c.Successf("Moved %d value(s) to the current key.", moved+hooksMoved+factorsMoved+calendarsMoved)
 	if unreadable > 0 {
 		c.Warnf("%d value(s) cannot be read with APP_KEY or APP_PREVIOUS_KEYS; enter them again in the Mail tool.", unreadable)
 	}
@@ -280,7 +286,10 @@ func (*Reencrypt) Run(ctx context.Context, c *console.Console) error {
 	if aiUnreadable {
 		c.Warnf("The AI provider key cannot be read with APP_KEY or APP_PREVIOUS_KEYS; enter it again in Settings → AI.")
 	}
-	if unreadable > 0 || hooksUnreadable > 0 || factorsUnreadable > 0 || aiUnreadable {
+	if calendarsUnreadable > 0 {
+		c.Warnf("%s cannot be read with APP_KEY or APP_PREVIOUS_KEYS; remove those calendars on Calendar sync and add them again.", cli.Counted(calendarsUnreadable, "imported calendar's address", "imported calendars' addresses"))
+	}
+	if unreadable > 0 || hooksUnreadable > 0 || factorsUnreadable > 0 || aiUnreadable || calendarsUnreadable > 0 {
 		return console.Exit(1)
 	}
 	return nil

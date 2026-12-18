@@ -113,10 +113,18 @@ var Bookings = &schema.Collection{
 	// in their order, two weeks across, a bar per stay in its status's
 	// colour. It is the page the front desk opens; the table is one click
 	// away.
+	//
+	// Calendar sync (ADR 0050, phase 4): each room, and the house as a
+	// whole, can have a private iCal feed for a calendar app or a booking
+	// site, whose events carry the reference and the number of guests,
+	// never the guest's name or email; and each room can import a booking
+	// site's calendar, whose dates NoOverlap then refuses like a stay.
 	Views: []schema.View{
 		schema.Timeline("check_in", "check_out",
 			schema.Lanes("room"), schema.LaneSort("position"), schema.LaneNote("Sleeps {sleeps}"),
-			schema.BarText("{guest_name} · {guests}"), schema.ToneBy("status")),
+			schema.BarText("{guest_name} · {guests}"), schema.ToneBy("status"),
+			schema.CalendarFeeds(schema.FeedTitle("{reference}"), schema.FeedDescription("{guests} guests")),
+			schema.CalendarImports),
 	},
 	DefaultView: schema.TimelineView,
 }

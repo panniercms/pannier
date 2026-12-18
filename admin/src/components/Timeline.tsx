@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Ban, CalendarRange, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import {
     useEffect,
     useMemo,
@@ -17,6 +17,7 @@ import { useToast } from '@/components/Toasts';
 import {
     Badge,
     Button,
+    buttonClass,
     Dialog,
     EmptyState,
     Field,
@@ -25,13 +26,22 @@ import {
     optionTone,
     type BadgeTone,
 } from '@/components/ui';
+import { agendaFree } from '@/components/agendaFree';
 import { isRtl } from '@/lib/direction';
 import { display } from '@/lib/format';
 import { formatList, formatLocale, formatNumber, t } from '@/lib/i18n';
 import { dayOf, localDay, visitView } from '@/lib/listView';
 import { announce } from '@/lib/navigation';
 import { usePaths } from '@/lib/paths';
-import type { CollectionMeta, ListProps, TimelineBar, TimelineLane, TimelineMeta, TimelineProps } from '@/types';
+import type {
+    CollectionMeta,
+    ListProps,
+    TimelineBar,
+    TimelineBlock,
+    TimelineLane,
+    TimelineMeta,
+    TimelineProps,
+} from '@/types';
 
 // Timeline is a collection's timeline view (ADR 0050, section 4;
 // docs/applications.md#views): its lanes down the side, two weeks across,
@@ -118,6 +128,9 @@ const barTones: Record<BadgeTone, string> = {
 
 interface Placed {
     bar: TimelineBar;
+    // The imported calendar's range it stands for, when it is one: not a
+    // record, so not a link and not focusable.
+    block?: TimelineBlock;
     // The columns it covers, the last excluded, within the range.
     from: number;
     to: number;
@@ -185,14 +198,17 @@ export default function Timeline({ collection, list }: { collection: CollectionM
 
     // Each lane's bars, in rows so that overlapping bars do not cover each
     // other (a cancelled stay and the one that took its nights).
-    const placed: Placed[][] = lanes.map((lane, li) => {
+    const blocks = data.blocks ?? [];
+    const layout: Placed[][] = lanes.map((lane, li) => {
         const out: Placed[] = [];
         const ends: number[] = [];
-        const inLane = bars
-            .filter((b) => (b.lane || '') === lane.id)
-            .map((bar) => {
+        const inLane = [
+            ...bars.filter((b) => (b.lane || '') === lane.id).map((bar) => ({ bar, block: undefined })),
+            ...blocks.filter((b) => b.lane === lane.id).map((block, i) => ({ bar: blockBar(block, i), block })),
+        ]
+            .map(({ bar, block }) => {
                 const s = span(bar, meta.dateTime);
-                return { bar, start: daysBetween(data.from, s.first), end: daysBetween(data.from, s.after) };
+                return { bar, block, start: daysBetween(data.from, s.first), end: daysBetween(data.from, s.after) };
             })
             .filter((b) => b.end > 0 && b.start < data.days)
             .sort((a, b) => a.start - b.start || a.end - b.end);
@@ -206,6 +222,7 @@ export default function Timeline({ collection, list }: { collection: CollectionM
             ends[track] = Math.min(data.days, b.end);
             out.push({
                 bar: b.bar,
+                block: b.block,
                 from,
                 to: Math.min(data.days, b.end),
                 before: b.start < 0,
@@ -216,6 +233,8 @@ export default function Timeline({ collection, list }: { collection: CollectionM
         }
         return out;
     });
+    // The records, for the keyboard: a blocked range is not one.
+    const placed = layout.map((lane) => lane.filter((p) => !p.block));
     const order = placed.flat();
     const current = order.find((p) => p.bar.id === active) ?? order[0];
 
@@ -441,10 +460,29 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                 <h2 className="text-[14px] font-semibold tabular-nums" aria-live="polite">
                     {range}
                 </h2>
+                {data.calendarSync && (
+                    <Link href={data.calendarSync} className={`ms-auto ${buttonClass('ghost', 'sm')}`}>
+                        <RefreshCw className="size-4" aria-hidden />
+                        {t('timeline.calendarSync')}
+                    </Link>
+                )}
             </div>
             {data.truncated && (
                 <p role="status" className="border-b border-line bg-warning-soft px-3 py-2 text-[12px]">
                     {t('timeline.truncated', { count: formatNumber(data.bars.length) })}
+                </p>
+            )}
+            {data.blocksTruncated && (
+                <p role="status" className="border-b border-line bg-warning-soft px-3 py-2 text-[12px]">
+                    {t('timeline.blocksTruncated', {
+                        count: formatNumber(blocks.length),
+                        lane: meta.laneLabel.toLowerCase(),
+                    })}
+                </p>
+            )}
+            {data.blocksFailed && (
+                <p role="status" className="border-b border-line bg-warning-soft px-3 py-2 text-[12px]">
+                    {t('timeline.blocksFailed')}
                 </p>
             )}
             {lanes.length === 0 ? (
@@ -503,7 +541,7 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                                 );
                             })}
                             {lanes.map((lane, li) => {
-                                const rows = Math.max(1, ...placed[li]!.map((p) => p.track + 1));
+                                const rows = Math.max(1, ...layout[li]!.map((p) => p.track + 1));
                                 const id = `timeline-lane-${li}`;
                                 return (
                                     <div key={lane.id || '-'} className="contents">
@@ -543,6 +581,9 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                                                     </div>
                                                 );
                                             })}
+                                            {layout[li]!.filter((p) => p.block).map((p) => (
+                                                <BlockedBar key={p.bar.id} p={p} dateTime={meta.dateTime} />
+                                            ))}
                                             {placed[li]!.map((p) => {
                                                 const tone =
                                                     typeof p.bar.tone === 'string' && p.bar.tone !== ''
@@ -634,6 +675,7 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                         data={data}
                         bars={bars}
                         lanes={lanes}
+                        blocks={blocks}
                         today={today}
                         laneTitle={laneTitle}
                         onGo={go}
@@ -662,6 +704,15 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                             </li>
                         ))}
                     </ul>
+                )}
+                {blocks.length > 0 && (
+                    <p className="flex items-center gap-1.5">
+                        <span
+                            aria-hidden
+                            className={`inline-block h-3 w-5 rounded-sm ring-1 ring-inset ${blockedClass}`}
+                        />
+                        {t('timeline.blockedLegend')}
+                    </p>
                 )}
                 {/* The keys, read with the timeline by screen readers and
                     shown only while a bar has focus, never on a touch screen;
@@ -713,6 +764,7 @@ function Agenda({
     data,
     bars,
     lanes,
+    blocks,
     today,
     laneTitle,
     onGo,
@@ -723,6 +775,7 @@ function Agenda({
     data: TimelineProps;
     bars: TimelineBar[];
     lanes: TimelineLane[];
+    blocks: TimelineBlock[];
     today: string;
     laneTitle: (lane: TimelineLane | undefined) => string;
     onGo: (from: string) => void;
@@ -755,7 +808,15 @@ function Agenda({
     const occupied = spans.filter((s) => s.first <= day && day < s.after);
     const taken = new Set(occupied.map((s) => s.bar.lane));
     const tonight = occupied.length;
-    const free = lanes.filter((l) => l.id !== '' && !taken.has(l.id));
+    // A lane an imported calendar blocks tonight is not free.
+    const blockedTonight = blocks.filter((b, i) => {
+        const s = span(blockBar(b, i), meta.dateTime);
+        return s.first <= day && day < s.after;
+    });
+    const blockedLanes = new Set(blockedTonight.map((b) => b.lane));
+    const { free, unknown } = agendaFree(data, lanes, taken, blockedLanes);
+    const freeUnknown = unknown !== null;
+    const recordsCut = unknown === 'records';
     const laneOf = (bar: TimelineBar) => lanes.find((l) => l.id === (bar.lane || ''));
 
     const heading = dayFormat({ weekday: 'long', day: 'numeric', month: 'long' }).format(utcDate(day));
@@ -815,11 +876,39 @@ function Agenda({
                 t('timeline.staying'),
                 staying.map((s) => s.bar),
             )}
+            {blockedTonight.length > 0 && (
+                <section aria-label={t('timeline.blockedSection')} className="border-b border-line">
+                    <h3 className="bg-raised px-3 py-1.5 text-[12px] font-semibold text-muted">
+                        {t('timeline.sectionCount', {
+                            title: t('timeline.blockedSection'),
+                            count: formatNumber(blockedTonight.length),
+                        })}
+                    </h3>
+                    <ul className="divide-y divide-line">
+                        {blockedTonight.map((b, i) => (
+                            <li key={`${b.sourceId}-${i}`} className="px-3 py-2.5">
+                                <span className="block truncate text-[13px] font-medium">
+                                    {laneTitle(lanes.find((l) => l.id === b.lane))}
+                                </span>
+                                <span className="block truncate text-[12px] text-muted">
+                                    {t('timeline.blocked', { source: b.source })} · {datesOf(b, meta.dateTime)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
             <section aria-label={t('timeline.free')}>
                 <h3 className="bg-raised px-3 py-1.5 text-[12px] font-semibold text-muted">
-                    {t('timeline.sectionCount', { title: t('timeline.free'), count: formatNumber(free.length) })}
+                    {freeUnknown
+                        ? t('timeline.free')
+                        : t('timeline.sectionCount', { title: t('timeline.free'), count: formatNumber(free.length) })}
                 </h3>
-                {free.length > 0 ? (
+                {freeUnknown ? (
+                    <p className="px-3 py-2.5 text-[13px] text-muted">
+                        {t(recordsCut ? 'timeline.freeUnknownRecords' : 'timeline.freeUnknown')}
+                    </p>
+                ) : free.length > 0 ? (
                     <ul className="divide-y divide-line">
                         {free.map((lane) => (
                             <li key={lane.id} className="px-3 py-2.5">
@@ -837,8 +926,18 @@ function Agenda({
             {/* The day's sum, in place of the two weeks' count and the
                 legend of bars a phone does not show. */}
             <p className="border-t border-line px-3 py-2 text-[12px] text-muted tabular-nums">
-                {t('timeline.tonight', { staying: formatNumber(tonight), free: formatNumber(free.length) })}
+                {freeUnknown
+                    ? t('timeline.tonightStaying', { staying: formatNumber(tonight) })
+                    : t('timeline.tonight', { staying: formatNumber(tonight), free: formatNumber(free.length) })}
             </p>
+            {data.calendarSync && (
+                <div className="border-t border-line px-3 py-2">
+                    <Link href={data.calendarSync} className={buttonClass('ghost', 'sm')}>
+                        <RefreshCw className="size-4" aria-hidden />
+                        {t('timeline.calendarSync')}
+                    </Link>
+                </div>
+            )}
         </div>
     );
 }
@@ -965,4 +1064,44 @@ function MoveDialog({
 function titleBesides(bar: TimelineBar): string {
     const title = display(bar.title);
     return bar.text && title && !bar.text.includes(title) ? title : '';
+}
+
+// blockedClass is a blocked range's look: diagonal stripes in the lines'
+// colour on the canvas, set apart from every status's colour whatever the
+// theme, with its words on a solid chip so they keep their contrast.
+const blockedClass =
+    'bg-canvas bg-[repeating-linear-gradient(135deg,var(--color-line-strong)_0_2px,transparent_2px_8px)] ring-line-strong';
+
+// blockBar is a blocked range placed like a bar.
+function blockBar(block: TimelineBlock, i: number): TimelineBar {
+    return {
+        id: `block-${block.sourceId}-${i}`,
+        title: block.source,
+        start: block.start,
+        end: block.end,
+        lane: block.lane,
+        blocks: true,
+    };
+}
+
+// BlockedBar is a range an imported calendar blocks: "Blocked: Airbnb",
+// with its dates for screen readers. It is not a record, so it opens
+// nothing and takes no focus; the page's Calendar sync link manages it.
+function BlockedBar({ p, dateTime }: { p: Placed; dateTime: boolean }) {
+    const block = p.block!;
+    return (
+        <div
+            data-blocked={block.sourceId}
+            className={`relative z-[1] m-0.5 flex min-w-0 items-center overflow-hidden rounded-md px-1.5 text-[12px] leading-tight ring-1 ring-inset ${blockedClass} ${
+                p.before ? 'rounded-s-none' : ''
+            } ${p.after ? 'rounded-e-none' : ''}`}
+            style={{ gridColumn: `${p.from + 1} / ${p.to + 1}`, gridRow: p.track + 1 }}
+        >
+            <span className="flex min-w-0 items-center gap-1 rounded bg-surface px-1 py-0.5 font-medium text-fg">
+                <Ban className="size-3 shrink-0 text-muted" aria-hidden />
+                <span className="truncate">{t('timeline.blocked', { source: block.source })}</span>
+                <span className="sr-only">{datesOf(block, dateTime)}</span>
+            </span>
+        </div>
+    );
 }

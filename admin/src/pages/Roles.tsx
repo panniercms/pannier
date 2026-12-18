@@ -56,6 +56,12 @@ function publicLock(subject: Subject, action: Action): string | null {
     if (subject.name === '@webhooks') {
         return t('server.access.publicWebhooks');
     }
+    if (subject.name === '@calendars') {
+        return t('server.access.publicCalendars');
+    }
+    if (subject.name === '@jobs') {
+        return t('server.access.publicJobs');
+    }
     if (subject.name === '@ai') {
         return t('server.access.publicAI');
     }

@@ -106,6 +106,9 @@ type Handlers struct {
 	// Webhooks is the Webhooks tool's service (ADR 0045); nil leaves the
 	// tool out.
 	Webhooks Webhooks
+	// Calendars is calendar sync (ADR 0050), or nil when no collection
+	// offers feeds or imports.
+	Calendars Calendars
 	// System fills in the System page (system.go); nil leaves it out.
 	System *System
 	// Notify queues an account notice (password changed, email changed,
@@ -143,6 +146,9 @@ type Handlers struct {
 	// Actions runs the application's record actions
 	// (pannier.Config.Actions, ADR 0050), or is nil without any.
 	Actions actions.Service
+	// Workflows says the application lists Laravel Go workflows (ADR
+	// 0050, section 6), which the Jobs tool shows as processes.
+	Workflows bool
 
 	// dashboard is the home page's widget registry (ADR 0047), built on
 	// first use by dash.
@@ -407,6 +413,16 @@ func (h *Handlers) Routes(route *routing.Router) {
 	signedIn.Delete("/roles/{name}", h.destroyRole).Name("roles.destroy")
 	signedIn.Post("/roles/{name}/duplicate", h.duplicateRole).Name("roles.duplicate")
 
+	// Calendar sync (ADR 0050): a collection's feeds and imported
+	// calendars. Static segments win over a record's ID.
+	signedIn.Get("/collections/{collection}/calendar-sync", h.calendarSyncPage).Name("calendars")
+	signedIn.Post("/collections/{collection}/calendar-sync/feeds", h.storeCalendarFeed).Name("calendars.feeds.store")
+	signedIn.Post("/collections/{collection}/calendar-sync/feeds/{id}/rotate", h.rotateCalendarFeed).Name("calendars.feeds.rotate")
+	signedIn.Delete("/collections/{collection}/calendar-sync/feeds/{id}", h.destroyCalendarFeed).Name("calendars.feeds.destroy")
+	signedIn.Post("/collections/{collection}/calendar-sync/imports", h.storeCalendarImport).Name("calendars.imports.store")
+	signedIn.Post("/collections/{collection}/calendar-sync/imports/{id}/fetch", h.fetchCalendarImport).Name("calendars.imports.fetch")
+	signedIn.Delete("/collections/{collection}/calendar-sync/imports/{id}", h.destroyCalendarImport).Name("calendars.imports.destroy")
+
 	// Webhooks (ADR 0045, phase 2).
 	signedIn.Get("/webhooks", h.webhooksPage).Name("webhooks")
 	signedIn.Post("/webhooks", h.storeWebhook).Name("webhooks.store")
@@ -425,6 +441,13 @@ func (h *Handlers) Routes(route *routing.Router) {
 	signedIn.Put("/mail", h.updateMail).Name("mail.update")
 	signedIn.Post("/mail/test", h.testMail).Name("mail.test")
 	// The email log (ADR 0035, section 5).
+	// The Jobs tool (ADR 0050, section 6).
+	signedIn.Get("/jobs", h.jobsPage).Name("jobs")
+	signedIn.Post("/jobs/failed/{row}/retry", h.retryJob).Name("jobs.retry")
+	signedIn.Delete("/jobs/failed/{row}", h.dismissJob).Name("jobs.dismiss")
+	signedIn.Delete("/jobs/queued/{connection}/{row}", h.cancelJob).Name("jobs.cancel")
+	signedIn.Post("/jobs/processes/{id}/retry", h.retryRun).Name("jobs.processes.retry")
+	signedIn.Post("/jobs/processes/{id}/cancel", h.cancelRun).Name("jobs.processes.cancel")
 	signedIn.Get("/mail/log", h.mailLogPage).Name("mail.log")
 	// The backup connection, alerts and Domain check (ADR 0035, phase 3).
 	signedIn.Get("/mail/backup", h.mailBackupPage).Name("mail.backup")
@@ -499,7 +522,7 @@ func (h *Handlers) share(r *web.Request) (inertia.Props, error) {
 	var user, bell, aiShared any
 	// Activity is open to everyone signed in: each sees the changes their
 	// roles let them read, and the audit log with @audit (ADR 0031).
-	tools := map[string]bool{"users": false, "roles": false, "media": false, "activity": false, "mail": false, "system": false, "submissions": false, "workflows": false, "reviews": false, "webhooks": false, "releases": false, "ai": false}
+	tools := map[string]bool{"users": false, "roles": false, "media": false, "activity": false, "mail": false, "system": false, "submissions": false, "workflows": false, "reviews": false, "webhooks": false, "releases": false, "ai": false, "jobs": false}
 	// While an administrator views as a user (ADR 0043), every page is the
 	// user's: the sidebar and tools are theirs, and the bell is left out.
 	viewing := h.sharedViewing(r)
@@ -554,6 +577,8 @@ func (h *Handlers) share(r *web.Request) (inertia.Props, error) {
 		tools["releases"] = h.hasDrafts() && h.Store.Can(r, p, access.Read, access.Releases).Allowed
 		// Webhooks (ADR 0045).
 		tools["webhooks"] = h.Webhooks != nil && h.Store.Can(r, p, access.Read, access.Webhooks).Allowed
+		// Background work (ADR 0050, section 6).
+		tools["jobs"] = h.Store.Can(r, p, access.Read, access.Jobs).Allowed
 		tools["reviews"] = h.mayReview(r, p)
 		// The Submissions tool, for whoever may read any form's
 		// submissions (ADR 0034, section 13).

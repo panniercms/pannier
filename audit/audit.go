@@ -145,6 +145,21 @@ const (
 	// person and reason an hour.
 	AISettingsChanged = "ai.settings_changed"
 	AIRefused         = "ai.refused"
+
+	// The Jobs tool's events (ADR 0050, section 6), under access.Jobs: a
+	// failed job pushed back onto its queue, a failed job whose retry did
+	// not confirm dismissed, with its retry's claim, once an administrator
+	// checked it, a queued job deleted before
+	// it ran, a failed workflow run continued, an unfinished one stopped.
+	// The subject ID is the job's ID or the run's; data has its name
+	// ("name"), the name the admin shows ("title"), and for a job its
+	// connection and queue. Never the job's payload or the run's input,
+	// which may hold personal data.
+	JobRetried           = "job.retried"
+	JobDismissed         = "job.dismissed"
+	JobCancelled         = "job.cancelled"
+	WorkflowRunRetried   = "workflow_run.retried"
+	WorkflowRunCancelled = "workflow_run.cancelled"
 )
 
 // Events lists the names of the events in pannier_audit.
@@ -160,6 +175,7 @@ var Events = []string{
 	SubmissionPruned, SubmissionMailResent,
 	MailLogPruned, MailLogDeleted, MailResent, StringsConfirmed,
 	AISettingsChanged, AIRefused,
+	JobRetried, JobDismissed, JobCancelled, WorkflowRunRetried, WorkflowRunCancelled,
 }
 
 // Outcome says how an event ended.
@@ -245,6 +261,17 @@ func Record(ctx context.Context, e Event) (Event, error) {
 	if o.Host != "" {
 		if _, ok := e.Data["host"]; !ok {
 			e.Data["host"] = o.Host
+		}
+	}
+	// The job or workflow the event happened in (ADR 0050, section 6).
+	if o.Job != "" {
+		if _, ok := e.Data["job"]; !ok {
+			e.Data["job"] = o.Job
+		}
+	}
+	if o.JobID != "" {
+		if _, ok := e.Data["job_id"]; !ok {
+			e.Data["job_id"] = o.JobID
 		}
 	}
 	logEvent(ctx, e)
@@ -549,6 +576,13 @@ func (r eventRow) event() Event {
 	}
 	if e.Data == nil {
 		e.Data = map[string]any{}
+	}
+	if e.Subject == access.Jobs {
+		// The first build of the Jobs tool kept a failed retry's error text
+		// as "reason", which can quote a recipient or a signed address. It
+		// never left a pre-release build, but an event it wrote is read
+		// without it.
+		delete(e.Data, "reason")
 	}
 	return e
 }

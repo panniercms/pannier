@@ -964,6 +964,7 @@ export function ConfirmDialog({
     title,
     children,
     confirm,
+    dismiss,
     tone = 'danger',
     busy = false,
 }: {
@@ -973,6 +974,9 @@ export function ConfirmDialog({
     title: string;
     children: ReactNode;
     confirm: string;
+    // The button that closes the dialog, when "Cancel" would be read as
+    // the action itself, as for cancelling a job.
+    dismiss?: string;
     tone?: Tone;
     busy?: boolean;
 }) {
@@ -984,7 +988,7 @@ export function ConfirmDialog({
             </div>
             <div className="flex justify-end gap-2 border-t border-line bg-raised px-5 py-3">
                 <Button tone="secondary" onClick={onClose}>
-                    {t('common.cancel')}
+                    {dismiss ?? t('common.cancel')}
                 </Button>
                 <Button tone={tone} onClick={onConfirm} disabled={busy} autoFocus>
                     {confirm}

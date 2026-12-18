@@ -305,7 +305,9 @@ func (s *Store) checkOverlap(ctx context.Context, p access.Principal, c *pannier
 		return err
 	}
 	if len(others) == 0 {
-		return nil
+		// Dates blocked by a calendar the lane imports are in the way as
+		// a record would be.
+		return s.checkBlocks(ctx, p, c, o, group, start, end)
 	}
 	otherID, _ := others[0]["id"].(string)
 	if msg, ok := s.overlapNamed(ctx, p, c, o, otherID, group); ok {

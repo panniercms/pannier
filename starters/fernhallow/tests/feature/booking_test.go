@@ -389,3 +389,29 @@ func between(s, from, to string) string {
 	out, _, _ := strings.Cut(rest, to)
 	return out
 }
+
+// With a worker's queue, the confirmation email waits in Settings → Jobs
+// as the job it is (ADR 0050, section 6), by name and never by what it
+// carries, until a worker sends it.
+func TestTheConfirmationEmailWaitsInTheJobsTool(t *testing.T) {
+	client := tests.Seeded(t, laraveltest.Env(map[string]string{"QUEUE_CONNECTION": "database"}))
+	ref := referenceOf(t, client.WithoutRedirects().Post("/book", details("garden", day(84), day(86), "2", "jobs-tool-key-000001")).AssertStatus(http.StatusSeeOther))
+	b := booking(t, client, ref)
+
+	client.Command("pannier:user owner3@example.com --role admin --password long-enough-password").AssertSuccessful()
+	browser := client.NewBrowser()
+	browser.From("/admin/login").PostJSON("/admin/login", map[string]any{"email": "owner3@example.com", "password": "long-enough-password"})
+	res := browser.Get("/admin/jobs").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Where("overview.queued", func(queued []any) bool {
+			for _, q := range queued {
+				if m := q.(map[string]any); m["title"] == "content.SendConfirmation" && m["state"] == "ready" {
+					return true
+				}
+			}
+			return false
+		})
+	})
+	if strings.Contains(res.Body, b["id"].(string)) {
+		t.Fatal("the Jobs tool shows what the job carries")
+	}
+}

@@ -983,6 +983,10 @@
             "description": "The client's address, as the AuditIPs setting keeps it.",
             "type": "string"
           },
+          "job": {
+            "description": "For a change or event in a queued job (via job) or a workflow step (via workflow): the job's or the workflow's name, as Laravel Go records it (ADR 0050).",
+            "type": "string"
+          },
           "kind": {
             "description": "A version (a change to something with state) or an audit event (a sign-in, token use, a schema apply, a backup…).",
             "enum": [
@@ -1041,7 +1045,9 @@
               "system",
               "agent",
               "release",
-              "action"
+              "action",
+              "job",
+              "workflow"
             ],
             "type": "string"
           }
