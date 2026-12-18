@@ -845,9 +845,12 @@ public API's shape happens before it, a little at a time, each step under Breaki
   `pannier/seo`, …) so each one's API and guide stand apart and the root keeps only what
   every application uses (`Config`, `Content`, the hooks). Each move needs an ADR note
   listing the names it changes, and the starters and `app/` move with it.
-- **An "Upgrading Pannier" guide** (`docs/upgrading.md`): what `go get` changes and what it
-  never touches, back up, build, `pannier:migrate`, deploy, roll back; what a starter's
-  copy gets (nothing, the starter diff by hand); and v2's new import path.
+
+Done so far:
+
+- An upgrading guide ([docs/upgrading.md](docs/upgrading.md)): what `go get` changes and
+  what it never touches, the steps from build to deploy, rolling back, a starter's copy,
+  v2's import path, and patching Pannier with `replace`.
 
 ## Later
 

@@ -497,6 +497,7 @@ The project:
 Building a site or an application:
 
 - [docs/starters.md](docs/starters.md): the three starter sites, `pannier-new`, and seeding demo content with `pannier:seed`.
+- [docs/upgrading.md](docs/upgrading.md): moving a site to a newer Pannier, what an upgrade changes and never touches, and rolling back.
 - [docs/api.md](docs/api.md): the REST API: public read, filters, expansion, fields, drafts, groups and blocks.
 - [docs/local-api.md](docs/local-api.md): reading and writing content in your own process, generated Go types, and rendering with views.
 - [docs/hooks.md](docs/hooks.md): hooks around writes, and the events to listen to.

@@ -8,6 +8,12 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Added
+
+- [docs/upgrading.md](docs/upgrading.md): upgrading a site to a newer Pannier, what an
+  upgrade changes and never touches (your code, a starter's copy, your content), the steps,
+  rolling back, and v2's import path.
+
 ### Fixed
 
 - German and Spanish: four messages from 0.3 (the Calendar sync lane search, a feed's role

@@ -1,0 +1,100 @@
+# Upgrading Pannier
+
+A Pannier site is a Go program that depends on Pannier, as a Laravel app depends on
+`laravel/framework`. Upgrading changes which Pannier your code is built against. It never
+changes your code, and it keeps your content.
+
+## What lives where
+
+| Part | Where it is | Who changes it | What an upgrade does to it |
+| --- | --- | --- | --- |
+| Your site: collections, pages, templates, routes, `bootstrap/`, tests | Your repository | You | Nothing. It is compiled against the new Pannier. |
+| `go.mod` and `go.sum` | Your repository | `go get` | Records the new version and its checksum. |
+| Pannier, with its admin already built | Go's module cache (`go env GOMODCACHE`), outside your project, read-only | Us | The new version is downloaded beside the old one. |
+| Laravel Go | Go's module cache | The Laravel team | Moves up if the new Pannier needs a newer one. |
+| Your content: records, users, history, media | The database and the media disk | Editors and visitors | `pannier:migrate` adds Pannier's new tables and columns. Your records stay. |
+
+There is no `vendor/` folder to update and nothing to install on the server: the build
+puts your code, Pannier, the admin and Laravel Go into one binary.
+
+## A site made from a starter
+
+`pannier-new` copies a starter into your project once. From then on that code is yours,
+like a `laravel/laravel` skeleton after `composer create-project`, and an upgrade never
+overwrites it. A release's Breaking section covers starter code too, since it uses the
+same API as yours. Each release's CHANGELOG also links the diff of `starters/` between
+two versions, for anyone who wants to copy an improvement by hand.
+
+## Steps
+
+1. **Read the release notes.** The CHANGELOG lists Breaking changes first, each with what
+   to change. Upgrade one minor version at a time while Pannier is on 0.x, so each step's
+   notes are short.
+2. **Update the dependency** on your machine:
+
+   ```sh
+   go get github.com/panniercms/pannier@v0.4.0
+   go mod tidy
+   ```
+
+3. **Build and test**, and fix what the compiler names:
+
+   ```sh
+   go build ./... && go test ./...
+   ```
+
+   A renamed or changed function, field or type fails the build at the exact line, before
+   anything is deployed.
+4. **Try it on a copy of your data.** Restore a recent backup into a local database
+   ([backups.md](backups.md)), then run the new build against it:
+
+   ```sh
+   go run . migrate
+   go run . pannier:migrate --dry-run   # reads the plan, changes nothing
+   go run . pannier:migrate
+   go run . pannier:doctor
+   ```
+
+   A rule that changed and that your site breaks (0.3 reserving the collection name
+   `calendars`, for example) stops the application at start-up with a message naming it;
+   the Breaking section says what to do.
+5. **Deploy.** On the server:
+   1. Take a backup: `pannier:backup` (or your PostgreSQL backups).
+   2. Stop the site and its worker and scheduler, and replace the binary.
+   3. Run `migrate`, then `pannier:migrate`.
+   4. Start the site, then `queue:work` and `schedule:work`. A running worker that was not
+      stopped needs `queue:restart` so it loads the new code.
+   5. Run `pannier:doctor`, and open the admin.
+
+## Rolling back
+
+Keep the previous binary until you are sure. To go back, stop the site, put the previous
+binary back, and restore the backup taken in step 5 with `pannier:restore`. A newer
+Pannier's migrations are not undone by the older binary: the backup is how you go back.
+In your repository, reverting `go.mod` and `go.sum` returns the code to the old version,
+which is still in Go's module cache.
+
+## Versions
+
+- **0.x (now):** any minor release (0.3 → 0.4) may break the public API, and its notes
+  say how. Patch releases (0.4.0 → 0.4.1) never do.
+- **1.x:** a minor or patch release never breaks your code. Something public is removed
+  only after a release that marks it deprecated and names its replacement.
+- **v2 and later:** Go puts the major version in the import path, so v2 is
+  `github.com/panniercms/pannier/v2` and every import in your site changes (one search
+  and replace). A site moves to v2 only when you change those imports; v1 and v2 can sit
+  side by side while you do.
+
+The policy is [ADR 0017](adr/0017-versioning-and-releases.md).
+
+## Patching Pannier yourself
+
+If you need a fix before it is released, clone Pannier, change it, and point your site at
+your copy with a `replace` line in `go.mod`:
+
+```sh
+go mod edit -replace=github.com/panniercms/pannier=../pannier
+```
+
+Remove the line (`go mod edit -dropreplace=github.com/panniercms/pannier`) once the fix is
+in a release. Please send the fix as a pull request too ([CONTRIBUTING.md](../CONTRIBUTING.md)).
