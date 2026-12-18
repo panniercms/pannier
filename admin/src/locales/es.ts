@@ -5851,7 +5851,7 @@ const es: Catalogue = {
         'Un feed es una dirección privada a la que Google Calendar, Outlook, Calendario de Apple o un sitio de reservas pueden suscribirse. Solo muestra lo que su rol puede leer y omite lo que ya no ocupa sus fechas, como una reserva cancelada.',
     'calendars.wholeCollection': 'Todo: {label}',
     'calendars.lanesCut':
-        'No todos los elementos ({lane}) aparecen aquí. Busque para encontrar uno; los que tienen un feed o un calendario importado aparecen siempre.',
+        'No todos los elementos ({lane}) aparecen aquí. Busca para encontrar uno; los que tienen un feed o un calendario importado aparecen siempre.',
     'calendars.findLane': 'Buscar por nombre',
     'calendars.search': 'Buscar',
     'calendars.feedOn': 'Tiene dirección',
@@ -5937,9 +5937,9 @@ const es: Catalogue = {
     'server.calendars.roleRotate':
         'Este feed lee como {role}, que tu rol no cubre, así que no puedes darle una dirección nueva. Revócalo, o pide a alguien cuyo rol cubra {role}.',
     'server.calendars.roleFields':
-        'El rol {role} no puede leer {field}, que un feed necesita para situar sus eventos. Elija un rol que pueda leerlo.',
+        'El rol {role} no puede leer {field}, que un feed necesita para situar sus eventos. Elige un rol que pueda leerlo.',
     'server.calendars.roleFieldsRotate':
-        'Este feed lee como {role}, que ya no puede leer {field}, así que su dirección no muestra nada. Revóquelo y cree un feed con un rol que pueda leer {field}.',
+        'Este feed lee como {role}, que ya no puede leer {field}, así que su dirección no muestra nada. Revócalo y crea un feed con un rol que pueda leer {field}.',
     'server.notification.calendarFailing':
         'Un calendario importado lleva más de un día sin obtenerse. Se conserva su última copia buena; la sincronización de calendarios dice cuál es y por qué.',
     'roles.lock.calendarActions': 'A la sincronización de calendarios solo se aplican leer y actualizar.',
@@ -6132,7 +6132,7 @@ const es: Catalogue = {
     'server.jobs.retriedUnsettled':
         '{title} se entregó a su cola, pero no se pudo quitar de la lista de tareas fallidas. Sigue ahí, marcada: comprueba la tarea antes de actuar.',
     'server.jobs.unverified':
-        'La conexión de cola {connection} no puede decir si guarda las tareas, porque su controlador no puede contarlas, así que aquí no se reintenta nada en ella. Use el comando queue:retry.',
+        'La conexión de cola {connection} no puede decir si guarda las tareas, porque su controlador no puede contarlas, así que aquí no se reintenta nada en ella. Usa el comando queue:retry.',
     'server.jobs.runNoQueue':
         'La conexión de cola {connection} de este proceso descarta las tareas, o no puede decir si las guarda, así que reintentarlo aquí podría no hacerlo avanzar nunca.',
     'server.jobs.unrecorded':

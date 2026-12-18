@@ -5663,7 +5663,7 @@ const de: Catalogue = {
         'Ein Feed ist eine private Adresse, die Google Kalender, Outlook, Apple Kalender oder eine Buchungsplattform abonnieren kann. Er zeigt nur, was seine Rolle lesen darf, und lässt weg, was seine Termine nicht mehr belegt, etwa eine stornierte Buchung.',
     'calendars.wholeCollection': 'Alle {label}',
     'calendars.lanesCut':
-        'Nicht jeder Eintrag ({lane}) ist hier aufgeführt. Suchen Sie, um einen zu finden; jeder mit einem Feed oder einem importierten Kalender ist immer aufgeführt.',
+        'Nicht jeder Eintrag ({lane}) ist hier aufgeführt. Suche, um einen zu finden; jeder mit einem Feed oder einem importierten Kalender ist immer aufgeführt.',
     'calendars.findLane': 'Nach Namen suchen',
     'calendars.search': 'Suchen',
     'calendars.feedOn': 'Hat eine Adresse',
@@ -5752,9 +5752,9 @@ const de: Catalogue = {
     'server.calendars.roleRotate':
         'Dieser Feed liest als {role}, was deine Rolle nicht abdeckt, daher darfst du ihm keine neue Adresse geben. Widerrufe ihn, oder bitte jemanden, dessen Rolle {role} abdeckt.',
     'server.calendars.roleFields':
-        'Die Rolle {role} darf {field} nicht lesen, das ein Feed braucht, um seine Termine einzuordnen. Wählen Sie eine Rolle, die es lesen darf.',
+        'Die Rolle {role} darf {field} nicht lesen, das ein Feed braucht, um seine Termine einzuordnen. Wähle eine Rolle, die es lesen darf.',
     'server.calendars.roleFieldsRotate':
-        'Dieser Feed liest als {role}, die {field} nicht mehr lesen darf, daher zeigt seine Adresse nichts. Widerrufen Sie ihn und erstellen Sie einen Feed mit einer Rolle, die {field} lesen darf.',
+        'Dieser Feed liest als {role}, die {field} nicht mehr lesen darf, daher zeigt seine Adresse nichts. Widerrufe ihn und erstelle einen Feed mit einer Rolle, die {field} lesen darf.',
     'server.notification.calendarFailing':
         'Ein importierter Kalender wurde seit über einem Tag nicht abgerufen. Seine letzte gute Kopie bleibt erhalten; die Kalendersynchronisierung sagt, welcher und warum.',
     'roles.lock.calendarActions': 'Für die Kalendersynchronisierung gelten nur Lesen und Bearbeiten.',
@@ -5949,7 +5949,7 @@ const de: Catalogue = {
     'server.jobs.retriedUnsettled':
         '{title} wurde seiner Warteschlange übergeben, konnte aber nicht von der Liste der fehlgeschlagenen Jobs genommen werden. Er bleibt dort markiert: Prüfe den Job, bevor du etwas tust.',
     'server.jobs.unverified':
-        'Die Warteschlangen-Verbindung {connection} kann nicht angeben, ob sie Jobs aufbewahrt, da ihr Treiber sie nicht zählen kann, deshalb wird hier nichts darauf erneut versucht. Verwenden Sie den Befehl queue:retry.',
+        'Die Warteschlangen-Verbindung {connection} kann nicht angeben, ob sie Jobs aufbewahrt, da ihr Treiber sie nicht zählen kann, deshalb wird hier nichts darauf erneut versucht. Verwende den Befehl queue:retry.',
     'server.jobs.runNoQueue':
         'Die Warteschlangen-Verbindung {connection} dieses Prozesses verwirft Jobs oder kann nicht angeben, ob sie sie aufbewahrt, ein erneuter Versuch hier brächte ihn also vielleicht nie weiter.',
     'server.jobs.unrecorded':

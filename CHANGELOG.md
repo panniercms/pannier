@@ -8,6 +8,12 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Fixed
+
+- German and Spanish: four messages from 0.3 (the Calendar sync lane search, a feed's role
+  that cannot read its dates, and a queue that cannot be retried here) used the formal
+  "Sie"/"usted" where the rest of the admin says "du"/"tú".
+
 ## [0.3.0] - 2026-12-18
 
 Starters: what changed in them since v0.2.0 is `git diff v0.2.0 v0.3.0 -- starters/`.
