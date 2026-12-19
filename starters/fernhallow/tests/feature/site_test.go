@@ -143,3 +143,10 @@ func TestBookingsAreDataInTheirOwnGroup(t *testing.T) {
 		t.Errorf("bookings are %v, want data", c.Kind)
 	}
 }
+
+// The Go types in content/types_gen.go match the collections. After
+// changing a collection, run `make types`.
+func TestTheGoTypesAreUpToDate(t *testing.T) {
+	client := tests.New(t)
+	client.Command("pannier:generate --go ../../content/types_gen.go --check").AssertSuccessful()
+}

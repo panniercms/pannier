@@ -549,8 +549,16 @@ type SiteStrings struct {
 	RefundedHeading string `json:"refunded_heading"`
 	// When a payment for a held booking was refunded, such as one for another
 	// amount. {room} is the room's name, {time} when the hold ends.
-	RefundedText  string `json:"refunded_text"`
-	EndingHeading string `json:"ending_heading"`
+	RefundedText     string `json:"refunded_text"`
+	RefundingHeading string `json:"refunding_heading"`
+	// While a payment for a held booking is being refunded, before the provider
+	// says it is done.
+	RefundingText       string `json:"refunding_text"`
+	RefundFailedHeading string `json:"refund_failed_heading"`
+	// When the payment provider could not refund a payment: the house refunds
+	// it itself.
+	RefundFailedText string `json:"refund_failed_text"`
+	EndingHeading    string `json:"ending_heading"`
 	// Just after a hold ends, while a payment made in time may still be on its
 	// way. {time} is when the hold ended.
 	EndingText string `json:"ending_text"`
@@ -565,14 +573,28 @@ type SiteStrings struct {
 	// On a hold that ended, when a payment came too late, or the room was taken
 	// meanwhile, and was refunded.
 	ExpiredRefunded string `json:"expired_refunded"`
-	BookAgain       string `json:"book_again"`
+	// On a hold that ended, while a payment that came too late is being
+	// refunded.
+	ExpiredRefunding string `json:"expired_refunding"`
+	// On a hold that ended, when the payment provider could not refund a
+	// payment that came too late.
+	ExpiredRefundFailed string `json:"expired_refund_failed"`
+	// On a hold that ended after the guest opened the payment page: a payment
+	// taken in time can still be on its way.
+	ExpiredMaybe string `json:"expired_maybe"`
+	BookAgain    string `json:"book_again"`
 	// On a booking's page once the house has cancelled it.
 	CancelledTitle string `json:"cancelled_title"`
 	CancelledText  string `json:"cancelled_text"`
 	// In “Your stay” while the guest pays. {time} is when the hold ends.
-	HeldUntil        string `json:"held_until"`
-	DepositPaid      string `json:"deposit_paid"`
-	PaymentReference string `json:"payment_reference"`
+	HeldUntil   string `json:"held_until"`
+	DepositPaid string `json:"deposit_paid"`
+	// In “Your stay” while the deposit's refund is not done.
+	DepositRefunding string `json:"deposit_refunding"`
+	// In “Your stay” when the payment provider could not refund the
+	// deposit.
+	DepositRefundFailed string `json:"deposit_refund_failed"`
+	PaymentReference    string `json:"payment_reference"`
 	// When the address of a booking's page has run out: it lasts 30 days.
 	LinkTitle string `json:"link_title"`
 	LinkText  string `json:"link_text"`

@@ -399,7 +399,9 @@ func TestHistoryNamesTheProcessAndTheJobs(t *testing.T) {
 		if r.Job != nil {
 			job = *r.Job
 		}
-		got = append(got, r.Actor+"|"+r.Via+"|"+strings.TrimPrefix(job, "github.com/panniercms/pannier/starters/fernhallow/"))
+		// A job is named by its package path, which is the site's own module
+		// once the starter is installed: compare only the last part.
+		got = append(got, r.Actor+"|"+r.Via+"|"+job[strings.LastIndex(job, "/")+1:])
 	}
 	want := []string{"Booking page|local|", "Payments|workflow|pannier.payments.hold", "Confirmation email|job|content.SendConfirmation"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
