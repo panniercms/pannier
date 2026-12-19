@@ -5,7 +5,12 @@
 // content/content.go. Add migrations here for tables of your own.
 package migrations
 
-import "go.laravel.com/db"
+import (
+	"go.laravel.com/db"
+)
 
 // All lists the application's migrations.
-var All = []db.Migration{}
+var All = []db.Migration{
+	// None of its own: the payments' tables and the email deliveries'
+	// are Pannier's, and the pretend provider's come with its package.
+}

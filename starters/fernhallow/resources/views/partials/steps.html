@@ -1,7 +1,7 @@
-{{/* The four steps of a booking, with a coloured rule above each: done,
+{{/* The five steps of a booking, with a coloured rule above each: done,
      the current one, and those to come. A step that is done links back to
      itself with the stay so far. On a phone the rules stay and only the
-     current step's name shows, as "Step 2 of 4: Room". */}}
+     current step's name shows, as "Step 2 of 5: Room". */}}
 {{- $n := len . -}}
 <div class="steps-wrap">
   {{- range .}}{{if eq .State "current"}}

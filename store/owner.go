@@ -338,7 +338,7 @@ func (s *Store) createOwner(ctx context.Context, p access.Principal, c *panniers
 // version never changes the owner back. It writes nothing when the owner
 // is already owner, and reports whether it wrote.
 func (s *Store) setOwner(ctx context.Context, p access.Principal, c *pannierschema.Collection, id string, owner any) (bool, error) {
-	current, err := s.find(ctx, working(c), id)
+	current, err := s.findForWrite(ctx, c, id)
 	if err != nil {
 		return false, err
 	}
@@ -418,7 +418,14 @@ func (s *Store) TransferRecords(ctx context.Context, p access.Principal, from, t
 	source := access.OwnerRef(from)
 	ctx = version.InChangeset(ctx)
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		for _, c := range s.reg.Collections() {
+		// Collections by name, records by ID: the order every write that
+		// locks several records uses (lockRecords). Each collection's
+		// records are all locked before the first moves, so a hook that
+		// writes another record of it finds that record locked already.
+		collections := slices.SortedFunc(slices.Values(s.reg.Collections()), func(a, b *pannierschema.Collection) int {
+			return strings.Compare(a.Name, b.Name)
+		})
+		for _, c := range collections {
 			var rows []struct {
 				ID string `db:"id"`
 			}
@@ -435,6 +442,13 @@ func (s *Store) TransferRecords(ctx context.Context, p access.Principal, from, t
 			if err := s.mayOwn(ctx, p, c); err != nil {
 				out.Left[c.Name] = len(ids)
 				continue
+			}
+			keys := make([]recordKey, len(ids))
+			for i, id := range ids {
+				keys[i] = recordKey{c.Name, id}
+			}
+			if err := s.lockRecords(ctx, keys); err != nil {
+				return err
 			}
 			for _, id := range ids {
 				moved, err := s.setOwner(ctx, p, c, id, owner)

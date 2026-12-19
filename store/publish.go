@@ -96,6 +96,15 @@ func (s *Store) PublishAll(ctx context.Context, p access.Principal, items []Publ
 	}
 	ctx = version.InChangeset(ctx)
 	records, err := db.TransactionValue(ctx, func(ctx context.Context) ([]Record, error) {
+		// Every record's row first, in one order (docs/hooks.md, "Locks"),
+		// then each is published in the caller's order.
+		keys := make([]recordKey, len(items))
+		for i, item := range items {
+			keys[i] = recordKey{collections[i].Name, item.ID}
+		}
+		if err := s.lockRecords(ctx, keys); err != nil {
+			return nil, err
+		}
 		out := make([]Record, len(items))
 		for i, item := range items {
 			record, err := s.publish(ctx, p, collections[i], item.ID, item.Options)
@@ -158,7 +167,7 @@ func (s *Store) allowDrafts(ctx context.Context, p access.Principal, action acce
 // publish publishes a record in a transaction the caller started. A record
 // published already is left as it is, and runs no hooks.
 func (s *Store) publish(ctx context.Context, p access.Principal, c *schema.Collection, id string, opts PublishOptions) (Record, error) {
-	current, err := s.find(ctx, working(c), id)
+	current, err := s.findForWrite(ctx, c, id)
 	if err != nil {
 		return nil, err
 	}
@@ -320,7 +329,7 @@ func firstPublished(ctx context.Context, c *schema.Collection, id string, curren
 // returns its working copy. Unpublishing a record that is not published
 // writes nothing and runs no hooks.
 func (s *Store) unpublish(ctx context.Context, p access.Principal, c *schema.Collection, id string) (Record, error) {
-	current, err := s.find(ctx, working(c), id)
+	current, err := s.findForWrite(ctx, c, id)
 	if err != nil {
 		return nil, err
 	}

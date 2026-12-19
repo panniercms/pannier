@@ -19,12 +19,20 @@ make dev
 That creates `.env` with a key if it is missing, the SQLite database in `storage/`, loads
 the demo content (six rooms and about thirty bookings over the coming weeks), prints a
 development admin's email and password once, and serves the site on
-<http://localhost:8000>. The admin is at <http://localhost:8000/admin>. Without make:
+<http://localhost:8000>, with a queue worker and the scheduler beside it, in one terminal
+(Ctrl-C stops all three). The admin is at <http://localhost:8000/admin>. Without make, run
+the three yourself:
 
 ```sh
 go run . migrate && go run . pannier:migrate -n && go run . db:seed
-go run .
+go run .                  # the site and the admin
+go run . queue:work       # queued jobs: emails, the payment's webhook, the holds' processes
+go run . schedule:work    # the schedule: pre-arrival emails, the arrivals report, Pannier's tasks
 ```
+
+The worker and the scheduler are what move a held booking on (see [Holds and the
+deposit](#holds-and-the-deposit)); `.env.example` sets `QUEUE_CONNECTION=database`, so
+without a worker a guest's payment is never confirmed.
 
 If port 8000 is taken, set `SERVER_PORT` in `.env` to another port, and `APP_URL` to match
 (links, feeds and sitemaps use it).
@@ -35,7 +43,7 @@ the home page and pages, but not change Site settings. Their password is printed
 
 ## Booking a room
 
-The booking pages are four plain HTML forms that work without JavaScript. A small
+The booking pages are five steps of plain HTML forms that work without JavaScript. A small
 hand-written script, `public/js/booking.js`, makes the first two easier when it runs:
 
 1. **Dates and guests** (`/book`, and on the home page). Without the script, two date
@@ -50,30 +58,167 @@ hand-written script, `public/js/booking.js`, makes the first two easier when it 
    "Your stay" follows the room chosen.
 3. **Your details** (`/book/details`): name, email and a note. The form carries a random
    key.
-4. **Confirmed**: `POST /book` writes the booking through Pannier's local API, as the system,
-   with the form's key as `store.CreateOptions.IdempotencyKey`, so a form sent twice (a
-   double click, a reload) makes one booking. The guest lands on a signed address with
-   the reference, such as `BK-2026-0042`.
+4. **Deposit**: `POST /book` writes the booking **held** through Pannier's local API, as the
+   system, with the form's key as `store.CreateOptions.IdempotencyKey`, so a form sent twice
+   (a double click, a reload) makes one booking. The guest lands on the booking's page, a
+   signed address with the reference, such as `BK-2026-0042`: the room is held for them for
+   30 minutes, and **Pay the £145 deposit** takes them to the payment provider's page.
+   Back from it, the page says the payment is being confirmed (and checks again by itself),
+   or that it failed, with **Try again** and **Choose other dates**.
+5. **Confirmed**: once the provider's webhook has reached the booking's process, the same
+   page is the confirmation, with the deposit paid and its reference, and what is left to
+   pay on arrival. If the hold ran out first, it says so and offers to book again.
 
-**No payment is taken.** A booking is created as confirmed, and "Your stay" says the whole
-stay is paid on arrival. Holds that wait for a payment, and a fake payment provider, come
-with ADR 0050's phase 4.
+### Holds and the deposit
+
+The site takes **the first night as a deposit**; the rest is paid on arrival. The payment
+machinery is Pannier's (`github.com/panniercms/pannier/payments`, Pannier's
+docs/payments.md), so an upgrade of Pannier reaches its fixes; `content/holds.go` says how
+bookings take part, and `handlers/payments.go` opens the checkout. There is no real payment
+provider: Pannier's `payments/fakepay` is a pretend one, whose page says it is a
+demonstration, asks for no card, and lets you choose whether the payment succeeds or fails.
+So the starter runs with no account anywhere.
+
+- A booking from the site is created **held**, with **Held until** 30 minutes ahead
+  (`BOOKING_HOLD_MINUTES`), and its **quote frozen**: the nightly rate, the total and the
+  deposit due. Checkout, the booking's page and the emails use the quote, so a rate changed
+  meanwhile changes nothing for this guest; saving the booking in the admin prices it again
+  only when its room or dates really change. The bookings' `NoOverlap` rule counts held
+  bookings, so two guests cannot pay for the same room: the second is told it has just been
+  taken.
+- **A booking has a revision**, which counts the changes to its guest (name, email), room,
+  dates and number of guests. Its links, the checkouts opened for it and their payments are
+  all bound to it: once the house changes any of these, the earlier links open nothing, the
+  open payment pages are expired at the provider, and a payment one of them took anyway is
+  refunded rather than confirming a stay or a guest it was not for. The booking form sent
+  again with its key shows the booking it made only while it is still that guest and stay.
+  Two edits at once never share a revision: Pannier's store locks a record's row before it
+  reads it for a write, so on PostgreSQL the second edit waits for the first and counts on
+  from it.
+- **Each checkout is recorded** (`pannier_checkouts`) when `Pay` opens it: for which
+  booking, at the revision the guest's page was for, for what amount. It is recorded under
+  the booking's lock only while the booking is still at that revision; a booking changed
+  meanwhile sends the guest nowhere, and **Choose other dates** releases a hold only at the
+  revision the guest's page was for.
+- **A payment is a fact, recorded once, and only this site's.** The provider's webhook
+  comes to `POST /webhooks/fakepay`, which checks the event's signature and fetches the
+  payment from the provider. A payment without the site's mark (`Site` in
+  `content/holds.go`) is another site's, and ignored; one with it but on no checkout the
+  site recorded for the booking is logged and kept aside (outcome `unmatched`) for the house
+  to look at at the provider, never refunded. Any other is recorded in Pannier's table
+  `pannier_payments`, by the provider's payment ID: a duplicate delivery records nothing new.
+- **Then one function decides** (`payments.Collection.Settle`), in a transaction that locks the
+  booking's row, so it never acts on a stale read, on SQLite or PostgreSQL:
+  - a payment the provider took **before the hold ended**, on a checkout of the booking as
+    it is now, for the deposit due, **confirms** the booking as the system "Payments", if
+    its rules still allow it, and the confirmation email follows;
+  - any other payment is **refunded**: one taken after the hold, a second payment, one from
+    a payment page for the booking as it was before a change, or one the booking can no
+    longer take (nights a booking site's calendar has taken meanwhile, or a room made too
+    small since: the hold then ends, and the history says why);
+  - a payment the booking already has is its deposit, whatever happened since: it is never
+    refunded by a replay;
+  - a hold that has ended, two minutes after **Held until** (its grace, for a payment
+    already on its way), or that the guest gave up with **Choose other dates**, is
+    **Released**: its own status, not Cancelled, with why in its history, and the room is
+    free again. A late payment arriving during the grace is refunded without ending the
+    hold, so a payment made in time and delivered after it still confirms the booking.
+- **A refund is a decision first.** It is recorded on the payment, with its idempotency key
+  (`payments.RefundKey(paymentID)`) and its reason, in the transaction that decides; the
+  provider is asked only once that commits, and the sweep asks again, with the same key,
+  about any refund not finished (the provider could not be reached, its answer was lost,
+  or it is pending). A payment with a refund decided never becomes a deposit, and a retry,
+  a duplicate or Refund deposit never refunds it twice. The provider's answer is recorded
+  on the payment and, once the refund is done, on the booking (its **Refund reference**) in
+  one transaction, so the emails and the arrivals report never count a deposit that was
+  returned; the sweep also records on its booking any refund the payment has and the
+  booking does not. A refund the provider reports as failed is logged as an error for the
+  house to settle another way. A refund recorded done stays done, whatever a late answer
+  says. Refund deposit refunds only the booking's own payment as Pannier's records have it,
+  for the deposit paid. A deposit Pannier did not take (the demo content's, or one
+  imported) is not refunded from the site: the action says to refund it in the provider's
+  dashboard.
+- **Who calls it**: the booking's hold's process (`pannier.payments.hold`, a Laravel Go
+  workflow Pannier registers), which waits for a payment, the guest's choice, or the hold's
+  end; the webhook itself when the process is gone (cancelled in Settings → Jobs, or
+  finished); and a **sweep every minute** (`payments.Sweep`) for whatever either left.
+  The deadline is the provider's time against **Held until**, never when a worker gets to it.
+- The pretend provider keeps each event until the site acknowledges it, and sends it again
+  for three days, as real providers do; after that, **an hourly reconciliation**
+  (`payments.Reconcile`) lists the provider's payments of the last week and records
+  any the site never heard of.
+- **The booking's page says what is recorded**, and counts a refund only once the provider
+  says it is done: while a payment is recorded and not settled, or the hold's grace runs,
+  it says it is confirming and updates itself; while a refund is not done it says it is
+  being refunded, and offers no Pay (Pay itself sends nobody to the provider meanwhile); a
+  refund the provider could not make says so, with the house's address, and still no Pay;
+  a payment refunded while the hold is open is said so once it is done, with Pay again; a
+  deposit whose refund is not done still counts in the balance. A hold that ended says
+  whether a payment was refunded or is being refunded, and says "Nothing was taken" only
+  when every payment page it opened was closed unpaid at the provider: one paid, or not
+  closed, may still bring a payment, which is then refunded.
+- Only the provider's references and amounts are kept, in private fields that only the
+  application's code sets: **Deposit due**, **Deposit paid**, **Payment reference**,
+  **Refund reference** (once the refund is done) and **Revision**.
+- Links last 30 days; an expired one offers the guest of a confirmed stay still to come
+  (until its last day) a new one by email, at most one every ten minutes and three a day for
+  a booking, and five a day for an email address. Every confirmation email carries one, and
+  **Resend confirmation** sends a guest whose booking the house changed a fresh one.
+- An email kept for a retry (the mailer failed) is sent again only while what it says
+  still holds: the guest, the stay and the money (the deposit paid, a refund, the balance).
+  Otherwise a new one replaces it.
+
+In the admin, a held booking is amber on the timeline; its history says **Payments
+(process)** for the process's changes and **Holds sweep (job)** for the sweep's, and
+Settings → Jobs lists the processes waiting for a payment. To see a hold run out without
+waiting half an hour, set `BOOKING_HOLD_MINUTES=1` in `.env`.
+
+### Taking real payments
+
+The webhook's address is public, and a signed address only proves that someone was given
+the link: never what a payment was. Pannier's payments believe nothing a webhook says until
+they have checked it with the provider, and decide from their own records. What a real
+provider needs is an adapter: six methods over its own library (`payments.Provider`).
+Pannier's docs/payments.md says what an adapter must do, whatever the provider, and has a
+test-mode checklist to go through before taking money; a full Stripe example will follow
+there once it has run against a Stripe test account.
+
+1. Write the adapter in your site (say `pay/`), with its keys in `.env`, read through
+   Laravel Go's configuration (`bootstrap/app.go`'s `configure`), never `os.Getenv` at
+   package level: `.env` is not loaded yet then.
+2. In `content/holds.go`, give `payments.Config` your adapter as its `Provider`, set `Site`
+   to your site's domain (it marks the site's payments at the provider, so other sites' and
+   tools' on the same account are ignored), and set `WebhookPath` to the address you give
+   the provider's dashboard (or leave it out for `/webhooks/payments`).
+3. Remove `fakepay.Package{}` from `bootstrap/app.go`'s `Packages`: the pretend provider
+   brings its own tables, page, routes, webhook job and scheduled task, so nothing else of
+   it is registered by the site. Drop its tables (`fakepay_payments`, `fakepay_checkouts`)
+   from your database if you ran it there.
+4. Listen for your provider's refund updates too (its refund-failed event), since a refund
+   can fail days later; Pannier's payments ask again about a pending refund, but do not
+   model one that fails after it succeeded.
 
 ### The rules
 
 They are the bookings collection's (`content/bookings.go`), checked in the write's
 transaction for every writer: the site, the admin, the REST API and Go code.
 
-- **No two stays in a room on the same nights**, unless one is cancelled:
-  `schema.NoOverlap("room", "check_in", "check_out", schema.Unless(schema.Eq("status",
-  "cancelled")))`. Pannier locks the room's row first, so two guests confirming the same
+- **No two stays in a room on the same nights**, held ones included, unless one is
+  cancelled or released: `schema.NoOverlap("room", "check_in", "check_out",
+  schema.Unless(schema.In("status", "cancelled", "released")))`. Pannier locks the room's row first, so two guests confirming the same
   room at the same moment cannot both succeed. On the site the refusal sends the guest back
   to the room step with "Sorry, Mill has just been booked by someone else for these dates."
+- **Holds belong to the payments** (`schema.CheckFunc`): only the process confirms or
+  releases a held booking, and a released one stays released.
 - **The stay fits the room** (`schema.CheckFunc`): no more guests than the room sleeps
-  (shown on the first step), and a total that is the room's rate times the nights.
-- **The total** is filled in by the "booking total" hook (`BeforeWrite`) from the room's
-  nightly rate, on a create and whenever the room or the dates change, so neither the
-  guest nor an editor types it, and changing a rate leaves earlier bookings at their price.
+  (shown on the first step), checked again when a hold is confirmed, and a total that is the
+  room's rate times the nights. Releasing, cancelling or checking out is never refused for
+  it.
+- **The total** is filled in by the "booking quote" hook (`BeforeWrite`) from the room's
+  nightly rate, on a create and whenever the room or the dates really change (compared with
+  the booking as it was, since the admin sends every field), so neither the guest nor an
+  editor types it, and changing a rate leaves earlier bookings at their price. The same hook
+  counts the booking's revision.
   (A rule cannot change values, so the hook fills the total and the check holds it.)
 - **References** come from `schema.Sequence("reference", "BK-{yyyy}-{n:4}")`, one count a
   year.
@@ -82,19 +227,47 @@ transaction for every writer: the site, the admin, the REST API and Go code.
   time and the names of the fields it changed; the guest's name, email and note are not
   copied into history. The guest's email is `Private`.
 
-### The confirmation email
+### The emails and the report
 
-Each new booking queues a `SendConfirmation` job from a queued listener on
-`pannier.Changed` (`content/mail.go`, `laravel.ListenQueued`). The job carries only the
-booking's ID and reads the booking when it runs, so the queue never holds a guest's
-details; it is pushed only once the booking's transaction commits. Seeded bookings send
-nothing.
+Background work is Laravel Go's: a queue worker runs the jobs and the scheduler runs the
+clock's work (Pannier's docs/background.md).
 
-With `QUEUE_CONNECTION=sync` (the default in `.env.example`) the job runs right after the
-booking is saved. With `database` or `redis`, run `go run . queue:work` beside the server.
-The email goes through the application's mailer: while developing that is the log, so you
-see it in the server's output; set `MAIL_MAILER` (Resend, SES, …) for a live site. Replies
-go to the email address in Site settings.
+- **The confirmation**: each booking that becomes confirmed (paid, or made in the admin)
+  queues a `SendConfirmation` job from a queued listener on `pannier.Changed`
+  (`content/mail.go`, `laravel.ListenQueued`). The job carries only the booking's ID and
+  reads the booking when it runs, so the queue never holds a guest's details; it is pushed
+  only once the change's transaction commits. It sends nothing for a stay cancelled
+  meanwhile, nor again when the job runs again; **Resend confirmation** sends it again on
+  purpose. Seeded bookings send nothing.
+- **Two days before a stay, at 09:00**: the pre-arrival email, with when the room is ready,
+  the way and what is left to pay. A scheduled task queues one `SendPreArrival` job for each
+  booking arriving the day after tomorrow (`content/arrivals.go`); a stay moved since gets
+  nothing for its old day, and its email is due again for its new one.
+- **At 06:00**: the arrivals report, today's arrivals by email to Site settings' address.
+- Each email job records on the booking when it sent (**Confirmation sent**, **Pre-arrival
+  email sent**), so the history shows "Confirmation email (job)", and a second run of the
+  schedule sends nothing twice. Each delivery (a booking's first confirmation, each Resend
+  or new link, a pre-arrival email for its day, a day's report) is kept in
+  Pannier's `pannier_mail_deliveries` (`pannier.SendMailOnce`) with an ID of its own and, until it is sent, the email as it was first
+  made, with whom it is for and what it was made from (for a guest's email, the booking's
+  revision; for the report, what it says): a job tried again sends that very email, the
+  same ID, words and link, which a mailer such as Resend takes as its idempotency key, but
+  only while it is for the same address and the same revision. One kept for an address the
+  guest has corrected since, or a stay that has changed, is never sent: a new email, with
+  an ID of its own, goes in its place, or none if the job finds it no longer wanted (the
+  booking cancelled, the stay moved), and the words kept are dropped. Once sent, the words
+  are dropped too.
+
+The times are the house's: the server's time zone (`TZ`). The scheduler counts in UTC, so
+these tasks are looked at every minute and run once a day from the house's 09:00 and 06:00,
+whatever the zone's offset (India's half hour too) and when the clocks change. The guests' emails' words are
+Site strings, under **Emails**; the report is for the house and is written in its view.
+The emails go through the application's mailer: while developing that is the log, so you
+see them in the worker's output; set `MAIL_MAILER` (Resend, SES, …) for a live site.
+Replies go to the email address in Site settings.
+
+`QUEUE_CONNECTION=sync` runs each job straight away instead, with no worker; a hold then
+moves on only when the scheduler's `workflow:recover` wakes it, within a minute of its end.
 
 ## The front desk's buttons
 
@@ -108,10 +281,12 @@ draws everything else in the admin.
 | **Check out** | The guest is checked in | The main button; sets the status to Checked out. Also for a selection. |
 | **Cancel booking…** | The booking is confirmed (not once the guest is in) | Asks first, naming the guest and the room, with an optional reason kept in the booking's history; the room is free again for those nights. In the danger colour, last in the menu. |
 | **Resend confirmation** | Confirmed or checked in | Queues the confirmation email again, once the run is saved. Changes nothing. |
+| **Refund deposit…** | A deposit was paid and no refund of it decided, and the booking is confirmed or cancelled | Asks first, then records the refund as decided and, once saved, asks the payment provider, and records the refund's reference when it is done; the booking is otherwise unchanged. In the danger colour. |
 
 Each one runs as the person who clicked, so the booking's rules and their role apply, and
 the history says which action changed the booking and who ran it. The **Front desk** role
-(seeded with the demo's front desk account) may run all but Cancel booking; an
+(seeded with the demo's front desk account) may run all but Cancel booking and Refund
+deposit; an
 administrator can change that under Settings → Roles, in the Actions rows, without code.
 The same actions are in each booking's row menu, and through the REST API at
 `POST /api/v1/bookings/{id}/actions/{action}`.
@@ -120,8 +295,8 @@ The same actions are in each booking's row menu, and through the REST API at
 
 Bookings open on a timeline (`content/bookings.go`, ADR 0050's views): the rooms down the
 side in their order, with how many each sleeps, two weeks across, and a bar per stay from
-check-in to check-out, saying who and how many, in its status's colour: confirmed green,
-checked in dark, checked out grey, cancelled red. The table is one click away, under the
+check-in to check-out, saying who and how many, in its status's colour: held amber,
+confirmed green, checked in dark, checked out and released grey, cancelled red. The table is one click away, under the
 same search and filters.
 
 Click a stay to open it. Drag it to other nights or another room, or focus it and use Alt
@@ -153,18 +328,22 @@ alongside the queue worker. See Pannier's docs/calendar-sync.md.
 | Path | What |
 | --- | --- |
 | `content/content.go` | Site settings, the home page and pages, image sizes, where each record lives on the site |
-| `content/bookings.go` | The rooms and bookings collections, their rules, the "booking total" hook and the bookings' timeline |
-| `content/actions.go` | The bookings' record actions: Check in, Check out, Cancel booking and Resend confirmation |
-| `content/mail.go` | The confirmation email: the queued listener, the job and the email |
+| `content/bookings.go` | The rooms and bookings collections, their rules, the "booking quote" hook (price and revision) and the bookings' timeline |
+| `content/actions.go` | The bookings' record actions: Check in, Check out, Cancel booking, Resend confirmation and Refund deposit |
+| `content/holds.go` | How bookings take part in Pannier's payments: the deposit's fields, the provider, the check that the room still fits; the quote and the balance |
+| `content/links.go` | The booking's links, bound to its revision |
+| `content/mail.go` | The confirmation email: the queued listener, the job and the email; each email's delivery, kept until it is sent |
+| `content/arrivals.go` | The schedule: the pre-arrival email and the arrivals report (Pannier schedules the payments' sweep, reconciliation and `workflow:recover`) |
+| `handlers/payments.go` | Pay (the deposit's checkout), Choose other dates, and a new link for an expired one |
 | `content/strings.go` | Every phrase the templates say, with its English default (Site strings in the admin) |
 | `content/types_gen.go` | Go types for the collections; `make types` writes it again after a change |
-| `handlers/booking.go` | The four booking steps and the confirmation |
+| `handlers/booking.go` | The booking steps, the booking's page (hold, payment, confirmation) and Pay |
 | `handlers/pages.go`, `handlers/site.go` | The home page, the rooms, a room's page, pages, the 404 page and the layout |
 | `routes/web.go` | `/`, `/rooms`, `/rooms/{slug}`, `/book…`; pages are the fallback, at their slug (`/breakfast`) |
-| `resources/views/` | `layout.html`, one template per page, `book/` for the steps, `mails/confirmation.html` |
+| `resources/views/` | `layout.html`, one template per page, `book/` for the steps, `mails/` for the emails |
 | `public/css/site.css` | The one stylesheet: warm off-white, cream cards, deep green and rust; light only |
 | `seed/` | The demo content: JSON, Markdown and photographs |
-| `tests/feature/` | Every page answers, the booking flow end to end, the email, the bookings' actions and timeline, the sitemap, links and images work |
+| `tests/feature/` | Every page answers, the booking flow end to end with holds and payments, the emails and report, the bookings' actions and timeline, the sitemap, links and images work |
 
 ## The pages
 
@@ -173,7 +352,8 @@ alongside the queue worker. See Pannier's docs/calendar-sync.md.
 | Home: the welcome, the first booking step, the rooms, "Around the house" | `/` |
 | The rooms | `/rooms` |
 | A room: photographs, description, rate, beds, features, "Book this room" | `/rooms/{slug}` |
-| The booking steps and the confirmation (not indexed) | `/book`, `/book/rooms`, `/book/details`, `/book/confirmed/{reference}` |
+| The booking steps, and a booking's page (not indexed) | `/book`, `/book/rooms`, `/book/details`, `/book/stay/{reference}` |
+| The pretend payment provider's page | `/fakepay/checkout` |
 | Pages: Breakfast, The village, Privacy, Photo credits | `/breakfast`, … |
 
 The look is one stylesheet with no web fonts (the system's serif for headings, its sans for
@@ -204,17 +384,15 @@ Set `APP_ENV=production`, `APP_DEBUG=false` (`.env.example` turns debugging on f
 computer, and its error pages show code and settings), `APP_URL` to the site's address and
 `DATABASE_URL`. Set a mailer (`MAIL_MAILER`, such as `resend` or `ses`) so confirmations are
 sent: without one, Laravel Go's log mailer writes each confirmation to the log, the guest's
-name, email address and stay included, and sends nothing. Set a real queue
-(`QUEUE_CONNECTION=database` with `go run . queue:work`) so a slow mail server never holds up
-a guest's page, and run the scheduler beside it (`go run . schedule:work`, or `schedule:run`
-from cron every minute), which fetches the imported calendars. `POST /book` takes ten tries a minute and thirty a day from one address
+name, email address and stay included, and sends nothing. Run the binary three times under a
+process supervisor: `serve`, `queue:work` and `schedule:work` (or `schedule:run` from cron
+every minute), which also fetches the imported calendars, and `queue:restart` on each deploy. `POST /book` takes ten tries a minute and thirty a day from one address
 (`routes/web.go`), and three bookings a day for one email (`handlers/booking.go`). See
 Pannier's documentation for backups and deployment.
 
-**Before a public site takes bookings:** this first phase takes no payment and does not
-check that the guest's email is theirs, so anyone can hold a room under any name and
-address. A real site should wait for hold-and-pay (ADR 0050, phase 4), or at least add an
-email confirmation step, before it goes live.
+**Before a public site takes bookings:** replace the pretend payment provider with a real
+one (above): `fakepay` takes no money, so anyone can confirm a booking with it. The site
+does not check that the guest's email is theirs either.
 
 ## Credits
 

@@ -270,7 +270,8 @@ func (s *Store) SetSchedule(ctx context.Context, p access.Principal, collection,
 		return nil, NewInvalidError(errs)
 	}
 	return db.TransactionValue(ctx, func(ctx context.Context) ([]Schedule, error) {
-		current, err := s.find(ctx, working(c), id)
+		// The record's row before its schedules (docs/hooks.md, "Locks").
+		current, err := s.findForWrite(ctx, c, id)
 		if err != nil {
 			return nil, err
 		}
@@ -418,7 +419,8 @@ func (s *Store) CancelSchedule(ctx context.Context, p access.Principal, collecti
 		return invalidField("action", i18n.M("server.schedule.action"))
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		current, err := s.find(ctx, working(c), id)
+		// The record's row before its schedules (docs/hooks.md, "Locks").
+		current, err := s.findForWrite(ctx, c, id)
 		if err != nil {
 			return err
 		}
@@ -592,16 +594,25 @@ func (s *Store) runSchedule(ctx context.Context, sc Schedule) (i18n.Message, err
 		// The schedule's version and the publish it made are one change:
 		// Activity tells them on one line.
 		ctx = version.InChangeset(ctx)
+		// The record's working row first, then its schedule, as every write
+		// of a record locks them (docs/hooks.md, "Locks"): a delete of the
+		// record, which holds its row and removes its schedules, never
+		// waits for this run while this run waits for it. Everything below
+		// is decided on the record as it is once locked, so a publish that
+		// committed while this run waited is seen.
+		current, lockErr := s.findForWrite(ctx, c, sc.RecordID)
+		if lockErr != nil && !errors.Is(lockErr, ErrNotFound) {
+			return lockErr
+		}
 		n, err := db.Table(ScheduleTable).WhereEq("id", sc.id).WhereNull("failed_at").Delete(ctx)
 		if err != nil || n == 0 {
-			return err // Carried out by another run already.
+			return err // Carried out by another run already, or cancelled.
+		}
+		if lockErr != nil {
+			return lockErr // The record is gone, its schedule left behind.
 		}
 		// An author who may publish only their own records must still own
 		// this one (ADR 0043): a transfer since fails the schedule.
-		current, err := s.find(ctx, working(c), sc.RecordID)
-		if err != nil {
-			return err
-		}
 		var denied *DeniedError
 		if err := s.ownerCheck(ctx, author, access.Publish, c, current); errors.As(err, &denied) {
 			m := i18n.M("server.schedule.failed.mayNotPublish", "name", sc.ActorName, "reason", decisionText(denied.Decision))
@@ -626,10 +637,8 @@ func (s *Store) runSchedule(ctx context.Context, sc Schedule) (i18n.Message, err
 		}
 		switch sc.Action {
 		case SchedulePublish:
-			current, err := s.find(ctx, working(c), sc.RecordID)
-			if err != nil {
-				return err
-			}
+			// current was read under the row's lock: a newer publish cannot
+			// commit between this check and the publish below.
 			if pv, ok := current[PublishedVersionKey].(int64); ok && pv >= sc.Version {
 				break // A newer version was published since; keep it.
 			}

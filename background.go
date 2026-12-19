@@ -288,11 +288,12 @@ var workflowTablesMigration = db.Migration{
 }
 
 // migrations are Pannier's own migrations for this application: the
-// system's, and the workflow tables when it lists workflows.
+// system's, the workflow tables when it lists workflows or takes payments
+// (whose hold is one), and the payments' ledger when it takes payments.
 func (g *Pannier) migrations() []db.Migration {
 	m := systemMigrations()
-	if len(g.cfg.Workflows) > 0 {
+	if len(g.workflows()) > 0 {
 		m = append(m, workflowTablesMigration)
 	}
-	return m
+	return append(m, g.payments.Migrations...)
 }

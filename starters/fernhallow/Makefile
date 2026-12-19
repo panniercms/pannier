@@ -15,8 +15,17 @@ setup: .env ## Create the tables and load the demo content (prints the admin pas
 	go run . db:seed
 
 .PHONY: dev
-dev: setup ## Set up, then serve the site on http://localhost:8000 (admin at /admin)
-	go run .
+dev: setup ## Set up, then serve the site on http://localhost:8000 (admin at /admin) with a queue worker and the scheduler
+	go build -o fernhallow .
+	@trap 'kill 0' INT TERM EXIT; ./fernhallow queue:work & ./fernhallow schedule:work & ./fernhallow
+
+.PHONY: worker
+worker: ## Run the queue worker only: emails, the payment's webhook, the holds' processes
+	go run . queue:work
+
+.PHONY: scheduler
+scheduler: ## Run the scheduler only: pre-arrival emails, the arrivals report, Pannier's tasks
+	go run . schedule:work
 
 .PHONY: test
 test: ## Run the tests

@@ -27,7 +27,18 @@ func Web(route *routing.Router, _ *config.Config) {
 	// takes at most a few bookings a day for one email.
 	route.Middleware(middleware.Throttle{Limit: rate.PerMinute(10), And: []rate.Limit{rate.PerDay(30)}, Bucket: "book"}).
 		Post("/book", handlers.CreateBooking).Name("book.create")
-	route.Get("/book/confirmed/{reference}", handlers.Confirmed).Name("book.confirmed")
+	// A booking's page, at a signed address only the guest's browser has:
+	// the hold and its deposit, then the confirmation (handlers/booking.go).
+	route.Get("/book/stay/{reference}", handlers.BookingPage).Name("book.stay")
+	route.Middleware(middleware.Throttle{Limit: rate.PerMinute(10), Bucket: "book-pay"}).Group(func(route *routing.Router) {
+		route.Post("/book/stay/{reference}/pay", handlers.Pay).Name("book.pay")
+		route.Post("/book/stay/{reference}/release", handlers.Release).Name("book.release")
+		// An address that has run out asks here for a new one by email.
+		route.Post("/book/stay/{reference}", handlers.RenewLink).Name("book.renew")
+	})
+	// The payment provider's webhook, POST /webhooks/fakepay, is Pannier's
+	// payments' (content/holds.go): it is authenticated by the event's
+	// signature, not a session.
 	// A made-up booking site's calendar for the demo's Riverside room,
 	// which the seed imports (handlers/calendar.go). Remove it with the
 	// demo content.

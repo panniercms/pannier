@@ -19,6 +19,17 @@ import (
 
 // Publishing, scheduling and reverting a release (ADR 0031, section 3).
 
+// lockItems locks the working rows of a release's items, in the order
+// every write that locks several records uses (lockRecords). The caller
+// holds the release's row already.
+func (s *Store) lockItems(ctx context.Context, items []ReleaseItem) error {
+	keys := make([]recordKey, len(items))
+	for i, it := range items {
+		keys[i] = recordKey{it.Collection, it.RecordID}
+	}
+	return s.lockRecords(ctx, keys)
+}
+
 // releaseBlockers lists what stands in the way of publishing a release
 // now, for principal p: a record deleted, a conflict, a pinned version that
 // does not validate or is not approved, a collection p may not publish.
@@ -267,6 +278,12 @@ func (s *Store) publishRelease(ctx context.Context, actor, checker access.Princi
 	if err != nil {
 		return err
 	}
+	// The items' rows before anything about them is read: the blockers, and
+	// the published version each item will go back to on a revert, are
+	// decided on the records as they are once locked.
+	if err := s.lockItems(ctx, items); err != nil {
+		return err
+	}
 	blockers, err := s.releaseBlockers(ctx, checker, rel, items, false)
 	if err != nil {
 		return err
@@ -349,6 +366,11 @@ func (s *Store) ScheduleRelease(ctx context.Context, p access.Principal, id stri
 		}
 		items, err := itemsOf(ctx, rel.ID)
 		if err != nil {
+			return err
+		}
+		// The items' rows before their blockers and schedules are read,
+		// so a schedule of an item's own set meanwhile is seen.
+		if err := s.lockItems(ctx, items); err != nil {
 			return err
 		}
 		blockers, err := s.releaseBlockers(ctx, p, rel, items, true)
@@ -464,13 +486,18 @@ func (s *Store) runReleaseSchedule(ctx context.Context, sc Schedule) (i18n.Messa
 	system := access.SystemPrincipal("Schedule set by " + sc.ActorName)
 	ctx = inRelease(ctx, sc.RecordID, false)
 	err = db.Transaction(ctx, func(ctx context.Context) error {
+		// The release's row before its schedule, as ScheduleRelease and
+		// UnscheduleRelease lock them (docs/hooks.md, "Locks").
+		rel, lockErr := lockRelease(ctx, sc.RecordID, 0)
+		if lockErr != nil && !errors.Is(lockErr, ErrNotFound) {
+			return lockErr
+		}
 		n, err := db.Table(ScheduleTable).WhereEq("id", sc.id).Delete(ctx)
 		if err != nil || n == 0 {
-			return err // Carried out by another run already.
+			return err // Carried out by another run already, or unscheduled.
 		}
-		rel, err := lockRelease(ctx, sc.RecordID, 0)
-		if err != nil {
-			return err
+		if lockErr != nil {
+			return lockErr
 		}
 		if rel.Status != ReleaseScheduled {
 			return nil
@@ -507,15 +534,14 @@ func (s *Store) runReleaseSchedule(ctx context.Context, sc Schedule) (i18n.Messa
 // schedule failed, and returns the reason.
 func (s *Store) failRelease(ctx context.Context, sc Schedule, reason i18n.Message) (i18n.Message, error) {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := db.Table(ScheduleTable).WhereEq("id", sc.id).Delete(ctx); err != nil {
-			return err
-		}
+		// The release's row before its schedule (docs/hooks.md, "Locks").
 		rel, err := lockRelease(ctx, sc.RecordID, 0)
-		if errors.Is(err, ErrNotFound) {
-			return nil
-		}
-		if err != nil {
+		gone := errors.Is(err, ErrNotFound)
+		if err != nil && !gone {
 			return err
+		}
+		if _, err := db.Table(ScheduleTable).WhereEq("id", sc.id).Delete(ctx); err != nil || gone {
+			return err // A release that is gone has only its schedule to drop.
 		}
 		text, err := i18n.Encode(reason)
 		if err != nil {
@@ -580,6 +606,11 @@ func (s *Store) RevertRelease(ctx context.Context, p access.Principal, id string
 		}
 		items, err := itemsOf(ctx, rel.ID)
 		if err != nil {
+			return err
+		}
+		// The items' rows before what changed since the release is read:
+		// a publish that commits meanwhile is seen, not overwritten.
+		if err := s.lockItems(ctx, items); err != nil {
 			return err
 		}
 		if err := s.itemStates(ctx, rel, items); err != nil {

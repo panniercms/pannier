@@ -14,7 +14,114 @@ release may break the public API; a patch release never does. See
   upgrade changes and never touches (your code, a starter's copy, your content), the steps,
   rolling back, and v2's import path.
 
+- Fernhallow House takes a deposit ([ADR 0050](docs/adr/0050-applications.md) phase 4,
+  part 3, [docs/background.md](docs/background.md#a-worked-example-fernhallow-house)): a
+  booking from the site is **held** for 30 minutes while the guest pays the first night on
+  Fakepay, a pretend provider's page that asks for no card; a `HoldBooking` workflow confirms
+  it on the provider's webhook, or **releases** it when the hold runs out or the guest
+  chooses other dates, and refunds a payment that comes too late. The booking's page shows
+  each state: pay, confirming, failed (try again or choose other dates), confirmed and
+  expired. New: the record action **Refund deposit**, the pre-arrival email two days before
+  a stay at 09:00 and the arrivals report at 06:00 on the scheduler, private payment fields,
+  and `make dev` running a queue worker and the scheduler beside the server
+  (`QUEUE_CONNECTION=database`). The guests' emails' words are site strings. After the
+  release review: a payment is recorded once, by the provider's payment ID, in the
+  application's own `fernhallow_payments` table before anything is decided; one function
+  then confirms or refunds it under the booking's row lock, by the provider's capture time
+  against the hold's end, with one refund key per payment (a replay never refunds an
+  accepted deposit; nights taken meanwhile refund and release); a sweep every minute settles
+  what no workflow did; the webhook is a route of the site's that checks Fakepay's signed
+  event and the payment itself, and Fakepay keeps each event until it is acknowledged; the
+  quote (rate, deposit due, total) is frozen on the booking; links to a booking follow its
+  guest and last 30 days, with a new one by email; release ignores a room made smaller;
+  the emails recheck the booking and carry stable delivery IDs; and the house's tasks run
+  at its local time once a day. After the payments re-review: a booking has a revision
+  (guest, room, dates, guests), and its links, the checkouts the site records and their
+  payments are bound to it, so a change ends the old links, expires open payment pages and
+  refunds what they took, and the booking form sent again shows a changed booking nothing;
+  saving unchanged dates no longer reprices; a refund is recorded as a decision before the
+  provider is asked, and the sweep asks again until it is done; an hourly reconciliation
+  records payments whose webhook never came; a late payment during the hold's grace no
+  longer ends the hold, and the guest's page says what is recorded (confirming, refunded)
+  instead of "Nothing was taken"; a hold is confirmed only if it still fits the room; each
+  email delivery keeps its own ID and words for its retries; a guest gets a few new links
+  a day at most, for a stay still to come; and Fakepay is a Laravel Go package, removed
+  with one line. After the second re-review: an email kept for a retry goes only to the
+  address and the revision of the booking it was made for, and is replaced by a new one
+  (its own ID) or given up, its words dropped, once either changes, the arrivals report
+  too; a refund counts on the guest's page and in the balance only once the provider says
+  it is done, with "being refunded" and "could not be refunded" states and no Pay
+  meanwhile; a released hold says "Nothing was taken" only when its payment pages were
+  closed unpaid; and a refund is recorded on the payment and the booking in one
+  transaction, the sweep repairing a booking that lacks it.
+- **`pannier/payments`** ([docs/payments.md](docs/payments.md)): one-off payments for
+  records and full refunds through the application's provider, moved from Fernhallow into
+  Pannier so upgrades reach it. Set `Config.Payments` to `payments.New(payments.Config{…})`
+  with a `payments.Provider` (six methods over the provider's library; the guide says what
+  an adapter must do and has a test-mode checklist; a full Stripe example will follow once
+  it has run against a Stripe test account) and a `payments.Collection` per payable collection (its status,
+  hold, revision, amount and reference fields, and an optional check before a payment is
+  accepted). Pannier then creates `pannier_payments`, `pannier_checkouts` and the workflow
+  tables, registers the hold's workflow (`pannier.payments.hold`) and its hooks, routes the
+  webhook (`/webhooks/payments`, bare) and schedules the sweep, reconciliation,
+  `workflow:recover` and `workflow:prune`. `payments/fakepay` is the pretend provider.
+  Fernhallow uses it, with its webhook at `/webhooks/fakepay` as before; its
+  `fernhallow_payments`, `fernhallow_checkouts` and `fernhallow_emails` tables are gone
+  (none was released; a database made from the `payments-0.4` or `payments-port` branch
+  needs `migrate:fresh`). After its review: only payments with the site's mark
+  (`Config.Site`, required) on a checkout the site recorded for that record are acted on,
+  others are ignored and an unmatched one is kept aside for a person, never refunded;
+  `OpenCheckout` and `GiveUp` take the revision the payer was shown and recheck it under
+  the record's lock; a provider's refund is looked up before it is made, "refunded already"
+  is never a failure, and a refund recorded done or failed stays so; `RefundPayment` checks
+  the record's payment against the ledger; collections with drafts, equal statuses or a
+  field in two roles are refused at start-up; a payment without a capture time is not
+  taken; a page's payment state is one snapshot; `Receive` is internal. After its
+  re-review: `RefundPayment` refuses a payment the ledger never recorded (imports and
+  seeds are refunded at the provider; Fernhallow's Refund deposit says so); a payment
+  with a malformed amount or currency is not recorded and stays retryable, and a page
+  known to be paid blocks another payment (`State.Unresolved()`); `OpenCheckout` rechecks
+  the payments under the record's lock; logs and errors after a refund follow what is
+  recorded. Limits for 0.4: one-off payments, full refunds, two-decimal currencies, no
+  drafts, no imported payments.
+- **`pannier.SendMailOnce`** sends an email once, and a kept one (for a retry) only to the
+  address and the basis (such as a record's revision) it was made for, otherwise a new
+  email with its own ID; `pannier.GiveUpMail` and `pannier.GiveUpMailAbout` give up kept
+  ones. `MailDelivery.Check` reads the record again where the email is claimed, and stops
+  an email no longer wanted. Every install gets the `pannier_mail_deliveries` table.
+
 ### Fixed
+
+- Two edits of one record at once on PostgreSQL could both read it before either wrote,
+  so both counted the same next version, and a `BeforeWrite` hook working from
+  `e.Previous` (a counter, a revision) gave both the same value, the second overwriting
+  the first. An update, a delete, a publish, an unpublish and a change of owner now lock
+  the record's row before they read it; the second write waits for the first and works
+  from what it wrote. SQLite, which runs one write at a time, is unchanged.
+
+- PostgreSQL: deleting a record while its scheduled publish fell due could deadlock (one
+  of the two failed with SQLSTATE 40P01), and so could two `PublishAll` calls naming the
+  same records in different orders. Every write now locks in one order: a release, then
+  the records' rows (several by collection, then ID, all before the first is touched),
+  then a record's schedules, then the rest; [docs/hooks.md](docs/hooks.md#locks) says
+  what a hook that writes another record should expect.
+
+- PostgreSQL, **also in 0.3**: a scheduled publish that fell due while a newer version of
+  its record was being published could put the older version back live once the newer
+  committed (and leave the record's `_version` behind its history); a release published,
+  scheduled or reverted beside a publish of one of its records decided its conflicts, and
+  the version a revert goes back to, from what it read before the publish committed. Each
+  now decides after locking the records, and sees the newer publish: the schedule keeps
+  it, and the release is blocked by the conflict.
+
+- `pannier.SendMailOnce` (new in this release): a second run of a job could hand an email
+  to the mailer while the first was still sending it, and a mailable that named
+  recipients of its own (To, CC, BCC) sent them a copy the delivery did not track. A run
+  now claims the delivery before sending, so a second run, or `GiveUpMail`, returns an
+  error and its job tries again; a mailable with recipients of its own is refused. Giving
+  an email up while a replacement was being made no longer lets the replacement go, and a
+  slow render no longer shortens the claim: it starts when it is written, and the mailer
+  gets only what is left of it.
 
 - German and Spanish: four messages from 0.3 (the Calendar sync lane search, a feed's role
   that cannot read its dates, and a queue that cannot be retried here) used the formal

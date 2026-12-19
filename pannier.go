@@ -160,6 +160,14 @@ type Config struct {
 	// does only for an application that lists some here. List them here
 	// rather than in laravel.Options.Workflows. See docs/background.md.
 	Workflows []any
+	// Payments takes one-off payments for records, such as a booking's
+	// deposit, through the application's payment provider, with full
+	// refunds (ADR 0050): payments.New(payments.Config{…}), from
+	// github.com/panniercms/pannier/payments. Nil, the default, takes
+	// none. With it, Pannier creates the payments' ledger and the workflow
+	// tables, registers the hold's workflow, its scheduled tasks and the
+	// provider's webhook route. See docs/payments.md.
+	Payments Payments
 	// APIVersion is the version reported in the OpenAPI document, such as
 	// your application's release. It defaults to 0.0.0.
 	APIVersion string
@@ -388,6 +396,8 @@ type Pannier struct {
 	hooks *webhooksvc.Service
 	// calendars is calendar sync (ADR 0050): feeds out, calendars in.
 	calendars *calendar.Service
+	// payments are Config.Payments' parts, or none (payments.go).
+	payments PaymentsParts
 }
 
 // New checks the collections and returns a Pannier ready to install.
@@ -474,7 +484,13 @@ func New(cfg Config) (*Pannier, error) {
 		store.WithClock(clock.Now),
 		store.WithPrincipals(accounts.FindPrincipal),
 	}
-	hooks, err := hookOptions(reg, cfg.Hooks)
+	payments, err := checkPayments(reg, cfg.Payments)
+	if err != nil {
+		return nil, err
+	}
+	// The payments' hooks run after the application's own, so they see
+	// the values its hooks set.
+	hooks, err := hookOptions(reg, append(append([]Hook{}, cfg.Hooks...), payments.Hooks...))
 	if err != nil {
 		return nil, err
 	}
@@ -497,7 +513,7 @@ func New(cfg Config) (*Pannier, error) {
 		access.SetActionLabel(a.ID, a.Label)
 	}
 	g := &Pannier{cfg: cfg, actionForms: actionForms, raw: raw, routes: routes, previews: previews, siteURL: cfg.Site.URL, translations: translations, stringsName: stringsName,
-		hasForms: hasForms, formsCfg: cfg.Forms.withDefaults()}
+		hasForms: hasForms, formsCfg: cfg.Forms.withDefaults(), payments: payments}
 	options = append(options, store.WithSpamRetention(g.formsCfg.SpamRetention), store.WithReleased(g.releaseSubmissions))
 	if routes[stringsName] != nil {
 		return nil, fmt.Errorf("pannier: Site.Routes gives the strings collection %s a route; strings are not pages", stringsName)
@@ -690,11 +706,12 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	if len(g.cfg.Actions) > 0 {
 		g.admin.Actions = actionService{g}
 	}
-	g.admin.Workflows = len(g.cfg.Workflows) > 0
+	g.admin.Workflows = len(g.workflows()) > 0
 
 	app.Migrations(g.migrations()...)
-	// The application's workflows (ADR 0050, section 6).
-	app.Workflows(g.cfg.Workflows...)
+	// The application's workflows (ADR 0050, section 6), and the
+	// payments' hold.
+	app.Workflows(g.workflows()...)
 	// Transports wrapped with mailer.Logged find the email log here.
 	app.Services(mailLogger{g})
 	app.Seeders(laravel.Seeder{Name: brand.Slug, Run: g.seedDevAdmin})
@@ -751,6 +768,10 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		app.Bare(func(route *routing.Router, _ *config.Config) {
 			route.Get(g.captchaScriptPath(), serveCaptchaScript).Name("pannier.forms.captcha")
 		})
+	}
+	if g.payments.Routes != nil {
+		// The payment provider's webhook (docs/payments.md).
+		app.Bare(g.payments.Routes)
 	}
 	// The site's sitemaps and robots.txt, unless the application has its
 	// own; bare routes come after the application's, so it can tell.
@@ -879,6 +900,10 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 			s.Call(CalendarsFetchTask, g.FetchCalendars).EveryFiveMinutes().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
 		}
 	})
+	if g.payments.Schedule != nil {
+		// The payments' sweep and reconciliation (docs/payments.md).
+		app.Schedule(g.payments.Schedule)
+	}
 	// A collection named like one of Laravel Go's tables would share it,
 	// and two of those tables given one name would leave one without its
 	// table (ADR 0050, section 6): the application does not start. Checked
@@ -912,7 +937,7 @@ func (g *Pannier) commands() *commands.Install {
 // them with the application's migrations; pannier:migrate runs them too, so
 // an application without migrations of its own needs only pannier:migrate.
 func systemMigrations() []db.Migration {
-	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, webhooks.Migration, webhooks.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, webhooks.ReadsAsMigration, webhooks.URLMigration, sitestrings.Migration, dashboard.Migration, webhooks.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration, ai.TuningMigration, calendar.Migration, store.BlocksMigration, calendar.StateMigration, calendar.UpgradeMigration, audit.JobMigration, queueTablesMigration, jobs.ClaimsMigration)
+	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, webhooks.Migration, webhooks.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, webhooks.ReadsAsMigration, webhooks.URLMigration, sitestrings.Migration, dashboard.Migration, webhooks.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration, ai.TuningMigration, calendar.Migration, store.BlocksMigration, calendar.StateMigration, calendar.UpgradeMigration, audit.JobMigration, queueTablesMigration, jobs.ClaimsMigration, mailDeliveriesMigration, mailClaimsMigration)
 }
 
 // seedDevAdmin creates an admin account when db:seed runs in a local

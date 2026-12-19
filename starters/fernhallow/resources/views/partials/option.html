@@ -7,7 +7,7 @@
 <li class="option{{if not $o.Free}} is-off{{end}}">
   <input class="o-radio" type="radio" id="{{$id}}" name="room" value="{{$r.slug}}"{{if $o.Chosen}} checked{{end}}{{if not $o.Free}} disabled{{end}}
     aria-describedby="{{$id}}-price{{if not $o.Free}} {{$id}}-why{{end}} {{$id}}-text"
-    data-name="{{$r.name}}" data-beds="{{$r.beds}}" data-rate="{{str "nights_rate" "nights" $a.Nights "rate" (gbp $r.nightly_rate)}}" data-total="{{gbp $o.Total}}"{{with $r.photo}} data-photo="{{variant . "square" | local}}"{{end}}>
+    data-name="{{$r.name}}" data-beds="{{$r.beds}}" data-rate="{{str "nights_rate" "nights" $a.Nights "rate" (gbp $r.nightly_rate)}}" data-total="{{gbp $o.Total}}" data-deposit="{{gbp $o.Deposit}}" data-balance="{{gbp $o.Balance}}"{{with $r.photo}} data-photo="{{variant . "square" | local}}"{{end}}>
   {{- /* A room that cannot be chosen has a smaller photograph, so the
        smallest size does on every screen. */}}
   <span class="o-photo">{{with $r.photo}}{{if $o.Free}}{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 40rem) 13rem, 100vw" "Load" "lazy")}}{{else}}<img src="{{variant . "small" | local}}" width="360" height="240" alt="{{.alt}}" style="object-position: {{focal .}}" loading="lazy" decoding="async">{{end}}{{end}}</span>

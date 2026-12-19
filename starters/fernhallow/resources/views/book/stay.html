@@ -1,0 +1,115 @@
+{{template "layout" .}}
+
+{{- define "head" -}}
+{{- if or (eq .Stay.State "paying") (eq .Stay.State "ending") (eq .Stay.State "refunding")}}
+{{/* While the payment is confirmed or refunded, or the hold's grace runs, the page
+     asks for itself every few seconds in the background, for four
+     minutes, and reloads only once its state has changed, so nothing moves
+     under the guest meanwhile. Without JavaScript, Check again does the
+     same. */}}
+<script>
+(() => {
+  let tries = 80;
+  const state = 'data-state="{{.Stay.State}}"';
+  const check = async () => {
+    try {
+      const res = await fetch(location.href, { cache: 'no-store', credentials: 'same-origin' });
+      if (res.ok && !(await res.text()).includes(state)) return location.reload();
+    } catch {}
+    if (--tries > 0) setTimeout(check, 3000);
+  };
+  setTimeout(check, 3000);
+})();
+</script>
+{{- end}}
+{{- end -}}
+
+{{- define "content" -}}
+{{- $b := .Booking}}{{$st := .Stay}}{{$a := .Ask}}{{$room := ""}}{{with $a.Chosen}}{{$room = .name}}{{end -}}
+{{- $until := $st.Until.Format "15:04" -}}
+<section class="book">
+  <div class="wrap">
+    {{- if eq $st.State "expired"}}
+    <h1>{{str "expired_title"}}</h1>
+    {{- else if eq $st.State "cancelled"}}
+    <h1>{{str "cancelled_title"}}</h1>
+    {{- else}}
+    <h1>{{str "held_title" "name" $b.guest_name}}</h1>
+    {{- end}}
+    {{template "partials.steps" .Steps}}
+    <div class="book-grid">
+      <div class="card stepcard stay" data-state="{{$st.State}}">
+        <p class="reference"><span class="muted">{{str "reference"}}</span> <strong>{{$b.reference}}</strong></p>
+        {{- if eq $st.State "pay"}}
+        <h2>{{str "held_heading"}}</h2>
+        <p>{{str "held_text" "room" $room "time" $until}}</p>
+        <form class="stepform" method="post" action="{{$st.Pay}}">
+          {{csrfField}}
+          <p class="hint">{{str "pay_hint"}}</p>
+          <div class="actions actions--end">
+            <button class="btn btn--primary" type="submit">{{str "pay_deposit" "deposit" (gbp $a.Deposit)}} <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        {{- else if eq $st.State "paying"}}
+        <h2>{{str "paying_heading"}}</h2>
+        <p>{{str "paying_text"}}</p>
+        <div class="actions actions--end"><a class="btn btn--ghost" href="{{$st.Self}}">{{str "check_again"}}</a></div>
+        {{- else if eq $st.State "ending"}}
+        <h2>{{str "ending_heading"}}</h2>
+        <p>{{str "ending_text" "time" $until}}</p>
+        <div class="actions actions--end"><a class="btn btn--ghost" href="{{$st.Self}}">{{str "check_again"}}</a></div>
+        {{- else if eq $st.State "refunding"}}
+        <h2>{{str "refunding_heading"}}</h2>
+        <p>{{str "refunding_text"}}</p>
+        <div class="actions actions--end"><a class="btn btn--ghost" href="{{$st.Self}}">{{str "check_again"}}</a></div>
+        {{- else if eq $st.State "refund_failed"}}
+        <h2>{{str "refund_failed_heading"}}</h2>
+        <p class="alert" role="alert">{{str "refund_failed_text"}}</p>
+        {{template "stay-contact" .Settings}}
+        {{- else if eq $st.State "refunded"}}
+        <h2>{{str "refunded_heading"}}</h2>
+        <p class="alert" role="alert">{{str "refunded_text" "room" $room "time" $until}}</p>
+        <form class="stepform" method="post" action="{{$st.Pay}}">
+          {{csrfField}}
+          <div class="actions actions--end">
+            <button class="btn btn--primary" type="submit">{{str "pay_deposit" "deposit" (gbp $a.Deposit)}} <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        {{- else if eq $st.State "failed"}}
+        <h2>{{str "failed_heading"}}</h2>
+        <p class="alert" role="alert">{{str "failed_text" "room" $room "time" $until}}</p>
+        <div class="actions">
+          <form method="post" action="{{$st.Release}}">
+            {{csrfField}}
+            <button class="btn btn--ghost" type="submit">{{str "other_dates"}}</button>
+          </form>
+          <form method="post" action="{{$st.Pay}}">
+            {{csrfField}}
+            <button class="btn btn--primary" type="submit">{{str "try_again"}} <span aria-hidden="true">→</span></button>
+          </form>
+        </div>
+        {{- else if eq $st.State "expired"}}
+        <h2>{{str "expired_heading"}}</h2>
+        <p>{{str "expired_text" "room" $room}} {{if eq $st.Refund "refunded"}}{{str "expired_refunded"}}{{else if eq $st.Refund "refunding"}}{{str "expired_refunding"}}{{else if eq $st.Refund "failed"}}{{str "expired_refund_failed"}}{{else if eq $st.Refund "maybe"}}{{str "expired_maybe"}}{{else}}{{str "nothing_taken"}}{{end}}</p>
+        {{- if eq $st.Refund "failed"}}{{template "stay-contact" .Settings}}{{end}}
+        <div class="actions actions--end">
+          <a class="btn btn--primary" href="{{$a.Link "/book/rooms"}}">{{str "book_again"}} <span aria-hidden="true">→</span></a>
+        </div>
+        {{- else}}
+        <p>{{str "cancelled_text"}}</p>
+        <div class="actions actions--end"><a class="btn btn--ghost" href="/">{{str "back_home"}}</a></div>
+        {{- end}}
+      </div>
+      {{template "partials.summary" .}}
+    </div>
+  </div>
+</section>
+{{template "partials.around" (dict "Items" .Around)}}
+{{- end -}}
+
+{{/* The house's email and telephone, for a guest whose refund it makes. */}}
+{{- define "stay-contact" -}}
+{{- if or .email .phone}}
+<p>{{with .email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}{{if and .email .phone}}, {{end}}{{with .phone}}<a href="tel:{{.}}">{{.}}</a>{{end}}</p>
+{{- end}}
+{{- end -}}

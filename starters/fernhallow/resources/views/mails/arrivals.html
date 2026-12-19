@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+{{/* The arrivals report, for the house at 06:00 (content/arrivals.go). It
+     is for the people who run the house, not guests, so its words are
+     here rather than in the site strings. */}}
+<html lang="en">
+<head><meta charset="utf-8"><title>Arrivals {{.Day.Format "Monday 2 January"}}</title></head>
+<body style="margin:0;padding:24px;background:#f5f1ea;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#2a2a26">
+<div style="max-width:640px;margin:0 auto;background:#fffdf8;border-radius:16px;padding:28px">
+  <p style="margin:0 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a3452a">{{.Site}}</p>
+  <h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:26px">Arrivals, {{.Day.Format "Monday 2 January"}}</h1>
+  {{- if not .Guests}}
+  <p style="margin:0">No one arrives today.</p>
+  {{- else}}
+  <p style="margin:0 0 16px">{{len .Guests}} {{if eq (len .Guests) 1}}booking arrives{{else}}bookings arrive{{end}} today.</p>
+  <table style="width:100%;border-collapse:collapse;font-size:15px">
+    <thead><tr>
+      <th scope="col" style="padding:6px 8px 6px 0;text-align:left;border-bottom:1px solid #e6dfd2">Room</th>
+      <th scope="col" style="padding:6px 8px;text-align:left;border-bottom:1px solid #e6dfd2">Guest</th>
+      <th scope="col" style="padding:6px 8px;text-align:right;border-bottom:1px solid #e6dfd2">Nights</th>
+      <th scope="col" style="padding:6px 0 6px 8px;text-align:right;border-bottom:1px solid #e6dfd2">To pay</th>
+    </tr></thead>
+    <tbody>
+    {{- range .Guests}}
+    <tr>
+      <td style="padding:8px 8px 8px 0;vertical-align:top">{{.Room}}</td>
+      <td style="padding:8px;vertical-align:top">{{.Guest}}, {{.Guests}} {{if eq .Guests 1}}guest{{else}}guests{{end}}<br><span style="color:#5f5a50">{{.Reference}}</span>{{with .Note}}<br><span style="color:#5f5a50">“{{.}}”</span>{{end}}</td>
+      <td style="padding:8px;text-align:right;vertical-align:top">{{.Nights}}</td>
+      <td style="padding:8px 0 8px 8px;text-align:right;vertical-align:top">{{$.Pounds .Balance}}</td>
+    </tr>
+    {{- end}}
+    </tbody>
+  </table>
+  {{- end}}
+</div>
+</body>
+</html>

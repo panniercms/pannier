@@ -37,7 +37,7 @@
             <textarea id="arrival_note" name="arrival_note" rows="3" maxlength="600"{{if $e.arrival_note}} aria-invalid="true" aria-describedby="arrival_note-error"{{end}}>{{$f.arrival_note}}</textarea>
             {{template "partials.field-error" (dict "ID" "arrival_note" "E" $e.arrival_note)}}
           </p>
-          <p class="hint">{{str "no_payment"}}</p>
+          <p class="hint">{{str "deposit_note"}}</p>
           <div class="actions">
             <a class="btn btn--ghost" href="{{$a.Link "/book/rooms"}}"><span aria-hidden="true">←</span> {{str "back"}}</a>
             <p class="bar-sum">{{with $a.Chosen}}<b>{{.name}}</b> · {{end}}{{gbp $a.Total}}</p>

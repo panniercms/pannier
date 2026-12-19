@@ -4,6 +4,8 @@
 package content
 
 import (
+	"time"
+
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/richtext"
 )
@@ -179,6 +181,34 @@ type Booking struct {
 	// The room's nightly rate times the nights, worked out again when the room
 	// or the dates change.
 	Total pannier.Decimal `json:"total"`
+	// The room's rate when the booking was made, or when its room or dates last
+	// changed.
+	Rate pannier.Decimal `json:"rate"`
+	// What the guest pays online to confirm a booking from the site: the first
+	// night. Private: empty in reads by callers without a token.
+	DepositDue pannier.Decimal `json:"deposit_due"`
+	// A booking from the site is the guest's until then while they pay the
+	// deposit, and released if they do not.
+	HoldExpiresAt *time.Time `json:"hold_expires_at"`
+	// Taken online when the guest booked: the first night. The rest is paid on
+	// arrival. Private: empty in reads by callers without a token.
+	Deposit pannier.Decimal `json:"deposit"`
+	// The payment provider's reference for the deposit. Private: empty in reads
+	// by callers without a token.
+	PaymentRef string `json:"payment_ref"`
+	// The provider's reference for the deposit's refund: after Refund deposit,
+	// or a payment that came too late. Private: empty in reads by callers
+	// without a token.
+	RefundRef string `json:"refund_ref"`
+	// Counts the changes to the guest, the room, the dates and the guests. Each
+	// ends the booking's earlier links and payment pages: Resend confirmation
+	// sends the guest a new link. Private: empty in reads by callers without a
+	// token.
+	Revision         *int64     `json:"revision"`
+	ConfirmationSent *time.Time `json:"confirmation_sent"`
+	// Two days before the stay, at 9 in the morning. Cleared when the stay
+	// moves to another day.
+	PreArrivalSent *time.Time `json:"pre_arrival_sent"`
 }
 
 // CollectionName returns "bookings", which pannier.Of[Booking] reads.
@@ -189,10 +219,12 @@ type BookingStatus string
 
 // The options of status.
 const (
+	BookingStatusHeld       BookingStatus = "held"
 	BookingStatusConfirmed  BookingStatus = "confirmed"
 	BookingStatusCheckedIn  BookingStatus = "checked_in"
 	BookingStatusCheckedOut BookingStatus = "checked_out"
 	BookingStatusCancelled  BookingStatus = "cancelled"
+	BookingStatusReleased   BookingStatus = "released"
 )
 
 // Menu is a record of the menus collection.
@@ -384,11 +416,12 @@ type SiteStrings struct {
 	Around     string `json:"around"`
 	BookKicker string `json:"book_kicker"`
 	BookTitle  string `json:"book_title"`
-	// The name screen readers give the four steps.
+	// The name screen readers give the five steps.
 	Steps         string `json:"steps"`
 	StepDates     string `json:"step_dates"`
 	StepRoom      string `json:"step_room"`
 	StepDetails   string `json:"step_details"`
+	StepDeposit   string `json:"step_deposit"`
 	StepConfirmed string `json:"step_confirmed"`
 	// For screen readers, before a step that is done.
 	StepDone string `json:"step_done"`
@@ -472,10 +505,12 @@ type SiteStrings struct {
 	// The label of the arrival note.
 	ArrivalNote string `json:"arrival_note"`
 	Optional    string `json:"optional"`
-	NoPayment   string `json:"no_payment"`
+	// Under the details form, before the guest goes on to pay.
+	DepositNote string `json:"deposit_note"`
 	Continue    string `json:"continue"`
 	Back        string `json:"back"`
-	Confirm     string `json:"confirm"`
+	// The details form's button.
+	Confirm string `json:"confirm"`
 	// The confirmation's heading. {name} is the guest's name.
 	ConfirmedTitle   string `json:"confirmed_title"`
 	ConfirmedHeading string `json:"confirmed_heading"`
@@ -488,8 +523,64 @@ type SiteStrings struct {
 	// settings.
 	NextArrive string `json:"next_arrive"`
 	// {address} is from Site settings, on one line.
-	NextFind      string `json:"next_find"`
-	NextChange    string `json:"next_change"`
+	NextFind   string `json:"next_find"`
+	NextChange string `json:"next_change"`
+	// On the confirmation. {deposit} and {balance} are amounts, {payment} the
+	// payment provider's reference.
+	NextPaid string `json:"next_paid"`
+	// On the confirmation of a one-night stay, whose deposit is the whole
+	// price.
+	NextPaidAll string `json:"next_paid_all"`
+	// The heading while the guest pays. {name} is the guest's name.
+	HeldTitle   string `json:"held_title"`
+	HeldHeading string `json:"held_heading"`
+	// {room} is the room's name, {time} when the hold ends, such as 14:30.
+	HeldText string `json:"held_text"`
+	// The button to the payment provider's page. {deposit} is the amount.
+	PayDeposit    string `json:"pay_deposit"`
+	PayHint       string `json:"pay_hint"`
+	PayingHeading string `json:"paying_heading"`
+	PayingText    string `json:"paying_text"`
+	CheckAgain    string `json:"check_again"`
+	FailedHeading string `json:"failed_heading"`
+	// {room} is the room's name, {time} when the hold ends.
+	FailedText      string `json:"failed_text"`
+	TryAgain        string `json:"try_again"`
+	RefundedHeading string `json:"refunded_heading"`
+	// When a payment for a held booking was refunded, such as one for another
+	// amount. {room} is the room's name, {time} when the hold ends.
+	RefundedText  string `json:"refunded_text"`
+	EndingHeading string `json:"ending_heading"`
+	// Just after a hold ends, while a payment made in time may still be on its
+	// way. {time} is when the hold ended.
+	EndingText string `json:"ending_text"`
+	OtherDates string `json:"other_dates"`
+	// The heading when a held room was let go.
+	ExpiredTitle   string `json:"expired_title"`
+	ExpiredHeading string `json:"expired_heading"`
+	// {room} is the room's name.
+	ExpiredText string `json:"expired_text"`
+	// After the text of a hold that ended.
+	NothingTaken string `json:"nothing_taken"`
+	// On a hold that ended, when a payment came too late, or the room was taken
+	// meanwhile, and was refunded.
+	ExpiredRefunded string `json:"expired_refunded"`
+	BookAgain       string `json:"book_again"`
+	// On a booking's page once the house has cancelled it.
+	CancelledTitle string `json:"cancelled_title"`
+	CancelledText  string `json:"cancelled_text"`
+	// In “Your stay” while the guest pays. {time} is when the hold ends.
+	HeldUntil        string `json:"held_until"`
+	DepositPaid      string `json:"deposit_paid"`
+	PaymentReference string `json:"payment_reference"`
+	// When the address of a booking's page has run out: it lasts 30 days.
+	LinkTitle string `json:"link_title"`
+	LinkText  string `json:"link_text"`
+	// When the booking is not one we can send a new link for, such as a hold
+	// that ended.
+	LinkTextOther string `json:"link_text_other"`
+	LinkRenew     string `json:"link_renew"`
+	LinkSent      string `json:"link_sent"`
 	YourStay      string `json:"your_stay"`
 	SummaryEmpty  string `json:"summary_empty"`
 	SummaryChoose string `json:"summary_choose"`
@@ -513,6 +604,9 @@ type SiteStrings struct {
 	ErrorGuestEmail string `json:"error_guest_email"`
 	ErrorExpired    string `json:"error_expired"`
 	ErrorChanged    string `json:"error_changed"`
+	// When a booking form is sent again after the house changed the booking it
+	// made, such as its guest.
+	ErrorReplaced string `json:"error_replaced"`
 	// On the room step, when the room was booked between choosing it and
 	// confirming. {room} is its name.
 	ErrorTaken string `json:"error_taken"`
@@ -520,6 +614,37 @@ type SiteStrings struct {
 	// takes from it in a day.
 	ErrorTooMany  string `json:"error_too_many"`
 	ErrorCapacity string `json:"error_capacity"`
+	// The confirmation email's subject. {site} is the house's name, {reference}
+	// the booking's.
+	MailSubject string `json:"mail_subject"`
+	// The confirmation email's heading.
+	MailHeading string `json:"mail_heading"`
+	MailIntro   string `json:"mail_intro"`
+	MailRoom    string `json:"mail_room"`
+	// {nights} such as “2 nights”, {rate} the nightly rate.
+	MailNightsAt string `json:"mail_nights_at"`
+	// {payment} is the payment provider's reference.
+	MailDeposit string `json:"mail_deposit"`
+	MailToPay   string `json:"mail_to_pay"`
+	// {address} is from Site settings, on one line.
+	MailFindUs string `json:"mail_find_us"`
+	MailWrite  string `json:"mail_write"`
+	// When Site settings have a phone number but no email.
+	MailCall string `json:"mail_call"`
+	// After the email address.
+	MailOrCall  string `json:"mail_or_call"`
+	MailSignOff string `json:"mail_sign_off"`
+	// A link to the booking's page, which lasts 30 days.
+	MailLink string `json:"mail_link"`
+	// The email two days before a stay. {day} is the day of arrival, such as
+	// “Friday 22 May”.
+	PreSubject string `json:"pre_subject"`
+	PreHeading string `json:"pre_heading"`
+	PreIntro   string `json:"pre_intro"`
+	// {time} and {out} are from Site settings.
+	PreReady   string `json:"pre_ready"`
+	PreReply   string `json:"pre_reply"`
+	PreBalance string `json:"pre_balance"`
 	// Above the email address and phone number.
 	Write string `json:"write"`
 	// Above the footer menu, and its name for screen readers.

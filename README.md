@@ -524,6 +524,7 @@ Running it:
 - [docs/mail.md](docs/mail.md): setting up email, the email log, the backup connection and alerts.
 - [docs/webhooks.md](docs/webhooks.md): webhooks, in the admin or declared in code.
 - [docs/background.md](docs/background.md): jobs, schedules and workflows, running the worker and the scheduler, and the Jobs tool.
+- [docs/payments.md](docs/payments.md): one-off payments for records and full refunds through your provider (`pannier/payments`), what an adapter must do, and mail sent once to whom it is meant.
 - [docs/agents.md](docs/agents.md): tools for AI agents over MCP.
 
 Security:

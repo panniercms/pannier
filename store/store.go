@@ -662,7 +662,7 @@ func (s *Store) updateRestoring(ctx context.Context, p access.Principal, collect
 			// Sending the owner back unchanged is fine; changing it needs
 			// update on every record, so nobody gives a record away or
 			// takes one.
-			current, err := s.find(ctx, working(c), id)
+			current, err := s.findForWrite(ctx, c, id)
 			if err != nil {
 				return nil, err
 			}
@@ -711,7 +711,7 @@ func (s *Store) updateRestoring(ctx context.Context, p access.Principal, collect
 // that alters nothing writes nothing, and runs no hook after BeforeWrite.
 func (s *Store) update(ctx context.Context, p access.Principal, c *schema.Collection, id string, input map[string]any, restored int64, locale string) (Record, error) {
 	event := Event{Op: version.Updated, Collection: c, Principal: p, ID: id, RestoredFrom: restored}
-	current, err := s.find(ctx, working(c), id)
+	current, err := s.findForWrite(ctx, c, id)
 	if err != nil {
 		return nil, err
 	}
@@ -891,7 +891,7 @@ func (s *Store) Delete(ctx context.Context, p access.Principal, collection, id s
 	}
 	event := Event{Op: version.Deleted, Collection: c, Principal: p, ID: id}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		current, err := s.find(ctx, working(c), id)
+		current, err := s.findForWrite(ctx, c, id)
 		if err != nil {
 			return err
 		}
@@ -1454,6 +1454,69 @@ func copiesOf(c *schema.Collection) []source {
 		return []source{working(c), published(c)}
 	}
 	return []source{working(c)}
+}
+
+// findForWrite locks a record's working row until the transaction ends,
+// then reads its working copy, or returns ErrNotFound. Each write that
+// works out a change from the record as it is (update, delete, publish,
+// unpublish, a new owner) reads it so before anything else of it: on
+// PostgreSQL a second write of the record waits here for the first to
+// commit, then reads what the first wrote, so two writes never both work
+// out their change from the same record (its next version, or a hook's
+// value counted from e.Previous). SQLite runs one write at a time and takes
+// no lock.
+func (s *Store) findForWrite(ctx context.Context, c *schema.Collection, id string) (Record, error) {
+	if !looksLikeUUID(id) {
+		return nil, ErrNotFound
+	}
+	var rows []struct {
+		ID string `db:"id"`
+	}
+	if err := db.Table(c.Name).Select("id").WhereEq("id", id).LockForUpdate().GetInto(ctx, &rows); err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, ErrNotFound
+	}
+	return s.find(ctx, working(c), id)
+}
+
+// recordKey names a record for lockRecords.
+type recordKey struct{ collection, id string }
+
+// lockRecords locks the working rows of several records until the
+// transaction ends, in one order whatever order they are given in: by
+// collection name, then by ID. A write that touches several records it
+// knows up front (PublishAll, a release, a transfer) locks them all so
+// before it reads or writes any, so two such writes, or one and a write of
+// a single record, wait for each other instead of each holding a row the
+// other needs (docs/hooks.md, "Locks"). Records that do not exist, and
+// collections the registry does not know, lock nothing. SQLite runs one
+// write at a time and takes no lock.
+func (s *Store) lockRecords(ctx context.Context, keys []recordKey) error {
+	if isSQLite(ctx) {
+		return nil
+	}
+	byCollection := map[string][]string{}
+	for _, k := range keys {
+		if s.reg.Collection(k.collection) != nil && looksLikeUUID(k.id) {
+			byCollection[k.collection] = append(byCollection[k.collection], k.id)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(byCollection)) {
+		ids := slices.Compact(slices.Sorted(slices.Values(byCollection[name])))
+		for chunk := range slices.Chunk(ids, 500) {
+			var rows []struct {
+				ID string `db:"id"`
+			}
+			// ORDER BY under FOR UPDATE: PostgreSQL locks the rows as it
+			// returns them, in this order.
+			if err := db.Table(name).Select("id").WhereIn("id", chunk).OrderBy("id").LockForUpdate().GetInto(ctx, &rows); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // find returns one record of src, or ErrNotFound.

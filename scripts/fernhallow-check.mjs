@@ -2,8 +2,14 @@
 // (WCAG 2.2 AA) on every page and every booking step at 390 and 1440 px, and
 // each page's weight on a first visit at 390 px and device pixel ratios 1, 2
 // and 3, against the 300 KB budget of ADR 0037. The booking steps are
-// reached as a guest reaches them, by filling in and sending the forms, so
-// the confirmation page is checked too. With --shots <dir> it saves
+// reached as a guest reaches them, by filling in and sending the forms:
+// the held booking's page, the pretend payment provider's page, a failed
+// payment, the payment being confirmed and the confirmation, and a hold
+// that ran out (the server holds for BOOKING_HOLD_MINUTES, which
+// fernhallow-check.sh sets to 2, so the check waits that long once), and
+// a confirmed booking's link that has run out, before and after asking for
+// a new one (with APP_KEY, which fernhallow-check.sh exports, the check
+// signs the link with an expiry in the past). With --shots <dir> it saves
 // full-page screenshots of the pages and steps at 390 and 1440 px, and, with
 // FERNHALLOW_ADMIN and FERNHALLOW_ADMIN_PASSWORD, of the admin's bookings
 // table and one booking at 1440 px, with its record actions: the main
@@ -16,6 +22,7 @@
 //
 // It uses Playwright and axe-core from admin/node_modules (npm ci in admin/).
 // It exits 1 when axe finds a violation or a page is over budget.
+import { createHmac } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -78,11 +85,12 @@ async function axe(page, where) {
     }
 }
 
-// book fills in the details step and sends it, as a guest does, and waits
-// for the confirmation. Each run books a different room so none is taken,
-// with its own email, as the site takes only a few bookings a day for one.
+// hold fills in the details step and sends it, as a guest does, and waits
+// for the held booking's page. Each run books a different room so none is
+// taken, with its own email, as the site takes only a few bookings a day
+// for one.
 let booked = 0;
-async function book(page, beforeSubmit = () => {}) {
+async function hold(page, beforeSubmit = () => {}) {
     const rooms = ['orchard', 'garden', 'mill', 'hayloft', 'dovecote', 'riverside'];
     const room = rooms[booked % rooms.length];
     const offset = 60 + 4 * Math.floor(booked / rooms.length);
@@ -92,9 +100,124 @@ async function book(page, beforeSubmit = () => {}) {
     await page.fill('#guest_email', `ada+${booked}@example.com`);
     await page.fill('#arrival_note', 'By train, at about four.');
     beforeSubmit();
-    await Promise.all([page.waitForURL(/\/book\/confirmed\//), page.click('button[type=submit]')]);
+    await Promise.all([page.waitForURL(/\/book\/stay\//), page.click('button[type=submit]')]);
     await settle(page);
 }
+
+// pay goes from a held booking's page to the provider's and pays (or makes
+// the payment fail), and waits to be back on the booking's page.
+async function pay(page, succeed = true) {
+    await Promise.all([page.waitForURL(/\/fakepay\/checkout/), page.locator('form[action*="/pay?"] button[type=submit]').click()]);
+    await settle(page);
+    const button = succeed ? /^Pay £/ : 'Make the payment fail';
+    await Promise.all([page.waitForURL(/\/book\/stay\//), page.getByRole('button', { name: button }).click()]);
+    await settle(page);
+}
+
+// confirmed waits for the booking's page to be the confirmation: the page
+// checks again every few seconds while the worker confirms the payment.
+async function confirmed(page) {
+    await page.getByRole('heading', { name: 'Your room is booked' }).waitFor({ timeout: 30000 });
+    await settle(page);
+}
+
+// book holds a stay and pays, and waits for the confirmation.
+async function book(page, beforeSubmit = () => {}) {
+    await hold(page, beforeSubmit);
+    await pay(page);
+    await confirmed(page);
+}
+
+// The booking's page and the provider's at each step of a payment: held,
+// the provider's page, failed, the payment being confirmed (when the worker
+// has not confirmed it yet) and the confirmation. visit is called on each.
+async function payment(page, visit) {
+    await hold(page);
+    await visit('step-4-held');
+    await Promise.all([page.waitForURL(/\/fakepay\/checkout/), page.locator('form[action*="/pay?"] button[type=submit]').click()]);
+    await settle(page);
+    await visit('fakepay');
+    await Promise.all([page.waitForURL(/\/book\/stay\//), page.getByRole('button', { name: 'Make the payment fail' }).click()]);
+    await settle(page);
+    await visit('step-4-failed');
+    // The worker is paused while the guest pays, so the page shows the
+    // payment being confirmed, then let go to confirm it.
+    if (workerPid) process.kill(workerPid, 'SIGSTOP');
+    try {
+        await pay(page);
+        if (await page.getByRole('heading', { name: 'Confirming your payment' }).count()) {
+            await visit('step-4-paying');
+        }
+    } finally {
+        if (workerPid) process.kill(workerPid, 'SIGCONT');
+    }
+    await confirmed(page);
+    await visit('step-5-confirmed');
+}
+
+// expiredLink is a booking's link signed as the site signs it
+// (go.laravel.com/urls: HMAC-SHA256 of the address with the app's key), but
+// with an expiry an hour ago; null without APP_KEY.
+function expiredLink(link) {
+    const key = process.env.APP_KEY;
+    if (!key) return null;
+    const u = new URL(link);
+    const kept = u.search
+        .slice(1)
+        .split('&')
+        .filter((p) => p && !p.startsWith('signature=') && !p.startsWith('payment='))
+        .map((p) => (p.startsWith('expires=') ? `expires=${Math.floor(Date.now() / 1000) - 3600}` : p));
+    const signed = `${base}${u.pathname}?${kept.join('&')}`;
+    return `${signed}&signature=${createHmac('sha256', key).update(signed).digest('hex')}`;
+}
+
+// A confirmed booking's link that has run out, then the page after asking
+// for a new one. visit is called on each.
+async function linkExpired(page, visit) {
+    const link = expiredLink(page.url());
+    if (!link) return;
+    await page.goto(link);
+    await page.getByRole('heading', { name: 'This link has expired' }).waitFor();
+    await settle(page);
+    await visit('link-expired');
+    await Promise.all([page.waitForLoadState('load'), page.getByRole('button', { name: 'Email me a new link' }).click()]);
+    await page.getByText('We have emailed a new link').waitFor();
+    await settle(page);
+    await visit('link-sent');
+}
+
+// The queue worker's process, which fernhallow-check.sh names.
+const workerPid = Number(process.env.FERNHALLOW_WORKER_PID || 0);
+
+// A hold started now, to be checked once it has run out: first its grace,
+// while a payment made in time may still be on its way (ending), then
+// released (expired), which the page reloads itself into.
+let expiring;
+async function startExpiring() {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await hold(page);
+    expiring = { url: page.url(), at: Date.now() + holdMinutes * 60000 + 2000 };
+    await context.close();
+}
+async function expired(page, visit = async () => {}) {
+    const wait = expiring.at - Date.now();
+    if (wait > 0) {
+        console.log(`waiting ${Math.ceil(wait / 1000)} s for a hold to run out`);
+        await page.waitForTimeout(wait);
+    }
+    await page.goto(expiring.url);
+    await settle(page);
+    if (await page.locator('[data-state="ending"]').count()) {
+        await visit('step-4-ending');
+        console.log('waiting for the hold\'s grace to end');
+    }
+    await page.locator('[data-state="expired"]').waitFor({ timeout: 300000 });
+    await page.getByRole('heading', { name: 'Your hold has ended' }).waitFor();
+    await settle(page);
+}
+const holdMinutes = Number(process.env.BOOKING_HOLD_MINUTES || 2);
+await startExpiring();
 
 if (!args.includes('--skip-axe')) {
     for (const width of [390, 1440]) {
@@ -108,8 +231,10 @@ if (!args.includes('--skip-axe')) {
         }
         const context = await browser.newContext({ viewport: { width, height: 900 } });
         const page = await context.newPage();
-        await book(page);
-        await axe(page, { page: 'step-4-confirmed', width });
+        await payment(page, (name) => axe(page, { page: name, width }));
+        await linkExpired(page, (name) => axe(page, { page: name, width }));
+        await expired(page, (name) => axe(page, { page: name, width }));
+        await axe(page, { page: 'step-4-expired', width });
         await context.close();
     }
     console.log(`axe: ${report.axe.runs} runs, ${report.axe.violations.length} violations`);
@@ -157,7 +282,7 @@ if (!args.includes('--skip-weights')) {
     // The confirmation, reached from the details step: what the browser
     // fetches from sending the form on.
     for (const dpr of [1, 2, 3]) {
-        await weigh('step-4-confirmed', dpr, async (page, start) => {
+        await weigh('step-5-confirmed', dpr, async (page, start) => {
             await book(page, start);
         });
     }
@@ -186,8 +311,10 @@ if (shots) {
         }
         const context = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: width < 500 ? 2 : 1 });
         const page = await context.newPage();
-        await book(page);
-        await shoot(page, `step-4-confirmed-${width}.png`);
+        await payment(page, (name) => shoot(page, `${name}-${width}.png`));
+        await linkExpired(page, (name) => shoot(page, `${name}-${width}.png`));
+        await expired(page, (name) => shoot(page, `${name}-${width}.png`));
+        await shoot(page, `step-4-expired-${width}.png`);
         await context.close();
     }
     if (process.env.FERNHALLOW_ADMIN) {
@@ -198,7 +325,7 @@ if (shots) {
         await page.locator('input[type=password]').fill(process.env.FERNHALLOW_ADMIN_PASSWORD);
         await page.keyboard.press('Enter');
         await page.waitForURL((u) => !u.pathname.endsWith('/login'));
-        await page.goto(base + '/admin/collections/bookings', { waitUntil: 'networkidle' });
+        await page.goto(base + '/admin/collections/bookings?view=table', { waitUntil: 'networkidle' });
         await page.waitForTimeout(500);
         await page.screenshot({ path: join(shots, 'admin-bookings-1440.png'), fullPage: true });
         // The first booking in the table, in the editor.
@@ -213,7 +340,7 @@ if (shots) {
             await page.waitForLoadState('networkidle');
             await page.waitForTimeout(400);
         };
-        await page.goto(base + '/admin/collections/bookings', { waitUntil: 'networkidle' });
+        await page.goto(base + '/admin/collections/bookings?view=table', { waitUntil: 'networkidle' });
         const confirmed = page.locator('table tbody tr', { hasText: 'Confirmed' }).first();
         // Reaching the button may scroll the table, which closes a menu
         // fixed to the window: open it again once it is in view.

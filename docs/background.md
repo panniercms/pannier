@@ -21,10 +21,12 @@ site's background work to the people who run it, with **Retry** and **Cancel**.
 
 ## Running the worker and the scheduler
 
-The starters' `.env.example` sets `QUEUE_CONNECTION=sync`: each job runs at once, in the
-request that queued it, so nothing else needs to run on your computer. A job that fails
-there is not retried or kept: its error goes back to the code that queued it, and to the
-log.
+The Journal's and the Studio's `.env.example` set `QUEUE_CONNECTION=sync`: each job runs at
+once, in the request that queued it, so nothing else needs to run on your computer. A job
+that fails there is not retried or kept: its error goes back to the code that queued it,
+and to the log. Fernhallow House, whose held bookings are workflows, sets `database`, and
+its `make dev` runs the worker and the scheduler beside the server
+([below](#a-worked-example-fernhallow-house)).
 
 For a real site, queue jobs in the database and run a worker and the scheduler beside the
 server:
@@ -104,7 +106,106 @@ var Pannier = pannier.MustNew(pannier.Config{
 ```
 
 A workflow's next step is a delayed job, so workflows need a queue that can delay jobs
-(`database`, `redis` or `sqs`) and a worker: not `sync`.
+(`database`, `redis` or `sqs`) and a worker: not `sync`. On `sync` a run stops at its first
+sleep or timeout until `workflow:recover` wakes it, so schedule that command every minute
+if you ever run workflows on `sync`.
+
+## A worked example: Fernhallow House
+
+The Fernhallow House starter (`starters/fernhallow`) uses all three tools for a guesthouse's
+bookings, as ADR 0050's "Payments stay the application's" describes. Its README has the
+guest's side; this is the code's.
+
+**Payments are Pannier's** ([payments.md](payments.md)). Fernhallow declares how its
+bookings take part (`content/holds.go`: the deposit due, the deposit paid, the reference, the
+currency, a check that the room still sleeps the guests) and gives Pannier the pretend
+provider; `pannier/payments` does the rest, and is the worked example of all three tools
+together:
+
+- **Hooks** on the bookings collection, added by Pannier after the application's own: a
+  booking created `held` gets `hold_expires_at` (`BeforeWrite`) and its hold's process
+  (`BeforeCommit`, so Laravel Go starts it once the booking commits and never for one that
+  rolled back); a booking whose revision changes, or that is held no more, has its open
+  payment pages expired at the provider (`AfterWrite`). The revision is Fernhallow's own
+  hook, counted from the booking as it was (`e.Previous`); Pannier's store locks a record's
+  row before it reads it for a write, so on PostgreSQL two edits at once take turns and
+  never count the same revision.
+- **A workflow**, `pannier.payments.hold`, which waits on an inbox for a payment recorded,
+  the guest's "Choose other dates" (`GiveUp`), or the hold's end plus its grace, and calls
+  the one decision function, `Settle`, in a step each time. Its writes are
+  `pannier.From(ctx).System("Payments")`, recorded `via: workflow`, so the booking's history
+  says **Payments (process)**, and a release carries a note ("Not paid within 30
+  minutes.") on the origin Pannier gives the step (`audit.BackgroundOrigin`). Settings →
+  Jobs lists the runs waiting for a payment, with the booking's reference.
+- **The schedule**: a sweep every minute (**Holds sweep (job)** in the history) for
+  whatever no process settled, and the refunds not finished; reconciliation every hour;
+  `workflow:recover` and `workflow:prune`.
+
+`Settle` decides from what is recorded, under the booking's row lock, by the provider's
+capture time against the hold's end, and records a refund as a decision before the provider
+is asked: the rules are in [payments.md](payments.md#what-happens-to-a-payment).
+
+**The emails are jobs** (`content/mail.go`, `content/arrivals.go`). The confirmation is a
+queued listener on `pannier.Changed`: a booking made confirmed, or confirmed from held, by
+the process's step. Each job reads the booking again before it sends: nothing for a stay
+cancelled meanwhile, nothing again once the email went (Resend confirmation carries a key of
+its own), nothing for a stay moved off the day a pre-arrival email was queued for. Each
+email job records when it sent on the booking (a field set by code), so the history says
+**Confirmation email (job)**. Each delivery goes through `pannier.SendMailOnce`
+([payments.md](payments.md#mail-about-a-record-that-can-change)): a row of its own in
+`pannier_mail_deliveries`, by a key naming the booking and what it is for, with the ID the
+mailer gave the email and, until it is sent, the rendered email itself: a retry sends that very email, the same ID and
+the same words and link, which a mailer such as Resend takes as its idempotency key (Resend
+refuses a key reused with other words), and the words are dropped once it is sent. But a
+kept email goes only to the address and the booking it was made for: each row keeps its
+recipient and what it was made from (a guest's email, the booking's revision; the
+arrivals report, a hash of what it says), and one whose recipient or basis is not the
+current one is never sent. A new email, with an ID of its own, takes its place, or none
+when the job finds it no longer wanted (the booking cancelled, the stay moved), and the
+words kept are dropped. One run at a time hands a delivery to the mailer: once the email is
+made it claims the row, in one transaction that takes the row only as it was read and checks
+the recipient and basis, so a second run of the job, or giving the email up, meanwhile
+returns an error and is tried again; giving it up while a replacement is made wins. In the
+same transaction the guest emails' `Check` locks the booking and reads it again: an email
+for a booking cancelled, or changed, since its job read it is not claimed, and the job, tried
+again, gives it up or makes it anew. The claim lasts ten minutes from that write, and the
+mailer is given what is left of it, less a minute, so two runs never send at once. A run that
+stopped while sending leaves a claim that runs out, and the next sends the same email with
+the same ID, sent once only if the mailer honours that ID. The email goes to the
+delivery's address alone: a mailable that names recipients of its own is refused. A guest
+asking for a new link gets a few a day at most, per booking and per email address.
+
+**The clock's work is a schedule.** Laravel Go's scheduler counts in UTC, and the house's
+times are its own (the server's `TZ`), which can be half an hour off UTC. So the house's
+tasks are looked at every minute and run once a house day from their local time,
+remembered in the shared cache, which also makes up a minute the scheduler missed:
+
+```go
+func Schedule(_ context.Context, s *schedule.Schedule) {
+	s.Call("fernhallow pre-arrival emails", AtHouseTime("pre-arrival", 9, 0, QueuePreArrivalMail)).EveryMinute().OnOneRunner().WithoutOverlapping()
+	s.Call("fernhallow arrivals report", AtHouseTime("arrivals", 6, 0, SendArrivalsReport)).EveryMinute().OnOneRunner().WithoutOverlapping()
+}
+```
+
+The payments' tasks are Pannier's, added for an application with `Config.Payments`:
+
+```go
+func scheduleTasks(_ context.Context, s *schedule.Schedule) { // in pannier/payments
+	s.Command("workflow:recover").EveryMinute().OnOneRunner()
+	s.Command("workflow:prune").Daily().OnOneRunner()
+	s.Call(SweepTask, Sweep).EveryMinute().OnOneRunner().WithoutOverlapping()
+	s.Call(ReconcileTask, Reconcile).Hourly().OnOneRunner().WithoutOverlapping()
+}
+```
+
+**Tests** (Fernhallow's `tests/feature/holds_test.go`, `payments_test.go`, `rereview_test.go`,
+and Pannier's `payments/payments_test.go`) run it all with
+Laravel Go's test helpers: the `sync` queue advances a run as far as it can; the provider's
+webhook goes back into the test's application through `httpclienttest`, signed; a test can
+record a provider payment at a chosen time and deliver its event late, twice, or not at all;
+`client.Travel` past the hold and `workflow:recover` release it; `client.TravelTo` a 09:00
+in the server's zone checks the schedule. They pass with `TZ=Asia/Tokyo` and
+`TZ=Asia/Kolkata` too, and on PostgreSQL.
 
 ## Tables
 
@@ -117,7 +218,11 @@ database connection, unless they exist already:
   database queue you configure on the default connection;
 - the workflows': `workflow_runs`, `workflow_steps`, `workflow_waits`, `workflow_resumes`
   and `workflow_attributes`, only for an application that lists workflows in
-  `Config.Workflows`. Adding your first workflow creates them at the next migrate;
+  `Config.Workflows` or takes payments (`Config.Payments`, whose hold is a workflow).
+  Adding your first workflow creates them at the next migrate;
+- the payments' ledger, `pannier_payments` and `pannier_checkouts`, only for an
+  application with `Config.Payments` ([payments.md](payments.md)); like every `pannier_`
+  table, no collection may have their names;
 - the Jobs tool's own `pannier_job_claims`, which keeps a retry that has not settled
   ([Retry](#the-jobs-tool)).
 

@@ -46,30 +46,39 @@ var Rooms = &schema.Collection{
 	SEO:     &schema.SEO{Description: "summary", Image: "photo", Type: seo.TypeWebPage},
 }
 
-// Statuses are a booking's states. Phase 1 takes no payment, so a booking
-// from the site is confirmed at once; holds and payments come with ADR 0050's
-// phase 4.
-var Statuses = []string{"confirmed", "checked_in", "checked_out", "cancelled"}
+// Statuses are a booking's states. A booking from the site starts held:
+// the room is the guest's while they pay the deposit, for
+// BookingPayments.HoldFor (holds.go).
+// Paid, it is confirmed; not paid in time, or given up by the guest, it is
+// released and the room is free again. A booking made in the admin is
+// confirmed at once. Then the actions move it on (actions.go).
+var Statuses = []string{"held", "confirmed", "checked_in", "checked_out", "cancelled", "released"}
 
 // StatusTones colour the statuses wherever the admin shows them: in the
 // table, on the timeline's bars and in its legend.
 var StatusTones = map[string]schema.Tone{
+	"held":        schema.ToneWarning,
 	"confirmed":   schema.ToneSuccess,
 	"checked_in":  schema.ToneStrong,
 	"checked_out": schema.ToneNeutral,
 	"cancelled":   schema.ToneDanger,
+	"released":    schema.ToneNeutral,
 }
+
+// Free are the statuses of a booking that does not hold its room: NoOverlap
+// leaves them out, and so do the booking pages' free nights.
+var Free = []string{"cancelled", "released"}
 
 // Bookings are stays in a room. They are data, not content: no drafts and
 // no publishing, and a history that keeps who changed which fields and when,
 // but not the guests' details (schema.ChangesOnly, the default for data).
 //
-// NoOverlap refuses a second stay in a room on the same nights, unless one
-// of them is cancelled; the "stay fits the room" check refuses more guests
+// NoOverlap refuses a second stay in a room on the same nights, held ones
+// included, unless one of them is cancelled or released; the "stay fits the room" check refuses more guests
 // than the room sleeps and a total that is not the room's rate times the
 // nights. The status is set by the actions only (schema.SetByActions), so
 // a role that may edit bookings but not run Cancel booking cannot cancel
-// one by editing, and only Cancel booking cancels. The "booking total" hook
+// one by editing, and only Cancel booking cancels. The "booking quote" hook
 // (Hooks) fills the total in, and schema.SetByCode keeps it that way: the
 // admin shows it as a value, and neither an editor, the API nor an agent
 // may type one.
@@ -100,13 +109,45 @@ var Bookings = &schema.Collection{
 		schema.LongText("arrival_note", schema.Max(600), schema.Section("Guest"), schema.Help("What the guest wrote about their arrival.")),
 		schema.Decimal("total", 2, schema.Label("Total (£)"), schema.Sidebar, schema.SetByCode,
 			schema.Help("The room's nightly rate times the nights, worked out again when the room or the dates change.")),
+		// The quote (holds.go): the rate and, for a booking from the site,
+		// the deposit due, kept as they were when the booking was made, so
+		// a rate changed meanwhile changes neither what the guest pays nor
+		// what their emails say. Worked out again with the total.
+		schema.Decimal("rate", 2, schema.Label("Nightly rate (£)"), schema.Sidebar, schema.SetByCode,
+			schema.Help("The room's rate when the booking was made, or when its room or dates last changed.")),
+		schema.Decimal("deposit_due", 2, schema.Label("Deposit due (£)"), schema.Private, schema.SetByCode, schema.Section("Payment"),
+			schema.Help("What the guest pays online to confirm a booking from the site: the first night.")),
+		// The deposit (holds.go): what the payment provider says, never a
+		// card's details. Private, so only roles that may see private
+		// details read the references and amounts; set by the
+		// application's code, so nobody types them.
+		schema.DateTime("hold_expires_at", schema.Label("Held until"), schema.Section("Payment"), schema.SetByCode,
+			schema.Help("A booking from the site is the guest's until then while they pay the deposit, and released if they do not.")),
+		schema.Decimal("deposit", 2, schema.Label("Deposit paid (£)"), schema.Private, schema.SetByCode, schema.Section("Payment"),
+			schema.Help("Taken online when the guest booked: the first night. The rest is paid on arrival.")),
+		schema.Text("payment_ref", schema.Label("Payment reference"), schema.Max(80), schema.Private, schema.SetByCode, schema.Section("Payment"),
+			schema.Help("The payment provider's reference for the deposit.")),
+		schema.Text("refund_ref", schema.Label("Refund reference"), schema.Max(80), schema.Private, schema.SetByCode, schema.Section("Payment"),
+			schema.Help("The provider's reference for the deposit's refund: after Refund deposit, or a payment that came too late.")),
+		// The booking's revision (holds.go, links.go): it counts the
+		// changes to the guest and the stay, so a change ends the guest's
+		// earlier links and the payment pages opened before it.
+		schema.Integer("revision", schema.Private, schema.SetByCode, schema.Section("Payment"),
+			schema.Help("Counts the changes to the guest, the room, the dates and the guests. Each ends the booking's earlier links and payment pages: Resend confirmation sends the guest a new link.")),
+		// When the emails went (mail.go, arrivals.go), which the jobs that
+		// send them record, so the history shows them and a second run of
+		// the schedule sends nothing twice.
+		schema.DateTime("confirmation_sent", schema.Label("Confirmation sent"), schema.Section("Emails"), schema.SetByCode),
+		schema.DateTime("pre_arrival_sent", schema.Label("Pre-arrival email sent"), schema.Section("Emails"), schema.SetByCode,
+			schema.Help("Two days before the stay, at 9 in the morning. Cleared when the stay moves to another day.")),
 	},
 	Columns: []string{"reference", "room", "check_in", "check_out", "status", "total"},
 	Rules: []schema.WriteRule{
 		// First, so a cancelled booking brought back by hand hears why
 		// rather than whose stay it now overlaps.
 		schema.CheckFunc("cancelled by Cancel booking only", cancelledByAction),
-		schema.NoOverlap("room", "check_in", "check_out", schema.Unless(schema.Eq("status", "cancelled"))),
+		schema.CheckFunc("holds belong to payments", holdsByPayments),
+		schema.NoOverlap("room", "check_in", "check_out", schema.Unless(schema.In("status", "cancelled", "released"))),
 		schema.CheckFunc("stay fits the room", stayFits),
 	},
 	// The bookings calendar (ADR 0050, section 4): the rooms down the side
@@ -131,50 +172,122 @@ var Bookings = &schema.Collection{
 
 // Hooks are Fernhallow's own hooks (docs/hooks.md in Pannier's repository).
 var Hooks = []pannier.Hook{{
-	Name:        "booking total",
+	Name:        "booking quote",
 	Collection:  Bookings.Name,
 	Ops:         []version.Op{version.Created, version.Updated},
-	BeforeWrite: fillTotal,
+	BeforeWrite: quote,
 }}
 
-// fillTotal sets a booking's total to the room's rate times the nights, on
-// a create and whenever the room or the dates change, so an old booking
-// keeps the price it was made at when the rates change.
-func fillTotal(ctx context.Context, e *store.Event) error {
+// Pannier's payments add their own hooks on bookings (holds.go): a booking
+// created held gets its hold_expires_at and its hold's process, and one
+// changed, or held no more, has its open payment pages expired at the
+// provider.
+
+// terms are what a booking's revision covers: the guest, and the stay its
+// quote is for.
+type terms struct {
+	Room, CheckIn, CheckOut string
+	Guests                  int
+	Name, Email             string
+}
+
+// termsOf reads a booking's terms, from values over the record as it was,
+// in one form whatever form each value comes in (an ID or an expanded
+// room, a date or a time, an email in any case).
+func termsOf(previous store.Record, values schema.Values) terms {
+	get := func(name string) any {
+		if v, ok := values[name]; ok {
+			return v
+		}
+		return previous[name]
+	}
+	day := func(name string) string {
+		if d := ToDate(get(name)); !d.IsZero() {
+			return d.Format(time.DateOnly)
+		}
+		return ""
+	}
+	return terms{
+		Room: idOf(get("room")), CheckIn: day("check_in"), CheckOut: day("check_out"), Guests: toInt(get("guests")),
+		Name: strings.TrimSpace(str(get("guest_name"))), Email: strings.ToLower(strings.TrimSpace(str(get("guest_email")))),
+	}
+}
+
+// Matches reports whether booking b is now the guest and the stay that
+// values (a booking form's) ask for: the booking form, sent again with its
+// key, shows the booking it made only then (handlers/booking.go).
+func Matches(b store.Record, values map[string]any) bool {
+	return termsOf(b, nil) == termsOf(nil, values)
+}
+
+// quote keeps a booking's revision and price. A new booking gets revision
+// 1 and its quote: the total, the room's rate times the nights, with the
+// rate and, for a booking held for its deposit, the deposit due. An update
+// that changes the guest or the stay, compared with the record as it was
+// (the admin sends every field it shows, changed or not), counts a new
+// revision; one that changes the room or the dates also gets a new quote.
+// Anything else keeps both, so a note edited after a rate rise leaves the
+// price the booking was made at. A stay moved to another day is due its
+// pre-arrival email again. e.Previous is the booking as the write found it
+// under its row's lock (Pannier's store takes it before reading), so two
+// edits at once on PostgreSQL count one revision each, in turn.
+func quote(ctx context.Context, e *store.Event) error {
 	v := e.Values
-	if e.Op == version.Updated && !anyOf(v, "room", "check_in", "check_out") {
+	before, after := termsOf(e.Previous, nil), termsOf(e.Previous, v)
+	switch {
+	case e.Op == version.Created:
+		v["revision"] = 1
+	case before == after:
 		return nil
+	default:
+		v["revision"] = toInt(e.Previous["revision"]) + 1
+		if before.Room == after.Room && before.CheckIn == after.CheckIn && before.CheckOut == after.CheckOut {
+			return nil
+		}
+		if before.CheckIn != after.CheckIn {
+			v["pre_arrival_sent"] = nil
+		}
 	}
 	stay, err := stayOf(ctx, e, v)
 	if err != nil || stay.Room == nil {
 		return err // a missing room is the database checks' to refuse
 	}
 	if stay.Nights > 0 {
-		v["total"] = stay.Total()
+		v["total"], v["rate"] = stay.Total(), stay.Room.Rate
+		if status, ok := v["status"]; ok && status == "held" || !ok && e.Previous["status"] == "held" {
+			v["deposit_due"] = stay.Deposit()
+		}
 	}
 	return nil
-}
-
-// anyOf reports whether values names one of the fields.
-func anyOf(values schema.Values, names ...string) bool {
-	return slices.ContainsFunc(names, func(n string) bool { _, ok := values[n]; return ok })
 }
 
 // stayFits is the "stay fits the room" rule: the guests fit the room, and
 // the total is the room's rate times the nights. It runs in the write's
 // transaction, after NoOverlap, for every caller: the site, the admin and
-// the API.
+// the API. It checks a new stay, and a stay whose room, guests or nights
+// change; a hold being confirmed is checked again for its guests, as the
+// room may sleep fewer since (its total is its frozen quote, and stays).
+// Never a change of status otherwise, or of anything else, so a room made
+// smaller since never stops a booking being released, cancelled or
+// checked out.
 func stayFits(ctx context.Context, row schema.Row) error {
+	changed := func(names ...string) bool {
+		return row.Mode != schema.Update || slices.ContainsFunc(names, func(n string) bool { return slices.Contains(row.Changed, n) })
+	}
+	confirming := row.Mode == schema.Update && row.Previous["status"] == "held" && row.Values["status"] == "confirmed"
+	if !changed("room", "guests", "check_in", "check_out", "total") && !confirming {
+		return nil
+	}
 	room, err := RoomOf(ctx, fmt.Sprint(row.Values["room"]))
 	if err != nil || room == nil {
 		return err
 	}
 	if guests := toInt(row.Values["guests"]); guests < 1 {
 		return store.Invalid("guests", "A booking is for one guest or more.")
-	} else if guests > room.Sleeps {
+	} else if guests > room.Sleeps && (changed("room", "guests") || confirming) {
 		return store.Invalid("guests", fmt.Sprintf("%s sleeps %d.", room.Name, room.Sleeps))
 	}
-	if row.Mode == schema.Update && !slices.ContainsFunc([]string{"room", "check_in", "check_out", "total"}, func(n string) bool { return slices.Contains(row.Changed, n) }) {
+	if !changed("room", "check_in", "check_out", "total") {
 		return nil
 	}
 	nights := Nights(ToDate(row.Values["check_in"]), ToDate(row.Values["check_out"]))
@@ -217,6 +330,35 @@ func cancelledByAction(ctx context.Context, row schema.Row) error {
 		return store.Invalid("status", "Use Cancel booking to cancel a booking: it frees the room and records why.")
 	}
 	return store.Invalid("status", "A cancelled booking stays cancelled. Make a new booking for the guest instead.")
+}
+
+// holdsByPayments keeps a hold's way out to the payments' code: a booking
+// is released only from held, and only by code (Pannier's payments),
+// never by a person or an action; a released
+// booking stays released, and nobody but that code confirms a hold.
+// Editing the status in the admin, the API or by an agent is refused
+// before this rule, by SetByActions; it stays here too, so the rule holds
+// on its own.
+func holdsByPayments(ctx context.Context, row schema.Row) error {
+	before, _ := row.Previous["status"].(string)
+	after, _ := row.Values["status"].(string)
+	if before == after || (before != "held" && before != "released" && after != "released") {
+		return nil
+	}
+	o, _ := audit.OriginOf(ctx)
+	switch o.Via {
+	case audit.Admin, audit.API, audit.Agent, audit.Action:
+		// A person, editing or running an action.
+	default:
+		if before == "released" || (after == "released" && before != "held") {
+			return store.Invalid("status", "A booking is released only from held, and stays released.")
+		}
+		return nil // the payments' process, the seed or a command
+	}
+	if before == "released" {
+		return store.Invalid("status", "A released hold stays released. Make a new booking for the guest instead.")
+	}
+	return store.Invalid("status", "A held booking is confirmed when its deposit is paid, and released when it is not.")
 }
 
 // RoomRate is what the booking rules and pages need of a room: its name, who

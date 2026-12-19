@@ -51,7 +51,9 @@ pannier    (root) The Laravel Go package: the public API and the glue that wires
           rendering helpers (rendering.go), the site's addresses, search
           engine metadata, sitemaps, redirects, menus and strings (site.go,
           seo*.go, sitemap.go, redirects*.go, menus.go, strings.go), forms
-          (forms*.go) and seeds (seed*.go): see below. No package in
+          (forms*.go), seeds (seed*.go) and mail sent once to whom it is
+          meant (mail_once.go): see below. Config.Payments is an interface
+          (payments.go), so the root package never imports payments. No package in
           internal/ imports it but the test helpers; each gets what it needs
           as values (a struct of dependencies or a few functions), which the
           architecture test checks.
@@ -151,6 +153,18 @@ mailer            Mail transports on Laravel Go's mail.Transport: SMTP on net/sm
                   mailer.Logger service. Imports nothing of Pannier's but
                   internal/netguard, so applications may use it alone; the core
                   packages do not import it.
+payments          One-off payments for records and full refunds through the
+                  application's provider (ADR 0050; docs/payments.md): the
+                  Provider interface, a collection's declaration, the ledger
+                  (pannier_payments, pannier_checkouts), settlement under the
+                  record's row lock, refunds recorded as decisions, the sweep,
+                  reconciliation, the hold's workflow and the webhook. It imports
+                  the root package and writes records through the local API as
+                  the system; Pannier installs it through Config.Payments, so an
+                  application without payments does not compile it.
+payments/fakepay  A pretend provider (payments.Provider and a Laravel Go package
+                  with its tables, page, routes, webhook job and retries), for
+                  development, tests and the starters.
 internal/fakesmtp A scripted SMTP server for tests.
 tests/            The black-box tests of the root package, over HTTP (package tests).
 internal/testkit  Their shared helpers: the test application, tokens, sign-in, the
@@ -215,7 +229,9 @@ so an implementation that moves out of the root gets what it needs as values.
    role hides is refused, hidden sub-fields of items get their stored values back by
    `_key`; once validated, a value that changes a read-only or hidden field (or a `When`
    rule clearing one) is refused with a 403 and the reason.
-4. In a transaction, the store runs the `BeforeWrite` hooks (which may change the
+4. In a transaction, the store locks the record's working row (on PostgreSQL; several
+   records by collection, then ID, after a release's row and before any schedule: the
+   order in [docs/hooks.md](docs/hooks.md#locks)), runs the `BeforeWrite` hooks (which may change the
    values, validated again, or stop the write), checks unique values and that related
    records exist, runs the collection's rules (`Collection.Rules`, ADR 0050:
    `NoOverlap` locks its group first; `store/data.go`), writes the row, and calls

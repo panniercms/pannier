@@ -17,29 +17,39 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/payments"
 	"github.com/panniercms/pannier/store"
 
 	"github.com/panniercms/pannier/starters/fernhallow/content"
 )
 
-// The booking pages: four steps, each a plain HTML form that works
+// The booking pages: five steps, each a plain HTML form that works
 // without JavaScript.
 //
 //  1. GET /book: the dates and the number of guests.
 //  2. GET /book/rooms: the rooms, each free or not for those dates.
 //  3. GET /book/details: the guest's name, email and a note; the form
 //     carries a random key.
-//  4. POST /book writes the booking through Pannier's local API, as the
-//     system, with that key as its IdempotencyKey, so a form sent twice
-//     makes one booking. Then GET /book/confirmed/{reference}, at a signed
-//     address only the guest's browser has, shows the reference.
+//  4. POST /book writes the booking held, through Pannier's local API, as
+//     the system, with that key as its IdempotencyKey, so a form sent twice
+//     makes one booking. Then GET /book/stay/{reference}, at a signed
+//     address only the guest has, shows the hold and its
+//     deposit; its Pay button creates a checkout with the payment provider
+//     and sends the guest there (Pay). Back from the provider, the same
+//     page says the payment is being confirmed, or that it failed, with
+//     Try again and Choose other dates (Release).
+//  5. Once the provider's payment is recorded and the booking confirmed
+//     (handlers/payments.go, content/holds.go), the page is the
+//     confirmation with the reference; once the hold has run out, it says
+//     so and offers to book again. The page's addresses follow the guest
+//     and last 30 days (content/links.go).
 //
 // Each step carries the earlier ones' answers in its address or hidden
 // fields, so Back and a reload keep them. The rules that matter are the
 // collection's, checked in the write's transaction whoever writes: a room
-// already taken is refused by NoOverlap and shown on the room step, too
-// many guests by the "stay fits the room" check, shown on the first step.
-// No payment is taken in this phase: a booking is confirmed at once.
+// already taken, or held by a guest who is paying, is refused by NoOverlap
+// and shown on the room step, too many guests by the "stay fits the room"
+// check, shown on the first step.
 
 // maxNights is the longest stay the site takes.
 const maxNights = 28
@@ -50,7 +60,7 @@ const maxNights = 28
 // write or call.
 const maxPerEmail = 3
 
-// Step is one of the four steps in the progress bar.
+// Step is one of the five steps in the progress bar.
 type Step struct {
 	N     int
 	Label string
@@ -68,6 +78,9 @@ type Ask struct {
 	// Room is the chosen room's slug, and Chosen the room.
 	Room   string
 	Chosen store.Record
+	// Quote is a booking's own price, from the fourth step on: the rate,
+	// total and deposit it was made at, whatever the room's rate is now.
+	Quote *content.Quote
 }
 
 // Nights counts the nights of the stay.
@@ -99,12 +112,43 @@ func (a Ask) Link(path string) string {
 	return path
 }
 
-// Total is the price of the chosen room for the stay.
+// Rate is the chosen room's nightly rate, or the booking's.
+func (a Ask) Rate() string {
+	if a.Quote != nil {
+		return a.Quote.Rate
+	}
+	return content.Money(a.Chosen["nightly_rate"])
+}
+
+// Total is the price of the chosen room for the stay, or the booking's.
 func (a Ask) Total() string {
-	if a.Chosen == nil || a.Nights() < 1 {
+	if a.Quote != nil {
+		return a.Quote.Total
+	}
+	return a.stay().Total()
+}
+
+// Deposit is what the stay takes online: the first night.
+func (a Ask) Deposit() string {
+	if a.Quote != nil {
+		return a.Quote.Deposit
+	}
+	return a.stay().Deposit()
+}
+
+// Balance is what is left to pay on arrival.
+func (a Ask) Balance() string {
+	if a.Total() == "" {
 		return ""
 	}
-	return content.Stay{Room: &content.RoomRate{Rate: content.Money(a.Chosen["nightly_rate"])}, Nights: a.Nights()}.Total()
+	return content.Balance(a.Total(), a.Deposit())
+}
+
+func (a Ask) stay() content.Stay {
+	if a.Chosen == nil || a.Nights() < 1 {
+		return content.Stay{}
+	}
+	return content.Stay{Room: &content.RoomRate{Rate: content.Money(a.Chosen["nightly_rate"])}, Nights: a.Nights()}
 }
 
 // Option is a room on the room step.
@@ -117,7 +161,10 @@ type Option struct {
 	FreeFrom time.Time
 	TooSmall bool
 	Total    string
-	Chosen   bool
+	// Deposit and Balance split Total into what is paid online and on
+	// arrival.
+	Deposit, Balance string
+	Chosen           bool
 	// Later is the room step for a stay as long from FreeFrom, in this
 	// room.
 	Later string
@@ -139,14 +186,16 @@ type BookPage struct {
 	Key  string
 	// Today and Latest bound the date fields.
 	Today, Latest string
-	// Step is the step shown, 1 to 4.
+	// Step is the step shown, 1 to 5.
 	Step int
 	// Calendar is what the first step's calendar shows, and MaxGuests
 	// the most guests one room sleeps; on the first step only.
 	Calendar  *Calendar
 	MaxGuests int
-	// Booking is the booking made, on the confirmation.
+	// Booking is the booking made, from the fourth step on.
 	Booking store.Record
+	// Stay is the booking's page from the fourth step on.
+	Stay *StayState
 	// Around are the cards "around the house" from the home page.
 	Around []any
 }
@@ -182,7 +231,7 @@ func newBookPage(r *web.Request, step int, title string, ask Ask) (BookPage, err
 		}
 	}
 	links := []string{ask.Link("/book"), ask.Link("/book/rooms"), ask.Link("/book/details")}
-	for i, name := range []string{"step_dates", "step_room", "step_details", "step_confirmed"} {
+	for i, name := range []string{"step_dates", "step_room", "step_details", "step_deposit", "step_confirmed"} {
 		label, err := text(r, name)
 		if err != nil {
 			return p, err
@@ -335,14 +384,14 @@ func options(r *web.Request, ask Ask) ([]Option, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The stays that are not cancelled from the stay's first night to
-	// four months after it.
+	// The stays that hold their room (held ones too: a guest is paying)
+	// from the stay's first night to four months after it.
 	horizon := ask.CheckIn.AddDate(0, 4, 0)
 	taken := map[string][][2]time.Time{}
 	for b, err := range pannier.From(r).Site().Collection("bookings").
 		Where("check_in", pannier.Lt, horizon.Format(time.DateOnly)).
 		Where("check_out", pannier.Gt, ask.CheckIn.Format(time.DateOnly)).
-		Where("status", pannier.Ne, "cancelled").
+		Where("status", pannier.Nin, content.Free).
 		Fields("id", "room", "check_in", "check_out").Sort("check_in").All(r) {
 		if err != nil {
 			return nil, err
@@ -381,7 +430,9 @@ func options(r *web.Request, ask Ask) ([]Option, error) {
 			}
 		}
 		o.Chosen = o.Chosen && o.Free
-		o.Total = content.Stay{Room: &content.RoomRate{Rate: content.Money(room["nightly_rate"])}, Nights: nights}.Total()
+		stay := content.Stay{Room: &content.RoomRate{Rate: content.Money(room["nightly_rate"])}, Nights: nights}
+		o.Total, o.Deposit = stay.Total(), stay.Deposit()
+		o.Balance = content.Balance(o.Total, o.Deposit)
 		out = append(out, o)
 	}
 	// The rooms that are free first, each group in the rooms' order.
@@ -463,7 +514,7 @@ func calendar(r *web.Request, rooms []store.Record) (*Calendar, error) {
 	for b, err := range pannier.From(r).Site().Collection("bookings").
 		Where("check_in", pannier.Lt, end.Format(time.DateOnly)).
 		Where("check_out", pannier.Gt, from.Format(time.DateOnly)).
-		Where("status", pannier.Ne, "cancelled").
+		Where("status", pannier.Nin, content.Free).
 		Fields("id", "room", "check_in", "check_out").All(r) {
 		if err != nil {
 			return nil, err
@@ -577,9 +628,12 @@ func newKey() string {
 	return hex.EncodeToString(b)
 }
 
-// CreateBooking makes the booking from the details form, as the system,
-// with the form's key as its IdempotencyKey: the same form sent twice
-// returns the first booking. Refusals go back to the step they are about.
+// CreateBooking makes the booking from the details form, held, as the
+// system, with the form's key as its IdempotencyKey: the same form sent
+// twice returns the first booking, and goes on to its page only while it
+// is still the guest and the stay the form asks for. Refusals go back to
+// the step they are about. The guest goes on to the booking's page, to pay
+// the deposit.
 func CreateBooking(r *web.Request) *web.Response {
 	ask, problems, err := parseAsk(r, r.FormValue)
 	if err != nil {
@@ -628,11 +682,14 @@ func CreateBooking(r *web.Request) *web.Response {
 		return detailsStep(r, ask, form, nil, msg, http.StatusTooManyRequests)
 	}
 	values := map[string]any{
-		"room":        ask.Chosen["id"],
-		"check_in":    ask.CheckIn.Format(time.DateOnly),
-		"check_out":   ask.CheckOut.Format(time.DateOnly),
-		"guests":      ask.Guests,
-		"status":      "confirmed",
+		"room":      ask.Chosen["id"],
+		"check_in":  ask.CheckIn.Format(time.DateOnly),
+		"check_out": ask.CheckOut.Format(time.DateOnly),
+		"guests":    ask.Guests,
+		// Held while the guest pays the deposit: the "hold for payment"
+		// hook gives it its expiry and starts its process
+		// (content/holds.go).
+		"status":      "held",
 		"guest_name":  form["guest_name"],
 		"guest_email": form["guest_email"],
 	}
@@ -659,9 +716,18 @@ func CreateBooking(r *web.Request) *web.Response {
 		return detailsStep(r, ask, form, nil, msg, http.StatusConflict)
 	case err != nil:
 		return web.Fail(err)
+	case !content.Matches(rec, values):
+		// The form was sent before, and its booking has changed since:
+		// given to another guest, or moved. Its page is not this form's
+		// to show; a new key makes another booking.
+		form["key"] = ""
+		msg, err := text(r, "error_replaced")
+		if err != nil {
+			return web.Fail(err)
+		}
+		return detailsStep(r, ask, form, nil, msg, http.StatusConflict)
 	}
-	ref, _ := rec["reference"].(string)
-	link, err := urls.SignedRoute(r, "book.confirmed", "reference", ref)
+	link, err := content.GuestLink(r, "book.stay", rec)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -722,30 +788,173 @@ func firstOf(s ...string) string {
 	return ""
 }
 
-// Confirmed is the confirmation, at the signed address CreateBooking
-// redirects to: only the guest's browser has it.
-func Confirmed(r *web.Request) *web.Response {
-	if !r.HasValidSignature() {
-		return NotFound(r)
+// StayState is what the booking's page shows, from the fourth step on.
+type StayState struct {
+	// State is "pay" (held: pay the deposit), "paying" (back from the
+	// provider, or a payment recorded and not yet settled), "failed" (the
+	// payment failed; still held), "refunded" (the payment on the latest
+	// payment page was refunded; still held, pay again), "refunding" (a
+	// payment's refund is not done yet; no Pay meanwhile), "refund_failed"
+	// (the provider could not refund a payment: the house will), "ending"
+	// (the hold's time is up, and a payment taken in time may still be on
+	// its way), "expired" (released), "cancelled" or "confirmed".
+	State string
+	// Refund is how a payment's refund stands on a hold that ended:
+	// payments.Refunding (a payment not yet settled, which will be
+	// refunded, counts too), payments.Unrefundable or payments.Refunded;
+	// "maybe" when none has reached the site but one may still come
+	// (payments.State's Unheard); "" when nothing was taken.
+	Refund payments.RefundState
+	// DepositRefund is how the refund of the deposit stands, or "": the
+	// deposit counts as paid until it is payments.Refunded.
+	DepositRefund payments.RefundState
+	// Until is when the hold ends.
+	Until time.Time
+	// Pay and Release are the signed addresses of the Pay and Choose
+	// other dates forms; Self the page's own, for Check again.
+	Pay, Release, Self string
+	// Deposit, Balance and PaymentRef are the payment's: Deposit is
+	// empty when none was taken, or it was refunded, and Balance is then
+	// the whole price.
+	Deposit, Balance, PaymentRef string
+}
+
+// stayFields are what the booking's page reads of a booking, as the
+// system: its payment's fields and the guest's email, for the guest's key,
+// are private.
+var stayFields = []string{"id", "reference", "room", "check_in", "check_out", "guests", "guest_name", "guest_email", "total", "rate", "status",
+	"hold_expires_at", "deposit_due", "deposit", "payment_ref", "refund_ref", "revision"}
+
+// stayBooking reads the booking of a signed booking's address, for the
+// booking as it is now (its revision), or answers: with the 404 page for
+// an address that is not one, or for the booking as it was before a
+// change; with the expired link's page for an address that has run out.
+func stayBooking(r *web.Request) (store.Record, *web.Response) {
+	err := urls.Verify(r, r.URL)
+	if err != nil && !errors.Is(err, urls.ErrExpired) {
+		return nil, NotFound(r)
 	}
-	b, err := pannier.From(r).Site().Collection("bookings").Where("reference", pannier.Eq, r.PathValue("reference")).
-		Fields("id", "reference", "room", "check_in", "check_out", "guests", "guest_name", "total", "status").Expand("room", "room.photo").First(r)
+	b, err2 := pannier.From(r).System("Booking page").Collection("bookings").Where("reference", pannier.Eq, r.PathValue("reference")).
+		Fields(stayFields...).Expand("room", "room.photo").First(r)
+	if err2 != nil {
+		return nil, failed(r, err2)
+	}
+	if key, err2 := content.GuestKey(r, b); err2 != nil {
+		return nil, web.Fail(err2)
+	} else if r.URL.Query().Get("guest") != key {
+		return nil, NotFound(r)
+	}
 	if err != nil {
-		return failed(r, err)
+		return b, linkExpired(r, b, false)
 	}
-	title, err := text(r, "step_confirmed")
-	if err != nil {
-		return web.Fail(err)
+	return b, nil
+}
+
+// BookingPage is the booking's page, at the signed address CreateBooking
+// redirects to and the guest's emails link to. It shows the hold and its
+// deposit, the payment on its way or failed, the confirmation once paid,
+// or that the hold ended. What it says of payments comes from what is
+// recorded (payments.Collection.State): it waits while a payment is recorded and
+// not settled, or may still be on its way within the hold's grace, and
+// never once a refund has ruled it out.
+func BookingPage(r *web.Request) *web.Response {
+	b, res := stayBooking(r)
+	if res != nil {
+		return res
 	}
-	ask := Ask{CheckIn: content.ToDate(b["check_in"]), CheckOut: content.ToDate(b["check_out"]), Guests: int(toNumber(b["guests"]))}
+	q := content.QuoteOf(b)
+	ask := Ask{CheckIn: content.ToDate(b["check_in"]), CheckOut: content.ToDate(b["check_out"]), Guests: int(toNumber(b["guests"])), Quote: &q}
 	if room, ok := b["room"].(map[string]any); ok {
 		ask.Chosen = room
 		ask.Room, _ = room["slug"].(string)
 	}
-	p, err := newBookPage(r, 4, title, ask)
+	pays, err := content.BookingPayments.State(r, b)
 	if err != nil {
 		return web.Fail(err)
 	}
-	p.Booking = b
-	return web.View("book.confirmed", p).WithHeader("Cache-Control", "no-store")
+	st := &StayState{Until: content.ToTime(b["hold_expires_at"]).In(time.Local), Refund: pays.Refund, DepositRefund: pays.OwnRefund}
+	switch {
+	case pays.Undecided && (st.Refund == "" || st.Refund == payments.Refunded):
+		st.Refund = payments.Refunding
+	case st.Refund == "" && pays.Unheard:
+		st.Refund = "maybe"
+	}
+	// The deposit counts as paid until the provider says it is refunded.
+	st.Deposit, st.PaymentRef = content.Money(b["deposit"]), fmt.Sprint(orNil(b["payment_ref"]))
+	if refunded, _ := b["refund_ref"].(string); refunded != "" || pays.OwnRefund == payments.Refunded {
+		st.Deposit, st.PaymentRef, st.DepositRefund = "", "", ""
+	}
+	st.Balance = content.Balance(q.Total, st.Deposit)
+	step, title := 4, "step_deposit"
+	switch b["status"] {
+	case "held":
+		switch payment := r.URL.Query().Get("payment"); {
+		case pays.Undecided:
+			st.State = "paying"
+		case pays.Refund == payments.Unrefundable:
+			st.State = "refund_failed"
+		case pays.Refund == payments.Refunding:
+			st.State = "refunding"
+		case pays.Unresolved():
+			// A payment page known to be paid whose payment is not
+			// recorded yet: waiting, never Pay or "Nothing was taken".
+			st.State = "paying"
+		case !date.Now(r).Before(st.Until):
+			st.State = "ending"
+		case pays.LatestRefunded:
+			st.State = "refunded"
+		case payment == "done":
+			st.State = "paying"
+		case payment == "failed":
+			st.State = "failed"
+		default:
+			st.State = "pay"
+		}
+	case "released":
+		st.State, title = "expired", "expired_title"
+	case "cancelled":
+		st.State, title = "cancelled", "cancelled_title"
+	default:
+		st.State, step, title = "confirmed", 5, "step_confirmed"
+	}
+	if slices.Contains([]string{"pay", "failed", "paying", "refunded", "ending", "refunding"}, st.State) {
+		if st.Pay, err = content.GuestLink(r, "book.pay", b); err != nil {
+			return web.Fail(err)
+		}
+		if st.Release, err = content.GuestLink(r, "book.release", b); err != nil {
+			return web.Fail(err)
+		}
+		if st.Self, err = content.GuestLink(r, "book.stay", b, "payment", "done"); err != nil {
+			return web.Fail(err)
+		}
+	}
+	if title, err = text(r, title); err != nil {
+		return web.Fail(err)
+	}
+	p, err := newBookPage(r, step, title, ask)
+	if err != nil {
+		return web.Fail(err)
+	}
+	p.Booking, p.Stay = b, st
+	view := "book.stay"
+	if st.State == "confirmed" {
+		view = "book.confirmed"
+	}
+	return web.View(view, p).WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer")
+}
+
+func orNil(v any) any {
+	if v == nil {
+		return ""
+	}
+	return v
+}
+
+// backToStay sends the guest to the booking's page.
+func backToStay(r *web.Request, b store.Record, params ...any) *web.Response {
+	link, err := content.GuestLink(r, "book.stay", b, params...)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.Redirect(link).WithStatus(http.StatusSeeOther)
 }

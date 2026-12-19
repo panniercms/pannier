@@ -2,6 +2,9 @@ package content
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -12,6 +15,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/payments"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 )
@@ -33,6 +37,7 @@ const (
 	CheckOut         = "fernhallow.check-out"
 	CancelBooking    = "fernhallow.cancel"
 	ResendMail       = "fernhallow.resend-confirmation"
+	RefundDeposit    = "fernhallow.refund-deposit"
 	cancelReasonName = "reason"
 )
 
@@ -71,17 +76,53 @@ var Actions = []pannier.Action{
 	},
 	{
 		// The confirmation email again, such as when the guest cannot
-		// find it. It changes nothing: the job goes on the queue once the
-		// run's transaction commits.
+		// find it, with a new link to their booking's page. It changes
+		// nothing: the job goes on the queue once the run's transaction
+		// commits, with a key of its own, so it sends though the email
+		// went before.
 		ID: ResendMail, Collection: Bookings.Name, Label: "Resend confirmation", Icon: "send",
 		Done: "The confirmation is on its way to the guest",
 		When: status("confirmed", "checked_in"),
 		Run: func(ctx context.Context, _ *pannier.Content, rec store.Record, _ pannier.ActionInput) (pannier.ActionResult, error) {
-			job := SendConfirmation{BookingID: rec["id"].(string)}
+			job := SendConfirmation{BookingID: rec["id"].(string), Resend: newKey()}
 			return pannier.ActionResult{}, db.AfterCommit(ctx, func(ctx context.Context) error {
 				_, err := queue.Dispatch(ctx, job)
 				return err
 			})
+		},
+	},
+	{
+		// The deposit back to the guest, such as after a cancellation
+		// in good time. Pannier's payments record the refund as decided,
+		// and once the run is saved ask the payment provider, then
+		// record the refund's reference; the booking is otherwise
+		// unchanged. The provider's idempotency key is the payment's
+		// (payments.RefundKey), so a retry, the sweep asking again, or a
+		// payment refunded automatically, refunds once. Not the front
+		// desk's.
+		ID: RefundDeposit, Collection: Bookings.Name, Label: "Refund deposit…", Icon: "rotate-ccw",
+		Tone:    pannier.ActionDanger,
+		Confirm: "Refund the deposit of £{deposit} for {reference} to {guest_name}? The booking itself does not change.",
+		Done:    "The refund is on its way to the guest",
+		When: func(ctx context.Context, c *pannier.Content, rec store.Record) bool {
+			ref, _ := rec["payment_ref"].(string)
+			refunded, _ := rec["refund_ref"].(string)
+			if ref == "" || refunded != "" || !status("confirmed", "cancelled")(ctx, c, rec) {
+				return false
+			}
+			decided, err := payments.RefundDecided(ctx, ref)
+			return err == nil && !decided
+		},
+		Run: func(ctx context.Context, _ *pannier.Content, rec store.Record, _ pannier.ActionInput) (pannier.ActionResult, error) {
+			err := BookingPayments.RefundPayment(ctx, rec, "Refunded with Refund deposit.")
+			if errors.Is(err, payments.ErrNotItsPayment) {
+				// A reference the site's payments did not take for this
+				// booking: the demo content's, one imported, or one that
+				// is another booking's. Nothing is refunded; the house
+				// checks at the provider before refunding anything there.
+				return pannier.ActionResult{}, store.Invalid("payment_ref", "This payment reference was not taken through the site's payments for this booking, so nothing was refunded. It may be another booking's. In the payment provider's dashboard, check that the payment is this booking's, for this amount, and not refunded already, before refunding it there.")
+			}
+			return pannier.ActionResult{}, err
 		},
 	},
 }
@@ -128,6 +169,13 @@ func setStatus(to string) func(context.Context, *pannier.Content, store.Record, 
 		_, err := c.Collection(Bookings.Name).Update(ctx, rec["id"].(string), map[string]any{"status": to})
 		return pannier.ActionResult{}, err
 	}
+}
+
+// newKey is a random key, such as a resent email's.
+func newKey() string {
+	b := make([]byte, 12)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 // withNote adds a reason to the origin of the run's changes, which the

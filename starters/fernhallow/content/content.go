@@ -124,9 +124,14 @@ var Pannier = pannier.MustNew(pannier.Config{
 	AdminTranslations: lang.Files,
 	// Hooks fill in a booking's total from the room's rate (bookings.go).
 	Hooks: Hooks,
-	// Check in, Check out, Cancel booking and Resend confirmation, the
-	// bookings' record actions (actions.go).
+	// Check in, Check out, Cancel booking, Resend confirmation and Refund
+	// deposit, the bookings' record actions (actions.go).
 	Actions: Actions,
+	// Held bookings and their deposit, through the pretend payment
+	// provider (holds.go): Pannier creates the payments' tables and the
+	// workflow tables, registers each hold's process, which Settings →
+	// Jobs shows, its scheduled tasks and the provider's webhook.
+	Payments: Payments,
 	// Image sizes for the site. small, thumb, card and wide share one
 	// shape (3:2), so a srcset of them lets the browser pick by width; on
 	// phones partials/picture.html offers only small and thumb, which

@@ -21,7 +21,9 @@
           {{- if or $s.email $s.phone}}
           <li>{{str "next_change"}} {{with $s.email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}{{if and $s.email $s.phone}}, {{end}}{{with $s.phone}}<a href="tel:{{.}}">{{.}}</a>{{end}}</li>
           {{- end}}
-          <li>{{str "no_payment"}}</li>
+          {{- with .Stay}}{{if .Deposit}}
+          <li>{{if eq .Balance "0.00"}}{{str "next_paid_all" "deposit" (gbp .Deposit) "payment" .PaymentRef}}{{else}}{{str "next_paid" "deposit" (gbp .Deposit) "payment" .PaymentRef "balance" (gbp .Balance)}}{{end}}</li>
+          {{- end}}{{end}}
         </ul>
         <div class="actions"><a class="btn btn--ghost" href="/">{{str "back_home"}}</a><a class="btn btn--primary" href="/rooms">{{str "see_rooms"}}</a></div>
       </div>

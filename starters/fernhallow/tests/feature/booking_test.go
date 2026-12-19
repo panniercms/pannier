@@ -3,21 +3,27 @@ package feature_test
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"html"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
 	"go.laravel.com/mailtest"
 	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
+	"go.laravel.com/workflow"
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/store"
 
+	"github.com/panniercms/pannier/payments/fakepay"
 	"github.com/panniercms/pannier/starters/fernhallow/content"
 	"github.com/panniercms/pannier/starters/fernhallow/tests"
 )
@@ -45,51 +51,143 @@ func booking(t *testing.T, client *laraveltest.Client, ref string) store.Record 
 	return b
 }
 
-// referenceOf reads the reference from the confirmation's address.
+// referenceOf reads the reference from the booking page's address, where
+// the details form sends the guest.
 func referenceOf(t *testing.T, res *webtest.Response) string {
 	t.Helper()
 	loc := res.Header.Get("Location")
 	u, err := url.Parse(loc)
-	if err != nil || !strings.HasPrefix(u.Path, "/book/confirmed/") || u.Query().Get("signature") == "" {
-		t.Fatalf("not a signed confirmation address: %q", loc)
+	if err != nil || !strings.HasPrefix(u.Path, "/book/stay/") || u.Query().Get("signature") == "" {
+		t.Fatalf("not a signed booking page's address: %q", loc)
 	}
-	return strings.TrimPrefix(u.Path, "/book/confirmed/")
+	return strings.TrimPrefix(u.Path, "/book/stay/")
+}
+
+// hold sends the details form and returns the booking's reference and its
+// page's address: the booking is held, waiting for its deposit.
+func hold(t *testing.T, client *laraveltest.Client, form url.Values) (ref, page string) {
+	t.Helper()
+	res := client.WithoutRedirects().Post("/book", form).AssertStatus(http.StatusSeeOther)
+	return referenceOf(t, res), res.Header.Get("Location")
+}
+
+// book holds a stay and pays its deposit, as a guest does: the booking is
+// confirmed. It returns the reference and the booking page's address.
+func book(t *testing.T, client *laraveltest.Client, form url.Values) (ref, page string) {
+	t.Helper()
+	ref, page = hold(t, client, form)
+	payOn(t, client, page, true)
+	return ref, page
+}
+
+// payOn presses the booking page's Pay button and, on the pretend
+// provider's page, pays (or makes the payment fail). It returns where the
+// provider sends the guest back to.
+func payOn(t *testing.T, client *laraveltest.Client, page string, succeed bool) string {
+	t.Helper()
+	if _, seen := faked.LoadOrStore(client, true); !seen {
+		webhooks(t, client)
+	}
+	body := client.Get(page).AssertOK().Body
+	action := ""
+	for _, part := range strings.Split(body, `action="`)[1:] {
+		if a, _, _ := strings.Cut(part, `"`); strings.Contains(a, "/pay?") {
+			action = html.UnescapeString(a)
+		}
+	}
+	if action == "" {
+		t.Fatalf("the booking page has no Pay form")
+	}
+	browser := client.WithoutRedirects()
+	checkout := browser.Post(action, nil).AssertStatus(http.StatusSeeOther).Header.Get("Location")
+	u, err := url.Parse(checkout)
+	if err != nil || u.Path != "/fakepay/checkout" {
+		t.Fatalf("Pay went to %q, not the provider's page", checkout)
+	}
+	client.Get(u.RequestURI()).AssertOK().AssertSee("Demonstration.")
+	button := "/fakepay/checkout/decline"
+	if succeed {
+		button = "/fakepay/checkout/pay"
+	}
+	return browser.Post(button, url.Values{"id": {u.Query().Get("id")}}).AssertStatus(http.StatusSeeOther).Header.Get("Location")
+}
+
+// guestLink is the booking's page for its guest, as its emails link to it.
+func guestLink(t *testing.T, client *laraveltest.Client, ref string, params ...any) string {
+	t.Helper()
+	link, err := content.GuestLink(client.Context(), "book.stay", booking(t, client, ref), params...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return link
+}
+
+// faked are the clients whose webhooks go to their application.
+var faked sync.Map
+
+// webhooks sends the pretend provider's webhooks, signed posts to the
+// site's /webhooks/fakepay, to the test's application, as the provider's
+// servers send them to a site's.
+func webhooks(t *testing.T, client *laraveltest.Client) *httpclienttest.Fake {
+	t.Helper()
+	fake := tests.HTTP(client)
+	fake.Respond("example.com/webhooks/fakepay", httpclienttest.AnswerFunc(func(req *httpclienttest.Request) httpclienttest.Answer {
+		res := client.WithHeader(fakepay.SignatureHeader, req.Header.Get(fakepay.SignatureHeader)).
+			PostJSON("/webhooks/fakepay", json.RawMessage(req.Body))
+		return httpclienttest.Status(res.Status)
+	}))
+	return fake
 }
 
 // A guest books from the first step to the confirmation, with plain
-// forms: dates and guests, a room, their details. The booking is
-// confirmed, its total is the room's rate times the nights, and its
-// reference is BK-<year>-<n>.
+// forms: dates and guests, a room, their details. The booking is held
+// while they pay the first night on the pretend provider's page, then
+// confirmed with the provider's reference; its total is the room's rate
+// times the nights, and its reference is BK-<year>-<n>.
 func TestBookingAStay(t *testing.T) {
 	client := tests.Seeded(t)
 	in, out := day(0), day(3)
 	client.Get("/book").AssertOK().
 		AssertSee(`<form class="stepform datesform" method="get" action="/book/rooms"`).
-		AssertSee(`aria-current="step"`).AssertSee("Dates and guests")
+		AssertSee(`aria-current="step"`).AssertSee("Dates and guests").AssertSee("Step 1 of 5: Dates and guests")
 	client.Get("/book/rooms?check_in=" + in + "&check_out=" + out + "&guests=2").AssertOK().
 		AssertSee("Choose a room").AssertSee("3 nights, 2 guests").
-		AssertSee(`value="orchard"`).AssertSee("£435").AssertSee("£585") // Orchard and Riverside for 3 nights
+		AssertSee(`value="orchard"`).AssertSee("£435").AssertSee("£585"). // Orchard and Riverside for 3 nights
+		AssertSee(`data-deposit="£145" data-balance="£290"`)
 	page := client.Get("/book/details?check_in=" + in + "&check_out=" + out + "&guests=2&room=orchard").AssertOK().
 		AssertSee(`method="post" action="/book"`).AssertSee(`name="key"`).AssertSee("Your stay").
-		AssertSee("3 × £145").AssertSee("Pay on arrival")
+		AssertSee("3 × £145").AssertSee("Deposit today").AssertSee("Pay on arrival").AssertSee("£290").
+		AssertSee("Hold the room and pay")
 	key := between(page.Body, `name="key" value="`, `"`)
 	if len(key) < 16 {
 		t.Fatalf("the details form has no key: %q", key)
 	}
-	browser := client.WithoutRedirects()
-	res := browser.Post("/book", details("orchard", in, out, "2", key)).AssertStatus(http.StatusSeeOther)
-	ref := referenceOf(t, res)
+	ref, stay := hold(t, client, details("orchard", in, out, "2", key))
 	if !strings.HasPrefix(ref, "BK-"+time.Now().UTC().Format("2006")+"-") {
 		t.Errorf("reference %q, want BK-<year>-<n>", ref)
 	}
 	b := booking(t, client, ref)
-	if b["status"] != "confirmed" || b["total"] != "435.00" || b["guest_email"] != "ada@example.com" {
-		t.Errorf("booking %v: want confirmed, 435.00, the guest's email", b)
+	if b["status"] != "held" || b["total"] != "435.00" || b["guest_email"] != "ada@example.com" || b["hold_expires_at"] == nil {
+		t.Errorf("booking %v: want held until a time, 435.00, the guest's email", b)
 	}
-	client.Get(res.Header.Get("Location")).AssertOK().
-		AssertSee(ref).AssertSee("Thank you, Ada Lovelace").AssertSee("Your room is booked").AssertSee("£435")
-	// The confirmation is only at its signed address.
-	client.Get("/book/confirmed/" + ref).AssertNotFound()
+	client.Get(stay).AssertOK().
+		AssertSee(ref).AssertSee("Your room is held, Ada Lovelace").AssertSee("Pay the deposit to confirm").
+		AssertSee("Pay the £145 deposit").AssertSee("Step 4 of 5: Deposit").AssertSee("Held until ")
+	// Back from the provider before the webhook has come: the page says
+	// the payment is being confirmed, and checks again by itself.
+	client.Get(guestLink(t, client, ref, "payment", "done")).AssertOK().AssertSee("Confirming your payment").AssertSee(`data-state="paying"`).
+		AssertSee("Check again").AssertDontSee(`http-equiv="refresh"`)
+	back := payOn(t, client, stay, true)
+	b = booking(t, client, ref)
+	if b["status"] != "confirmed" || b["deposit"] != "145.00" || !strings.HasPrefix(fmt.Sprint(b["payment_ref"]), "fp_") || b["hold_expires_at"] != nil {
+		t.Fatalf("booking %v: want confirmed with the deposit and the provider's reference", b)
+	}
+	client.Get(back).AssertOK().
+		AssertSee(ref).AssertSee("Thank you, Ada Lovelace").AssertSee("Your room is booked").AssertSee("£435").
+		AssertSee("Deposit paid").AssertSee("We have taken your deposit of £145, payment reference " + b["payment_ref"].(string) + ". The rest, £290, is paid when you arrive.").
+		AssertSee("Step 5 of 5: Confirmed")
+	// The booking's page is only at its signed address.
+	client.Get("/book/stay/" + ref).AssertNotFound()
 }
 
 // The same form sent twice makes one booking: the second send gets the
@@ -100,6 +198,11 @@ func TestADoubleSubmitMakesOneBooking(t *testing.T) {
 	form := details("hayloft", day(10), day(12), "2", "a-key-for-the-double-submit-test")
 	first := referenceOf(t, browser.Post("/book", form).AssertStatus(http.StatusSeeOther))
 	second := referenceOf(t, browser.Post("/book", form).AssertStatus(http.StatusSeeOther))
+	// One booking, and one process waiting for its deposit.
+	runs, err := workflow.Runs(client.Context(), workflow.Filter{Workflow: "pannier.payments.hold"})
+	if err != nil || len(runs) != 1 {
+		t.Fatalf("processes %v, %v; want one", runs, err)
+	}
 	if first != second {
 		t.Errorf("the second send made %s, not the first booking %s", second, first)
 	}
@@ -117,8 +220,8 @@ func TestADoubleSubmitMakesOneBooking(t *testing.T) {
 }
 
 // A room booked between choosing it and confirming is refused by the
-// collection's NoOverlap rule, and the guest is back on the room step with
-// a friendly message, the room shown as booked.
+// collection's NoOverlap rule, held ones included, and the guest is back
+// on the room step with a friendly message, the room shown as booked.
 func TestAnOverlappingBookingIsRefused(t *testing.T) {
 	client := tests.Seeded(t)
 	browser := client.WithoutRedirects()
@@ -224,14 +327,18 @@ func TestTheTotalIsComputed(t *testing.T) {
 	}
 }
 
-// A new booking queues the confirmation email, which carries only the
-// booking's ID; the job sends it to the guest with the reference and the
-// stay. The demo's seeded bookings send nothing.
+// A booking queues the confirmation email when it is confirmed, once its
+// deposit is paid, not while it is held; the job carries only the
+// booking's ID, and sends it to the guest with the reference, the stay and
+// the deposit paid, then records when it went. The demo's seeded bookings
+// send nothing.
 func TestTheConfirmationEmailIsQueuedAndSent(t *testing.T) {
 	client := tests.Seeded(t)
 	jobs := queuetest.New(client, queuetest.Only(content.SendConfirmation{}))
 	jobs.AssertNothingPushed()
-	ref := referenceOf(t, client.WithoutRedirects().Post("/book", details("garden", day(80), day(82), "2", "mail-test-key-000001")).AssertStatus(http.StatusSeeOther))
+	ref, stay := hold(t, client, details("garden", day(80), day(82), "2", "mail-test-key-000001"))
+	jobs.AssertNothingPushed()
+	payOn(t, client, stay, true)
 	b := booking(t, client, ref)
 	jobs.AssertPushedTimes[content.SendConfirmation](1)
 	jobs.AssertPushed(func(j queuetest.Job[content.SendConfirmation]) bool { return j.Job.BookingID == b["id"] })
@@ -240,14 +347,31 @@ func TestTheConfirmationEmailIsQueuedAndSent(t *testing.T) {
 	client.Attempt(content.SendConfirmation{BookingID: b["id"].(string)}).AssertSucceeded()
 	sent.AssertSent(func(m content.Confirmation, e *mail.Email) bool {
 		return e.HasTo("ada@example.com") && m.Reference == ref && m.Room == "Garden" && m.Total == "270.00" &&
-			strings.Contains(e.Subject, ref) && strings.Contains(e.HTML, "Your stay is booked</h1>") &&
+			e.Subject == "Your stay at Fernhallow House: "+ref && strings.Contains(e.HTML, "Your stay is booked</h1>") &&
 			// Amounts as the site writes them, and where the house is.
 			strings.Contains(e.HTML, "2 nights at £135") && strings.Contains(e.HTML, ">£270<") &&
+			strings.Contains(e.HTML, "Deposit paid ("+m.PaymentRef+")") && strings.Contains(e.HTML, ">−£135<") &&
+			strings.Contains(e.HTML, "To pay on arrival</td>") &&
 			strings.Contains(e.HTML, "Find us at Mill Lane, Combe Ashley, Devon.") &&
 			// The heading greets no one by name: a form filled in with
 			// someone else's address does not put words in the house's mouth.
 			!strings.Contains(e.HTML, "Ada Lovelace")
 	})
+	if booking(t, client, ref)["confirmation_sent"] == nil {
+		t.Error("the job did not record when the email went")
+	}
+	// A booking made in the admin is confirmed when made, and gets it then.
+	ctx := client.Context()
+	room, err := pannier.From(ctx).System("Feature test").Collection("rooms").Where("slug", pannier.Eq, "mill").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pannier.From(ctx).System("Feature test").Collection("bookings").Create(ctx, map[string]any{
+		"room": room["id"], "check_in": day(90), "check_out": day(91), "guests": 1, "guest_name": "By phone", "guest_email": "phone@example.com",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	jobs.AssertPushedTimes[content.SendConfirmation](2)
 }
 
 // One guest email gets maxPerEmail bookings a day; the next is asked to
@@ -370,9 +494,9 @@ func TestTheRoomStepPutsTheFreeRoomsFirst(t *testing.T) {
 // the house is, and how to change the stay.
 func TestTheConfirmationSaysWhatHappensNext(t *testing.T) {
 	client := tests.Seeded(t)
-	res := client.WithoutRedirects().Post("/book", details("hayloft", day(30), day(32), "2", "what-next-key-000001")).AssertStatus(http.StatusSeeOther)
+	_, page := book(t, client, details("hayloft", day(30), day(32), "2", "what-next-key-000001"))
 	in, _ := time.Parse(time.DateOnly, day(30))
-	client.Get(res.Header.Get("Location")).AssertOK().
+	client.Get(page).AssertOK().
 		AssertSee("What happens next").
 		AssertSee("We look forward to seeing you on " + in.Format("Monday 2 January 2006") + ". Your room is ready from 3pm.").
 		AssertSee("You will find us at Mill Lane, Combe Ashley, Devon.").
@@ -395,8 +519,18 @@ func between(s, from, to string) string {
 // carries, until a worker sends it.
 func TestTheConfirmationEmailWaitsInTheJobsTool(t *testing.T) {
 	client := tests.Seeded(t, laraveltest.Env(map[string]string{"QUEUE_CONNECTION": "database"}))
-	ref := referenceOf(t, client.WithoutRedirects().Post("/book", details("garden", day(84), day(86), "2", "jobs-tool-key-000001")).AssertStatus(http.StatusSeeOther))
-	b := booking(t, client, ref)
+	ctx := client.Context()
+	room, err := pannier.From(ctx).System("Feature test").Collection("rooms").Where("slug", pannier.Eq, "garden").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Made in the admin, a booking is confirmed at once.
+	b, err := pannier.From(ctx).System("Feature test").Collection("bookings").Create(ctx, map[string]any{
+		"room": room["id"], "check_in": day(84), "check_out": day(86), "guests": 2, "guest_name": "Ada Lovelace", "guest_email": "ada@example.com",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	client.Command("pannier:user owner3@example.com --role admin --password long-enough-password").AssertSuccessful()
 	browser := client.NewBrowser()

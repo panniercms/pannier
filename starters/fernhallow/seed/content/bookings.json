@@ -38,7 +38,9 @@
     "guests": 2,
     "status": "cancelled",
     "guest_name": "Daniel Fisk",
-    "guest_email": "dan.fisk@example.net"
+    "guest_email": "dan.fisk@example.net",
+    "deposit": "145.00",
+    "payment_ref": "fp_demo0004"
   },
   {
     "_handle": "booking-05",
@@ -132,7 +134,10 @@
     "guests": 2,
     "status": "confirmed",
     "guest_name": "Mei Lin Tan",
-    "guest_email": "meilin.tan@example.org"
+    "guest_email": "meilin.tan@example.org",
+    "deposit": "135.00",
+    "payment_ref": "fp_demo0013",
+    "confirmation_sent": "-14d"
   },
   {
     "_handle": "booking-14",

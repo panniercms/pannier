@@ -4,8 +4,10 @@ package tests
 
 import (
 	"os"
+	"sync"
 	"testing"
 
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 
 	"github.com/panniercms/pannier/store"
@@ -40,6 +42,11 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 		laraveltest.FakeDisk("public"),
 	}, with...)
 	client := laraveltest.New(t, bootstrap.Options(), with...)
+	// No request leaves a test: one no fake answers fails, as an outage
+	// would. A test that wants the pretend provider's webhooks to reach
+	// the site gives HTTP(client) a pattern for them.
+	fakes.Store(client, httpclienttest.New(client).PreventStrayRequests())
+	t.Cleanup(func() { fakes.Delete(client) })
 	// pannier:migrate opens a connection of its own; a test runs in a
 	// transaction, so the plan is applied in it instead.
 	plan, err := store.PlanMigration(client.Context(), content.Pannier.Registry())
@@ -50,6 +57,17 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 		t.Fatal(err)
 	}
 	return client
+}
+
+// fakes are the test clients' HTTP fakes.
+var fakes sync.Map
+
+// HTTP is the test client's HTTP fake, which New installs with stray
+// requests prevented: give it a pattern for each address a test lets its
+// application reach.
+func HTTP(client *laraveltest.Client) *httpclienttest.Fake {
+	f, _ := fakes.Load(client)
+	return f.(*httpclienttest.Fake)
 }
 
 // Seeded returns a test client with the demo content loaded. It skips the

@@ -156,6 +156,39 @@ inside the transaction, after the hook, so a refused file is never stored. Witho
 a hook the file is written first and the transaction stays short; either way a write
 that fails removes the file.
 
+## Locks
+
+On PostgreSQL a write locks what it changes until its transaction ends, so two writes of
+one record run one after the other: the second waits, then works from what the first
+wrote. Every write takes its locks in one order, so two writes never each hold what the
+other waits for:
+
+1. A release's row, for publishing, scheduling, unscheduling or reverting it.
+2. The working rows of the records the write changes, before it reads them. A write that
+   changes several records it knows up front (`PublishAll`, a release, a transfer of
+   owners) locks them all first, by collection name, then by ID, whatever order it then
+   writes them in.
+3. A record's schedules. The scheduler locks the record before it claims the schedule,
+   as a delete (which removes the schedules) does.
+4. The rest: the published copy, links, the version history, a `NoOverlap` rule's group.
+
+Every decision about a record (is a newer version published, is the release in conflict,
+what will a revert go back to) is made after its row is locked, on the record as it is
+then.
+
+**A hook that writes another record** locks that record when its write does, after the
+ones its own write holds, and both stay locked until the outermost transaction commits.
+Two hooks that write each other's records in opposite directions (an article's hook
+updates its author, while an author's hook updates the author's articles) can each wait
+for the other: PostgreSQL then aborts one write with SQLSTATE 40P01 (`deadlock detected`),
+and it returns an error, as any failed write does; tried again, it goes through. To rule
+this out, have hooks write in one direction only (from the record to its parent, say, or
+to a counter row), or keep such writes out of the transaction, in `AfterWrite` or a
+queued listener. A record action's `Run` holds its record's lock already.
+
+SQLite runs one write at a time, so none of this waits or deadlocks there; it costs
+nothing.
+
 ## Errors
 
 Return one of these from `BeforeWrite` or `BeforeCommit` to stop the write:

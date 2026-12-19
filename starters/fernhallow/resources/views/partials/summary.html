@@ -1,9 +1,10 @@
-{{/* "Your stay": the room, the dates, the price and how it is paid, beside
+{{/* "Your stay": the room, the dates, the price and how it is paid (the
+     first night now, the rest on arrival), beside
      every booking step; on a desktop it stays in view as the page
      scrolls. On the room step public/js/booking.js fills in the room
      chosen (the data-live parts) before the form is sent. The room and
      the dates link back to their step until the booking is made. */}}
-{{- $a := .Ask}}{{$s := .Settings}}{{$step := .Step}}{{$live := eq .Step 2}}{{$edit := and (gt .Step 1) (lt .Step 4) -}}
+{{- $a := .Ask}}{{$s := .Settings}}{{$st := .Stay}}{{$step := .Step}}{{$live := eq .Step 2}}{{$edit := and (gt .Step 1) (lt .Step 4) -}}
 <aside class="card summary" aria-labelledby="summary-h"{{if $live}} data-summary{{end}}>
   <h2 id="summary-h">{{str "your_stay"}}</h2>
   {{- if or $a.Chosen $live}}
@@ -26,14 +27,32 @@
   {{- if or $a.Chosen $live}}
   <div data-live="price"{{if not $a.Chosen}} hidden{{end}}>
     <dl class="s-lines">
-      <div><dt data-live="rate">{{with $a.Chosen}}{{str "nights_rate" "nights" $a.Nights "rate" (gbp .nightly_rate)}}{{end}}</dt><dd data-live="total">{{gbp $a.Total}}</dd></div>
+      <div><dt data-live="rate">{{with $a.Chosen}}{{str "nights_rate" "nights" $a.Nights "rate" (gbp $a.Rate)}}{{end}}</dt><dd data-live="total">{{gbp $a.Total}}</dd></div>
       {{- with $s.breakfast}}<div><dt>{{.}}</dt><dd>{{str "included"}}</dd></div>{{end}}
     </dl>
     <dl class="s-total">
       <div class="total"><dt>{{str "total"}}</dt><dd data-live="total">{{gbp $a.Total}}</dd></div>
-      <div><dt>{{str "deposit_today"}}</dt><dd>£0</dd></div>
-      <div><dt>{{str "pay_on_arrival"}}</dt><dd data-live="total">{{gbp $a.Total}}</dd></div>
+      {{- if and $st (or (eq $st.State "expired") (eq $st.State "cancelled"))}}
+      {{- /* Nothing is to pay on a booking that no longer holds the room. */}}
+      {{- else if and $st $st.Deposit}}
+      <div><dt>{{str "deposit_paid"}}</dt><dd>{{gbp $st.Deposit}}</dd></div>
+      <div><dt>{{str "pay_on_arrival"}}</dt><dd>{{gbp $st.Balance}}</dd></div>
+      {{- else if and $st (eq $st.State "confirmed")}}
+      {{- /* Confirmed with no deposit kept (refunded): all of it on arrival. */}}
+      <div><dt>{{str "pay_on_arrival"}}</dt><dd>{{gbp $st.Balance}}</dd></div>
+      {{- else}}
+      <div><dt>{{str "deposit_today"}}</dt><dd data-live="deposit">{{gbp $a.Deposit}}</dd></div>
+      <div><dt>{{str "pay_on_arrival"}}</dt><dd data-live="balance">{{gbp $a.Balance}}</dd></div>
+      {{- end}}
     </dl>
+    {{- if and $st $st.Deposit (eq $st.State "confirmed") (eq $st.DepositRefund "refunding")}}
+    <p class="s-note">{{str "deposit_refunding"}}</p>
+    {{- else if and $st $st.Deposit (eq $st.State "confirmed") (eq $st.DepositRefund "failed")}}
+    <p class="s-note">{{str "deposit_refund_failed"}}</p>
+    {{- end}}
+    {{- if and $st (or (eq $st.State "pay") (eq $st.State "failed") (eq $st.State "paying") (eq $st.State "refunded"))}}
+    <p class="s-held">{{str "held_until" "time" ($st.Until.Format "15:04")}}</p>
+    {{- end}}
   </div>
   {{- end}}
   {{- if not $a.Chosen}}

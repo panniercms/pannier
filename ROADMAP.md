@@ -834,6 +834,65 @@ arrivals report (phase 4, part 3). They were built and reviewed three times, and
 review still found the payment pattern unsafe to copy (a mail retry to an old address, a
 revision race on PostgreSQL, refund states); the work is kept on the `payments-0.4` branch.
 
+## 0.4 (planned)
+
+Payments in Fernhallow House ([ADR 0050](docs/adr/0050-applications.md) phase 4, part 3,
+moved from 0.3): held bookings, a deposit taken through a pretend provider, refunds,
+pre-arrival mail and the arrivals report, made safe to copy for real money.
+
+Done so far:
+
+- Background work in Fernhallow House, part 3 ([docs/background.md](docs/background.md#a-worked-example-fernhallow-house)):
+  bookings from the site are held while the guest pays the first night on a pretend
+  provider's page; a `HoldBooking` workflow confirms the booking on the provider's webhook
+  (a Laravel Go resume URL) or releases it after 30 minutes, and refunds a late payment;
+  Refund deposit; the pre-arrival email at 09:00 two days ahead and the arrivals report at
+  06:00 on the schedule; `make dev` runs the worker and the scheduler beside the server.
+  After the release review: payments recorded once and settled under the booking's lock
+  by the provider's time, one refund per payment, a sweep independent of the workflow, a
+  signed webhook, a frozen quote, guest-bound expiring links, rechecked emails and local
+  times. After the payments re-review: links, checkouts and payments bound to the
+  booking's revision, refunds as recorded decisions, reconciliation of missed payments, the
+  grace in either order, capacity checked on confirmation, stable email deliveries and
+  capped new links. After the second re-review: kept emails checked against their
+  recipient and the booking's revision before a retry, refunds counted only once done,
+  refund records kept together on the payment and the booking, and core's store locking a
+  record's row before a write reads it, so concurrent edits on PostgreSQL never share a
+  revision.
+
+- `pannier/payments` ([docs/payments.md](docs/payments.md), ADR 0050 note "pannier/payments
+  built"): the general payment code moved from Fernhallow into Pannier, so upgrades reach
+  it. `Config.Payments` takes a provider (six methods) and a declaration per payable
+  collection, and brings the ledger (`pannier_payments`, `pannier_checkouts`), the hold's
+  workflow, the webhook, the sweep and reconciliation; `payments/fakepay` is the pretend
+  provider; `pannier.SendMailOnce` sends a kept email only to the address and basis it was
+  made for. Fernhallow keeps its bookings, price, pages, emails and Refund deposit, and
+  uses the package.
+- The payments review of 2026-12-19, part A (ADR 0050 note "payments review fixes, part
+  A"): only the site's payments (its mark, a recorded checkout) are acted on, unmatched ones
+  kept for a person; the revision the payer was shown is kept through checkout and give-up;
+  refunds looked up before made, terminal states kept; `RefundPayment` checked against the
+  ledger; drafts and aliased fields refused; kept guest emails follow the money; a page's
+  state is one snapshot; no test reaches outside.
+- Part B (ADR 0050 note "payments review fixes, part B"): `SendMailOnce` claims a delivery
+  before sending; one lock order in the store on PostgreSQL.
+- The payments re-review of 2026-12-19 (ADR 0050 note "payments re-review fixes"):
+  `RefundPayment` refuses payments the ledger never recorded (imports left out of 0.4);
+  giving an email up wins over a replacement, with `MailDelivery.Check` at the claim; the
+  mail claim starts when written; malformed amounts stay retryable and a paid page blocks
+  another payment; `OpenCheckout` rechecks under its lock; refund logs follow the ledger.
+  The Stripe adapter is out of the guide, replaced by what any adapter must do and a
+  test-mode checklist; a full Stripe example follows once run against a Stripe test
+  account.
+
+- The payments recheck's four fixes (2026-12-19): Refund deposit never tells the house to
+  refund another booking's payment at the provider; the booking's page waits while a payment
+  page is known paid and its payment unrecorded; an amount longer than a record holds is
+  refused; a refund reported without its ID is asked about again, and the guide's adapter
+  rules say what a refund's ID, partial coverage, a final failure and a webhook must be.
+
+Next: the full checks, then 0.4.
+
 ## Before 1.0
 
 After 1.0 a minor release never breaks a site's code, so what changes import paths or the

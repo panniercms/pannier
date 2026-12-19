@@ -431,6 +431,8 @@
             for (const e of live('beds')) e.textContent = d.beds;
             for (const e of live('rate')) e.textContent = d.rate;
             for (const e of live('total')) e.textContent = d.total;
+            for (const e of live('deposit')) e.textContent = d.deposit;
+            for (const e of live('balance')) e.textContent = d.balance;
             for (const e of live('room')) e.hidden = false;
             for (const e of live('price')) e.hidden = false;
             for (const e of live('choose')) e.hidden = true;

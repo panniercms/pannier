@@ -31,7 +31,8 @@ func SignIn(client *laraveltest.Client, email, password string) *webtest.Respons
 }
 
 // NewAppWith runs Pannier, configured by configure, inside a Laravel Go
-// application with the given options, such as its routes, and environment
+// application with the given options, such as its routes or packages
+// beside Pannier, and environment
 // variables that replace the tests' own. It uses SQLite in memory, or the
 // PostgreSQL database PANNIER_TEST_DATABASE_URL names.
 func NewAppWith(t *testing.T, configure func(*pannier.Config), options laravel.Options, env map[string]string) (*laraveltest.Client, *pannier.Pannier) {
@@ -61,7 +62,8 @@ func NewAppWith(t *testing.T, configure func(*pannier.Config), options laravel.O
 	if url == "" {
 		url = "sqlite::memory:"
 	}
-	options.Packages = []laravel.Package{cms}
+	// Pannier first, then any the test adds, such as a payment provider's.
+	options.Packages = append([]laravel.Package{cms}, options.Packages...)
 	options.Drivers = []db.Driver{sqlite.Driver, postgres.Driver}
 	vars := map[string]string{
 		"APP_ENV":           "testing",

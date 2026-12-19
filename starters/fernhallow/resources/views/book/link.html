@@ -1,0 +1,25 @@
+{{template "layout" .}}
+
+{{- define "content" -}}
+{{/* A booking's address that has run out (handlers/payments.go): it shows
+     nothing of the booking but its reference, and offers a confirmed
+     stay's guest a new link by email. */}}
+<section class="page-head linkpage">
+  <div class="wrap">
+    <h1>{{str "link_title"}}</h1>
+    <p class="reference"><span class="muted">{{str "reference"}}</span> <strong>{{.Reference}}</strong></p>
+    {{- if .Sent}}
+    <p class="lead" role="status">{{str "link_sent"}}</p>
+    {{- else if .Renew}}
+    <p class="lead">{{str "link_text"}}</p>
+    <form method="post" action="{{.Action}}">
+      {{csrfField}}
+      <button class="btn btn--primary" type="submit">{{str "link_renew"}}</button>
+    </form>
+    {{- else}}
+    <p class="lead">{{str "link_text_other"}}</p>
+    <p><a class="btn btn--primary" href="/">{{str "back_home"}}</a></p>
+    {{- end}}
+  </div>
+</section>
+{{- end -}}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+{{/* The pretend payment provider's page (fakepay.Show): another company's page
+     in real life, so it is not in the site's look, and its words are the
+     provider's, not the site's. It asks for no card. */}}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{if .Closed}}Payment page closed{{else}}Pay {{.Price}} to {{.Merchant}}{{end}} · Fakepay</title>
+<style>
+:root { color-scheme: light; --ink: #1d2433; --muted: #4f5a6e; --line: #d5dbe6; --brand: #3b3fc4; --brand-ink: #fff; --warn-bg: #fff4d6; --warn-ink: #5c4300; --bg: #eef1f7; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.demo { margin: 0; padding: .75rem 1rem; background: var(--warn-bg); color: var(--warn-ink); text-align: center; font-size: .9375rem; border-block-end: 1px solid #e8d48f; }
+main { max-width: 28rem; margin: 2rem auto; padding: 0 1rem; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; box-shadow: 0 1px 2px rgba(20, 30, 60, .06); }
+.brand { display: flex; align-items: center; gap: .5rem; margin: 0 0 1.25rem; font-weight: 700; letter-spacing: .01em; }
+.brand span { display: inline-grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 6px; background: var(--brand); color: var(--brand-ink); font-size: .875rem; }
+h1 { margin: 0 0 .25rem; font-size: 1.5rem; line-height: 1.25; }
+.to { margin: 0 0 1.25rem; color: var(--muted); }
+dl { margin: 0 0 1.25rem; border-block: 1px solid var(--line); padding: .75rem 0; }
+dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; }
+dt { color: var(--muted); }
+dd { margin: 0; text-align: end; }
+.amount dd { font-weight: 700; font-size: 1.125rem; }
+.note { margin: 0 0 1.25rem; color: var(--muted); font-size: .9375rem; }
+form { margin: 0; }
+button, .back { display: block; inline-size: 100%; min-block-size: 3rem; margin: 0 0 .75rem; padding: .75rem 1rem; border-radius: 8px; font: inherit; font-weight: 600; text-align: center; cursor: pointer; text-decoration: none; }
+.pay { border: 0; background: var(--brand); color: var(--brand-ink); }
+.fail { border: 1px solid var(--line); background: #fff; color: var(--ink); }
+.back { border: 1px solid var(--line); background: #fff; color: var(--brand); }
+button:focus-visible, a:focus-visible { outline: 3px solid #1a1d8f; outline-offset: 2px; }
+.foot { margin: 1rem 0 0; color: var(--muted); font-size: .875rem; text-align: center; }
+</style>
+</head>
+<body>
+<p class="demo" role="note"><strong>Demonstration.</strong> Fakepay is a pretend payment provider for this sample site. It asks for no card and no money moves: choose whether the payment succeeds or fails.</p>
+<main>
+  <div class="card">
+    <p class="brand"><span aria-hidden="true">F</span>Fakepay</p>
+    {{- if .Closed}}
+    {{- if eq .Status "paid"}}
+    <h1>This payment is made</h1>
+    <p class="to">Return to {{.Merchant}} to see where things stand.</p>
+    {{- else}}
+    <h1>This payment page has expired</h1>
+    <p class="to">{{.Merchant}} held this payment for a limited time, and it has run out or what it was for has changed since. Nothing was taken.</p>
+    {{- end}}
+    <a class="back" href="{{if eq .Status "paid"}}{{.Success}}{{else}}{{.Failure}}{{end}}">Return to {{.Merchant}}</a>
+    {{- else}}
+    <h1>Pay {{.Price}}</h1>
+    <p class="to">to {{.Merchant}}</p>
+    <dl>
+      <div><dt>For</dt><dd>{{.Description}}</dd></div>
+      <div class="amount"><dt>Amount</dt><dd>{{.Price}}</dd></div>
+      <div><dt>Card</dt><dd>Demonstration card, no details needed</dd></div>
+    </dl>
+    <form method="post" action="/fakepay/checkout/pay">
+      {{csrfField}}
+      <input type="hidden" name="id" value="{{.ID}}">
+      <button class="pay" type="submit">Pay {{.Price}}</button>
+    </form>
+    <form method="post" action="/fakepay/checkout/decline">
+      {{csrfField}}
+      <input type="hidden" name="id" value="{{.ID}}">
+      <button class="fail" type="submit">Make the payment fail</button>
+    </form>
+    <p class="note">Open until {{.Expires.Local.Format "15:04"}}. After that the payment page closes.</p>
+    {{- end}}
+  </div>
+  <p class="foot">Fakepay · a demonstration, not a real provider</p>
+</main>
+</body>
+</html>
