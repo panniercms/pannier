@@ -2055,3 +2055,10 @@ a test that fails without it:
   the event's fields Pannier compares with the provider's own record (ID, site, checkout,
   collection, record, amount, currency, and captured).
 
+
+## Note, 2026-12-19: the last API additions confirmed; 0.4 released
+
+The owner confirmed `payments.ErrRefundWithoutID` and `MailDelivery.Check` as they are, and
+0.4 was released with `pannier/payments`. Its limits stay as recorded above: one-off
+payments, full refunds, two-decimal currencies, no collections with drafts, no imported
+payments, and no full Stripe example until one has run against a Stripe test account.

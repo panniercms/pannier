@@ -834,7 +834,7 @@ arrivals report (phase 4, part 3). They were built and reviewed three times, and
 review still found the payment pattern unsafe to copy (a mail retry to an old address, a
 revision race on PostgreSQL, refund states); the work is kept on the `payments-0.4` branch.
 
-## 0.4 (planned)
+## 0.4 (released 2026-12-19)
 
 Payments in Fernhallow House ([ADR 0050](docs/adr/0050-applications.md) phase 4, part 3,
 moved from 0.3): held bookings, a deposit taken through a pretend provider, refunds,
@@ -890,8 +890,12 @@ Done so far:
   page is known paid and its payment unrecorded; an amount longer than a record holds is
   refused; a refund reported without its ID is asked about again, and the guide's adapter
   rules say what a refund's ID, partial coverage, a final failure and a webhook must be.
+- Fernhallow's generated Go types brought up to date, with a test that keeps them so, and
+  a history test that no longer assumes the starter's module path (CI's starter check
+  installs it as a new site).
 
-Next: the full checks, then 0.4.
+Released as v0.4.0 on 2026-12-19. Left for later: a full Stripe example once it has run
+against a Stripe test account, partial refunds, and payments that were imported.
 
 ## Before 1.0
 
