@@ -278,8 +278,8 @@ up in a test rather than as a broken image.
 
 ### In Go
 
-- `cms.Site().Menu(r, "main")` returns a menu's entries (`[]pannier.MenuItem`) in the
-  request's language, and `MenuIn(ctx, key, locale)` in another; `item.Active(r.Request)`
+- `cms.Site().Menu(r, "main")` returns a menu's entries (`[]menus.Item`, from
+  `pannier/menus`) in the request's language, and `MenuIn(ctx, key, locale)` in another; `item.Active(r.Request)`
   says whether the entry or one under it is the current page ([menus.md](menus.md)).
 - `cms.Site().String(r, "read_more")` returns a site string in the request's language,
   `StringIn(ctx, name, locale)` in another, read once per request ([strings.md](strings.md)).

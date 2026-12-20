@@ -26,7 +26,7 @@ type Options struct {
 	// Redirects names the collection pannier.Redirects gave, or "": with
 	// one, the answers of /seo/redirect and /seo/redirects get types.
 	Redirects string
-	// Menus names the collection pannier.Menus gave, whose records have
+	// Menus names the collection menus.Collection gave, whose records have
 	// _menu (ADR 0040), or "".
 	Menus string
 	// Forms says the registry has pannier.Forms(): the types of a form's

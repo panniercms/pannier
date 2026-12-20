@@ -364,7 +364,7 @@ type Pannier struct {
 	// redirects.go).
 	redirectsName string
 	redirectRules redirectState
-	// menusName is the name of the collection pannier.Menus gave, or ""
+	// menusName is the name of the collection menus.Collection gave, or ""
 	// without one (ADR 0040, menus.go).
 	menusName string
 	// stringsName is the name of the collection pannier.Strings gave, or ""
@@ -532,7 +532,7 @@ func New(cfg Config) (*Pannier, error) {
 			continue
 		}
 		if g.menusName != "" {
-			return nil, fmt.Errorf("pannier: Collections lists pannier.Menus() twice (%s and %s); a site has one set of menus", g.menusName, c.Name)
+			return nil, fmt.Errorf("pannier: Collections lists menus.Collection() twice (%s and %s); a site has one set of menus", g.menusName, c.Name)
 		}
 		if routes[c.Name] != nil {
 			return nil, fmt.Errorf("pannier: Site.Routes gives the menus collection %s a route; menus are not pages", c.Name)

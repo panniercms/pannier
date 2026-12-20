@@ -1,10 +1,15 @@
 // Package menus holds what the menus of ADR 0040 (phase 3) are made of
-// without a database or HTTP: the collection pannier.Menus returns, and the
-// names of its fields. The root package resolves a menu for a reader
+// without a database or HTTP: the collection pannier/menus returns, the
+// names of its fields, and which collections it returned. pannier/menus
+// holds the public names; the root package resolves a menu for a reader
 // (_menu) and gives templates the menu view function.
 package menus
 
-import "github.com/panniercms/pannier/schema"
+import (
+	"sync"
+
+	"github.com/panniercms/pannier/schema"
+)
 
 // Name is the collection's name, unless the application renames it.
 const Name = "menus"
@@ -65,3 +70,26 @@ func Collection(localized bool) *schema.Collection {
 		Columns: []string{FieldKey},
 	}
 }
+
+// provided remembers the collections pannier/menus returned, so an
+// application may rename one and Pannier still knows it.
+var provided sync.Map
+
+// Provide records that c is a menus collection pannier/menus returned.
+func Provide(c *schema.Collection) { provided.Store(c, true) }
+
+// Provided reports whether c is a collection Provide recorded.
+func Provided(c *schema.Collection) bool {
+	if c == nil {
+		return false
+	}
+	_, ok := provided.Load(c)
+	return ok
+}
+
+// Build returns a menu's entries as a reader sees them, a []menus.Item of
+// pannier/menus, from its items as a read returns them. pannier/menus sets
+// it when it loads: an entry that leads to a page of a page tree keeps
+// that in a field of its own, which only pannier/menus can set, and the
+// root, which imports pannier/menus, calls it for _menu.
+var Build func(items any, isTree func(collection string) bool) any

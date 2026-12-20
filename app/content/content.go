@@ -5,6 +5,7 @@ package content
 import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
@@ -281,7 +282,7 @@ var Announcements = &schema.Collection{
 var Pannier = pannier.MustNew(pannier.Config{
 	// pannier.Redirects() is the site's redirects (ADR 0033): editors add
 	// them in the admin, and publishing an article or page at a new
-	// address adds one from the old address. pannier.Menus() is the site's
+	// address adds one from the old address. menus.Collection() is the site's
 	// navigation (ADR 0040): the layout renders the menu with the key
 	// "main", and an entry whose page is not published stays off the site.
 	// Strings (above) are the templates' own words. pannier.Forms() lets
@@ -296,7 +297,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 		// A guesthouse's rooms and reservations, a data collection
 		// (guesthouse.go, ADR 0050), under their own heading.
 		Rooms, Reservations,
-		Settings.InGroup("Site"), pannier.Redirects().InGroup("Site"), pannier.Menus().InGroup("Site"),
+		Settings.InGroup("Site"), pannier.Redirects().InGroup("Site"), menus.Collection().InGroup("Site"),
 		Strings.InGroup("Site"), pannier.Forms().InGroup("Site"),
 	},
 	// The languages content is written in. English is the default, which

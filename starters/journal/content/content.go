@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/date"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
@@ -355,7 +356,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 	// pannier.Redirects() is the site's redirects (ADR 0033): editors add
 	// them in the admin, and publishing a page at a new address adds one
 	// from the old address, so links and search results keep working.
-	// pannier.Menus() is the site's navigation (ADR 0040): the layout shows
+	// menus.Collection() is the site's navigation (ADR 0040): the layout shows
 	// the menu with the key "main". It is localized, so a language added
 	// to Locales gets its own list of entries; an entry for a page without
 	// a label shows the page's title, and leaves the menu while the page is
@@ -371,7 +372,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 		// Each group in alphabetical order of its English labels.
 		Articles, Authors, Pages, Tags,
 		pannier.Forms(pannier.LocalizedForms).InGroup(site),
-		pannier.Menus(pannier.LocalizedMenus).InGroup(site),
+		menus.Collection(menus.Localized).InGroup(site),
 		pannier.Redirects().InGroup(site),
 		Settings.InGroup(site),
 		Strings.InGroup(site),

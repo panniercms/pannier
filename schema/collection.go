@@ -187,7 +187,7 @@ var namePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 // c, so a collection a function returns can be given a group where it is
 // listed:
 //
-//	Collections: []*schema.Collection{Pages, pannier.Menus().InGroup("Site")},
+//	Collections: []*schema.Collection{Pages, menus.Collection().InGroup("Site")},
 func (c *Collection) InGroup(group string) *Collection {
 	c.Group = group
 	return c

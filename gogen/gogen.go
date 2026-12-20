@@ -50,7 +50,7 @@ type Options struct {
 	// Routed names the collections whose records have a URL on the site,
 	// which gives them URL (_url).
 	Routed []string
-	// Menus names the collection pannier.Menus gave, whose records have
+	// Menus names the collection menus.Collection gave, whose records have
 	// Menu (_menu).
 	Menus string
 }
@@ -58,6 +58,7 @@ type Options struct {
 // The import paths of generated code.
 const (
 	pannierImport  = "github.com/panniercms/pannier"
+	menusImport    = "github.com/panniercms/pannier/menus"
 	richtextImport = "github.com/panniercms/pannier/richtext"
 )
 
@@ -90,7 +91,7 @@ func Generate(reg *schema.Registry, opts Options) ([]byte, error) {
 		}
 	}
 	out.WriteString("\n")
-	for _, path := range []string{pannierImport, richtextImport} {
+	for _, path := range []string{pannierImport, menusImport, richtextImport} {
 		if g.imports[path] {
 			fmt.Fprintf(&out, "\t%q\n", path)
 		}
@@ -153,7 +154,8 @@ func (g *gen) record(c *schema.Collection) {
 	}
 	if c.Name == g.menus && g.menus != "" {
 		comment(b, "\t", "Menu is the menu as the reader sees it, which a read of one record fills: entries whose link does not resolve are left out with the entries under them. Content.Menu reads it by key.")
-		b.WriteString("\tMenu []pannier.MenuItem `json:\"_menu,omitempty\"`\n")
+		b.WriteString("\tMenu []menus.Item `json:\"_menu,omitempty\"`\n")
+		g.imports[menusImport] = true
 		reserved = append(reserved, "Menu")
 	}
 	g.fields(name, c.Fields, reserved, promoted, true)

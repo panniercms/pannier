@@ -461,3 +461,23 @@ Steps 1 to 5 can each land in any 0.x release. A release may carry several steps
    Recommended: yes, in step 1.
 7. **Order: menus first as the pilot, forms last?** Recommended: yes. Steps 1 to 3 fit in
    0.5. Seo, webhooks and forms can follow in 0.5 or later, one or two per release.
+
+## Note, 2026-12-20: step 1 (menus) built
+
+`pannier/menus` holds the seven names; the root keeps them in `deprecated_menus.go` for one
+release. Where the code differed from this record:
+
+- **More moved than section 1 expected.** `menus.Item` has a private field that marks an entry
+  leading to a page of a page tree, which only its own package can set. So building `_menu`
+  and the `Current`/`Active` helpers moved to `pannier/menus` with it. The root reaches the
+  builder through a function value in `internal/menus` (`Build`) that `pannier/menus` sets when
+  it loads, and `internal/menus` records which collections `menus.Collection` returned
+  (`Provide`, `Provided`). The root imports `pannier/menus`, so both are always set.
+- **`tests/deprecated_test.go` uses the old names on purpose**, so `go fix -inline -diff ./...`
+  lists that one file in the root module, and `.golangci.yml` excludes it from the inline and
+  deprecation checks only. App and the starters print nothing.
+- **`go fix` puts the new import in the site's own group**; `goimports` users format once more
+  (docs/upgrading.md says so).
+- The CHANGELOG lists a move under **Deprecated**, not Breaking, since old code still
+  compiles; the release that removes the names lists that under Breaking.
+- The measuring programs are a module of their own under `scripts/rootsplit/`.

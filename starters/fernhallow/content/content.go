@@ -12,6 +12,7 @@ package content
 
 import (
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
@@ -102,7 +103,7 @@ const bookingsGroup = "Bookings"
 
 // Pannier is installed in bootstrap.Options as a Laravel Go package.
 var Pannier = pannier.MustNew(pannier.Config{
-	// pannier.Menus() is the navigation (ADR 0040): the header shows the
+	// menus.Collection() is the navigation (ADR 0040): the header shows the
 	// menu with the key "main", the footer the one with the key "footer".
 	// pannier.Redirects() keeps old addresses working (ADR 0033). Strings
 	// are the templates' own words (strings.go).
@@ -110,7 +111,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 		Home, Pages,
 		Rooms.InGroup(bookingsGroup),
 		Bookings.InGroup(bookingsGroup),
-		pannier.Menus().InGroup(site),
+		menus.Collection().InGroup(site),
 		pannier.Redirects().InGroup(site),
 		Settings.InGroup(site),
 		Strings.InGroup(site),

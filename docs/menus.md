@@ -8,7 +8,9 @@ menu while the page is not published. See [ADR 0040](adr/0040-site-structure.md)
 works this way.
 
 ```go
-Collections: []*schema.Collection{Articles, Pages, pannier.Menus()},
+import "github.com/panniercms/pannier/menus"
+
+Collections: []*schema.Collection{Articles, Pages, menus.Collection()},
 ```
 
 Then run `go run . pannier:migrate`, which creates the `menus` table, and add a menu in the
@@ -43,7 +45,7 @@ admin under **Menus**. Templates ask for one by key:
   REST, backups and the audit log work as for any collection. A page that a menu links to
   cannot be deleted until the entry is removed; the refusal says which menu holds it.
 - **The collection is named `menus`.** An application may rename the value
-  `pannier.Menus()` returns before passing it in; Pannier still knows it. A site has one
+  `menus.Collection()` returns before passing it in; Pannier still knows it. A site has one
   menus collection.
 
 ## Languages
@@ -53,7 +55,7 @@ a label read their page's title in each language; a label that is written is the
 every language.
 
 ```go
-pannier.Menus(pannier.LocalizedMenus)
+menus.Collection(menus.Localized)
 ```
 
 makes `items` localized as a whole ([localisation.md](localisation.md)): each language has
@@ -96,14 +98,14 @@ address (host and path prefix, from `Site.Locales` or `/fr/…`) the request is 
 argument names the language instead: `{{menu "footer" .Locale}}`. A key no menu has gives
 no entries, so a page does not fail while an editor renames a menu.
 
-Each entry is a `pannier.MenuLink`:
+Each entry is a `menus.Link`:
 
 | Field | |
 | --- | --- |
 | `Label`, `URL`, `NewTab` | As in `_menu`. |
 | `Current` | The entry leads to the page being rendered: write `aria-current="page"`. |
 | `Active` | The entry, or one of the entries under it, is the current page, or the entry leads to a page of a page tree and the current page sits under it: mark the section the reader is in. |
-| `Children` | The entries under it, as `MenuLink`s. |
+| `Children` | The entries under it, as `Link`s. |
 
 A page is the current one when the entry's URL has the request's path (decoded, without a
 trailing slash; the query and fragment do not count), on the request's host or as a path.
@@ -145,7 +147,7 @@ default language and marks nothing current.
 ## From Go
 
 ```go
-items, err := pannier.From(r).Site().Menu(r, "main")      // []pannier.MenuItem, in the request's language
+items, err := pannier.From(r).Site().Menu(r, "main")      // []menus.Item, in the request's language
 items, err := pannier.From(ctx).Site().MenuIn(ctx, "footer", "fr")
 for _, it := range items {
 	if it.Active(r.Request) { … }
@@ -153,7 +155,7 @@ for _, it := range items {
 ```
 
 `Menu` and `MenuIn` read as the content they are called on: `Site()` sees published pages,
-`Viewer(r)` what the signed-in editor may read. `MenuItem` has `Label`, `URL`, `NewTab` and
+`Viewer(r)` what the signed-in editor may read. `menus.Item` has `Label`, `URL`, `NewTab` and
 `Children`, and `Current(r)` and `Active(r)` for an `*http.Request`. Generated Go types
 (`pannier:generate --go`) give the menus collection a `Menu` field holding `_menu`.
 

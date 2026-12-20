@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/store"
 
 	"app/content"
@@ -85,7 +86,7 @@ func sample(t *testing.T, client *laraveltest.Client) (draftSlug string) {
 	link := func(collection string, rec store.Record) map[string]any {
 		return map[string]any{"type": "record", "collection": collection, "id": rec["id"]}
 	}
-	create(pannier.MenusCollection, map[string]any{"title": "Main menu", "key": "main", "items": []any{
+	create(menus.Name, map[string]any{"title": "Main menu", "key": "main", "items": []any{
 		map[string]any{"link": link("pages", about), "children": []any{
 			map[string]any{"link": link("articles", engines)},
 		}},

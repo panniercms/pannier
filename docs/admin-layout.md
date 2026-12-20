@@ -454,7 +454,7 @@ makes up the site around it:
 ```go
 Collections: []*schema.Collection{
 	Pages, Articles, Authors, Tags,
-	pannier.Menus().InGroup("Site"),
+	menus.Collection().InGroup("Site"),
 	Strings.InGroup("Site"),
 	Settings.InGroup("Site"),
 	pannier.Forms().InGroup("Site"),
@@ -502,7 +502,7 @@ var Episodes = &schema.Collection{
 }
 
 // For a collection a function returns, WithIcon sets it and returns the collection.
-pannier.Menus().InGroup("Site").WithIcon("list-tree"),
+menus.Collection().InGroup("Site").WithIcon("list-tree"),
 ```
 
 - Pannier supports a curated set of icons, `schema.Icons`, listed below; the admin ships

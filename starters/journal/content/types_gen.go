@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/richtext"
 )
 
@@ -416,7 +417,7 @@ type Menu struct {
 	// Menu is the menu as the reader sees it, which a read of one record fills:
 	// entries whose link does not resolve are left out with the entries under
 	// them. Content.Menu reads it by key.
-	Menu []pannier.MenuItem `json:"_menu,omitempty"`
+	Menu []menus.Item `json:"_menu,omitempty"`
 	// What editors call the menu, such as Main menu.
 	Title string `json:"title"`
 	// What the site's templates ask for, such as main or footer. Changing it

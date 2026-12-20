@@ -907,7 +907,13 @@ Chosen by the owner on 2026-12-20:
   ([ideas #41](docs/ideas.md#41-create-a-record-from-an-empty-timeline-cell)): mock-ups
   first, then the collection's normal New form with the lane and dates filled in.
 
-Done so far: nothing yet.
+Done so far:
+
+- Step 1 of the root package split: menus. `pannier/menus` holds `Collection`, `Option`,
+  `Localized`, `Name`, `Key`, `Item` and `Link`; the root keeps the old names for one
+  release (`deprecated_menus.go`, rewritten by `go fix -inline`), generated Go types write
+  `menus.Item`, and `app/`, the starters, the tests and the guides use the new names. The
+  measuring programs are in `scripts/rootsplit/`.
 
 ## Before 1.0
 

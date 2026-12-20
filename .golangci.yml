@@ -16,6 +16,17 @@ linters:
       - path: forms/messages_(cs|de|el|es|fr|hu|it|nl|pl|pt|ro|ru|uk)\.go
         linters:
           - misspell
+      # This test uses the deprecated names of the root package on purpose,
+      # to prove they still work (ADR 0054): neither their //go:fix inline
+      # directives nor their deprecation apply to it.
+      - path: tests/deprecated_test\.go
+        linters:
+          - govet
+        text: "^inline:"
+      - path: tests/deprecated_test\.go
+        linters:
+          - staticcheck
+        text: "^SA1019:"
 
 formatters:
   enable:

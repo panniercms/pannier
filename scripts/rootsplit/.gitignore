@@ -1,0 +1,8 @@
+# What the programs write where they run, and their binaries.
+*.tsv
+*.txt
+!graph/groups.tsv
+!graph/moves.tsv
+graph/rootsplit
+refs/rootrefs
+declrefs/declrefs

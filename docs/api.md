@@ -1048,7 +1048,7 @@ image variants do not, since a site's pages show them.
 
 ## Menus
 
-With `pannier.Menus()` among the collections ([menus.md](menus.md),
+With `menus.Collection()` among the collections ([menus.md](menus.md),
 [ADR 0040](adr/0040-site-structure.md)), each menu is a record of `/api/v1/menus`, and a
 front end reads one by its key, with `_menu`:
 

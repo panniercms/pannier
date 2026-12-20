@@ -14,6 +14,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
@@ -203,7 +204,7 @@ func TestDuplicateWithSubpages(t *testing.T) {
 func TestDuplicateKeysRedirectsAndSingles(t *testing.T) {
 	client, cms := newApp(t, func(cfg *pannier.Config) {
 		withTree(cfg)
-		cfg.Collections = append(cfg.Collections, pannier.Menus(),
+		cfg.Collections = append(cfg.Collections, menus.Collection(),
 			&schema.Collection{Name: "settings", Single: true, Fields: []*schema.Field{schema.Text("site_name")}},
 			&schema.Collection{Name: "tags", Fields: []*schema.Field{schema.Text("name", schema.Required, schema.Unique, schema.Max(12))}})
 	}, nil)

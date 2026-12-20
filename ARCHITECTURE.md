@@ -42,6 +42,10 @@ forms     The forms of ADR 0034 without a database or HTTP: the collection
           the versions; the root package serves them (forms*.go).
 i18n      Messages as keys with parameters, and the English of the server's
           messages (ADR 0036). Standard library only; the admin translates them.
+menus     The menus' public names (ADR 0040; moved from the root by ADR 0054,
+          step 1): Collection and its options, Item and Link, Name and Key.
+          Builds on schema and internal/menus; the root imports it, reads
+          _menu and gives templates the menu view function (menus.go).
           ── the core above does not import Laravel Go's HTTP layer ──
 pannier    (root) The Laravel Go package: the public API and the glue that wires
           the implementations in internal/. Register wires migrations,
@@ -305,11 +309,12 @@ through the root package ([ADR 0030](docs/adr/0030-local-api-and-hooks.md),
   `Get` or `List`, never in a write. The root package's `computed.go` implements it:
   `_url` from `Config.Site` (`site.go`) and `_seo` from `Collection.SEO` and the site's
   defaults (`seo.go`, `{{seo}}` in `seo_head.go`), and `_menu` on the records of
-  `pannier.Menus()` (`menus.go`, the collection in `internal/menus`), built from entries
-  whose links the store resolved for the reader first. The admin's Search engines card
-  runs the same code on the unsaved form: `seoEditor` in `seo_checks.go` adds what each
-  empty field falls back to (`fallbackOf` in `seo.go`, which `_seo` uses too, with the
-  route's generators) and the checks, reading other records as the editor.
+  `menus.Collection()` (package `menus`; the glue in `menus.go`, the collection in
+  `internal/menus`), built from entries whose links the store resolved for the reader
+  first. The admin's Search engines card runs the same code on the unsaved form:
+  `seoEditor` in `seo_checks.go` adds what each empty field falls back to (`fallbackOf` in
+  `seo.go`, which `_seo` uses too, with the route's generators) and the checks, reading
+  other records as the editor.
   `_seo.jsonld` is built in `seo_jsonld.go` with the types of package `seo`, which imports
   only the standard library and escapes JSON-LD for a `<script>` (ADR 0033, phase 5).
 - Live preview ([ADR 0032](docs/adr/0032-live-preview-visual-editing-and-variants.md),

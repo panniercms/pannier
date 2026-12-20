@@ -38,7 +38,7 @@ var (
 // are pages for search engines (SEO), whose defaults the settings hold
 // (SiteSEO); Routed lists the routed collections to generate with. The
 // site's redirects and menus are the collections pannier.Redirects and
-// pannier.Menus give.
+// menus.Collection give.
 func Registry() *schema.Registry {
 	reg, err := schema.NewRegistry(
 		&schema.Collection{
@@ -136,7 +136,7 @@ func Registry() *schema.Registry {
 		},
 		// What pannier.Redirects() gives (ADR 0033); Redirects names it.
 		redirects.Collection(),
-		// What pannier.Menus() gives (ADR 0040); Menus names it.
+		// What menus.Collection() gives (ADR 0040); Menus names it.
 		menus.Collection(false),
 		// What pannier.Forms() gives (ADR 0034).
 		forms.Collection(false),
@@ -155,7 +155,7 @@ var Routed = []string{"articles", "docs"}
 // gives it.
 const Redirects = redirects.Name
 
-// Menus names the fixture's menus collection, as pannier.Menus gives it.
+// Menus names the fixture's menus collection, as menus.Collection gives it.
 const Menus = menus.Name
 
 // LocalizedRegistry returns a small site in three locales: posts, with

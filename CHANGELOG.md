@@ -8,6 +8,21 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Deprecated
+
+- The menus' names moved from the root package to the new package `pannier/menus`, the
+  first step of splitting the root package
+  ([ADR 0054](docs/adr/0054-split-the-root-package.md)): `pannier.Menus` →
+  `menus.Collection`, `MenusOption` → `menus.Option`, `LocalizedMenus` →
+  `menus.Localized`, `MenusCollection` → `menus.Name`, `MenuKey` → `menus.Key`,
+  `MenuItem` → `menus.Item`, `MenuLink` → `menus.Link`. The old names still work in this
+  release and go in the next. `Content.Menu` and `MenuIn` keep their names and return
+  `[]menus.Item`; `_menu`, `{{menu}}` and the REST API do not change. To upgrade, run
+  `go fix -inline ./...`, write `menus.Localized` for `pannier.LocalizedMenus` (a variable,
+  which `go fix` leaves alone), and regenerate Go types with
+  `go run . pannier:generate --go content/types_gen.go`: until then
+  `pannier:generate --go --check` fails. See [docs/upgrading.md](docs/upgrading.md#moved-names).
+
 ## [0.4.0] - 2026-12-19
 
 Starters: what changed in them since v0.3.0 is `git diff v0.3.0 v0.4.0 -- starters/`.

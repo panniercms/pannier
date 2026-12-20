@@ -12,6 +12,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/forms"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/store"
 
 	"app/content"
@@ -412,7 +413,7 @@ func mainMenu(ctx context.Context) error {
 	}
 	s := content.Pannier.Store()
 	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, pannier.MenusCollection, store.ListOptions{Limit: 1})
+	existing, err := s.List(ctx, seeder, menus.Name, store.ListOptions{Limit: 1})
 	if err != nil || existing.Total > 0 {
 		return err
 	}
@@ -452,7 +453,7 @@ func mainMenu(ctx context.Context) error {
 	if moth != nil {
 		items = append(items, map[string]any{"link": moth})
 	}
-	_, err = s.Create(ctx, seeder, pannier.MenusCollection, map[string]any{"title": "Main menu", "key": "main", "items": items})
+	_, err = s.Create(ctx, seeder, menus.Name, map[string]any{"title": "Main menu", "key": "main", "items": items})
 	return err
 }
 

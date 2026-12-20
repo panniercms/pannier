@@ -5,7 +5,8 @@ import (
 	"slices"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/internal/menus"
+	internalmenus "github.com/panniercms/pannier/internal/menus"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 )
@@ -19,9 +20,9 @@ type computed struct{ g *Pannier }
 // them.
 func (k computed) Keys(c *schema.Collection, single bool) (all, byDefault []string) {
 	if c.Name == k.g.menusName && k.g.menusName != "" {
-		all = append(all, MenuKey)
+		all = append(all, menus.Key)
 		if single {
-			byDefault = append(byDefault, MenuKey)
+			byDefault = append(byDefault, menus.Key)
 		}
 	}
 	if k.g.routes[c.Name] != nil {
@@ -42,9 +43,9 @@ func (k computed) Keys(c *schema.Collection, single bool) (all, byDefault []stri
 // Needs returns the fields the route reads, and for _seo the fields its
 // fallbacks read too.
 func (k computed) Needs(c *schema.Collection, key string) ([]string, bool) {
-	if key == MenuKey {
+	if key == menus.Key {
 		// The items, whose links the store resolves for the reader first.
-		return []string{menus.FieldItems}, false
+		return []string{internalmenus.FieldItems}, false
 	}
 	var fields []string
 	if rt := k.g.routes[c.Name]; rt != nil {
@@ -80,7 +81,7 @@ func (k computed) Needs(c *schema.Collection, key string) ([]string, bool) {
 func (k computed) SiteURL() string { return k.g.siteURL }
 
 func (k computed) Compute(ctx context.Context, in store.ComputeInput, records []store.Record) error {
-	if slices.Contains(in.Keys, MenuKey) {
+	if slices.Contains(in.Keys, menus.Key) {
 		computeMenus(records, k.g.isTree)
 	}
 	return k.g.computeKeys(ctx, in.Principal, in.Collection, in.Locale, in.Draft, in.Keys, records)

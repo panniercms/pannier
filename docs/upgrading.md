@@ -66,6 +66,30 @@ two versions, for anyone who wants to copy an improvement by hand.
       stopped needs `queue:restart` so it loads the new code.
    5. Run `pannier:doctor`, and open the admin.
 
+## Moved names
+
+Before 1.0, some of Pannier's names move from the root package into packages of their own
+([ADR 0054](adr/0054-split-the-root-package.md)): `pannier.MenuItem` became `menus.Item`
+in 0.5, for example. The release that moves a name keeps the old one for one release,
+marked deprecated, and the release after removes it. The CHANGELOG lists each move under
+Deprecated. Go rewrites your code for you:
+
+```sh
+go get github.com/panniercms/pannier@v0.5.0
+go fix -inline ./...                                   # old names → new, imports too
+go run . pannier:generate --go content/types_gen.go    # generated types use the new names
+go build ./... && go test ./...
+```
+
+`go fix -inline ./...` runs only the fixer that rewrites deprecated names (plain
+`go fix ./...` also modernises other code). It leaves two things alone: generated files,
+which `pannier:generate --go` writes again, and variables such as `pannier.LocalizedMenus`,
+which the CHANGELOG names with what to write instead. Until you regenerate your Go types,
+`pannier:generate --go --check` fails, though the old file still compiles.
+`go fix -inline -diff ./...` prints nothing once no old name is left.
+`go fix` adds the new import beside your own packages; if you format with `goimports`, run
+it once more so the import joins Pannier's group.
+
 ## Rolling back
 
 Keep the previous binary until you are sure. To go back, stop the site, put the previous

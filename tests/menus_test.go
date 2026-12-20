@@ -15,6 +15,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 )
 
@@ -26,16 +27,16 @@ import (
 func menuSite(localized bool) func(cfg *pannier.Config) {
 	return func(cfg *pannier.Config) {
 		cfg.Locales = []schema.Locale{{Code: "en", Label: "English"}, {Code: "fr", Label: "Français"}}
-		var options []pannier.MenusOption
+		var options []menus.Option
 		if localized {
-			options = append(options, pannier.LocalizedMenus)
+			options = append(options, menus.Localized)
 		}
 		cfg.Collections = append(cfg.Collections,
 			&schema.Collection{Name: "pages", Singular: "Page", Drafts: true, Fields: []*schema.Field{
 				schema.Text("title", schema.Required, schema.Localized),
 				schema.Slug("slug", "title", schema.Unique, schema.Localized),
 			}},
-			pannier.Menus(options...),
+			menus.Collection(options...),
 		)
 		cfg.Site = pannier.Site{URL: "https://example.com", Routes: map[string]pannier.Route{"pages": {Path: "/pages/{slug}"}}}
 	}
@@ -194,15 +195,15 @@ func TestLocalizedMenusHaveAListPerLanguage(t *testing.T) {
 }
 
 func TestMenuItemActive(t *testing.T) {
-	about := pannier.MenuItem{Label: "About", URL: "https://example.com/pages/about", Children: []pannier.MenuItem{
+	about := menus.Item{Label: "About", URL: "https://example.com/pages/about", Children: []menus.Item{
 		{Label: "Team", URL: "https://example.com/pages/team#people"},
 		{Label: "Mail", URL: "mailto:hello@example.com"},
 	}}
-	elsewhere := pannier.MenuItem{Label: "GitHub", URL: "https://github.com/pages/about"}
-	home := pannier.MenuItem{Label: "Home", URL: "/"}
+	elsewhere := menus.Item{Label: "GitHub", URL: "https://github.com/pages/about"}
+	home := menus.Item{Label: "Home", URL: "/"}
 	for _, tc := range []struct {
 		target          string
-		item            pannier.MenuItem
+		item            menus.Item
 		current, active bool
 	}{
 		{"https://example.com/pages/about", about, true, true},

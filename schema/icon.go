@@ -38,7 +38,7 @@ var Icons = []string{
 // WithIcon sets c's Icon and returns c, so a collection a function returns
 // can be given an icon where it is listed:
 //
-//	pannier.Menus().InGroup("Site").WithIcon("list-tree")
+//	menus.Collection().InGroup("Site").WithIcon("list-tree")
 func (c *Collection) WithIcon(icon string) *Collection {
 	c.Icon = icon
 	return c

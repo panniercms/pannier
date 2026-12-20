@@ -1,9 +1,22 @@
-package pannier
+package menus
 
 import (
 	"net/http/httptest"
 	"testing"
+
+	internalmenus "github.com/panniercms/pannier/internal/menus"
 )
+
+// The names the root, the store's fixture and the generators read from
+// internal/menus are the public ones.
+func TestNamesMatchTheInternalOnes(t *testing.T) {
+	if Name != internalmenus.Name || Key != internalmenus.Key {
+		t.Errorf("Name, Key = %q, %q; internal/menus has %q, %q", Name, Key, internalmenus.Name, internalmenus.Key)
+	}
+	if c := Collection(); c.Name != Name || !internalmenus.Provided(c) {
+		t.Errorf("Collection() = %q, provided %v", c.Name, internalmenus.Provided(c))
+	}
+}
 
 // An entry that leads to a page of a page tree is active on the pages under
 // it (ADR 0040 phase 2); an entry to any other address is not, since its
@@ -14,14 +27,14 @@ func TestTreeEntriesAreActiveUnderTheirPage(t *testing.T) {
 		map[string]any{"link": map[string]any{"type": "record", "collection": "pages", "id": "1", "_url": "https://example.com/pages/about", "_label": "About"}},
 		map[string]any{"link": map[string]any{"type": "url", "url": "/articles", "_url": "https://example.com/articles", "_label": "Articles"}},
 	}
-	menu := buildMenu(items, 0, isTree)
+	menu := build(items, 0, isTree)
 	if len(menu) != 2 {
 		t.Fatalf("menu = %+v", menu)
 	}
 	about, articles := menu[0], menu[1]
 	for _, tc := range []struct {
 		target  string
-		item    MenuItem
+		item    Item
 		current bool
 		active  bool
 	}{

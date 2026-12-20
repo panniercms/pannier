@@ -6,6 +6,7 @@ package content
 
 import (
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
@@ -304,14 +305,14 @@ const site = "Site"
 var Pannier = pannier.MustNew(pannier.Config{
 	// pannier.Forms() lets editors build forms, such as the contact form
 	// (ADR 0034), with a notification by email for each answer.
-	// pannier.Menus() is the navigation (ADR 0040): the header shows the
+	// menus.Collection() is the navigation (ADR 0040): the header shows the
 	// menu with the key "main", the footer the one with the key "footer".
 	// pannier.Redirects() keeps old addresses working (ADR 0033). Strings
 	// are the templates' own words (strings.go).
 	Collections: []*schema.Collection{
 		Home, Pages, Services, Team, Testimonials,
 		pannier.Forms(pannier.LocalizedForms).InGroup(site),
-		pannier.Menus(pannier.LocalizedMenus).InGroup(site),
+		menus.Collection(menus.Localized).InGroup(site),
 		pannier.Redirects().InGroup(site),
 		Settings.InGroup(site),
 		Strings.InGroup(site),

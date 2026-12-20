@@ -41,7 +41,7 @@ type Options struct {
 	// Forms says the registry has pannier.Forms(): the forms' definition,
 	// submit and submissions endpoints are described (ADR 0034).
 	Forms bool
-	// Menus names the collection pannier.Menus gave, whose records have
+	// Menus names the collection menus.Collection gave, whose records have
 	// _menu (ADR 0040), or "".
 	Menus string
 	// Actions are the application's record actions (ADR 0050), whose
