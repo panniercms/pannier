@@ -781,8 +781,6 @@ Not yet given a release:
 
 - AI inside the admin, [ADR 0053](docs/adr/0053-ai-in-the-admin.md) phase 3: bulk work,
   which needs ADR 0050 phase 4 and a dated note on the ADR first.
-- Creating a record from an empty timeline cell
-  ([ideas #41](docs/ideas.md#41-create-a-record-from-an-empty-timeline-cell)), mock-ups first.
 - Starters, [ADR 0037](docs/adr/0037-starter-sites.md) phases 3 and 4: a demo image per
   starter, the Folio starter and presets.
 - File uploads in forms when a site needs them
@@ -896,6 +894,19 @@ Done so far:
 
 Released as v0.4.0 on 2026-12-19. Left for later: a full Stripe example once it has run
 against a Stripe test account, partial refunds, and payments that were imported.
+
+## 0.5 (planned)
+
+Chosen by the owner on 2026-12-20:
+
+- **Split the root package**, the first steps of the item under Before 1.0: an ADR (0054)
+  with the target layout and the names that change, for the owner to accept before any
+  code moves.
+- **Creating a record from an empty timeline cell**
+  ([ideas #41](docs/ideas.md#41-create-a-record-from-an-empty-timeline-cell)): mock-ups
+  first, then the collection's normal New form with the lane and dates filled in.
+
+Done so far: nothing yet.
 
 ## Before 1.0
 
