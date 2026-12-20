@@ -8,6 +8,29 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+## [0.5.1] - 2026-12-21
+
+Starters: what changed in them since v0.5.0 is `git diff v0.5.0 v0.5.1 -- starters/`.
+
+### Security
+
+- Pannier's routes no longer let anyone make the server write files to disk. Laravel Go
+  reads a multipart body on any route before the handler runs, and the CSRF check reads it
+  even earlier. It copied up to 20 files, 16 MiB a request, to the temporary directory, so
+  anyone could send files to a form, the sign-in page, the API or any other Pannier address,
+  even where nothing takes files and without signing in. The files went once the request was
+  answered, and nothing was kept. Now every Pannier route except the two media uploads refuses
+  a file with a 413 before any of it is written, and holds a multipart body to the route's body
+  limit. A multipart form without files is still accepted. The application's own routes keep
+  Laravel Go's limits. Sites need do nothing but upgrade.
+
+### Changed
+
+- `scripts/release.sh` also tags a patch release (vX.Y.Z, Z above 0) on a branch named
+  `release/X.Y` that matches the version, and that branch must match `origin/release/X.Y`, as
+  `main` must match `origin/main`. A fix can then be released on its own, without what is on
+  `main` since vX.Y.0 ([ADR 0017](docs/adr/0017-versioning-and-releases.md)).
+
 ## [0.5.0] - 2026-12-20
 
 Starters: what changed in them since v0.4.0 is `git diff v0.4.0 v0.5.0 -- starters/`.
