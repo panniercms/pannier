@@ -58,3 +58,4 @@ Format: context, decision, consequences. Copy any record as a template.
 - [0051. The product is called Pannier](0051-the-product-is-called-pannier.md) (Accepted)
 - [0052. Versions say why they were saved](0052-why-a-version-was-saved.md) (Accepted)
 - [0053. AI in the admin](0053-ai-in-the-admin.md) (Accepted)
+- [0054. Split the root package](0054-split-the-root-package.md) (Proposed)
