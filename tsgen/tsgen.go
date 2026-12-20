@@ -23,7 +23,7 @@ type Options struct {
 	// Routed names the collections whose records have a URL on the site,
 	// which gives them _url.
 	Routed []string
-	// Redirects names the collection pannier.Redirects gave, or "": with
+	// Redirects names the collection redirects.Collection gave, or "": with
 	// one, the answers of /seo/redirect and /seo/redirects get types.
 	Redirects string
 	// Menus names the collection menus.Collection gave, whose records have

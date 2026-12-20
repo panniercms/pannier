@@ -14,6 +14,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 )
@@ -34,7 +35,7 @@ func withTree(cfg *pannier.Config) {
 		&schema.Collection{Name: "promos", Singular: "Promo", Fields: []*schema.Field{
 			schema.Text("title", schema.Required), schema.Link("cta", schema.Targets("pages")),
 		}},
-		pannier.Redirects(),
+		redirects.Collection(),
 	)
 	cfg.Site = pannier.Site{URL: "https://example.com", Routes: map[string]pannier.Route{"pages": {Path: "{_path}"}}}
 }

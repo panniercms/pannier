@@ -9,97 +9,19 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/panniercms/pannier/internal/sitestrings"
+	internalsitestrings "github.com/panniercms/pannier/internal/sitestrings"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
 )
 
-// Site strings (ADR 0040, phase 4): the short texts a site's templates
-// show, such as "Read more" or the footer's line, kept in a localized
-// single collection Pannier provides, so editors translate and change them
-// with the content. Each string and its default are declared in Go; a
-// string nobody has written reads as its default, in every language, and
-// _fallback says "default" for it. See docs/strings.md.
+// Site strings (ADR 0040, phase 4): what reads and renders the collection
+// sitestrings.Collection returns (package pannier/sitestrings). See
+// docs/strings.md.
 
-// StringsCollection is the name of the collection Strings returns.
-const StringsCollection = "strings"
-
-// SiteString is one string of the site, made with String.
-type SiteString struct{ f *schema.Field }
-
-// Long makes a string several lines long: a long text field, without the
-// 255 characters' limit of a short one.
-var Long schema.Option = func(f *schema.Field) { f.Kind = schema.KindLongText }
-
-// String declares a site string: its name, which templates ask for
-// ({{str "read_more"}}), and its default, the English the site shows
-// until an editor writes it. Options are those of a field: Long for
-// several lines, schema.Label and schema.Help for what editors see, and
-// schema.Section to put strings in cards. The label is the name in
-// sentence case unless given ("Read more"), and a translation file
-// (ADR 0036) gives it in the admin's other languages, under
-// "strings.<name>".
-//
-// A default may hold placeholders in braces, {name}, which a template
-// fills in: {{str "by_author" "author" .Name}}.
-func String(name, value string, options ...schema.Option) SiteString {
-	f := schema.Text(name, options...)
-	if f.Required || f.Unique {
-		panic(fmt.Sprintf("pannier: the string %q cannot be required or unique; an empty string reads as its default", name))
-	}
-	f.Localized = true
-	f.ReadDefault = value
-	return SiteString{f: f}
-}
-
-// Strings returns the site's strings as a collection (ADR 0040): add it to
-// Config.Collections.
-//
-//	pannier.Strings(
-//		pannier.String("read_more", "Read more"),
-//		pannier.String("cookie_notice", "We use one cookie to remember your language.", pannier.Long),
-//	)
-//
-// It is a single named "strings" with a localized text field per string.
-// The admin edits it like any single, with each default as its input's
-// placeholder. Templates read a string with {{str "read_more"}}, Go code
-// with Content.String, and front ends elsewhere with
-// GET /api/v1/strings?locale=el. Removing a string from Go removes its
-// field, a destructive step of pannier:migrate.
-func Strings(list ...SiteString) *schema.Collection {
-	fields := make([]*schema.Field, len(list))
-	for i, s := range list {
-		if s.f == nil {
-			panic("pannier: Strings was given a SiteString not made with pannier.String")
-		}
-		fields[i] = s.f
-	}
-	c := &schema.Collection{
-		Name:  StringsCollection,
-		Icon:  "languages",
-		Label: "Site strings",
-		// One record, so one name; SiteStrings in generated types.
-		Singular: "Site strings",
-		Single:   true,
-		Fields:   fields,
-	}
-	providedStrings.Store(c, true)
-	return c
-}
-
-// providedStrings remembers the collections Strings returned, so an
-// application may rename one and Pannier still knows it.
-var providedStrings sync.Map
-
-// isStrings reports whether c is a collection Strings returned.
-func isStrings(c *schema.Collection) bool {
-	if c == nil {
-		return false
-	}
-	_, ok := providedStrings.Load(c)
-	return ok
-}
+// isStrings reports whether c is a collection sitestrings.Collection
+// returned.
+func isStrings(c *schema.Collection) bool { return internalsitestrings.Provided(c) }
 
 // prepareStrings readies the strings collection among collections before
 // the registry checks them: without locales, a string is one text, not
@@ -112,10 +34,10 @@ func prepareStrings(collections []*schema.Collection, locales []schema.Locale) (
 			continue
 		}
 		if name != "" {
-			return "", fmt.Errorf("pannier: Collections lists pannier.Strings() twice (%s and %s); a site has one set of strings", name, c.Name)
+			return "", fmt.Errorf("pannier: Collections lists sitestrings.Collection() twice (%s and %s); a site has one set of strings", name, c.Name)
 		}
 		if len(c.Fields) == 0 {
-			return "", errors.New("pannier: pannier.Strings() needs at least one pannier.String")
+			return "", errors.New("pannier: sitestrings.Collection() needs at least one sitestrings.String")
 		}
 		name = c.Name
 		for _, f := range c.Fields {
@@ -137,7 +59,7 @@ func (g *Pannier) stringHooks() []store.Option {
 	return []store.Option{store.WithHooks(g.stringsName, store.Hooks{
 		Name: "pannier: string sources", Ops: []version.Op{version.Created, version.Updated},
 		BeforeCommit: func(ctx context.Context, e store.Event) error {
-			return sitestrings.AfterSave(ctx, g.store, e)
+			return internalsitestrings.AfterSave(ctx, g.store, e)
 		},
 	})}
 }
@@ -167,7 +89,7 @@ func (c *Content) StringIn(ctx context.Context, name, locale string, args ...any
 	}
 	text, ok := values[name]
 	if !ok {
-		return "", fmt.Errorf("pannier: there is no site string %q; declare it with pannier.String in pannier.Strings", name)
+		return "", fmt.Errorf("pannier: there is no site string %q; declare it with sitestrings.String in sitestrings.Collection", name)
 	}
 	return fill(name, text, args)
 }
@@ -180,7 +102,7 @@ func (c *Content) strings(ctx context.Context, locale string) (map[string]string
 		return nil, c.err
 	}
 	if c.g.stringsName == "" {
-		return nil, errors.New("pannier: site strings need pannier.Strings() in Config.Collections")
+		return nil, errors.New("pannier: site strings need sitestrings.Collection() in Config.Collections")
 	}
 	cache, _ := ctx.Value(stringsKey{}).(*stringsCache)
 	key := fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%t", c.p.Kind, c.p.ID, c.p.Name, locale, c.site)

@@ -25,7 +25,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/api"
-	"github.com/panniercms/pannier/internal/redirects"
+	internalredirects "github.com/panniercms/pannier/internal/redirects"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -52,7 +52,7 @@ const (
 // redirectState holds the loaded rules.
 type redirectState struct {
 	mu    sync.Mutex
-	table *redirects.Table
+	table *internalredirects.Table
 	// stale is set by a write in this process; token is the cache store's
 	// token when the table was loaded, checked is when it was last looked
 	// at.
@@ -89,7 +89,7 @@ func cacheToken(ctx context.Context) (token string) {
 }
 
 // redirectTable returns the rules, loading them when they changed.
-func (g *Pannier) redirectTable(ctx context.Context) (*redirects.Table, error) {
+func (g *Pannier) redirectTable(ctx context.Context) (*internalredirects.Table, error) {
 	s := &g.redirectRules
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -109,13 +109,13 @@ func (g *Pannier) redirectTable(ctx context.Context) (*redirects.Table, error) {
 		s.stale.Store(true)
 		return nil, err
 	}
-	s.table, s.token, s.checked = redirects.NewTable(rules), token, time.Now()
+	s.table, s.token, s.checked = internalredirects.NewTable(rules), token, time.Now()
 	return s.table, nil
 }
 
 // loadRedirects reads every rule. In a site without locales a rule's
 // Language is ignored.
-func (g *Pannier) loadRedirects(ctx context.Context) ([]redirects.Rule, error) {
+func (g *Pannier) loadRedirects(ctx context.Context) ([]internalredirects.Rule, error) {
 	var rows []struct {
 		ID     string  `db:"id"`
 		From   *string `db:"from"`
@@ -127,18 +127,18 @@ func (g *Pannier) loadRedirects(ctx context.Context) ([]redirects.Rule, error) {
 		Locale *string `db:"locale"`
 	}
 	err := db.Table(g.redirectsName).
-		Select("id", redirects.FieldFrom, redirects.FieldMatch, redirects.FieldTo, redirects.FieldToRecord, redirects.FieldStatus, redirects.FieldForce, redirects.FieldLocale).
+		Select("id", internalredirects.FieldFrom, internalredirects.FieldMatch, internalredirects.FieldTo, internalredirects.FieldToRecord, internalredirects.FieldStatus, internalredirects.FieldForce, internalredirects.FieldLocale).
 		OrderBy("id").
 		GetInto(ctx, &rows)
 	if err != nil {
 		return nil, err
 	}
-	rules := make([]redirects.Rule, 0, len(rows))
+	rules := make([]internalredirects.Rule, 0, len(rows))
 	for _, r := range rows {
 		values := map[string]any{
-			redirects.FieldFrom: deref(r.From), redirects.FieldMatch: deref(r.Match), redirects.FieldTo: deref(r.To),
-			redirects.FieldToRecord: deref(r.Ref), redirects.FieldStatus: deref(r.Status), redirects.FieldForce: deref(r.Force),
-			redirects.FieldLocale: deref(r.Locale),
+			internalredirects.FieldFrom: deref(r.From), internalredirects.FieldMatch: deref(r.Match), internalredirects.FieldTo: deref(r.To),
+			internalredirects.FieldToRecord: deref(r.Ref), internalredirects.FieldStatus: deref(r.Status), internalredirects.FieldForce: deref(r.Force),
+			internalredirects.FieldLocale: deref(r.Locale),
 		}
 		if rule, ok := g.ruleFrom(r.ID, values); ok {
 			rules = append(rules, rule)
@@ -147,10 +147,10 @@ func (g *Pannier) loadRedirects(ctx context.Context) ([]redirects.Rule, error) {
 	return rules, nil
 }
 
-// ruleFrom is redirects.RuleFrom, without the rule's locale in a site
+// ruleFrom is internalredirects.RuleFrom, without the rule's locale in a site
 // without locales.
-func (g *Pannier) ruleFrom(id string, values map[string]any) (redirects.Rule, bool) {
-	rule, ok := redirects.RuleFrom(id, values)
+func (g *Pannier) ruleFrom(id string, values map[string]any) (internalredirects.Rule, bool) {
+	rule, ok := internalredirects.RuleFrom(id, values)
 	if !g.redirectsByLocale() {
 		rule.Locale = ""
 	}
@@ -162,7 +162,9 @@ func (g *Pannier) ruleFrom(id string, values map[string]any) (redirects.Rule, bo
 func (g *Pannier) redirectsByLocale() bool { return len(g.Registry().LocaleCodes()) > 0 }
 
 // redirectsTable builds a table from rules.
-func redirectsTable(rules []redirects.Rule) *redirects.Table { return redirects.NewTable(rules) }
+func redirectsTable(rules []internalredirects.Rule) *internalredirects.Table {
+	return internalredirects.NewTable(rules)
+}
 
 // --- Where a request is --------------------------------------------------------
 
@@ -311,15 +313,15 @@ func (g *Pannier) answerRedirect(ctx context.Context, host, path, rawQuery, loca
 		return nil, err
 	}
 	if locale == "" {
-		locale = g.requestLocale(host, redirects.CanonicalPath(path))
+		locale = g.requestLocale(host, internalredirects.CanonicalPath(path))
 	}
-	var hit redirects.Hit
+	var hit internalredirects.Hit
 	if forced {
 		r := t.Exact(path, rawQuery, locale)
 		if r == nil || !r.Force {
 			return nil, nil
 		}
-		hit = redirects.Hit{Rule: r, Target: r.To}
+		hit = internalredirects.Hit{Rule: r, Target: r.To}
 	} else {
 		var ok bool
 		if hit, ok = t.Match(path, rawQuery, locale); !ok {
@@ -328,7 +330,7 @@ func (g *Pannier) answerRedirect(ctx context.Context, host, path, rawQuery, loca
 	}
 	rule := hit.Rule
 	answer := &redirectAnswer{Status: rule.Status, Force: rule.Force}
-	if rule.Status == redirects.Gone {
+	if rule.Status == internalredirects.Gone {
 		return answer, nil
 	}
 	target := hit.Target
@@ -341,7 +343,7 @@ func (g *Pannier) answerRedirect(ctx context.Context, host, path, rawQuery, loca
 		target = joinRest(address, hit.Rest)
 	}
 	// Follow a chain of exact rules, so the answer is the last address.
-	seen := map[*redirects.Rule]bool{rule: true}
+	seen := map[*internalredirects.Rule]bool{rule: true}
 	at := locale
 	for range redirectServeHops {
 		onSite, next, ok := g.redirectHop(target, at)
@@ -354,7 +356,7 @@ func (g *Pannier) answerRedirect(ctx context.Context, host, path, rawQuery, loca
 			break
 		}
 		following := t.Exact(decoded, q, next)
-		if following == nil || seen[following] || following.Status == redirects.Gone {
+		if following == nil || seen[following] || following.Status == internalredirects.Gone {
 			break
 		}
 		seen[following] = true
@@ -374,7 +376,7 @@ func (g *Pannier) answerRedirect(ctx context.Context, host, path, rawQuery, loca
 	}
 	// Never another host by way of a path: a page's address with the
 	// rest of a prefix rule's path is checked here too.
-	answer.Location = redirects.OnSite(target)
+	answer.Location = internalredirects.OnSite(target)
 	return answer, nil
 }
 
@@ -389,7 +391,7 @@ func joinRest(address, rest string) string {
 // refURL returns the address of a rule's page, "collection:id", in locale,
 // as the site reads it: "" when it is not published or no longer exists.
 func (g *Pannier) refURL(ctx context.Context, ref, locale string) (string, error) {
-	collection, id, ok := redirects.ParseRef(ref)
+	collection, id, ok := internalredirects.ParseRef(ref)
 	rt := g.routes[collection]
 	if !ok || rt == nil {
 		return "", nil
@@ -459,7 +461,7 @@ func (g *Pannier) redirectResponse(r *web.Request, forced bool, notFound *web.Re
 	if answer == nil {
 		return nil
 	}
-	if answer.Status == redirects.Gone {
+	if answer.Status == internalredirects.Gone {
 		if notFound == nil {
 			return web.Abort(http.StatusGone)
 		}
@@ -499,7 +501,7 @@ func (a redirectsAPI) Redirect(r *web.Request, p access.Principal, path, locale 
 			return web.Invalid("locale", "Give one of the site's locales: "+strings.Join(g.Registry().LocaleCodes(), ", ")+".")
 		}
 	}
-	normal, ok := redirects.NormalizePath(path)
+	normal, ok := internalredirects.NormalizePath(path)
 	if !ok {
 		return web.Invalid("path", "Give a path that starts with /, such as /blog/old-post.")
 	}
@@ -516,7 +518,7 @@ func (a redirectsAPI) Redirect(r *web.Request, p access.Principal, path, locale 
 		return web.JSON(map[string]string{"message": "No redirect for this path."}).WithStatus(http.StatusNotFound)
 	}
 	out := map[string]any{"to": nil, "status": answer.Status, "force": answer.Force}
-	if answer.Status != redirects.Gone {
+	if answer.Status != internalredirects.Gone {
 		out["to"] = g.absoluteFor(answer.Location, cmpOr(locale, g.requestLocale(host, decoded)))
 	}
 	return web.JSON(out)
@@ -554,7 +556,7 @@ func (a redirectsAPI) Redirects(r *web.Request, p access.Principal) *web.Respons
 	if err != nil {
 		return api.Fail(err)
 	}
-	slices.SortStableFunc(rules, func(x, y redirects.Rule) int {
+	slices.SortStableFunc(rules, func(x, y internalredirects.Rule) int {
 		return cmp.Or(strings.Compare(x.From, y.From), strings.Compare(x.Locale, y.Locale))
 	})
 	resolved, err := g.resolveRefs(r, rules)
@@ -569,7 +571,7 @@ func (a redirectsAPI) Redirects(r *web.Request, p access.Principal) *web.Respons
 			item.Locale = &locale
 		}
 		switch {
-		case rule.Status == redirects.Gone:
+		case rule.Status == internalredirects.Gone:
 		case rule.Ref != "":
 			ref := rule.Ref
 			item.ToRecord = &ref
@@ -578,7 +580,7 @@ func (a redirectsAPI) Redirects(r *web.Request, p access.Principal) *web.Respons
 			}
 		default:
 			to := rule.To
-			if rule.Match != redirects.Regex {
+			if rule.Match != internalredirects.Regex {
 				to = g.absoluteFor(to, g.ruleLocale(rule))
 			}
 			item.To = &to
@@ -600,11 +602,11 @@ func (a redirectsAPI) Redirects(r *web.Request, p access.Principal) *web.Respons
 // ruleLocale returns the locale of a rule's Language, or for a rule for
 // every language the locale whose site its From is on, judged by its path
 // on the site's own host.
-func (g *Pannier) ruleLocale(rule redirects.Rule) string {
+func (g *Pannier) ruleLocale(rule internalredirects.Rule) string {
 	if rule.Locale != "" {
 		return rule.Locale
 	}
-	if rule.Match == redirects.Regex {
+	if rule.Match == internalredirects.Regex {
 		return g.defaultLocale()
 	}
 	bases := g.localeBases()
@@ -618,13 +620,13 @@ func (g *Pannier) ruleLocale(rule redirects.Rule) string {
 // resolveRefs returns the address of each rule's page, by rule ID, reading
 // the pages of a collection and locale a hundred at a time. A page that
 // is not published has none.
-func (g *Pannier) resolveRefs(ctx context.Context, rules []redirects.Rule) (map[string]string, error) {
+func (g *Pannier) resolveRefs(ctx context.Context, rules []internalredirects.Rule) (map[string]string, error) {
 	type key struct{ collection, locale string }
 	wanted := map[key]map[string][]string{} // record ID → rule IDs
 	for _, rule := range rules {
-		collection, id, ok := redirects.ParseRef(rule.Ref)
+		collection, id, ok := internalredirects.ParseRef(rule.Ref)
 		rt := g.routes[collection]
-		if rule.Ref == "" || rule.Status == redirects.Gone || !ok || rt == nil {
+		if rule.Ref == "" || rule.Status == internalredirects.Gone || !ok || rt == nil {
 			continue
 		}
 		k := key{collection: collection}

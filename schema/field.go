@@ -81,7 +81,7 @@ type Field struct {
 	// the locale read, nor in any locale that locale falls back to; the
 	// record's _fallback then names "default" for it. Unlike Default it is
 	// never written, so changing it changes every record that has no value
-	// of its own. pannier.Strings sets it for each string (ADR 0040); a
+	// of its own. sitestrings.String sets it for each string (ADR 0040); a
 	// field with one is never a collection's title.
 	ReadDefault any
 	// Target names the collection a relation field points to.

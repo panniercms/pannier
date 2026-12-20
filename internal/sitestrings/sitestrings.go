@@ -9,8 +9,10 @@
 // default language itself, and on a site without locales, it is the
 // default from Go.
 //
-// It does not import the HTTP layer: the admin (internal/adminui) and
-// Pannier's write hook (the root package) both use it.
+// It also records which collections pannier/sitestrings returned, which
+// holds the public names. It does not import the HTTP layer: the admin
+// (internal/adminui) and Pannier's write hook (the root package) both use
+// it.
 package sitestrings
 
 import (
@@ -21,6 +23,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"go.laravel.com/db"
@@ -277,4 +280,21 @@ func PlaceholderProblems(source, translation string) (missing, unknown []string)
 		}
 	}
 	return missing, unknown
+}
+
+// provided remembers the collections pannier/sitestrings returned, so an
+// application may rename one and Pannier still knows it.
+var provided sync.Map
+
+// Provide records that c is a strings collection pannier/sitestrings
+// returned.
+func Provide(c *schema.Collection) { provided.Store(c, true) }
+
+// Provided reports whether c is a collection Provide recorded.
+func Provided(c *schema.Collection) bool {
+	if c == nil {
+		return false
+	}
+	_, ok := provided.Load(c)
+	return ok
 }

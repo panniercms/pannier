@@ -8,6 +8,9 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/menus"
+	"github.com/panniercms/pannier/redirects"
+	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/sitestrings"
 )
 
 // The names that moved out of the root package (ADR 0054) still work for
@@ -57,5 +60,53 @@ func TestDeprecatedMenusNamesStillWork(t *testing.T) {
 	link := pannier.MenuLink{Label: "Home", Current: true}
 	if links := []menus.Link{link}; !links[0].Current {
 		t.Error("MenuLink lost a field")
+	}
+}
+
+// Step 2: redirects.
+func TestDeprecatedRedirectsNamesStillWork(t *testing.T) {
+	if pannier.RedirectsCollection != redirects.Name || pannier.DefaultMaxRegexRedirects != redirects.DefaultMaxRegex {
+		t.Errorf("RedirectsCollection, DefaultMaxRegexRedirects = %q, %d, want %q, %d", pannier.RedirectsCollection, pannier.DefaultMaxRegexRedirects, redirects.Name, redirects.DefaultMaxRegex)
+	}
+	if old, current := pannier.Redirects(), redirects.Collection(); old.Name != current.Name || old.Icon != current.Icon || len(old.Fields) != len(current.Fields) {
+		t.Errorf("Redirects() = %+v, want %+v", old, current)
+	}
+	// A site that still lists pannier.Redirects() has its redirects, and
+	// the old context still skips the automatic one.
+	s := newRedirectSite(t, func(cfg *pannier.Config) {
+		cfg.Collections[len(cfg.Collections)-1] = pannier.Redirects()
+	})
+	note := s.create("notes", map[string]any{"title": "Note"})
+	if _, err := s.q("notes").Update(pannier.WithoutAutoRedirects(s.ctx), note, map[string]any{"slug": "quiet"}); err != nil {
+		t.Fatal(err)
+	}
+	s.wantRules()
+	s.update("notes", note, map[string]any{"slug": "loud"})
+	s.wantRules("/notes/quiet → notes:" + note + " (automatic, en)")
+}
+
+// Step 2: site strings.
+func TestDeprecatedStringsNamesStillWork(t *testing.T) {
+	if pannier.StringsCollection != sitestrings.Name {
+		t.Errorf("StringsCollection = %q, want %q", pannier.StringsCollection, sitestrings.Name)
+	}
+	// An old entry is a new one, and the old option is the new one's
+	// value: both lists build the same collection.
+	list := []pannier.SiteString{
+		pannier.String("read_more", "Read more"),
+		sitestrings.String("footer", "Made with care.", pannier.Long),
+	}
+	old := pannier.Strings(list...)
+	current := sitestrings.Collection(sitestrings.String("read_more", "Read more"), sitestrings.String("footer", "Made with care.", sitestrings.Long))
+	if old.Name != current.Name || len(old.Fields) != len(current.Fields) || old.Field("footer").Kind != schema.KindLongText || old.Field("footer").Kind != current.Field("footer").Kind {
+		t.Errorf("Strings = %+v, want %+v", old, current)
+	}
+	// A site that still lists pannier.Strings() reads its strings.
+	client, cms := newApp(t, func(cfg *pannier.Config) {
+		cfg.Collections = append(cfg.Collections, pannier.Strings(pannier.String("read_more", "Read more")))
+	}, nil)
+	got, err := cms.Site().String(context.WithoutCancel(client.Context()), "read_more")
+	if err != nil || got != "Read more" {
+		t.Errorf("String = %q, %v; want the default", got, err)
 	}
 }

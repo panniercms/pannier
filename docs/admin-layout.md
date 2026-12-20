@@ -458,7 +458,7 @@ Collections: []*schema.Collection{
 	Strings.InGroup("Site"),
 	Settings.InGroup("Site"),
 	pannier.Forms().InGroup("Site"),
-	pannier.Redirects().InGroup("Site"),
+	redirects.Collection().InGroup("Site"),
 },
 ```
 
@@ -466,7 +466,8 @@ Collections: []*schema.Collection{
   collection appears in `Config.Collections`, and the collections of a group in that
   order too, so list a group's collections together.
 - `InGroup` sets `Group` and returns the collection, for the collections Pannier gives
-  (`pannier.Redirects()`, `Menus()`, `Forms()`, `Strings()`) and any declared elsewhere;
+  (`redirects.Collection()`, `menus.Collection()`, `pannier.Forms()`,
+  `sitestrings.Collection()`) and any declared elsewhere;
   on your own `&schema.Collection{…}` you can write `Group: "Site"` instead.
 - Choosing a group in the rail opens its first collection (or the one you are in), and
   the group's **list column** shows its collections with their line icons and counts,

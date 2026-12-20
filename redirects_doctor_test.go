@@ -9,6 +9,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/doctor"
+	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 )
@@ -23,7 +24,7 @@ func TestDoctorChecksRedirects(t *testing.T) {
 	g, err := New(Config{
 		Collections: []*schema.Collection{
 			{Name: "pages", Singular: "Page", Drafts: true, Fields: []*schema.Field{schema.Text("title", schema.Required), schema.Slug("slug", "title")}},
-			Redirects(),
+			redirects.Collection(),
 		},
 		Site: Site{URL: "https://example.com", Routes: map[string]Route{"pages": {Path: "/{slug}"}}},
 	})
@@ -82,7 +83,7 @@ func redirectLocaleEnv(t *testing.T, sameHost bool) (*doctorEnv, *Pannier) {
 		Collections: []*schema.Collection{
 			{Name: "pages", Singular: "Page", Drafts: true, Fields: []*schema.Field{schema.Text("title", schema.Required, schema.Localized), schema.Slug("slug", "title", schema.Localized)}},
 			{Name: "notes", Singular: "Note", Fields: []*schema.Field{schema.Text("title", schema.Required), schema.Slug("slug", "title")}},
-			Redirects(),
+			redirects.Collection(),
 		},
 		Locales: []schema.Locale{{Code: "en", Label: "English"}, {Code: "es", Label: "Español"}, {Code: "de", Label: "Deutsch"}},
 		Site: Site{URL: "https://example.com", Locales: hosts,

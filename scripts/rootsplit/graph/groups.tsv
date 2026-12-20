@@ -56,3 +56,5 @@ agents.go	agents
 agents_tools.go	agents
 ai.go	ai
 deprecated_menus.go	deprecated
+deprecated_redirects.go	deprecated
+deprecated_strings.go	deprecated

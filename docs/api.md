@@ -1023,7 +1023,7 @@ The JSON form is for a front end that renders its own sitemap; follow `next` unt
  "next": "0193f1c2-…"}
 ```
 
-With `pannier.Redirects()` among the collections ([seo.md](seo.md#redirects)), a front end
+With `redirects.Collection()` among the collections ([seo.md](seo.md#redirects)), a front end
 asks where a path goes from its not-found handler:
 
 ```json
@@ -1070,7 +1070,7 @@ with each link's `_url`, `_label` and, for editors, `_state`.
 
 ## Site strings
 
-With `pannier.Strings(...)` among the collections ([strings.md](strings.md),
+With `sitestrings.Collection(...)` among the collections ([strings.md](strings.md),
 [ADR 0040](adr/0040-site-structure.md)), the site's strings are the one record of
 `/api/v1/strings`, a single with a localized text field per string:
 

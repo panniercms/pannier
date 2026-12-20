@@ -90,6 +90,37 @@ which the CHANGELOG names with what to write instead. Until you regenerate your 
 `go fix` adds the new import beside your own packages; if you format with `goimports`, run
 it once more so the import joins Pannier's group.
 
+| Old | New | Since |
+| --- | --- | --- |
+| `pannier.Menus(…)`, `MenusOption`, `LocalizedMenus` | `menus.Collection(…)`, `menus.Option`, `menus.Localized` | 0.5 |
+| `pannier.MenusCollection`, `MenuKey`, `MenuItem`, `MenuLink` | `menus.Name`, `menus.Key`, `menus.Item`, `menus.Link` | 0.5 |
+| `pannier.Redirects()` | `redirects.Collection()` | 0.5 |
+| `pannier.RedirectsCollection` | `redirects.Name` | 0.5 |
+| `pannier.DefaultMaxRegexRedirects` | `redirects.DefaultMaxRegex` | 0.5 |
+| `pannier.WithoutAutoRedirects(ctx)` | `redirects.WithoutAuto(ctx)` | 0.5 |
+| `pannier.Strings(…)` | `sitestrings.Collection(…)` | 0.5 |
+| `pannier.String(name, value, …)` | `sitestrings.String(name, value, …)` | 0.5 |
+| `pannier.SiteString` | `sitestrings.Entry` | 0.5 |
+| `pannier.Long` (a variable) | `sitestrings.Long` | 0.5 |
+| `pannier.StringsCollection` | `sitestrings.Name` | 0.5 |
+
+**Site strings need `gofmt -r` first.** `go fix` cannot rewrite a call inside another call
+it rewrites, as in `pannier.Strings(pannier.String(…), …)`. While a package has one, it
+writes nothing in that package, though it says it updated files, and rewriting the outer
+call would put every string on one line. Rewrite the three names with `gofmt`, which keeps
+your layout, add the import, then run `go fix` for the rest:
+
+```sh
+gofmt -w -r 'pannier.Strings -> sitestrings.Collection' .
+gofmt -w -r 'pannier.String -> sitestrings.String' .
+gofmt -w -r 'pannier.Long -> sitestrings.Long' .
+goimports -w .        # or add "github.com/panniercms/pannier/sitestrings" by hand
+go fix -inline ./...
+```
+
+`go fix -inline -diff ./...` exits with 1 while anything is left, even where it can show
+no diff.
+
 ## Rolling back
 
 Keep the previous binary until you are sure. To go back, stop the site, put the previous

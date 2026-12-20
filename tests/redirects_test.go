@@ -18,6 +18,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
@@ -38,7 +39,7 @@ func withRedirects(cfg *pannier.Config) {
 		&schema.Collection{Name: "notes", Singular: "Note", Fields: []*schema.Field{
 			schema.Text("title", schema.Required), schema.Slug("slug", "title", schema.Unique),
 		}},
-		pannier.Redirects(),
+		redirects.Collection(),
 	)
 	cfg.Site = pannier.Site{
 		URL:     "https://example.com",
@@ -443,7 +444,7 @@ func TestAutomaticRedirectsWithoutDrafts(t *testing.T) {
 func TestAutomaticRedirectsCanBeSkipped(t *testing.T) {
 	s := newRedirectSite(t)
 	note := s.create("notes", map[string]any{"title": "Note"})
-	if _, err := s.q("notes").Update(pannier.WithoutAutoRedirects(s.ctx), note, map[string]any{"slug": "quiet"}); err != nil {
+	if _, err := s.q("notes").Update(redirects.WithoutAuto(s.ctx), note, map[string]any{"slug": "quiet"}); err != nil {
 		t.Fatal(err)
 	}
 	s.wantRules()
@@ -680,7 +681,7 @@ func TestRedirectsAPIPerLanguage(t *testing.T) {
 // In a site without locales the Language is ignored.
 func TestRedirectLanguageWithoutLocales(t *testing.T) {
 	client, cms := testkit.NewAppWith(t, func(cfg *pannier.Config) {
-		cfg.Collections = append(cfg.Collections, pannier.Redirects())
+		cfg.Collections = append(cfg.Collections, redirects.Collection())
 		cfg.Site = pannier.Site{URL: "https://example.com"}
 	}, laravel.Options{Routes: laravel.Routes{Web: pageRoutes}}, nil)
 	ctx := client.Context()

@@ -16,6 +16,7 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/sitestrings"
 )
 
 // The string translation screen (ADR 0046): the site strings as a table,
@@ -25,12 +26,12 @@ import (
 // section, one long, one with a placeholder.
 func translationSite(cfg *pannier.Config) {
 	cfg.Locales = []schema.Locale{{Code: "en", Label: "English"}, {Code: "fr", Label: "Français"}}
-	cfg.Collections = append(cfg.Collections, pannier.Strings(
-		pannier.String("read_more", "Read more"),
-		pannier.String("by_author", "By {author}", schema.Help("{author} is the author's name.")),
-		pannier.String("footer", "Made with care.", pannier.Long, schema.Section("Footer")),
-		pannier.String("credits", "Photos by our readers.", schema.Section("Footer")),
-		pannier.String("search", "Search"),
+	cfg.Collections = append(cfg.Collections, sitestrings.Collection(
+		sitestrings.String("read_more", "Read more"),
+		sitestrings.String("by_author", "By {author}", schema.Help("{author} is the author's name.")),
+		sitestrings.String("footer", "Made with care.", sitestrings.Long, schema.Section("Footer")),
+		sitestrings.String("credits", "Photos by our readers.", schema.Section("Footer")),
+		sitestrings.String("search", "Search"),
 	))
 }
 
@@ -369,9 +370,9 @@ func TestStringScreenImport(t *testing.T) {
 
 func TestStringScreenWithoutLocales(t *testing.T) {
 	client, _ := newApp(t, func(cfg *pannier.Config) {
-		cfg.Collections = append(cfg.Collections, pannier.Strings(
-			pannier.String("read_more", "Read more"),
-			pannier.String("search", "Search"),
+		cfg.Collections = append(cfg.Collections, sitestrings.Collection(
+			sitestrings.String("read_more", "Read more"),
+			sitestrings.String("search", "Search"),
 		))
 	}, nil)
 	ada := browser(t, client, "ada@example.com", "admin")

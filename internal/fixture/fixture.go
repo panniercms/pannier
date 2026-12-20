@@ -37,7 +37,7 @@ var (
 // and the site settings have drafts. Articles
 // are pages for search engines (SEO), whose defaults the settings hold
 // (SiteSEO); Routed lists the routed collections to generate with. The
-// site's redirects and menus are the collections pannier.Redirects and
+// site's redirects and menus are the collections redirects.Collection and
 // menus.Collection give.
 func Registry() *schema.Registry {
 	reg, err := schema.NewRegistry(
@@ -134,7 +134,7 @@ func Registry() *schema.Registry {
 				schema.NoOverlap("room", "check_in", "check_out", schema.Unless(schema.Eq("status", "cancelled"))),
 			},
 		},
-		// What pannier.Redirects() gives (ADR 0033); Redirects names it.
+		// What redirects.Collection() gives (ADR 0033); Redirects names it.
 		redirects.Collection(),
 		// What menus.Collection() gives (ADR 0040); Menus names it.
 		menus.Collection(false),
@@ -151,7 +151,7 @@ func Registry() *schema.Registry {
 // pannier.Config.Site.Routes would give them.
 var Routed = []string{"articles", "docs"}
 
-// Redirects names the fixture's redirects collection, as pannier.Redirects
+// Redirects names the fixture's redirects collection, as redirects.Collection
 // gives it.
 const Redirects = redirects.Name
 

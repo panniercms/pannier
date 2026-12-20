@@ -914,6 +914,11 @@ Done so far:
   release (`deprecated_menus.go`, rewritten by `go fix -inline`), generated Go types write
   `menus.Item`, and `app/`, the starters, the tests and the guides use the new names. The
   measuring programs are in `scripts/rootsplit/`.
+- Step 2: redirects and site strings. `pannier/redirects` holds `Collection`, `Name`,
+  `DefaultMaxRegex` and `WithoutAuto`; `pannier/sitestrings` holds `Collection`, `String`,
+  `Entry`, `Long` and `Name`. The root keeps the old names for one release
+  (`deprecated_redirects.go`, `deprecated_strings.go`) and its glue (`RecordMoved`, serving,
+  `Content.String`); `app/`, the starters, the tests and the guides use the new names.
 - Creating from a timeline's free days, option B of the mock-ups ("choose, then confirm"):
   the grid for the keyboard, the prompt, a bar's card, the agenda's New button, dates and
   date-times in `prefill[…]` with the **Filled in** mark, and refusals that write their

@@ -35,7 +35,7 @@ type Options struct {
 	// Sitemaps names the routed collections with sitemap files. It
 	// defaults to Routed.
 	Sitemaps []string
-	// Redirects names the collection pannier.Redirects gave, whose rules
+	// Redirects names the collection redirects.Collection gave, whose rules
 	// /seo/redirect and /seo/redirects answer with (ADR 0033), or "".
 	Redirects string
 	// Forms says the registry has pannier.Forms(): the forms' definition,

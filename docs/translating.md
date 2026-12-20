@@ -308,7 +308,7 @@ pannier.MustNew(pannier.Config{
 - The search engine fields Pannier adds are translated with the admin's own messages
   (`server.seo.*`); a file may still give them other text. A field you declare
   yourself, such as your own `seo_title`, is yours to translate.
-- The pannier.Redirects() collection's labels are written in English by Pannier and are
+- The redirects.Collection() collection's labels are written in English by Pannier and are
   translated in your files like your own, so you can word them for your editors.
 - The REST API, OpenAPI, the generated TypeScript and Go types, logs and
   `pannier:doctor` keep the labels as written.

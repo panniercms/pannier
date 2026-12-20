@@ -481,3 +481,31 @@ release. Where the code differed from this record:
 - The CHANGELOG lists a move under **Deprecated**, not Breaking, since old code still
   compiles; the release that removes the names lists that under Breaking.
 - The measuring programs are a module of their own under `scripts/rootsplit/`.
+
+## Note, 2026-12-20: step 2 (redirects and site strings) built
+
+`pannier/redirects` and `pannier/sitestrings` hold the nine names; the root keeps them in
+`deprecated_redirects.go` and `deprecated_strings.go` for one release. As in step 1,
+`internal/redirects` and `internal/sitestrings` record which collections the new packages
+returned (`Provide`, `Provided`), and `internal/redirects` holds the context key of
+`redirects.WithoutAuto` (`SkipAuto`, `AutoSkipped`), which the root's automatic redirects
+read. Nothing generated changed. Where the code differed from this record:
+
+- **`go fix` does not rewrite the site strings.** Section 6 says the 391 starter call sites
+  are "all rewritten by `go fix` but `Long`". With Go 1.27.4 they are not. A call to
+  `pannier.String` inside a call to `pannier.Strings` is two fixes that overlap, and while a
+  package has one, `go fix -inline` writes nothing in that package, though it reports files
+  updated, and asks to be run again for ever. Had it written the outer call, it would have
+  put the whole argument list on one line (Fernhallow's 186 strings on one line). So
+  Pannier's code and the starters were rewritten with `gofmt -r` on the three names, which
+  keeps the layout, then `goimports`; `go fix -inline -diff ./...` now prints nothing in
+  `app/` and each starter, and lists only `tests/deprecated_test.go` in the root module.
+  docs/upgrading.md gives sites the same commands. `pannier.Redirects()`,
+  `WithoutAutoRedirects` and the constants rewrite with `go fix` as section 5 says.
+- **Nothing in the root needed to stay** beyond the glue section 2 names: `isRedirects`,
+  `isStrings`, `prepareStrings`, the strings' hook and cache, and all of `redirects*.go` but
+  the four names.
+- **Section 3's diagram shows direct imports only.** `internal/sitestrings` keeps the
+  translation sources, so it imports `store`, `access` and `go.laravel.com/db`, and
+  `pannier/sitestrings` brings them in with it. None of them imports the root or the HTTP
+  layer.

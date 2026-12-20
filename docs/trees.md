@@ -88,7 +88,7 @@ the ancestor puts it back.
 
 ## Redirects
 
-With `pannier.Redirects()` among the collections and automatic redirects on, a write that
+With `redirects.Collection()` among the collections and automatic redirects on, a write that
 moves the public paths of a subtree adds an automatic redirect for **each** page whose URL
 changed, in each language, pointing at the page (`to_record`) in the same changeset.
 Renaming a section with 40 pages adds 40 redirects, and none chains: each leads to its

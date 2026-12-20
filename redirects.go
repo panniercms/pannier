@@ -8,7 +8,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"sync"
 
 	"go.laravel.com/db"
 	lschema "go.laravel.com/schema"
@@ -16,7 +15,8 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/adminui"
-	"github.com/panniercms/pannier/internal/redirects"
+	internalredirects "github.com/panniercms/pannier/internal/redirects"
+	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
@@ -26,14 +26,8 @@ import (
 // Pannier provides, so they have versions, history, the table, roles, REST,
 // backups and the audit log like any other. A built-in hook checks each
 // rule as it is saved; another adds a rule when a published record's
-// address changes. redirects_serve.go answers requests with them.
-
-// RedirectsCollection is the name of the collection Redirects returns.
-const RedirectsCollection = redirects.Name
-
-// DefaultMaxRegexRedirects is how many redirects may match by regular
-// expression unless Site.MaxRegexRedirects says otherwise.
-const DefaultMaxRegexRedirects = 200
+// address changes. redirects_serve.go answers requests with them. The
+// public names are in package pannier/redirects.
 
 const (
 	// redirectSaveHops is how far a save follows exact rules looking for
@@ -45,44 +39,9 @@ const (
 	redirectsActor = "Automatic redirects"
 )
 
-// provided remembers the collections Redirects returned, so an
-// application may rename one and Pannier still knows it.
-var provided sync.Map
-
-// Redirects returns the redirects collection (ADR 0033): add it to
-// Config.Collections to give the site redirects that editors manage, and
-// automatic ones when a published page's address changes.
-//
-//	Collections: []*schema.Collection{Articles, Pages, Settings, pannier.Redirects()},
-//
-// Each record is a rule: from (a path, or a pattern), match (exact, prefix
-// or regex), to (a path or address) or to_record (a page, "collection:id",
-// which the redirect follows when it moves again), status (301, 302, 307,
-// 308 or 410), source (manual or automatic), force and note. A site the
-// application renders answers with them where it would answer 404; a front
-// end elsewhere asks GET /api/v1/seo/redirect. See docs/seo.md.
-func Redirects() *schema.Collection {
-	c := redirects.Collection()
-	c.Icon = "signpost"
-	provided.Store(c, true)
-	return c
-}
-
-// isRedirects reports whether c is a collection Redirects returned.
-func isRedirects(c *schema.Collection) bool {
-	_, ok := provided.Load(c)
-	return ok
-}
-
-// skipRedirects is the context key of WithoutAutoRedirects.
-type skipRedirects struct{}
-
-// WithoutAutoRedirects returns a context whose publishes (and saves, in a
-// collection without drafts) add no automatic redirect, as when an editor
-// unticks "Add a redirect" in the publish dialog.
-func WithoutAutoRedirects(ctx context.Context) context.Context {
-	return context.WithValue(ctx, skipRedirects{}, true)
-}
+// isRedirects reports whether c is a collection redirects.Collection
+// returned.
+func isRedirects(c *schema.Collection) bool { return internalredirects.Provided(c) }
 
 // autoRedirects reports whether publishing at a new address adds a
 // redirect.
@@ -95,7 +54,7 @@ func (g *Pannier) maxRegexRedirects() int {
 	if n := g.cfg.Site.MaxRegexRedirects; n > 0 {
 		return n
 	}
-	return DefaultMaxRegexRedirects
+	return redirects.DefaultMaxRegex
 }
 
 // redirectHooks returns the built-in hooks of the redirects collection, and
@@ -134,7 +93,7 @@ func (g *Pannier) checkRedirect(ctx context.Context, e *store.Event) error {
 		// From is unique per language, and the copy's would be the
 		// original's: a copy could only ever be refused.
 		var problems i18n.Problems
-		problems.Add(redirects.FieldFrom, i18n.M("server.redirects.noDuplicate"))
+		problems.Add(internalredirects.FieldFrom, i18n.M("server.redirects.noDuplicate"))
 		return store.NewInvalidError(problems)
 	}
 	rec := map[string]any{}
@@ -151,97 +110,97 @@ func (g *Pannier) checkRedirect(ctx context.Context, e *store.Event) error {
 		rec[key] = value
 	}
 	var problems i18n.Problems
-	match := text(redirects.FieldMatch)
+	match := text(internalredirects.FieldMatch)
 	if match == "" {
-		match = redirects.Exact
+		match = internalredirects.Exact
 	}
-	from := text(redirects.FieldFrom)
+	from := text(internalredirects.FieldFrom)
 	switch {
 	case from == "":
 		// Required already said so.
-	case match == redirects.Regex:
-		if _, err := redirects.CompileRegex(from); err != nil {
-			problems.Add(redirects.FieldFrom, i18n.M("server.redirects.regex", "error", strings.TrimPrefix(err.Error(), "error parsing regexp: ")))
+	case match == internalredirects.Regex:
+		if _, err := internalredirects.CompileRegex(from); err != nil {
+			problems.Add(internalredirects.FieldFrom, i18n.M("server.redirects.regex", "error", strings.TrimPrefix(err.Error(), "error parsing regexp: ")))
 		}
-		set(redirects.FieldFrom, from)
+		set(internalredirects.FieldFrom, from)
 	default:
-		path, ok := redirects.NormalizePath(from)
+		path, ok := internalredirects.NormalizePath(from)
 		if !ok {
-			problems.Add(redirects.FieldFrom, i18n.M("server.redirects.from"))
+			problems.Add(internalredirects.FieldFrom, i18n.M("server.redirects.from"))
 		} else {
 			from = path
-			set(redirects.FieldFrom, path)
+			set(internalredirects.FieldFrom, path)
 		}
 	}
 
-	to, ref := text(redirects.FieldTo), text(redirects.FieldToRecord)
-	if _, ok := rec[redirects.FieldTo].(string); ok {
-		set(redirects.FieldTo, nilIfEmpty(to))
+	to, ref := text(internalredirects.FieldTo), text(internalredirects.FieldToRecord)
+	if _, ok := rec[internalredirects.FieldTo].(string); ok {
+		set(internalredirects.FieldTo, nilIfEmpty(to))
 	}
-	if _, ok := rec[redirects.FieldToRecord].(string); ok {
-		set(redirects.FieldToRecord, nilIfEmpty(ref))
+	if _, ok := rec[internalredirects.FieldToRecord].(string); ok {
+		set(internalredirects.FieldToRecord, nilIfEmpty(ref))
 	}
-	status := text(redirects.FieldStatus)
+	status := text(internalredirects.FieldStatus)
 	switch {
 	case status == "410":
 		if to != "" || ref != "" {
-			problems.Add(redirects.FieldTo, i18n.M("server.redirects.gone"))
+			problems.Add(internalredirects.FieldTo, i18n.M("server.redirects.gone"))
 		}
 	case (to == "") == (ref == ""):
-		problems.Add(redirects.FieldTo, i18n.M("server.redirects.target"))
+		problems.Add(internalredirects.FieldTo, i18n.M("server.redirects.target"))
 	}
 	if to != "" {
 		switch {
 		case strings.HasPrefix(to, "/"):
 			// A regex's To may hold $1 anywhere, so only its start is checked.
-			if _, ok := redirects.NormalizePath(to); !ok && match != redirects.Regex {
-				problems.Add(redirects.FieldTo, i18n.M("server.redirects.to"))
+			if _, ok := internalredirects.NormalizePath(to); !ok && match != internalredirects.Regex {
+				problems.Add(internalredirects.FieldTo, i18n.M("server.redirects.to"))
 			}
-		case redirects.IsAbsolute(to):
-		case match == redirects.Regex && strings.HasPrefix(to, "$"):
+		case internalredirects.IsAbsolute(to):
+		case match == internalredirects.Regex && strings.HasPrefix(to, "$"):
 		default:
-			problems.Add(redirects.FieldTo, i18n.M("server.redirects.to"))
+			problems.Add(internalredirects.FieldTo, i18n.M("server.redirects.to"))
 		}
 	}
 	if ref != "" {
-		collection, id, ok := redirects.ParseRef(ref)
+		collection, id, ok := internalredirects.ParseRef(ref)
 		if !ok || g.routes[collection] == nil {
-			problems.Add(redirects.FieldToRecord, i18n.M("server.redirects.ref"))
+			problems.Add(internalredirects.FieldToRecord, i18n.M("server.redirects.ref"))
 		} else {
 			// A draft counts: the redirect answers once it is published.
 			_, err := g.store.Get(ctx, siteReader, collection, id, store.ReadOptions{Draft: true, Fields: []string{"id"}})
 			switch {
 			case errors.Is(err, store.ErrNotFound):
-				problems.Add(redirects.FieldToRecord, i18n.M("server.redirects.refGone"))
+				problems.Add(internalredirects.FieldToRecord, i18n.M("server.redirects.refGone"))
 			case err != nil:
 				return err
 			}
 		}
 	}
-	locale := text(redirects.FieldLocale)
+	locale := text(internalredirects.FieldLocale)
 	switch {
 	case !g.redirectsByLocale():
 		// A site without locales has one language: the field is ignored.
 		locale = ""
-		if _, ok := rec[redirects.FieldLocale]; ok {
-			set(redirects.FieldLocale, nil)
+		if _, ok := rec[internalredirects.FieldLocale]; ok {
+			set(internalredirects.FieldLocale, nil)
 		}
 	case locale == "":
-		if _, ok := rec[redirects.FieldLocale].(string); ok {
-			set(redirects.FieldLocale, nil)
+		if _, ok := rec[internalredirects.FieldLocale].(string); ok {
+			set(internalredirects.FieldLocale, nil)
 		}
 	case !slices.Contains(g.Registry().LocaleCodes(), locale):
-		problems.Add(redirects.FieldLocale, i18n.M("server.redirects.locale"))
+		problems.Add(internalredirects.FieldLocale, i18n.M("server.redirects.locale"))
 	default:
-		set(redirects.FieldLocale, locale)
+		set(internalredirects.FieldLocale, locale)
 	}
-	if from != "" && problems.Messages(redirects.FieldFrom) == nil {
+	if from != "" && problems.Messages(internalredirects.FieldFrom) == nil {
 		// From is unique per language.
-		q := db.Table(g.redirectsName).WhereEq(redirects.FieldFrom, from)
+		q := db.Table(g.redirectsName).WhereEq(internalredirects.FieldFrom, from)
 		if locale == "" {
-			q = q.WhereNull(redirects.FieldLocale)
+			q = q.WhereNull(internalredirects.FieldLocale)
 		} else {
-			q = q.WhereEq(redirects.FieldLocale, locale)
+			q = q.WhereEq(internalredirects.FieldLocale, locale)
 		}
 		if e.ID != "" {
 			q = q.WhereNe("id", e.ID)
@@ -253,16 +212,16 @@ func (g *Pannier) checkRedirect(ctx context.Context, e *store.Event) error {
 		switch {
 		case !taken:
 		case locale == "":
-			problems.Add(redirects.FieldFrom, i18n.M("server.store.taken", "field", "from"))
+			problems.Add(internalredirects.FieldFrom, i18n.M("server.store.taken", "field", "from"))
 		default:
-			problems.Add(redirects.FieldFrom, i18n.M("server.store.takenIn", "field", "from", "locale", g.localeLabel(locale)))
+			problems.Add(internalredirects.FieldFrom, i18n.M("server.store.takenIn", "field", "from", "locale", g.localeLabel(locale)))
 		}
 	}
-	if force, _ := rec[redirects.FieldForce].(bool); force && match != redirects.Exact {
-		problems.Add(redirects.FieldForce, i18n.M("server.redirects.force"))
+	if force, _ := rec[internalredirects.FieldForce].(bool); force && match != internalredirects.Exact {
+		problems.Add(internalredirects.FieldForce, i18n.M("server.redirects.force"))
 	}
-	if match == redirects.Regex {
-		q := db.Table(g.redirectsName).WhereEq(redirects.FieldMatch, redirects.Regex)
+	if match == internalredirects.Regex {
+		q := db.Table(g.redirectsName).WhereEq(internalredirects.FieldMatch, internalredirects.Regex)
 		if e.ID != "" {
 			q = q.WhereNe("id", e.ID)
 		}
@@ -271,7 +230,7 @@ func (g *Pannier) checkRedirect(ctx context.Context, e *store.Event) error {
 			return err
 		}
 		if limit := g.maxRegexRedirects(); n >= limit {
-			problems.Add(redirects.FieldMatch, i18n.M("server.redirects.regexLimit", "max", limit))
+			problems.Add(internalredirects.FieldMatch, i18n.M("server.redirects.regexLimit", "max", limit))
 		}
 	}
 	if len(problems) > 0 {
@@ -280,7 +239,7 @@ func (g *Pannier) checkRedirect(ctx context.Context, e *store.Event) error {
 
 	// Loops: follow To through the exact rules, this one as it will be,
 	// from each locale whose requests it applies to.
-	if to == "" || status == "410" || match == redirects.Regex {
+	if to == "" || status == "410" || match == internalredirects.Regex {
 		return nil
 	}
 	if _, onSite := g.sitePath(to); !onSite {
@@ -294,10 +253,10 @@ func (g *Pannier) checkRedirect(ctx context.Context, e *store.Event) error {
 	applies := func(at string) bool { return locale == "" || locale == at }
 	for _, start := range starts {
 		target, at, _ := g.redirectHop(to, start)
-		if match == redirects.Prefix {
+		if match == internalredirects.Prefix {
 			bare, _, _ := strings.Cut(target, "?")
 			if applies(at) && (bare == from || from == "/" || strings.HasPrefix(bare, from+"/")) {
-				return store.NewInvalidError(problemAt(redirects.FieldTo, i18n.M("server.redirects.prefixLoop", "from", from)))
+				return store.NewInvalidError(problemAt(internalredirects.FieldTo, i18n.M("server.redirects.prefixLoop", "from", from)))
 			}
 			continue
 		}
@@ -309,9 +268,9 @@ func (g *Pannier) checkRedirect(ctx context.Context, e *store.Event) error {
 			continue
 		}
 		if len(loop) == 0 {
-			return store.NewInvalidError(problemAt(redirects.FieldTo, i18n.M("server.redirects.self", "from", from)))
+			return store.NewInvalidError(problemAt(internalredirects.FieldTo, i18n.M("server.redirects.self", "from", from)))
 		}
-		return store.NewInvalidError(problemAt(redirects.FieldTo, i18n.M("server.redirects.loop", "from", from, "chain", strings.Join(loop, " to "))))
+		return store.NewInvalidError(problemAt(internalredirects.FieldTo, i18n.M("server.redirects.loop", "from", from, "chain", strings.Join(loop, " to "))))
 	}
 	return nil
 }
@@ -357,8 +316,8 @@ func (g *Pannier) redirectLoop(ctx context.Context, self, from, target, at strin
 			Status *string `db:"status"`
 			Locale *string `db:"locale"`
 		}
-		q := db.Table(g.redirectsName).Select("id", redirects.FieldTo, redirects.FieldStatus, redirects.FieldLocale).
-			WhereEq(redirects.FieldFrom, target).WhereEq(redirects.FieldMatch, redirects.Exact)
+		q := db.Table(g.redirectsName).Select("id", internalredirects.FieldTo, internalredirects.FieldStatus, internalredirects.FieldLocale).
+			WhereEq(internalredirects.FieldFrom, target).WhereEq(internalredirects.FieldMatch, internalredirects.Exact)
 		if self != "" {
 			q = q.WhereNe("id", self)
 		}
@@ -397,7 +356,7 @@ func (g *Pannier) redirectLoop(ctx context.Context, self, from, target, at strin
 // an address elsewhere.
 func (g *Pannier) sitePath(to string) (string, bool) {
 	if strings.HasPrefix(to, "/") {
-		return redirects.NormalizePath(to)
+		return internalredirects.NormalizePath(to)
 	}
 	u, err := url.Parse(to)
 	if err != nil || u.Host == "" {
@@ -405,7 +364,7 @@ func (g *Pannier) sitePath(to string) (string, bool) {
 	}
 	for _, base := range g.localeBases() {
 		if strings.EqualFold(base.host, u.Host) {
-			return redirects.NormalizePath(to)
+			return internalredirects.NormalizePath(to)
 		}
 	}
 	return "", false
@@ -422,7 +381,7 @@ func (g *Pannier) autoRedirect(ctx context.Context, e store.Event) error {
 	if g.routes[c.Name] == nil || c.Name == g.redirectsName || e.ID == "" {
 		return nil
 	}
-	if skip, _ := ctx.Value(skipRedirects{}).(bool); skip {
+	if internalredirects.AutoSkipped(ctx) {
 		return nil
 	}
 	if rt := g.routes[c.Name]; rt.usesPath() {
@@ -532,7 +491,7 @@ func addressPath(address string) string {
 	if address == "" {
 		return ""
 	}
-	path, ok := redirects.NormalizePath(address)
+	path, ok := internalredirects.NormalizePath(address)
 	if !ok {
 		return ""
 	}
@@ -577,7 +536,7 @@ func (g *Pannier) RecordMoved(ctx context.Context, collection, id string, before
 			return err
 		}
 		for _, r := range rows {
-			if r.Source == redirects.Automatic && (r.Locale == "" || r.Locale == locale) {
+			if r.Source == internalredirects.Automatic && (r.Locale == "" || r.Locale == locale) {
 				if err := g.store.Delete(ctx, writer, g.redirectsName, r.ID); err != nil {
 					return err
 				}
@@ -590,9 +549,9 @@ func (g *Pannier) RecordMoved(ctx context.Context, collection, id string, before
 			continue
 		}
 		values := map[string]any{
-			redirects.FieldMatch: redirects.Exact, redirects.FieldTo: nil, redirects.FieldToRecord: ref,
-			redirects.FieldStatus: "301", redirects.FieldSource: redirects.Automatic, redirects.FieldForce: false,
-			redirects.FieldLocale: nilIfEmpty(locale),
+			internalredirects.FieldMatch: internalredirects.Exact, internalredirects.FieldTo: nil, internalredirects.FieldToRecord: ref,
+			internalredirects.FieldStatus: "301", internalredirects.FieldSource: internalredirects.Automatic, internalredirects.FieldForce: false,
+			internalredirects.FieldLocale: nilIfEmpty(locale),
 		}
 		rows, err := g.redirectsAt(ctx, from)
 		if err != nil {
@@ -601,7 +560,7 @@ func (g *Pannier) RecordMoved(ctx context.Context, collection, id string, before
 		i := slices.IndexFunc(rows, func(r storedRedirect) bool { return r.Locale == locale })
 		if i >= 0 {
 			r := rows[i]
-			if r.Ref == ref && r.Match == redirects.Exact && r.Status == "301" && r.To == "" && !r.Force {
+			if r.Ref == ref && r.Match == internalredirects.Exact && r.Status == "301" && r.To == "" && !r.Force {
 				continue
 			}
 			if _, err := g.store.Update(ctx, writer, g.redirectsName, r.ID, values); err != nil {
@@ -609,7 +568,7 @@ func (g *Pannier) RecordMoved(ctx context.Context, collection, id string, before
 			}
 			continue
 		}
-		values[redirects.FieldFrom] = from
+		values[internalredirects.FieldFrom] = from
 		if _, err := g.store.Create(ctx, writer, g.redirectsName, values); err != nil {
 			return err
 		}
@@ -644,7 +603,7 @@ func (g *Pannier) redirectsNeedLocales(ctx context.Context) (bool, error) {
 	if err != nil || !exists {
 		return false, err
 	}
-	has, err := lschema.HasColumn(ctx, g.redirectsName, redirects.FieldLocale)
+	has, err := lschema.HasColumn(ctx, g.redirectsName, internalredirects.FieldLocale)
 	return !has, err
 }
 
@@ -661,9 +620,9 @@ func (g *Pannier) fillRedirectLocales(ctx context.Context) (int, error) {
 		From *string `db:"from"`
 		Ref  *string `db:"to_record"`
 	}
-	err := db.Table(g.redirectsName).Select("id", redirects.FieldFrom, redirects.FieldToRecord).
-		WhereEq(redirects.FieldSource, redirects.Automatic).WhereEq(redirects.FieldMatch, redirects.Exact).
-		WhereNull(redirects.FieldLocale).OrderBy("id").GetInto(ctx, &rows)
+	err := db.Table(g.redirectsName).Select("id", internalredirects.FieldFrom, internalredirects.FieldToRecord).
+		WhereEq(internalredirects.FieldSource, internalredirects.Automatic).WhereEq(internalredirects.FieldMatch, internalredirects.Exact).
+		WhereNull(internalredirects.FieldLocale).OrderBy("id").GetInto(ctx, &rows)
 	if err != nil {
 		return 0, err
 	}
@@ -671,7 +630,7 @@ func (g *Pannier) fillRedirectLocales(ctx context.Context) (int, error) {
 	n := 0
 	for _, r := range rows {
 		locale := ""
-		collection, _, _ := redirects.ParseRef(deref(r.Ref))
+		collection, _, _ := internalredirects.ParseRef(deref(r.Ref))
 		if rt := g.routes[collection]; rt != nil && !rt.collection.IsLocalized() {
 			locale = g.defaultLocale()
 		} else {
@@ -683,7 +642,7 @@ func (g *Pannier) fillRedirectLocales(ctx context.Context) (int, error) {
 		if locale == "" {
 			continue
 		}
-		_, err := g.store.Update(ctx, writer, g.redirectsName, r.ID, map[string]any{redirects.FieldLocale: locale})
+		_, err := g.store.Update(ctx, writer, g.redirectsName, r.ID, map[string]any{internalredirects.FieldLocale: locale})
 		var invalid *store.InvalidError
 		switch {
 		case errors.As(err, &invalid):
@@ -723,8 +682,8 @@ func (g *Pannier) redirectsAt(ctx context.Context, path string) ([]storedRedirec
 		Locale *string `db:"locale"`
 	}
 	err := db.Table(g.redirectsName).
-		Select("id", redirects.FieldMatch, redirects.FieldTo, redirects.FieldToRecord, redirects.FieldStatus, redirects.FieldSource, redirects.FieldForce, redirects.FieldLocale).
-		WhereEq(redirects.FieldFrom, path).
+		Select("id", internalredirects.FieldMatch, internalredirects.FieldTo, internalredirects.FieldToRecord, internalredirects.FieldStatus, internalredirects.FieldSource, internalredirects.FieldForce, internalredirects.FieldLocale).
+		WhereEq(internalredirects.FieldFrom, path).
 		GetInto(ctx, &rows)
 	if err != nil {
 		return nil, fmt.Errorf("pannier: read the redirects from %s: %w", path, err)
@@ -758,12 +717,12 @@ type adminRedirects struct{ g *Pannier }
 
 func (a adminRedirects) Collection() string { return a.g.redirectsName }
 
-func (a adminRedirects) Skip(ctx context.Context) context.Context { return WithoutAutoRedirects(ctx) }
+func (a adminRedirects) Skip(ctx context.Context) context.Context { return redirects.WithoutAuto(ctx) }
 
 func (a adminRedirects) Chain(ctx context.Context, record store.Record) ([]string, error) {
 	id, _ := record["id"].(string)
 	rule, ok := a.g.ruleFrom(id, record)
-	if !ok || rule.Match != redirects.Exact || rule.To == "" {
+	if !ok || rule.Match != internalredirects.Exact || rule.To == "" {
 		return nil, nil
 	}
 	t, err := a.g.redirectTable(ctx)

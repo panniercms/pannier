@@ -478,7 +478,9 @@ show.
 Add the redirects collection Pannier provides to your collections:
 
 ```go
-Collections: []*schema.Collection{Articles, Pages, Settings, pannier.Redirects()},
+import "github.com/panniercms/pannier/redirects"
+
+Collections: []*schema.Collection{Articles, Pages, Settings, redirects.Collection()},
 ```
 
 Each record is a rule, so redirects have versions, history and restore, the table with
@@ -541,7 +543,7 @@ redirect over a page.
   are not changed.
 - **The publish dialog** says "Publishing moves this page from /a to /b." in each locale
   that moves, with **Add a redirect from the old address** ticked; untick it to publish
-  without one. In code, publish with `pannier.WithoutAutoRedirects(ctx)`.
+  without one. In code, publish with `redirects.WithoutAuto(ctx)`.
 - **Off.** `Site.AutoRedirects: new(false)` adds none; editors still add rules by hand.
 - **Limits.** Only the record published moves. A route function that builds a path from
   another record (a parent's slug) moves that record's children too, and Pannier does not

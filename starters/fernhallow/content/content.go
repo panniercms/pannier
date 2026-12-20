@@ -13,6 +13,7 @@ package content
 import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/menus"
+	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
@@ -105,14 +106,14 @@ const bookingsGroup = "Bookings"
 var Pannier = pannier.MustNew(pannier.Config{
 	// menus.Collection() is the navigation (ADR 0040): the header shows the
 	// menu with the key "main", the footer the one with the key "footer".
-	// pannier.Redirects() keeps old addresses working (ADR 0033). Strings
+	// redirects.Collection() keeps old addresses working (ADR 0033). Strings
 	// are the templates' own words (strings.go).
 	Collections: []*schema.Collection{
 		Home, Pages,
 		Rooms.InGroup(bookingsGroup),
 		Bookings.InGroup(bookingsGroup),
 		menus.Collection().InGroup(site),
-		pannier.Redirects().InGroup(site),
+		redirects.Collection().InGroup(site),
 		Settings.InGroup(site),
 		Strings.InGroup(site),
 	},

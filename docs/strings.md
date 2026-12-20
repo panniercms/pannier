@@ -7,10 +7,12 @@ localized single it provides, with each string and its English default declared 
 [ADR 0040](adr/0040-site-structure.md) for why it works this way.
 
 ```go
-var Strings = pannier.Strings(
-	pannier.String("read_more", "Read more"),
-	pannier.String("by_author", "By {author}", schema.Label("Byline")),
-	pannier.String("cookie_notice", "We use one cookie to remember your language.", pannier.Long),
+import "github.com/panniercms/pannier/sitestrings"
+
+var Strings = sitestrings.Collection(
+	sitestrings.String("read_more", "Read more"),
+	sitestrings.String("by_author", "By {author}", schema.Label("Byline")),
+	sitestrings.String("cookie_notice", "We use one cookie to remember your language.", sitestrings.Long),
 )
 
 Collections: []*schema.Collection{Articles, Pages, Strings},
@@ -49,18 +51,18 @@ text fields, and an empty one reads as its default.
 
 ## Declaring strings
 
-`pannier.String(name, default, options...)` takes the options of a field:
+`sitestrings.String(name, default, options...)` takes the options of a field:
 
 | Option | What it does |
 | --- | --- |
-| `pannier.Long` | Several lines, a long text field without the 255 characters' limit. |
+| `sitestrings.Long` | Several lines, a long text field without the 255 characters' limit. |
 | `schema.Label("Byline")` | What editors see. Without it, the name in sentence case ("Read more"). |
 | `schema.Help("…")` | A line under the input: where the string shows, what `{author}` is. |
 | `schema.Section("Footer")` | Puts strings in cards. |
 
 A string cannot be required or unique: an empty string reads as its default. Each name is
-a field name (lowercase letters, digits and `_`). A site has one `pannier.Strings(...)`, and
-it has no route: strings are not pages.
+a field name (lowercase letters, digits and `_`). A site has one
+`sitestrings.Collection(...)`, and it has no route: strings are not pages.
 
 Labels, help and section titles go through the admin's translation files like any other
 ([ADR 0036](adr/0036-admin-languages.md)): `go run . pannier:translations --lang fr` adds
@@ -87,9 +89,9 @@ does: `Site.Locales` and the path's prefix), or the default language when `ctx` 
 request; `StringIn` names the language. A name that is not declared is an error, so a typo
 fails a test rather than showing an empty space.
 
-**One read per request.** With `pannier.Strings()` among the collections, Pannier adds web
-middleware that keeps the strings a request has read, by reader and language: a page that
-shows twenty strings reads the single once. A change saved during a request shows from the
+**One read per request.** With `sitestrings.Collection()` among the collections, Pannier
+adds web middleware that keeps the strings a request has read, by reader and language: a
+page that shows twenty strings reads the single once. A change saved during a request shows from the
 next one.
 
 ## The admin
@@ -102,7 +104,7 @@ its section, edited in place.
 | --- | --- |
 | String | Its label, its name and its help line. |
 | Source | What a translation is made from: the default language's text, or the default from Go when nothing is written ("Default; nothing is written in English"). In the default language, and on a site without locales, the default from Go. |
-| The language chosen | Its text, in an input (a text area for `pannier.Long`). Empty reads as the source. |
+| The language chosen | Its text, in an input (a text area for `sitestrings.Long`). Empty reads as the source. |
 
 Above the table: the **language** picker, with how many strings each language has
 ("Français 34 of 52"), a **search** over name, label, source and text, and the filters

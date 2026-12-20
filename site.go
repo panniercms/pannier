@@ -74,7 +74,7 @@ type Site struct {
 
 	// AutoRedirects says whether publishing a record at a new address adds
 	// a redirect from the old one (ADR 0033), when the application has
-	// pannier.Redirects() among its collections. It defaults to true; set
+	// redirects.Collection() among its collections. It defaults to true; set
 	// it to new(false) to add redirects only by hand. See docs/seo.md.
 	AutoRedirects *bool
 	// MaxRegexRedirects is how many redirects may match by regular

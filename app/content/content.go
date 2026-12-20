@@ -6,8 +6,10 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/menus"
+	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
+	"github.com/panniercms/pannier/sitestrings"
 	"github.com/panniercms/pannier/store"
 
 	"app/lang"
@@ -245,22 +247,22 @@ var Pages = &schema.Collection{
 // one with {{str "all_articles"}}, and fills in a placeholder with
 // {{str "by_author" "author" .Name}}; Go code calls
 // pannier.From(r).Site().String(r, "articles").
-var Strings = pannier.Strings(
-	pannier.String("articles", "Articles", schema.Help("The articles page's title, and its link in the menu.")),
-	pannier.String("tagged", "Articles tagged {tag}", schema.Label("Tag page title"), schema.Help("{tag} is the tag's name.")),
-	pannier.String("all_articles", "All articles"),
-	pannier.String("by_author", "By {author}", schema.Label("Byline"), schema.Help("{author} is the author's name.")),
-	pannier.String("not_dated", "Not dated yet", schema.Help("Shown, in a preview, for an article that has neither a date nor a publication.")),
-	pannier.String("no_articles", "No articles yet.", schema.Label("Empty list")),
-	pannier.String("no_tagged_articles", "No articles with this tag yet.", schema.Label("Empty tag")),
-	pannier.String("newer", "Newer articles"),
-	pannier.String("older", "Older articles"),
-	pannier.String("page_of", "Page {page} of {pages}", schema.Label("Page number"), schema.Help("{page} is the page shown, {pages} how many there are.")),
-	pannier.String("pages", "Pages", schema.Help("The name screen readers give the links to newer and older pages.")),
-	pannier.String("site_menu", "Site", schema.Label("Menu name"), schema.Help("The name screen readers give the main menu.")),
-	pannier.String("questions", "Questions", schema.Help("The heading of a page's FAQ.")),
-	pannier.String("preview_notice", "Preview: this page shows the working copy, which may not be published yet.", pannier.Long),
-	pannier.String("credit", "Written, versioned and published with Pannier.", schema.Help("The line at the foot of every page.")),
+var Strings = sitestrings.Collection(
+	sitestrings.String("articles", "Articles", schema.Help("The articles page's title, and its link in the menu.")),
+	sitestrings.String("tagged", "Articles tagged {tag}", schema.Label("Tag page title"), schema.Help("{tag} is the tag's name.")),
+	sitestrings.String("all_articles", "All articles"),
+	sitestrings.String("by_author", "By {author}", schema.Label("Byline"), schema.Help("{author} is the author's name.")),
+	sitestrings.String("not_dated", "Not dated yet", schema.Help("Shown, in a preview, for an article that has neither a date nor a publication.")),
+	sitestrings.String("no_articles", "No articles yet.", schema.Label("Empty list")),
+	sitestrings.String("no_tagged_articles", "No articles with this tag yet.", schema.Label("Empty tag")),
+	sitestrings.String("newer", "Newer articles"),
+	sitestrings.String("older", "Older articles"),
+	sitestrings.String("page_of", "Page {page} of {pages}", schema.Label("Page number"), schema.Help("{page} is the page shown, {pages} how many there are.")),
+	sitestrings.String("pages", "Pages", schema.Help("The name screen readers give the links to newer and older pages.")),
+	sitestrings.String("site_menu", "Site", schema.Label("Menu name"), schema.Help("The name screen readers give the main menu.")),
+	sitestrings.String("questions", "Questions", schema.Help("The heading of a page's FAQ.")),
+	sitestrings.String("preview_notice", "Preview: this page shows the working copy, which may not be published yet.", sitestrings.Long),
+	sitestrings.String("credit", "Written, versioned and published with Pannier.", schema.Help("The line at the foot of every page.")),
 )
 
 // Announcements are short notices, such as a closure or an event, which
@@ -280,7 +282,7 @@ var Announcements = &schema.Collection{
 
 // Pannier is installed in bootstrap.Options as a Laravel Go package.
 var Pannier = pannier.MustNew(pannier.Config{
-	// pannier.Redirects() is the site's redirects (ADR 0033): editors add
+	// redirects.Collection() is the site's redirects (ADR 0033): editors add
 	// them in the admin, and publishing an article or page at a new
 	// address adds one from the old address. menus.Collection() is the site's
 	// navigation (ADR 0040): the layout renders the menu with the key
@@ -297,7 +299,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 		// A guesthouse's rooms and reservations, a data collection
 		// (guesthouse.go, ADR 0050), under their own heading.
 		Rooms, Reservations,
-		Settings.InGroup("Site"), pannier.Redirects().InGroup("Site"), menus.Collection().InGroup("Site"),
+		Settings.InGroup("Site"), redirects.Collection().InGroup("Site"), menus.Collection().InGroup("Site"),
 		Strings.InGroup("Site"), pannier.Forms().InGroup("Site"),
 	},
 	// The languages content is written in. English is the default, which

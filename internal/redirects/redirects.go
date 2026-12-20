@@ -1,15 +1,19 @@
 // Package redirects holds what the redirects of ADR 0033 (phase 3) are made
-// of without a database or HTTP: the collection pannier.Redirects returns,
-// how paths are normalised, and the in-memory table a request is matched
-// against. The root package loads the table, keeps it fresh and serves it.
+// of without a database or HTTP: the collection pannier/redirects returns,
+// which collections it returned, how paths are normalised, and the
+// in-memory table a request is matched against. pannier/redirects holds the
+// public names; the root package loads the table, keeps it fresh and
+// serves it.
 package redirects
 
 import (
+	"context"
 	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/panniercms/pannier/schema"
 )
@@ -429,4 +433,37 @@ func (t *Table) Chain(r *Rule, locale string, hops int, site func(to, locale str
 		next, locale = following, at
 	}
 	return through
+}
+
+// provided remembers the collections pannier/redirects returned, so an
+// application may rename one and Pannier still knows it.
+var provided sync.Map
+
+// Provide records that c is a redirects collection pannier/redirects
+// returned.
+func Provide(c *schema.Collection) { provided.Store(c, true) }
+
+// Provided reports whether c is a collection Provide recorded.
+func Provided(c *schema.Collection) bool {
+	if c == nil {
+		return false
+	}
+	_, ok := provided.Load(c)
+	return ok
+}
+
+// skipAuto is the context key of SkipAuto.
+type skipAuto struct{}
+
+// SkipAuto returns a context whose publishes add no automatic redirect.
+// pannier/redirects gives it to sites as WithoutAuto; the root reads it
+// with AutoSkipped.
+func SkipAuto(ctx context.Context) context.Context {
+	return context.WithValue(ctx, skipAuto{}, true)
+}
+
+// AutoSkipped reports whether ctx came from SkipAuto.
+func AutoSkipped(ctx context.Context) bool {
+	skip, _ := ctx.Value(skipAuto{}).(bool)
+	return skip
 }

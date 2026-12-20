@@ -6,6 +6,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/sitestrings"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -15,10 +16,10 @@ import (
 // translations (ADR 0040, phase 4).
 func TestAStringAddedInGoReadsItsDefaultAfterTheStringsWereSaved(t *testing.T) {
 	e := doctorTestEnv(t)
-	build := func(list ...SiteString) *Pannier {
+	build := func(list ...sitestrings.Entry) *Pannier {
 		t.Helper()
 		g, err := New(Config{
-			Collections: []*schema.Collection{Strings(list...)},
+			Collections: []*schema.Collection{sitestrings.Collection(list...)},
 			Locales:     []schema.Locale{{Code: "en", Label: "English"}, {Code: "fr", Label: "Français"}},
 		})
 		if err != nil {
@@ -41,20 +42,20 @@ func TestAStringAddedInGoReadsItsDefaultAfterTheStringsWereSaved(t *testing.T) {
 		}
 	}
 
-	g := build(String("read_more", "Read more"), String("search", "Search"))
+	g := build(sitestrings.String("read_more", "Read more"), sitestrings.String("search", "Search"))
 	apply(plan(g))
 	sys := access.SystemPrincipal("test")
-	r, err := g.store.Create(e.Ctx, sys, StringsCollection, map[string]any{"read_more": "Continue"})
+	r, err := g.store.Create(e.Ctx, sys, sitestrings.Name, map[string]any{"read_more": "Continue"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := g.store.UpdateIn(e.Ctx, sys, StringsCollection, r["id"].(string), "fr", map[string]any{"search": "Recherche"}); err != nil {
+	if _, err := g.store.UpdateIn(e.Ctx, sys, sitestrings.Name, r["id"].(string), "fr", map[string]any{"search": "Recherche"}); err != nil {
 		t.Fatal(err)
 	}
 
 	// A third string: its column is a safe step, and it reads as its
 	// default in both languages without anyone saving the strings again.
-	g = build(String("read_more", "Read more"), String("search", "Search"), String("cookies", "We use one cookie.", Long))
+	g = build(sitestrings.String("read_more", "Read more"), sitestrings.String("search", "Search"), sitestrings.String("cookies", "We use one cookie.", sitestrings.Long))
 	p := plan(g)
 	if p.Destructive() || !strings.Contains(p.String(), "cookies") {
 		t.Fatalf("adding a string:\n%s", p)
@@ -70,7 +71,7 @@ func TestAStringAddedInGoReadsItsDefaultAfterTheStringsWereSaved(t *testing.T) {
 		t.Fatalf("fr search = %q", got)
 	}
 	// A changed default changes every locale that has no value of its own.
-	g = build(String("read_more", "Read on"), String("search", "Find"), String("cookies", "We use one cookie.", Long))
+	g = build(sitestrings.String("read_more", "Read on"), sitestrings.String("search", "Find"), sitestrings.String("cookies", "We use one cookie.", sitestrings.Long))
 	if p := plan(g); !p.Empty() {
 		t.Fatalf("a changed default planned:\n%s", p)
 	}
@@ -82,7 +83,7 @@ func TestAStringAddedInGoReadsItsDefaultAfterTheStringsWereSaved(t *testing.T) {
 	}
 
 	// Removing a string drops its column, with its translations.
-	g = build(String("read_more", "Read on"), String("cookies", "We use one cookie.", Long))
+	g = build(sitestrings.String("read_more", "Read on"), sitestrings.String("cookies", "We use one cookie.", sitestrings.Long))
 	if p := plan(g); !p.Destructive() || !strings.Contains(p.String(), "search") {
 		t.Fatalf("removing a string:\n%s", p)
 	}

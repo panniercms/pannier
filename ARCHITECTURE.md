@@ -46,6 +46,14 @@ menus     The menus' public names (ADR 0040; moved from the root by ADR 0054,
           step 1): Collection and its options, Item and Link, Name and Key.
           Builds on schema and internal/menus; the root imports it, reads
           _menu and gives templates the menu view function (menus.go).
+redirects The redirects' public names (ADR 0033; moved from the root by
+          ADR 0054, step 2): Collection, Name, DefaultMaxRegex and WithoutAuto.
+          Builds on schema and internal/redirects; the root checks and serves
+          the rules and adds automatic ones (redirects*.go, RecordMoved).
+sitestrings The site strings' public names (ADR 0040; moved from the root by
+          ADR 0054, step 2): Collection, String, Entry, Long and Name. Builds
+          on schema and internal/sitestrings; the root reads them
+          (Content.String, StringIn) and gives templates str (strings.go).
           ── the core above does not import Laravel Go's HTTP layer ──
 pannier    (root) The Laravel Go package: the public API and the glue that wires
           the implementations in internal/. Register wires migrations,
@@ -328,7 +336,8 @@ through the root package ([ADR 0030](docs/adr/0030-local-api-and-hooks.md),
   gates `pannier_pv1_` bearer tokens to the one read; `internal/adminui/preview.go` has the
   admin's routes and CSP, and `admin/src/components/PreviewColumn.tsx` the column.
 - Site strings ([ADR 0040](docs/adr/0040-site-structure.md), [docs/strings.md](docs/strings.md)):
-  `pannier.Strings()` (`strings.go`) is a localized single whose fields carry
+  `sitestrings.Collection()` (package `sitestrings`; the glue in `strings.go`) is a
+  localized single whose fields carry
   `schema.Field.ReadDefault`. The store fills a field's read default after a top-level
   `Get` or `List` in one locale with fallback (`store/defaults.go`) and names `"default"`
   in `_fallback`; nothing is written. `str` and `Content.String` read the single once per

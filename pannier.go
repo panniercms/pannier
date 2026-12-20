@@ -359,7 +359,7 @@ type Pannier struct {
 	// values the application set (system.go).
 	raw Config
 	env *config.Env
-	// redirectsName is the name of the collection pannier.Redirects gave,
+	// redirectsName is the name of the collection redirects.Collection gave,
 	// or "" without one, and redirectRules its rules in memory (ADR 0033,
 	// redirects.go).
 	redirectsName string
@@ -367,8 +367,8 @@ type Pannier struct {
 	// menusName is the name of the collection menus.Collection gave, or ""
 	// without one (ADR 0040, menus.go).
 	menusName string
-	// stringsName is the name of the collection pannier.Strings gave, or ""
-	// without one (ADR 0040, strings.go).
+	// stringsName is the name of the collection sitestrings.Collection
+	// gave, or "" without one (ADR 0040, strings.go).
 	stringsName string
 	// translations are AdminTranslations, read (ADR 0036, section 4a).
 	translations *labels.Translations
@@ -523,7 +523,7 @@ func New(cfg Config) (*Pannier, error) {
 			continue
 		}
 		if g.redirectsName != "" {
-			return nil, fmt.Errorf("pannier: Collections lists pannier.Redirects() twice (%s and %s); a site has one set of redirects", g.redirectsName, c.Name)
+			return nil, fmt.Errorf("pannier: Collections lists redirects.Collection() twice (%s and %s); a site has one set of redirects", g.redirectsName, c.Name)
 		}
 		g.redirectsName = c.Name
 	}

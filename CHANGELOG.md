@@ -34,6 +34,16 @@ release may break the public API; a patch release never does. See
   which `go fix` leaves alone), and regenerate Go types with
   `go run . pannier:generate --go content/types_gen.go`: until then
   `pannier:generate --go --check` fails. See [docs/upgrading.md](docs/upgrading.md#moved-names).
+- Step 2 moved the redirects' names to `pannier/redirects` and the site strings' to
+  `pannier/sitestrings`, in the same way: `pannier.Redirects` → `redirects.Collection`,
+  `RedirectsCollection` → `redirects.Name`, `DefaultMaxRegexRedirects` →
+  `redirects.DefaultMaxRegex`, `WithoutAutoRedirects` → `redirects.WithoutAuto`;
+  `pannier.Strings` → `sitestrings.Collection`, `String` → `sitestrings.String`,
+  `SiteString` → `sitestrings.Entry`, `Long` → `sitestrings.Long` (a variable),
+  `StringsCollection` → `sitestrings.Name`. `RecordMoved`, `Content.String` and `StringIn`
+  keep their names; `{{str}}`, `/api/v1/strings` and the redirects' API do not change.
+  `go fix` leaves `pannier.Strings(pannier.String(…))` alone, so rewrite the site strings
+  with `gofmt -r` first, as docs/upgrading.md shows.
 
 ### Fixed
 

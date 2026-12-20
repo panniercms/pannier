@@ -14,6 +14,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
 )
 
@@ -40,7 +41,7 @@ func withChecks(cfg *pannier.Config) {
 		&schema.Collection{Name: "settings", Single: true, SiteSEO: &schema.SiteSEO{Name: "site_name"}, Fields: []*schema.Field{
 			schema.Text("site_name", schema.Localized),
 		}},
-		pannier.Redirects(),
+		redirects.Collection(),
 	)
 	cfg.Site = pannier.Site{
 		URL:     "https://example.com",

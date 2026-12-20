@@ -122,7 +122,7 @@ func (g *Pannier) checkSearchEngines(e *doctor.Env) []doctor.Result {
 // and about redirects to pages that are not published, which answer 404.
 func (g *Pannier) checkRedirects(e *doctor.Env) []doctor.Result {
 	if g.redirectsName == "" {
-		return []doctor.Result{doctor.OK("redirects", "none: pannier.Redirects() is not among the collections")}
+		return []doctor.Result{doctor.OK("redirects", "none: redirects.Collection() is not among the collections")}
 	}
 	if e.Reach() != nil {
 		return nil

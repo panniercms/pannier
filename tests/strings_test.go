@@ -14,6 +14,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/sitestrings"
 )
 
 // Site strings (ADR 0040, phase 4) through the REST API, the local API and
@@ -23,10 +24,10 @@ import (
 // French, and the site's strings.
 func stringsSite(cfg *pannier.Config) {
 	cfg.Locales = []schema.Locale{{Code: "en", Label: "English"}, {Code: "fr", Label: "Français"}, {Code: "de", Label: "Deutsch", Fallback: "fr"}}
-	cfg.Collections = append(cfg.Collections, pannier.Strings(
-		pannier.String("read_more", "Read more"),
-		pannier.String("by_author", "By {author}"),
-		pannier.String("footer", "Made with care.\nAll rights reserved.", pannier.Long),
+	cfg.Collections = append(cfg.Collections, sitestrings.Collection(
+		sitestrings.String("read_more", "Read more"),
+		sitestrings.String("by_author", "By {author}"),
+		sitestrings.String("footer", "Made with care.\nAll rights reserved.", sitestrings.Long),
 	))
 	// French pages under /fr, German under /de.
 	cfg.Site = pannier.Site{URL: "https://example.com"}
@@ -158,16 +159,16 @@ func TestStringsAreReadOncePerRequest(t *testing.T) {
 
 func TestStringsConfiguration(t *testing.T) {
 	// Without locales, strings are plain text fields with defaults.
-	cms := pannier.MustNew(pannier.Config{Collections: []*schema.Collection{pannier.Strings(pannier.String("search", "Search"))}})
+	cms := pannier.MustNew(pannier.Config{Collections: []*schema.Collection{sitestrings.Collection(sitestrings.String("search", "Search"))}})
 	c := cms.Registry().Collection("strings")
 	if c.Field("search").Localized || c.Field("search").ReadDefault != "Search" {
 		t.Fatalf("search: %+v", c.Field("search"))
 	}
-	if _, err := pannier.New(pannier.Config{Collections: []*schema.Collection{pannier.Strings(pannier.String("a", "A")), pannier.Strings(pannier.String("b", "B"))}}); err == nil {
+	if _, err := pannier.New(pannier.Config{Collections: []*schema.Collection{sitestrings.Collection(sitestrings.String("a", "A")), sitestrings.Collection(sitestrings.String("b", "B"))}}); err == nil {
 		t.Error("two strings collections were accepted")
 	}
 	if _, err := pannier.New(pannier.Config{
-		Collections: []*schema.Collection{pannier.Strings(pannier.String("a", "A"))},
+		Collections: []*schema.Collection{sitestrings.Collection(sitestrings.String("a", "A"))},
 		Site:        pannier.Site{URL: "https://example.com", Routes: map[string]pannier.Route{"strings": {Path: "/strings"}}},
 	}); err == nil || !strings.Contains(err.Error(), "strings are not pages") {
 		t.Errorf("a route for the strings: %v", err)
@@ -177,5 +178,5 @@ func TestStringsConfiguration(t *testing.T) {
 			t.Error("a required string was accepted")
 		}
 	}()
-	pannier.String("x", "X", schema.Required)
+	sitestrings.String("x", "X", schema.Required)
 }
