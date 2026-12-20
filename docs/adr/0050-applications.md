@@ -2062,3 +2062,343 @@ The owner confirmed `payments.ErrRefundWithoutID` and `MailDelivery.Check` as th
 0.4 was released with `pannier/payments`. Its limits stay as recorded above: one-off
 payments, full refunds, two-decimal currencies, no collections with drafts, no imported
 payments, and no full Stripe example until one has run against a Stripe test account.
+
+## Note, 2026-12-20: payment models, a second payment, partial refunds, and providers without a list
+
+**For the owner to agree before it is built.** Planning a rebuild of a WordPress villa site
+on Pannier found four gaps in `pannier/payments` (gaps 2, 3 and 4 of that inventory, and the
+choice of how a booking is paid). The owner agreed they belong in Pannier and asked, of the
+ways a booking can be paid, "why not all of these to be possible?" They can be: the
+package gives the mechanics, and the site chooses.
+
+### 1. Payment models, chosen by the site
+
+| Model | Paid online | Today |
+| --- | --- | --- |
+| **Full price** | the total, when booking | works: `AmountDue` is any amount the site freezes |
+| **Deposit, balance on arrival** | a deposit; the rest at the desk | works: what Fernhallow does (`Stay.Deposit`, the first night; `Balance` shown and in the arrivals report) |
+| **Deposit, balance online later** | a deposit; the balance by a due date, from a link in a reminder | needs a second payment on the record (section 2) |
+| **Enquiry** | nothing when asking; the owner confirms, then optionally asks for a payment | the confirmation is site code today; a payment after it needs section 2 |
+
+**What is Pannier's and what is the site's.** `pannier/payments` knows nothing of models.
+It gives three mechanics: a held record paid once before its hold ends (today), payments
+due later on a confirmed record (section 2), and refunds of part of a payment (section 3).
+Each model is a way of using them, in the site's code:
+
+- *Full price* and *deposit on arrival* are the site's `AmountDue`.
+- *Deposit, balance online* is the first payment for the deposit, then a later part,
+  `balance`, with its amount and due date frozen on the booking.
+- *Enquiry* creates the booking in a status of the site's own (`requested`, beside Held,
+  Confirmed and Released, which the package allows), with no hold. The owner's **Accept**
+  action confirms it, with the collection's rules checked as for any write, and, if the site
+  takes a payment, the booking then has a later part due, as a balance has.
+
+**How a starter lets the owner choose.** Fernhallow's settings single gains a "Payments"
+card:
+
+| Field | What |
+| --- | --- |
+| `payment_model` | select: "The full price, online", "A deposit online, the rest on arrival", "A deposit online, the rest online before arrival", "No payment online: guests ask, you confirm" |
+| `deposit_rule`, `deposit_percent` | "The first night" or "A percentage of the total" |
+| `balance_days` | "The balance is due this many days before arrival" |
+| `reminder_days` | "Remind the guest this many days before it is due" |
+
+A booking freezes its model, deposit due, balance due and balance due date when it is made
+(fields `SetByCode`, as its quote is today), so changing the settings changes new bookings
+only. A booking made after its balance would be due takes the full price at once. With no
+provider configured, only the enquiry model is offered, and `pannier:doctor` says why.
+
+**Per collection or per record.** Per site in the settings; frozen per record; and per
+collection where a site has two (rooms on a deposit, events paid in full), since each
+`payments.Collection` is declared on its own. A per-room choice is site code if a site wants
+it; Fernhallow will not.
+
+### 2. A second payment on one record
+
+**Today** a record has one hold, one amount due, one accepted payment (`Paid`,
+`PaymentRef`) and one refund (`RefundRef`). Settle refunds any other payment: after the
+hold, for another revision, for another amount, or once the record is not held.
+
+**The design: later parts, declared beside the first payment.**
+
+```go
+var BookingPayments = &payments.Collection{
+	Name: "bookings", AmountDue: "deposit_due", Paid: "deposit", Currency: "GBP",
+	// Payments due once the booking is confirmed.
+	Later: []payments.Part{{
+		Name:       "balance",
+		AmountDue:  "balance_due",    // decimal, frozen by the site
+		DueBy:      "balance_due_by", // date and time, optional: for the site's reminders and pages
+		Paid:       "balance_paid",   // decimal, written by the payments
+		PaymentRef: "balance_ref",    // text, written by the payments
+	}},
+}
+```
+
+The first payment keeps the collection's own fields, so every site written for 0.4 is
+unchanged. A part's fields are checked at start-up as the first payment's are (each must
+exist, of the right kind, `Private` and `SetByCode`, no field named twice).
+
+- **Holds do not change.** Only the first payment has a hold. A later part is payable while
+  the record is **Confirmed**, the part is unpaid, and no payment of the record is
+  unresolved (`State.Unresolved()`).
+- **Opening a page.** `OpenCheckout(ctx, id, revision, payments.Checkout{Part: "balance",
+  …})`: a new field, empty for the first payment. The page is for the part's amount due at
+  the record's revision, and stops taking payments after `HoldFor` (the page's life, since
+  there is no hold to end), so a link in an email opens a fresh page each time.
+- **The ledger.** `pannier_checkouts` and `pannier_payments` gain a `part` column (text,
+  default `""`), so every existing row is a first payment. A payment takes its checkout's
+  part when it is recorded.
+- **Settle** decides a payment by its part. For the first, the rules of today. For a later
+  part, it is accepted when the record is Confirmed, the checkout was recorded for that
+  part at the record's revision now, the part is unpaid, and the amount and currency are
+  the part's; it writes the part's `Paid` and `PaymentRef`. Otherwise it is refunded, with a
+  note naming the part ("Paid the balance for a booking that is no longer confirmed, and
+  refunded."). `Check` runs for the first payment only. A balance paid after its `DueBy`
+  is accepted: the due date is the site's, for reminders and for deciding to cancel, never
+  a reason to refuse money for a booking that stands (question 3).
+- **Pages closed.** The hook that expires open pages when the revision changes or a record
+  is held no more also expires a later part's open pages when the revision changes or the
+  record leaves Confirmed (a cancellation).
+- **State** is unchanged in shape: its fields already cover every payment of the record
+  (`Undecided`, `Refund`, `Unheard` and `Unresolved()`); what each part has paid is on the
+  record. `LatestRefunded` keeps meaning the record's latest checkout.
+- **The Provider does not change.** The part is Pannier's own record of the checkout, as the
+  revision is. An adapter may carry it in metadata; Pannier goes by its ledger.
+- **Reminders and links are site code**: a daily task like Fernhallow's pre-arrival email
+  finds confirmed bookings whose balance is unpaid and due within `reminder_days`, sends
+  one email each through `SendMailOnce` (its basis the revision and the amount due), with
+  the booking's signed link, whose page offers **Pay the balance**. A balance still unpaid
+  at its due date is listed in the arrivals report for the owner to act on. The starter
+  never cancels on its own (question 4).
+
+**Public API.** `Collection.Later []Part`; `Part{Name, AmountDue, DueBy, Paid, PaymentRef}`;
+`Checkout.Part`; the `part` columns; the refund notes for later parts. No Provider change.
+
+**Tests**, on SQLite and PostgreSQL: a deposit, then a balance, each recorded and accepted
+once; a balance paid before the deposit confirmed, for another amount, on a page of an
+older revision, after a cancellation, twice from two tabs, each refunded with its note; a
+balance after its due date accepted; a balance page expired on a change of dates and on a
+cancellation; a webhook and reconciliation deciding a balance alike; a 0.4 ledger migrated
+with every row a first payment; a collection without `Later` behaving exactly as before
+(every existing test unchanged); Fernhallow's four models end to end, the reminder sent
+once, and the settings frozen per booking.
+
+### 3. Partial refunds
+
+**Today** a refund is the whole of a payment, one per payment, keyed `RefundKey(paymentID)`,
+its state on the payment's row; an adapter's `Refund` treats a payment as refunded once
+succeeded refunds, made any way, cover it.
+
+**The design.**
+
+```go
+// Refund decides a refund of one of the record's accepted payments: Part "" is the first
+// payment, or a Later part's name; Amount "" is all of it not yet refunded.
+err := BookingPayments.Refund(ctx, rec, payments.RefundOf{
+	Part: "", Amount: "150.00", Note: "Cancelled 20 days before arrival: half the deposit back.",
+	Expect: "0.00", // what the record says is refunded already, as the person was shown it
+})
+```
+
+- **Amounts.** At most what is left of the payment: its amount less every refund decided
+  and not failed. More is `ErrRefundTooLarge`. `Expect` (optional) is the record's refunded
+  amount the caller saw; if it is not the same under the record's lock the call returns
+  `ErrRefundsChanged`, so a form sent twice refunds once. A record action's `Ask` shows a
+  question but carries nothing into its run, so an action cannot pass `Expect` from what
+  its dialog showed. **Cancel** needs none (a second run finds the booking cancelled, and
+  its `When` refuses it); **Refund…** with an amount does, and gets it if a run refuses a
+  record changed since its dialog opened, a small change to actions (question 7).
+- **`RefundPayment(ctx, record, note)` stays**, as `Refund` with the first payment and the
+  whole remainder.
+- **The ledger.** A new table, `pannier_refunds`: `key` (the provider's idempotency key, the
+  primary key), `payment_id`, `collection`, `record_id`, `amount`, `currency`, `note`,
+  `status` (decided, pending, succeeded, failed), `decided_at`, `attempts`, `ref`,
+  `finished_at`. A refund of the whole remainder is keyed `RefundKey(paymentID)` as today,
+  so two requests for "the rest" make one refund; a partial refund is keyed
+  `RefundKey(paymentID) + "." + n`, its number among the payment's refunds, given under the
+  lock. The migration copies each existing refund from its payment's row with its key, so
+  the provider finds the same refunds; the payment's refund columns stay, unread, for one
+  release. The sweep asks again about every refund not finished, from this table, as it
+  does today from the payment's row.
+- **The record.** A new optional field, `Refunded` [amount_refunded]: the refunds decided and
+  not failed, added up (needed for a partial refund; `Refund` with an `Amount` refuses a
+  collection without it). `RefundRef` keeps the reference of the refund that completes the
+  payment, as today. `State.Refund` and `OwnRefund` keep their meaning, the least finished
+  refund, so a page says "on its way" until every refund is done.
+- **The Provider.** A 0.4 adapter must never be asked for part of a payment: its `Refund`
+  looks for any refunds covering the *whole* payment, and would report a partial one as
+  failed or pending. So partial refunds go through a new optional interface:
+
+  ```go
+  // PartialRefunds is a Provider that can refund part of a payment.
+  type PartialRefunds interface {
+  	// RefundPart refunds amount of a payment, once, under key, and says how that
+  	// refund stands. It looks for the refund made with key (in its metadata) first
+  	// and reports that one only; refunds made another way never count for it. Before
+  	// making one, it checks that the provider can still refund amount, and returns
+  	// ErrRefundTooLarge, making nothing, if not.
+  	RefundPart(ctx context.Context, paymentID, amount, key string) (Refund, error)
+  }
+  ```
+
+  A provider without it gets `ErrNoPartialRefunds` for any refund of less than the whole
+  payment, and `pannier:doctor` says partial refunds are off. A refund of the whole of a
+  payment that never had a partial one still goes through `Refund`, with today's rules
+  (a refund made in the dashboard is found and counts).
+- **A cancellation policy is site code.** Fernhallow's **Cancel** action works out what
+  goes back from the settings (for example "everything up to 30 days before arrival, half
+  up to 14, nothing after"), says it in `Ask` ("Under the policy, £150 of the £300 paid goes
+  back to Ada Lovelace."), cancels and calls `Refund` in the same run. **Refund deposit**
+  becomes **Refund…**, with an amount (at most what is left) and a reason.
+- **The admin** shows the record's `Refunded` field and its notes in the history. A list of
+  the record's payments and refunds is section 5, question 5.
+
+**Public API.** `Collection.Refund(ctx, record, RefundOf) error`; `RefundOf{Part, Amount,
+Note, Expect}`; `Collection.Refunded`; `PartialRefunds`; `ErrRefundTooLarge`,
+`ErrRefundsChanged`, `ErrNoPartialRefunds`; `payments.Refundable(ctx, paymentID) (string,
+error)`, what is left, for a page or an action's `When`; the table `pannier_refunds`.
+`RefundDecided` keeps its meaning (a refund of the whole remainder is decided). `Refund`
+in the Provider is unchanged.
+
+**Tests**: two partial refunds and then the rest, each made once at the provider, with
+retries and the sweep asking again; a refund above what is left refused; `Expect` refusing
+a second submission; a partial refund pending while another succeeds, and the page's state;
+a provider without `PartialRefunds` refusing part and refunding the whole; a refund made in
+the dashboard counted for a whole refund and not for a keyed partial one; `ErrRefundTooLarge`
+from the provider leaving the refund failed for a person; the migration of 0.4 refunds with
+their keys, and the provider finding them; fakepay refunding part of a payment; Fernhallow's
+policy at each boundary day in the house's time zone.
+
+### 4. Providers without a list or reliable webhooks
+
+Greek bank gateways may send the payer back to the site with a signed result, post a
+notification that is not retried, and have a status query by order but no list of
+payments. Which of these Eurobank's has is not known yet (the inventory's question 4 to the
+villa's owner). Today `Provider` needs `Recent` (hourly reconciliation) and `VerifyWebhook`.
+
+**The design: what a provider cannot do becomes optional, and a provider must offer at least
+one way to find every payment of the site's checkouts.**
+
+- `Recent` moves to an optional interface, `payments.Lister`, and `VerifyWebhook` to
+  `payments.Webhooks`. An existing adapter still has both methods and satisfies both, so
+  it keeps working unchanged; Pannier finds them by type assertion at start-up.
+- New optional interface, `payments.CheckoutLookup`:
+
+  ```go
+  // CheckoutPayment returns the payment taken on one of the site's payment pages, or
+  // ErrNoPayment while it has none. Its Payment is held to the rules of Payment.
+  CheckoutPayment(ctx context.Context, checkoutID string) (Payment, error)
+  ```
+
+- **Reconciliation by checkout.** With `CheckoutLookup` and no `Lister`, `Reconcile` asks
+  about each checkout the site recorded in the last week with no payment recorded and not
+  closed unpaid (a page that `ExpireCheckout` closed cannot have been paid): five minutes
+  after it was opened, then an hour, six hours, a day, then daily for the week. That finds
+  every payment on the site's own pages, which is all Pannier accepts.
+- **The return.** Pannier serves `GET` and `POST /payments/return/{checkout}`
+  (`Config.ReturnPath`, a bare route, as the webhook's). `OpenCheckout` gives the provider
+  that address as the success and cancel addresses, and stores the site's own `SuccessURL`
+  and `CancelURL` with the checkout. When the payer comes back, Pannier asks the provider
+  about that checkout at once (`CheckoutPayment`), records and settles what it finds as the
+  webhook would, then sends the browser on to the stored address. Nothing in the request is
+  believed: it only says which checkout to ask about. This also makes Stripe's return
+  quicker, so it is used whenever `CheckoutLookup` is there.
+- **A gateway with no status query** but a signed result on the return: a further optional
+  interface, `payments.ReturnVerifier` (`VerifyReturn(r *http.Request) (Payment, error)`),
+  held to `VerifyWebhook`'s rules (signature, freshness, exact version), after which Pannier
+  fetches nothing and believes the signed result.
+- **At start-up**, Pannier refuses a provider with neither `Lister` nor `CheckoutLookup`:
+  without one, a payment whose notice never comes is never found. `ReturnVerifier` alone is
+  not enough, since a payer who closes the page before the return leaves no trace.
+- **Before a hold is released**, Pannier asks, with `CheckoutLookup`, about each of the
+  record's pages that is not closed unpaid. Today a page that `ExpireCheckout` reports paid
+  makes the record wait (`Unheard`), but a payment that reaches the site after the release
+  is refunded; asking first lets a payment taken in time confirm the booking instead.
+
+**What safety is lost, and how it is kept.**
+
+| Lost | Kept by |
+| --- | --- |
+| Webhooks: the site hears of a payment late, or only when the payer returns | the return route, the lookups' schedule, and asking before a release; `CapturedAt` still decides against the hold, whenever it is heard |
+| A list: payments made with the site's mark on pages it never recorded (a page made by hand) are not found, so not kept aside as unmatched | nothing in Pannier; the guide says so, and such a payment shows in the bank's back office |
+| A signed result in the browser can be replayed | each payment is recorded once by its ID; the checkout, amount and currency are compared with what Pannier recorded; a status query is preferred whenever there is one |
+| A gateway that cannot expire a page (`ExpireCheckout` has nothing to call) | the page's own timeout, set when it is made, and Settle's refund of a late payment, as today; the adapter returns nil and the guide says what that costs |
+| A capture time to the minute, or in local time | the adapter converts it to UTC from the gateway's zone; HoldFor long enough that a minute does not matter |
+| A gateway with no refund call | the adapter returns `RefundFailed`, final, and the refund is made in the back office, as today for a failed refund |
+
+**Public API.** `Provider` keeps `NewCheckout`, `ExpireCheckout`, `Payment` and `Refund`;
+`Recent` moves to `Lister` and `VerifyWebhook` to `Webhooks` (both methods unchanged); new
+`CheckoutLookup`, `ReturnVerifier`, `Config.ReturnPath` (default `/payments/return`, route
+`pannier.payments.return`) and the `success_url` and `cancel_url` columns of
+`pannier_checkouts`. Code that calls `Recent` or `VerifyWebhook` through a `Provider`
+value breaks; no site's does, since Pannier is the caller.
+
+**Tests**, with fakepay gaining modes that leave out its list, its webhooks or both: a
+payment found on return, by the lookup schedule, and on asking before a release (confirmed,
+not refunded); a payer who never returns found within the schedule; a forged or replayed
+return changing nothing; the return sending the browser only to the stored address; a
+provider with neither list nor lookup refused at start-up; with every capability, today's
+tests unchanged.
+
+The Eurobank adapter itself is site code (an M, with its sandbox), and is built once its
+documentation and test credentials are in hand; the interfaces above should be checked
+against it before they are released.
+
+### 5. Questions for the owner
+
+1. **Models as site code over three mechanics in the package, chosen in Fernhallow's
+   settings and frozen per booking?** Recommended: yes. A `payments.Model` setting in the
+   package is the alternative; it would have to know about deposits, arrival dates and
+   enquiries, which are the site's.
+2. **A second payment as later parts on the record (`Collection.Later`)?** Recommended:
+   yes: one record, one lock, one history, and fields an owner recognises ("Balance paid").
+   The alternative is a second collection of charges, each a payable record of its own,
+   which needs no change in Settle but makes every booking two or three records kept in
+   step under two locks.
+3. **A balance paid after its due date is accepted?** Recommended: yes; the due date drives
+   reminders and the owner's decision to cancel. The alternative is to refund it, as a late
+   deposit is.
+4. **The starter never cancels an unpaid balance by itself?** Recommended: yes; it lists it
+   for the owner. An automatic cancellation after N days is the alternative, as a setting.
+5. **Show a record's payments and refunds in the admin now?** (0.4's question 6.)
+   Recommended: yes, a read-only list in the record's details rail (each payment, its
+   part, amount, time, status and refunds, with the provider's references), since two
+   payments and several refunds no longer fit in a few private fields. About 3 days more.
+6. **Partial refunds through an optional `PartialRefunds`, and every refund moved to
+   `pannier_refunds`?** Recommended: yes; a 0.4 adapter is never asked for part of a
+   payment, and one table keeps the sweep to one path. The alternative keeps today's
+   columns for whole refunds and a second table for partial ones.
+7. **`Expect` against a refund sent twice, or record actions refusing a run on a record
+   changed since the dialog opened?** Recommended: both: `Expect` for code and the API,
+   and the action check for every action, which is worth having anyway. Check first
+   whether actions already carry the record's version.
+8. **`Recent` and `VerifyWebhook` as optional interfaces, with `CheckoutLookup` and the
+   return route, refusing a provider with neither a list nor a lookup?** Recommended: yes.
+   The alternative is a sentinel error from the two methods (`ErrNotSupported`), which
+   changes no signature but leaves Pannier unable to tell at start-up whether every
+   payment can be found.
+
+### 6. Estimate and release
+
+| Work | Days |
+| --- | --- |
+| Later parts: the ledger's `part`, Settle, `OpenCheckout`, closing pages, start-up checks, fakepay, tests | 5 |
+| Partial refunds: `pannier_refunds` and its migration, `Refund`, `PartialRefunds`, the sweep, fakepay, tests | 5 |
+| Providers without a list or webhooks: the optional interfaces, `CheckoutLookup` reconciliation, the return route, asking before a release, fakepay's modes, tests | 4 |
+| Fernhallow: the settings card, the four models, enquiry and Accept, the balance reminder and Pay the balance, Cancel with the policy, Refund…, its tests and strings | 4 |
+| The admin's payments list (question 5) | 3 |
+| docs/payments.md, docs/applications.md, the upgrading notes | 1 |
+| An independent review and its fixes (0.4 took four rounds) | 4 |
+
+About **26 days**, L. The order is later parts first (the villa's terms ask for 50% and the
+rest later), partial refunds next, then providers without a list once the Eurobank
+documentation is in hand.
+
+**Release: 0.7, not 0.6.** 0.6 already holds the removal of 0.5's deprecated names, steps 4
+to 6 of the root split, form uploads (about 13 days) and now trailing slashes and the
+missing pages log (about 10 days together). Adding about five weeks of payment work, which
+needs its own review rounds, would hold everything else back, and the split's steps move
+`site.go`, `seo*.go` and the forms while they are built. None of this is needed before the
+villa's owner answers how they want to be paid and which gateway they have, so 0.7, as a
+payments release on its own, loses nothing.
