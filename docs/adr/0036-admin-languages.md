@@ -748,3 +748,17 @@ unreviewed:
   "Параметри" for Налаштування, "Jóváhagyás" and "Te beoordelen" for My reviews. The page
   keeps its full name, which is also the rail item's tooltip. The rail never hyphenates;
   when a name takes two lines, every item's row grows with it.
+
+## Note, 2026-12-20: dates in server messages, from Intl's formats
+
+A server message that names a date (the timeline's refusals, `server.rules.overlap` and
+`server.rules.blocked`) used to print it as ISO. Go has no locale date formatting, so
+`admin/scripts/formats.mjs` writes `internal/adminui/formats.json` from Node's `Intl` (the
+admin's languages and common regions), as `plurals.mjs` already does for plural rules. The
+server embeds it (`internal/adminui/formats.go`); `make update-golden` rewrites it, and a unit
+test fails when it no longer matches `Intl`. No new dependency.
+
+`i18n.Date` is a new parameter type beside `i18n.Label`, with `i18n.RenderFormatted`. English,
+the REST API and the logs write it as given (ISO); the admin writes it in the reader's locale.
+A date-time is written in UTC, with "UTC" after it, since the server does not know the
+browser's time zone.

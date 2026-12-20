@@ -914,6 +914,10 @@ Done so far:
   release (`deprecated_menus.go`, rewritten by `go fix -inline`), generated Go types write
   `menus.Item`, and `app/`, the starters, the tests and the guides use the new names. The
   measuring programs are in `scripts/rootsplit/`.
+- Creating from a timeline's free days, option B of the mock-ups ("choose, then confirm"):
+  the grid for the keyboard, the prompt, a bar's card, the agenda's New button, dates and
+  date-times in `prefill[…]` with the **Filled in** mark, and refusals that write their
+  dates in the person's locale ([docs/applications.md](docs/applications.md#views)).
 
 ## Before 1.0
 

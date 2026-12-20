@@ -657,7 +657,8 @@ comparison recommends moving them to Milestone 2.
 
 ### 41. Create a record from an empty timeline cell
 
-- **Status:** planned for 0.5 (owner, 2026-12-20); mock-ups first.
+- **Status:** built in 0.5: option B of the mock-ups, "choose, then confirm" (owner,
+  2026-12-20); see [docs/applications.md](applications.md#views).
 - **Problem:** in the Timeline view, clicking an empty cell (a room on a night) does nothing,
   while every booking calendar opens a new booking there. Hovering a bar shows nothing more.
 - **Idea:** clicking, or dragging across, empty cells opens the collection's New form with the

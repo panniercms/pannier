@@ -74,6 +74,7 @@ English in the browser "Dec 9, 2026". The time zone is the browser's.
 | Reading your translation files, coverage, `pannier:translations` | `internal/labels`, `internal/commands/translations.go` |
 | How the admin writes your labels in the editor's language | `internal/adminui/labels.go` |
 | The server's plural rules, and their golden file | `i18n/plurals.go`, `internal/adminui/testdata/plurals.json` |
+| How the server writes dates and numbers, from Intl | `internal/adminui/formats.go`, `internal/adminui/formats.json` |
 
 ## How a catalogue reaches the browser
 
@@ -231,6 +232,11 @@ store.NewConflictError(i18n.M("server.store.usedBy", "document", "author", "coun
   small rule table (`i18n.PluralRule`, which the forms' visitor messages use too); `npm
   test` and `go test ./internal/adminui` check it against
   `Intl.PluralRules` through `internal/adminui/testdata/plurals.json`.
+- A date in a message is a parameter of type `i18n.Date` ("2026-12-18", or an instant
+  in UTC). The admin writes it as the browser writes dates in the person's format locale,
+  from `internal/adminui/formats.json`, which `admin/scripts/formats.mjs` writes from
+  `Intl` (`make update-golden`; `npm test` says when it is stale); the API writes it as
+  given.
 - Laravel Go's validation rules take a fixed message. Pannier writes `@key|count=:max`
   there (`formKey`), and the handler turns it into the message in the person's language.
 - A label your models write (a collection's or field's name) is a parameter of type

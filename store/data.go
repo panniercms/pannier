@@ -340,7 +340,17 @@ func (s *Store) overlapNamed(ctx context.Context, p access.Principal, c *pannier
 	if !ok {
 		return i18n.Message{}, false
 	}
-	return i18n.M("server.rules.overlap", "group", groupName, "start", rangeText(start), "end", rangeText(end), "record", title), true
+	return i18n.M("server.rules.overlap", "group", groupName, "start", rangeParam(c.Field(o.Start), start), "end", rangeParam(c.Field(o.End), end), "record", title), true
+}
+
+// rangeParam is a NoOverlap range's bound as a message parameter: a date
+// or date-time as an i18n.Date, which the admin writes in the reader's
+// locale, and anything else as rangeText writes it.
+func rangeParam(f *pannierschema.Field, v any) any {
+	if f != nil && (f.Kind == pannierschema.KindDate || f.Kind == pannierschema.KindDateTime) {
+		return i18n.Date(rangeText(v))
+	}
+	return rangeText(v)
 }
 
 // lockGroup locks the group of a NoOverlap rule until the transaction

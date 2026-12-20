@@ -2996,8 +2996,33 @@ const ro: Catalogue = {
     'timeline.next': 'Următoarele două săptămâni',
     'timeline.previousDay': 'Ziua anterioară',
     'timeline.nextDay': 'Ziua următoare',
-    'timeline.hint': 'Săgețile trec de la o bară la alta. Alt+săgeți mută una, M alege unde, Enter o deschide.',
-    'timeline.hintRead': 'Săgețile trec de la o bară la alta. Enter deschide una.',
+    'timeline.keysMoveCreate':
+        'Săgețile trec de la o zi la alta și de la o bară la alta. Pe o zi liberă, Enter începe o înregistrare nouă ({singular}), iar Shift+săgeți aleg mai multe zile. Pe o bară, Enter o deschide, Alt+săgeți o mută, iar M alege unde.',
+    'timeline.keysMove':
+        'Săgețile trec de la o zi la alta și de la o bară la alta. Pe o bară, Enter o deschide, Alt+săgeți o mută, iar M alege unde.',
+    'timeline.keysCreate':
+        'Săgețile trec de la o zi la alta și de la o bară la alta. Pe o zi liberă, Enter începe o înregistrare nouă ({singular}), iar Shift+săgeți aleg mai multe zile. Pe o bară, Enter o deschide.',
+    'timeline.keysRead':
+        'Săgețile trec de la o zi la alta și de la o bară la alta. Enter deschide o înregistrare ({singular}).',
+    'timeline.freeDay': '{lane}, {day}, liberă',
+    'timeline.blockedDay': '{lane}, {day}, blocată: {source}',
+    'timeline.chosen': '{lane}, {dates}, ales',
+    'timeline.choiceCleared': 'Alegerea a fost anulată.',
+    'timeline.stopsBefore': 'Se oprește înainte de {title}, care începe pe {day}.',
+    'timeline.stopsAfter': 'Începe după {title}, care se termină pe {day}.',
+    'timeline.stopsBeforeBlocked': 'Se oprește înainte de zilele blocate de {source}.',
+    'timeline.stopsAfterBlocked': 'Începe după zilele blocate de {source}.',
+    'timeline.choiceTitle': '{lane} · {dates}',
+    'timeline.choiceLabel': 'Nou: {singular} în {lane}, {dates}',
+    'timeline.choiceHint': 'Trageți sau țineți apăsat Shift cu săgețile pentru a alege mai multe zile.',
+    'timeline.choiceMaybe':
+        'Este posibil ca aici să nu apară tot ({label}); la salvare datele sunt verificate din nou.',
+    'timeline.newFromAgenda': 'Nou: {singular} în {lane} din noaptea asta',
+    'timeline.cardDates': 'Date',
+    'timeline.cardKeys': 'Enter o deschide, M alege unde, Alt+săgeți o mută.',
+    'timeline.cardKeysRead': 'Enter o deschide.',
+    'timeline.cardPointer': 'Faceți clic pentru a o deschide, trageți pentru a o muta.',
+    'timeline.cardPointerRead': 'Faceți clic pentru a o deschide.',
     'timeline.label': '{label}, {range}',
     'timeline.count': {
         one: '{label}: {number} în aceste două săptămâni',
@@ -3295,6 +3320,7 @@ const ro: Catalogue = {
     'document.noPrevious': 'Nu există nicio înregistrare ({singular}) înaintea acesteia în listă',
     'document.noNext': 'Nu există nicio înregistrare ({singular}) după aceasta în listă',
     'editor.moreFields': 'Mai multe câmpuri',
+    'editor.prefilled': 'Completat',
     'editor.addField': 'Adaugă {label}',
     'editor.firstTab': 'Conținut',
     'editor.tabs': 'Secțiunile formularului',

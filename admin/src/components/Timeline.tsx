@@ -1,7 +1,8 @@
 import { Link, router } from '@inertiajs/react';
-import { Ban, CalendarRange, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { Ban, CalendarRange, ChevronLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react';
 import {
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -9,6 +10,7 @@ import {
     type KeyboardEvent,
     type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { postAction } from '@/components/Actions';
 import { fromLocalInput, toLocalInput } from '@/components/FieldInput';
@@ -27,12 +29,13 @@ import {
     type BadgeTone,
 } from '@/components/ui';
 import { agendaFree } from '@/components/agendaFree';
+import { holders, reach, stopAt, stopsOf, type GridItem, type GridStop } from '@/components/timelineGrid';
 import { isRtl } from '@/lib/direction';
-import { display } from '@/lib/format';
+import { display, formatDate } from '@/lib/format';
 import { formatList, formatLocale, formatNumber, t } from '@/lib/i18n';
-import { dayOf, localDay, visitView } from '@/lib/listView';
+import { dayOf, dayStart, localDay, visitView } from '@/lib/listView';
 import { announce } from '@/lib/navigation';
-import { usePaths } from '@/lib/paths';
+import { currentListQuery, usePaths } from '@/lib/paths';
 import type {
     CollectionMeta,
     ListProps,
@@ -50,15 +53,22 @@ import type {
 // page's search and filters, so it shows exactly what the table would for
 // those days.
 //
-// A bar opens its record in the usual editor. It moves to another day or
-// lane by dragging, with Alt and the arrow keys (said aloud, as the
-// dashboard's moves are), or with the Move to… form (M, or the context
-// menu). Each move is an ordinary update, so a rule such as NoOverlap
-// refuses it with its usual message. Below 640 px it is the day's agenda.
+// It is a grid of days (role="grid"): each free day and each bar is one
+// stop for the arrow keys. A bar opens its record in the usual editor, and
+// moves to another day or lane by dragging, with Alt and the arrow keys
+// (said aloud, as the dashboard's moves are), or with the Move to… form
+// (M, or the context menu). Each move is an ordinary update, so a rule
+// such as NoOverlap refuses it with its usual message. Free days start a
+// new record (ideas #41): a click, a drag or Shift and the arrow keys
+// choose days in one lane, and a small prompt opens the collection's own
+// New form with the lane and the days filled in. Pointing at a bar, or
+// focusing it, shows its card. Below 640 px it is the day's agenda.
 
 const DAY = 86_400_000;
 // The height of one row of bars in a lane.
 const ROW = 44;
+// How long the pointer rests on a bar before its card opens.
+const CARD_DELAY = 400;
 
 // A day as "YYYY-MM-DD" is read in UTC, so adding days never meets a
 // change of clocks.
@@ -115,6 +125,16 @@ function datesOf(bar: Pick<TimelineBar, 'start' | 'end'>, dateTime: boolean): st
     }
 }
 
+// daysOf says which days a choice covers, from its first day to the day
+// after its last, as a bar's dates read: "15 – 19 Dec".
+function daysOf(first: string, after: string, month: 'short' | 'long' = 'short'): string {
+    try {
+        return dayFormat({ day: 'numeric', month }).formatRange(utcDate(first), utcDate(after));
+    } catch {
+        return `${first} – ${after}`;
+    }
+}
+
 // The colours of a bar, by its badge tone: a badge's, a little stronger
 // at the edge so a bar reads against the weekend's shading.
 const barTones: Record<BadgeTone, string> = {
@@ -164,6 +184,35 @@ interface Drag {
     to: number;
 }
 
+// Choice is the free days chosen for a new record: in one lane, from the
+// day it started on (anchor) to end, either way, and what it stopped
+// before, if anything. The prompt is open once the choice is made.
+interface Choice {
+    lane: string;
+    anchor: number;
+    end: number;
+    stop: GridItem | null;
+    dragging: boolean;
+    open: boolean;
+}
+
+// ChoiceDrag is a drag across free days, in pixels.
+interface ChoiceDrag {
+    lane: number;
+    anchor: number;
+    x: number;
+    start: number;
+    end: number;
+    column: number;
+    rtl: boolean;
+    moved: boolean;
+}
+
+// A stop's key, which stays the same across renders and ranges: a bar by
+// its record, a day by its lane and its column.
+const barKey = (id: string) => `bar:${id}`;
+const dayKey = (lane: string, day: number) => `day:${lane}:${day}`;
+
 export default function Timeline({ collection, list }: { collection: CollectionMeta; list: ListProps }) {
     const meta = collection.timeline as TimelineMeta;
     const data = list.timeline as TimelineProps;
@@ -178,16 +227,29 @@ export default function Timeline({ collection, list }: { collection: CollectionM
     const toneField = collection.fields.find((f) => f.name === meta.toneBy);
     const laneField = collection.fields.find((f) => f.name === meta.lanes);
     const singular = collection.singular;
+    const canCreate = data.canCreate === true;
 
     // Moves not yet saved, or saved and waiting for the page to reload.
     const [moves, setMoves] = useState<Record<string, Move>>({});
-    useEffect(() => setMoves({}), [data]);
+    const [choice, setChoice] = useState<Choice | null>(null);
+    useEffect(() => {
+        setMoves({});
+        setChoice(null);
+    }, [data]);
     const [busy, setBusy] = useState(false);
     const [active, setActive] = useState('');
     const [moving, setMoving] = useState<TimelineBar | null>(null);
     const [drag, setDrag] = useState<Drag | null>(null);
     const dragRef = useRef<Drag | null>(null);
     const suppressClick = useRef('');
+    const choiceDrag = useRef<ChoiceDrag | null>(null);
+    const suppressDayClick = useRef(false);
+    // Page Up and Page Down keep the focus on the grid in the next range.
+    const refocus = useRef(false);
+    // The bar whose card shows, and whether by focus (with its keys).
+    const [card, setCard] = useState<{ id: string; keys: boolean } | null>(null);
+    const cardTimer = useRef(0);
+    useEffect(() => () => window.clearTimeout(cardTimer.current), []);
 
     const bars = data.bars.map((b) => (moves[b.id] ? { ...b, ...moves[b.id] } : b));
     const lanes: TimelineLane[] = [...data.lanes];
@@ -235,8 +297,35 @@ export default function Timeline({ collection, list }: { collection: CollectionM
     });
     // The records, for the keyboard: a blocked range is not one.
     const placed = layout.map((lane) => lane.filter((p) => !p.block));
-    const order = placed.flat();
-    const current = order.find((p) => p.bar.id === active) ?? order[0];
+    const placedById = new Map(layout.flat().map((p) => [p.bar.id, p]));
+
+    // The grid: each lane's stops for the keyboard, and what holds each of
+    // its days (a stay that holds the lane, or blocked dates). The "No
+    // lane" row has its bars only.
+    const items: GridItem[][] = layout.map((lane) =>
+        lane.map((p) => ({
+            id: p.bar.id,
+            from: p.from,
+            to: p.to,
+            track: p.track,
+            record: !p.block,
+            holds: p.block ? true : p.bar.blocks,
+        })),
+    );
+    const stops = items.map((lane, li) => stopsOf(lane, data.days, lanes[li]!.id !== ''));
+    const held = items.map((lane) => holders(lane, data.days));
+    const keyOf = (li: number, s: GridStop) => (s.kind === 'bar' ? barKey(s.item.id) : dayKey(lanes[li]!.id, s.day));
+    const positions = new Map<string, { li: number; stop: GridStop }>();
+    stops.forEach((row, li) => row.forEach((stop) => positions.set(keyOf(li, stop), { li, stop })));
+    // Tab enters the grid at the stop last focused, else at the first bar,
+    // else at the first day.
+    const firstBar = placed.flat()[0];
+    const fallback = firstBar ? barKey(firstBar.bar.id) : (positions.keys().next().value ?? '');
+    const current = positions.has(active) ? active : fallback;
+
+    // canChoose says whether a day can start or join a choice: the person
+    // may create, the lane is a real one, and nothing holds the day.
+    const canChoose = (li: number, day: number) => canCreate && lanes[li]?.id !== '' && !held[li]?.[day];
 
     const range = (() => {
         try {
@@ -255,21 +344,137 @@ export default function Timeline({ collection, list }: { collection: CollectionM
     // The Monday of a day's week, as the server starts a range.
     const mondayOf = (day: string) => addDays(day, -((utcDate(day).getUTCDay() + 6) % 7));
 
+    // newHref opens the collection's New form with the lane and the days
+    // filled in, and the timeline's view and range kept for the way back.
+    // A date-time range runs from midnight to midnight in the browser's
+    // time zone, as the timeline places bars.
+    function newHref(lane: string, first: string, after: string): string {
+        const params = new URLSearchParams(currentListQuery());
+        params.delete('offset');
+        params.set('view', 'timeline');
+        params.set('from', data.from);
+        params.set(`prefill[${meta.lanes}]`, lane);
+        params.set(`prefill[${meta.start}]`, meta.dateTime ? dayStart(first) : first);
+        params.set(`prefill[${meta.end}]`, meta.dateTime ? dayStart(after) : after);
+        return `${paths.collection(collection.name, false)}/new?${params.toString()}`;
+    }
+
     // detailsOf is what a bar says besides its text, for screen readers:
-    // its lane, its dates and its status.
+    // its lane, its dates, its status and its card.
     function detailsOf(bar: TimelineBar): string {
         const lane = lanes.find((l) => l.id === (bar.lane || ''));
         const tone =
             toneField && typeof bar.tone === 'string' && bar.tone !== '' ? optionLabel(toneField, bar.tone) : '';
+        const fields = (bar.card ?? []).map((c) => `${c.label} ${c.instant ? formatDate(c.instant) : c.value}`);
         return formatList(
-            [laneTitle(lane), datesOf(bar, meta.dateTime), tone].filter((s) => s !== ''),
+            [laneTitle(lane), datesOf(bar, meta.dateTime), tone, ...fields].filter((s) => s !== ''),
             'unit',
         );
     }
 
+    // focusKey moves the focus to a stop: at once when it is on the page,
+    // so a second key pressed straight after starts from it, else once the
+    // page has drawn it.
+    function focusKey(key: string) {
+        setActive(key);
+        const find = () => document.querySelector<HTMLElement>(`[data-stop="${CSS.escape(key)}"]`);
+        const now = find();
+        if (now) {
+            now.focus();
+            return;
+        }
+        requestAnimationFrame(() => find()?.focus());
+    }
     function focusBar(id: string) {
-        setActive(id);
-        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-bar="${CSS.escape(id)}"]`)?.focus());
+        focusKey(barKey(id));
+    }
+    // After Page Up or Page Down, the same stop in the new range, or the
+    // first one.
+    useEffect(() => {
+        if (refocus.current) {
+            refocus.current = false;
+            focusKey(current);
+        }
+        // Only when another range arrives.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data.from]);
+
+    // The days of a choice, its lane and what it says.
+    const choiceLane = choice ? lanes.findIndex((l) => l.id === choice.lane) : -1;
+    const choiceFirst = choice ? Math.min(choice.anchor, choice.end) : 0;
+    const choiceLast = choice ? Math.max(choice.anchor, choice.end) : 0;
+    const choiceDays = (month: 'short' | 'long' = 'short') =>
+        daysOf(addDays(data.from, choiceFirst), addDays(data.from, choiceLast + 1), month);
+
+    // stopText says why a choice stopped: before or after a record that
+    // holds the lane, or the days an imported calendar blocks.
+    function stopText(c: Choice): string {
+        const p = c.stop ? placedById.get(c.stop.id) : undefined;
+        if (!c.stop || !p) {
+            return '';
+        }
+        const ahead = c.stop.from > c.anchor;
+        if (p.block) {
+            return t(ahead ? 'timeline.stopsBeforeBlocked' : 'timeline.stopsAfterBlocked', { source: p.block.source });
+        }
+        const s = span(p.bar, meta.dateTime);
+        const day = dayFormat({ day: 'numeric', month: 'short' }).format(utcDate(ahead ? s.first : s.after));
+        const title = display(p.bar.title) || p.bar.text || t('common.untitled');
+        return t(ahead ? 'timeline.stopsBefore' : 'timeline.stopsAfter', { title, day });
+    }
+
+    function chosenText(c: Choice): string {
+        const li = lanes.findIndex((l) => l.id === c.lane);
+        const first = Math.min(c.anchor, c.end);
+        const after = Math.max(c.anchor, c.end) + 1;
+        return t('timeline.chosen', {
+            lane: laneTitle(lanes[li]),
+            dates: daysOf(addDays(data.from, first), addDays(data.from, after)),
+        });
+    }
+
+    // clearChoice drops the chosen days, aloud when asked, and returns the
+    // focus to the day it was on.
+    function clearChoice(said: boolean, refocusDay = true) {
+        setChoice(null);
+        if (said) {
+            announce(t('timeline.choiceCleared'));
+        }
+        if (refocusDay) {
+            focusKey(current);
+        }
+    }
+
+    // single chooses one day and opens the prompt.
+    function single(li: number, day: number) {
+        setActive(dayKey(lanes[li]!.id, day));
+        setChoice({ lane: lanes[li]!.id, anchor: day, end: day, stop: null, dragging: false, open: true });
+    }
+
+    // extend grows or shrinks the choice by a day with Shift and an arrow
+    // key, from the day with focus; it stops as a drag does, and says so.
+    function extend(li: number, day: number, by: number) {
+        const lane = lanes[li]!.id;
+        const base: Choice =
+            choice && choice.lane === lane
+                ? { ...choice, open: false }
+                : { lane, anchor: day, end: day, stop: null, dragging: false, open: false };
+        const target = base.end + by;
+        if (target < 0 || target >= data.days) {
+            return;
+        }
+        const r = reach(held[li]!, base.anchor, target);
+        const next = { ...base, end: r.end, stop: r.stop };
+        setChoice(next);
+        if (r.end === base.end && choice) {
+            announce(stopText(next));
+            return;
+        }
+        announce([chosenText(next), stopText(next)].filter((s) => s !== '').join(' '));
+        const key = dayKey(lane, r.end);
+        if (positions.has(key)) {
+            focusKey(key);
+        }
     }
 
     // save moves bar and says what happened: aloud when it moved, in a
@@ -319,19 +524,28 @@ export default function Timeline({ collection, list }: { collection: CollectionM
         focusBar(bar.id);
     }
 
-    function onBarKey(e: KeyboardEvent<HTMLElement>, p: Placed) {
+    // onStopKey is the grid's keyboard, on a free day or a bar.
+    function onStopKey(e: KeyboardEvent<HTMLElement>, li: number, stop: GridStop) {
         const rtl = isRtl(e.currentTarget);
         const back = e.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
         const forward = e.key === (rtl ? 'ArrowLeft' : 'ArrowRight');
         const up = e.key === 'ArrowUp';
         const down = e.key === 'ArrowDown';
-        if (e.key === 'Escape' && dragRef.current) {
-            dragRef.current = null;
-            setDrag(null);
+        if (e.key === 'Escape') {
+            if (dragRef.current) {
+                dragRef.current = null;
+                setDrag(null);
+            } else if (choice) {
+                e.preventDefault();
+                clearChoice(true);
+            } else {
+                setCard(null);
+            }
             return;
         }
+        const p = stop.kind === 'bar' ? placedById.get(stop.item.id) : undefined;
         if (e.altKey && !e.ctrlKey && !e.metaKey) {
-            if (!data.canMove || !(back || forward || up || down)) {
+            if (!p || !data.canMove || !(back || forward || up || down)) {
                 return;
             }
             e.preventDefault();
@@ -341,40 +555,81 @@ export default function Timeline({ collection, list }: { collection: CollectionM
         if (e.ctrlKey || e.metaKey || e.altKey) {
             return;
         }
-        if ((e.key === 'm' || e.key === 'M') && data.canMove) {
+        if (p && (e.key === 'm' || e.key === 'M') && data.canMove) {
             e.preventDefault();
             setMoving(p.bar);
             return;
         }
-        let next: Placed | undefined;
-        const same = placed[p.lane] ?? [];
-        const i = same.indexOf(p);
+        if (stop.kind === 'day' && e.shiftKey && (back || forward)) {
+            e.preventDefault();
+            if (canChoose(li, stop.day) || (choice && choice.lane === lanes[li]!.id)) {
+                extend(li, stop.day, back ? -1 : 1);
+            }
+            return;
+        }
+        if (stop.kind === 'day' && e.key === 'Enter') {
+            e.preventDefault();
+            if (choice && choice.lane === lanes[li]!.id) {
+                setChoice({ ...choice, open: true });
+            } else if (canChoose(li, stop.day)) {
+                single(li, stop.day);
+            }
+            return;
+        }
+        if (e.key === 'PageUp' || e.key === 'PageDown') {
+            e.preventDefault();
+            refocus.current = true;
+            go(addDays(data.from, e.key === 'PageUp' ? -data.days : data.days));
+            return;
+        }
+        const row = stops[li] ?? [];
+        const i = row.findIndex((s) => keyOf(li, s) === keyOf(li, stop));
+        const column = stop.kind === 'day' ? stop.day : stop.item.from;
+        let next: GridStop | undefined;
+        let nextLane = li;
         if (back) {
-            next = same[i - 1];
+            next = row[i - 1];
         } else if (forward) {
-            next = same[i + 1];
+            next = row[i + 1];
         } else if (up || down) {
-            for (let l = p.lane + (up ? -1 : 1); l >= 0 && l < placed.length; l += up ? -1 : 1) {
-                const there = placed[l] ?? [];
+            // Overlapping bars in one lane first, a track at a time; then
+            // the same day in the lane above or below.
+            if (stop.kind === 'bar') {
+                const track = stop.item.track + (up ? -1 : 1);
+                next = row.find(
+                    (s) =>
+                        s.kind === 'bar' &&
+                        s.item.track === track &&
+                        s.item.from < stop.item.to &&
+                        stop.item.from < s.item.to,
+                );
+            }
+            for (let l = li + (up ? -1 : 1); !next && l >= 0 && l < stops.length; l += up ? -1 : 1) {
+                const there = stops[l] ?? [];
                 if (there.length > 0) {
-                    next = there.reduce((a, b) => (Math.abs(b.from - p.from) < Math.abs(a.from - p.from) ? b : a));
-                    break;
+                    next = up && there.some((s) => s.kind === 'bar') ? deepest(there, column) : stopAt(there, column);
+                    nextLane = l;
                 }
             }
         } else if (e.key === 'Home') {
-            next = order[0];
+            next = row[0];
         } else if (e.key === 'End') {
-            next = order[order.length - 1];
+            next = row[row.length - 1];
         } else {
             return;
         }
         e.preventDefault();
         if (next) {
-            focusBar(next.bar.id);
+            if (choice) {
+                setChoice(null);
+            }
+            focusKey(keyOf(nextLane, next));
         }
     }
 
     function onPointerDown(e: ReactPointerEvent<HTMLElement>, p: Placed) {
+        window.clearTimeout(cardTimer.current);
+        setCard(null);
         if (!data.canMove || busy || e.button !== 0 || e.pointerType === 'touch') {
             return;
         }
@@ -437,7 +692,71 @@ export default function Timeline({ collection, list }: { collection: CollectionM
         shift(p.bar, d.days, d.to - d.lane);
     }
 
-    const canMoveHint = data.canMove ? t('timeline.hint') : t('timeline.hintRead');
+    // A drag across free days chooses them, in the lane it started in
+    // whatever row the pointer wanders into, and stops before a day held.
+    function onDayPointerDown(e: ReactPointerEvent<HTMLElement>, li: number, day: number) {
+        if (!canChoose(li, day) || e.button !== 0 || e.pointerType === 'touch') {
+            return;
+        }
+        const body = e.currentTarget.closest<HTMLElement>('[data-lane-body]');
+        if (!body) {
+            return;
+        }
+        const box = body.getBoundingClientRect();
+        choiceDrag.current = {
+            lane: li,
+            anchor: day,
+            x: e.clientX,
+            start: box.left,
+            end: box.right,
+            column: box.width / data.days,
+            rtl: isRtl(body),
+            moved: false,
+        };
+        setActive(dayKey(lanes[li]!.id, day));
+        e.currentTarget.setPointerCapture(e.pointerId);
+    }
+
+    function onDayPointerMove(e: ReactPointerEvent<HTMLElement>) {
+        const d = choiceDrag.current;
+        if (!d || (!d.moved && Math.abs(e.clientX - d.x) < 5)) {
+            return;
+        }
+        d.moved = true;
+        const offset = d.rtl ? d.end - e.clientX : e.clientX - d.start;
+        const column = Math.max(0, Math.min(data.days - 1, Math.floor(offset / d.column)));
+        const r = reach(held[d.lane]!, d.anchor, column);
+        setChoice({ lane: lanes[d.lane]!.id, anchor: d.anchor, end: r.end, stop: r.stop, dragging: true, open: false });
+    }
+
+    function onDayPointerUp() {
+        const d = choiceDrag.current;
+        choiceDrag.current = null;
+        if (!d) {
+            return;
+        }
+        suppressDayClick.current = true;
+        if (d.moved) {
+            setChoice((c) => (c ? { ...c, dragging: false, open: true } : c));
+        } else {
+            single(d.lane, d.anchor);
+        }
+    }
+
+    // hint says what the keys do, for what the person may do.
+    const hint = t(
+        data.canMove
+            ? canCreate
+                ? 'timeline.keysMoveCreate'
+                : 'timeline.keysMove'
+            : canCreate
+              ? 'timeline.keysCreate'
+              : 'timeline.keysRead',
+        { singular: singular.toLowerCase() },
+    );
+    const label = t('timeline.label', { label: collection.label, range });
+    const cardBar = card ? bars.find((b) => b.id === card.id) : undefined;
+    const choiceOpen = choice?.open && choiceLane >= 0;
 
     return (
         <div className="group/timeline flex min-h-0 flex-col">
@@ -486,77 +805,85 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                 </p>
             )}
             {lanes.length === 0 ? (
-                <EmptyState
-                    icon={CalendarRange}
-                    title={t('timeline.noLanes', { lane: meta.laneLabel.toLowerCase() })}
-                />
+                <EmptyState icon={CalendarRange} title={t('timeline.noLanes', { lane: meta.laneLabel.toLowerCase() })}>
+                    {data.canCreateLane && data.laneCollection && (
+                        <Link
+                            href={`${paths.collection(data.laneCollection, false)}/new`}
+                            className={`mt-2 ${buttonClass('secondary', 'sm')}`}
+                        >
+                            <Plus className="size-3.5" aria-hidden />
+                            {t('collection.new', { singular: meta.laneLabel.toLowerCase() })}
+                        </Link>
+                    )}
+                </EmptyState>
             ) : (
                 <>
-                    {/* With no bar to focus, the box itself takes focus, so the
-                        keyboard can scroll its lanes (WCAG 2.1.1). */}
-                    <div
-                        className="scrollbar-thin hidden min-h-0 overflow-auto sm:block"
-                        tabIndex={order.length === 0 ? 0 : undefined}
-                        role={order.length === 0 ? 'region' : undefined}
-                        aria-label={
-                            order.length === 0 ? t('timeline.label', { label: collection.label, range }) : undefined
-                        }
-                    >
+                    <div className="scrollbar-thin hidden min-h-0 overflow-auto sm:block">
                         <div
-                            role="group"
-                            aria-label={t('timeline.label', { label: collection.label, range })}
+                            role="grid"
+                            aria-label={label}
                             aria-describedby="timeline-hint"
+                            aria-multiselectable={canCreate ? true : undefined}
                             className="grid min-w-[56rem]"
                             style={{
                                 gridTemplateColumns: `minmax(9rem, 12rem) repeat(${data.days}, minmax(3.25rem, 1fr))`,
                             }}
                         >
-                            <div
-                                aria-hidden
-                                className="sticky start-0 top-0 z-20 border-e border-b border-line bg-surface px-3 py-2 text-[12px] font-medium text-muted"
-                            >
-                                {meta.laneLabel}
-                            </div>
-                            {days.map((day) => {
-                                const d = utcDate(day);
-                                const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
-                                const isToday = day === today;
-                                return (
-                                    <div
-                                        key={day}
-                                        aria-hidden
-                                        className={`sticky top-0 z-10 flex flex-col items-center border-b border-line py-1.5 text-[11px] leading-tight ${weekend ? 'bg-canvas' : 'bg-surface'}`}
-                                    >
-                                        <span className={isToday ? 'font-semibold text-fg' : 'text-muted'}>
-                                            {dayFormat({ weekday: 'short' }).format(d)}
-                                        </span>
-                                        <span
-                                            className={`mt-0.5 grid size-6 place-items-center rounded-full text-[12px] tabular-nums ${
-                                                isToday ? 'bg-accent font-semibold text-accent-fg' : 'text-fg'
-                                            }`}
+                            <div role="row" className="contents">
+                                <div
+                                    role="columnheader"
+                                    className="sticky start-0 top-0 z-20 border-e border-b border-line bg-surface px-3 py-2 text-[12px] font-medium text-muted"
+                                >
+                                    {meta.laneLabel}
+                                </div>
+                                {days.map((day) => {
+                                    const d = utcDate(day);
+                                    const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+                                    const isToday = day === today;
+                                    return (
+                                        <div
+                                            key={day}
+                                            role="columnheader"
+                                            aria-label={dayFormat({ weekday: 'long', day: 'numeric' }).format(d)}
+                                            className={`sticky top-0 z-10 flex flex-col items-center border-b border-line py-1.5 text-[11px] leading-tight ${weekend ? 'bg-canvas' : 'bg-surface'}`}
                                         >
-                                            {dayFormat({ day: 'numeric' }).format(d)}
-                                        </span>
-                                    </div>
-                                );
-                            })}
+                                            <span
+                                                aria-hidden
+                                                className={isToday ? 'font-semibold text-fg' : 'text-muted'}
+                                            >
+                                                {dayFormat({ weekday: 'short' }).format(d)}
+                                            </span>
+                                            <span
+                                                aria-hidden
+                                                className={`mt-0.5 grid size-6 place-items-center rounded-full text-[12px] tabular-nums ${
+                                                    isToday ? 'bg-accent font-semibold text-accent-fg' : 'text-fg'
+                                                }`}
+                                            >
+                                                {dayFormat({ day: 'numeric' }).format(d)}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                             {lanes.map((lane, li) => {
                                 const rows = Math.max(1, ...layout[li]!.map((p) => p.track + 1));
                                 const id = `timeline-lane-${li}`;
+                                const name = laneTitle(lane);
+                                const chosen = (day: number) =>
+                                    choice !== null && choiceLane === li && day >= choiceFirst && day <= choiceLast;
                                 return (
-                                    <div key={lane.id || '-'} className="contents">
+                                    <div key={lane.id || '-'} role="row" className="contents">
                                         <div
                                             id={id}
+                                            role="rowheader"
                                             className="sticky start-0 z-10 flex flex-col justify-center border-e border-b border-line bg-surface px-3 py-1.5"
                                         >
-                                            <span className="truncate text-[13px] font-medium">{laneTitle(lane)}</span>
+                                            <span className="truncate text-[13px] font-medium">{name}</span>
                                             {lane.note && (
                                                 <span className="truncate text-[12px] text-muted">{lane.note}</span>
                                             )}
                                         </div>
                                         <div
-                                            role="group"
-                                            aria-labelledby={id}
                                             data-lane-body
                                             className="relative grid border-b border-line"
                                             style={{
@@ -568,22 +895,112 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                                             {days.map((day, i) => {
                                                 const d = utcDate(day);
                                                 const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+                                                const shading = `${weekend ? 'bg-canvas' : ''} ${i > 0 ? 'border-s border-line/60' : ''}`;
+                                                const today_ = day === today && (
+                                                    <span
+                                                        aria-hidden
+                                                        className="absolute inset-y-0 start-1/2 w-px bg-accent"
+                                                    />
+                                                );
+                                                const key = dayKey(lane.id, i);
+                                                if (!positions.has(key)) {
+                                                    // A day under a bar: the bar is its stop.
+                                                    return (
+                                                        <div
+                                                            key={day}
+                                                            aria-hidden
+                                                            className={`relative ${shading}`}
+                                                            style={{ gridColumn: i + 1, gridRow: '1 / -1' }}
+                                                        >
+                                                            {today_}
+                                                        </div>
+                                                    );
+                                                }
+                                                const holder = held[li]![i];
+                                                const source = holder ? placedById.get(holder.id)?.block?.source : '';
+                                                const dayName = dayFormat({
+                                                    weekday: 'long',
+                                                    day: 'numeric',
+                                                    month: 'long',
+                                                }).format(d);
+                                                const choosable = canChoose(li, i);
                                                 return (
                                                     <div
                                                         key={day}
-                                                        aria-hidden
-                                                        className={`relative ${weekend ? 'bg-canvas' : ''} ${i > 0 ? 'border-s border-line/60' : ''}`}
+                                                        role="gridcell"
+                                                        data-stop={key}
+                                                        tabIndex={current === key ? 0 : -1}
+                                                        aria-label={
+                                                            holder
+                                                                ? t('timeline.blockedDay', {
+                                                                      lane: name,
+                                                                      day: dayName,
+                                                                      source: source ?? '',
+                                                                  })
+                                                                : t('timeline.freeDay', { lane: name, day: dayName })
+                                                        }
+                                                        aria-selected={canCreate ? chosen(i) : undefined}
+                                                        aria-keyshortcuts={
+                                                            choosable
+                                                                ? 'Enter Shift+ArrowLeft Shift+ArrowRight'
+                                                                : undefined
+                                                        }
+                                                        onFocus={() => setActive(key)}
+                                                        onKeyDown={(e) => onStopKey(e, li, { kind: 'day', day: i })}
+                                                        onPointerDown={(e) => onDayPointerDown(e, li, i)}
+                                                        onPointerMove={onDayPointerMove}
+                                                        onPointerUp={onDayPointerUp}
+                                                        onPointerCancel={() => {
+                                                            choiceDrag.current = null;
+                                                        }}
+                                                        onClick={() => {
+                                                            if (suppressDayClick.current) {
+                                                                suppressDayClick.current = false;
+                                                                return;
+                                                            }
+                                                            if (choosable) {
+                                                                single(li, i);
+                                                            }
+                                                        }}
+                                                        className={`group/day relative scroll-ms-48 key-visible:z-[3] key-visible:rounded-md key-visible:outline-offset-[-3px] ${shading} ${
+                                                            choosable
+                                                                ? 'cursor-pointer pointer-fine:hover:bg-hover'
+                                                                : ''
+                                                        }`}
                                                         style={{ gridColumn: i + 1, gridRow: '1 / -1' }}
                                                     >
-                                                        {day === today && (
-                                                            <span className="absolute inset-y-0 start-1/2 w-px bg-accent" />
+                                                        {today_}
+                                                        {choosable && (
+                                                            <Plus
+                                                                aria-hidden
+                                                                className="pointer-events-none absolute inset-0 m-auto hidden size-4 text-muted pointer-fine:group-hover/day:block"
+                                                            />
                                                         )}
                                                     </div>
                                                 );
                                             })}
                                             {layout[li]!.filter((p) => p.block).map((p) => (
-                                                <BlockedBar key={p.bar.id} p={p} dateTime={meta.dateTime} />
+                                                <BlockedBar key={p.bar.id} p={p} />
                                             ))}
+                                            {choice && choiceLane === li && (
+                                                <div
+                                                    aria-hidden
+                                                    data-choice
+                                                    className={`pointer-events-none relative z-[2] m-0.5 flex min-w-0 items-center overflow-hidden rounded-md bg-accent-soft px-2 text-[12px] font-medium text-accent-text ring-2 ring-accent ring-inset ${
+                                                        choice.dragging
+                                                            ? 'bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--color-fg)_7%,transparent)_0_6px,transparent_6px_12px)]'
+                                                            : ''
+                                                    }`}
+                                                    style={{
+                                                        gridColumn: `${choiceFirst + 1} / ${choiceLast + 2}`,
+                                                        gridRow: '1 / -1',
+                                                    }}
+                                                >
+                                                    {choiceLast > choiceFirst && (
+                                                        <span className="truncate">{choiceDays()}</span>
+                                                    )}
+                                                </div>
+                                            )}
                                             {placed[li]!.map((p) => {
                                                 const tone =
                                                     typeof p.bar.tone === 'string' && p.bar.tone !== ''
@@ -598,51 +1015,18 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                                                       (dragging.tops[dragging.lane] ?? 0) -
                                                       dragging.track * ROW
                                                     : 0;
-                                                const focusable = current?.bar.id === p.bar.id;
+                                                const key = barKey(p.bar.id);
+                                                const stop: GridStop = {
+                                                    kind: 'bar',
+                                                    item: items[li]!.find((it) => it.id === p.bar.id)!,
+                                                };
                                                 return (
-                                                    <Link
+                                                    <div
                                                         key={p.bar.id}
-                                                        href={paths.document(collection.name, p.bar.id)}
-                                                        data-bar={p.bar.id}
-                                                        tabIndex={focusable ? 0 : -1}
-                                                        aria-keyshortcuts={
-                                                            data.canMove
-                                                                ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown M'
-                                                                : undefined
-                                                        }
-                                                        onFocus={() => setActive(p.bar.id)}
-                                                        onKeyDown={(e) => onBarKey(e, p)}
-                                                        onPointerDown={(e) => onPointerDown(e, p)}
-                                                        onPointerMove={onPointerMove}
-                                                        onPointerUp={(e) => onPointerUp(e, p)}
-                                                        onPointerCancel={() => {
-                                                            dragRef.current = null;
-                                                            setDrag(null);
-                                                        }}
-                                                        onClick={(e) => {
-                                                            if (suppressClick.current === p.bar.id) {
-                                                                suppressClick.current = '';
-                                                                e.preventDefault();
-                                                            }
-                                                        }}
-                                                        onContextMenu={(e) => {
-                                                            if (data.canMove) {
-                                                                e.preventDefault();
-                                                                setMoving(p.bar);
-                                                            }
-                                                        }}
-                                                        draggable={false}
-                                                        className={`relative z-[1] m-0.5 flex min-w-0 flex-col justify-center overflow-hidden rounded-md px-2 text-[12px] leading-tight ring-1 ring-inset select-none ${barTones[tone]} ${
-                                                            p.before
-                                                                ? 'rounded-s-none border-s-2 border-dashed border-current'
-                                                                : ''
-                                                        } ${p.after ? 'rounded-e-none border-e-2 border-dashed border-current' : ''} ${
-                                                            dragging
-                                                                ? 'z-30 cursor-grabbing shadow-pop'
-                                                                : data.canMove
-                                                                  ? 'cursor-grab'
-                                                                  : ''
-                                                        } ${moves[p.bar.id] && !dragging ? 'animate-pulse' : ''}`}
+                                                        role="gridcell"
+                                                        data-bar-cell={p.bar.id}
+                                                        aria-colspan={p.to - p.from}
+                                                        className={`relative m-0.5 flex min-w-0 ${dragging ? 'z-30' : 'z-[1]'}`}
                                                         style={{
                                                             gridColumn: `${p.from + 1} / ${p.to + 1}`,
                                                             gridRow: p.track + 1,
@@ -651,16 +1035,85 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                                                                 : undefined,
                                                         }}
                                                     >
-                                                        <span className="truncate font-medium">
-                                                            {p.bar.text || display(p.bar.title) || t('common.untitled')}
-                                                        </span>
-                                                        {titleBesides(p.bar) && (
-                                                            <span className="truncate font-mono text-[11px]">
-                                                                {titleBesides(p.bar)}
+                                                        <Link
+                                                            href={paths.document(collection.name, p.bar.id)}
+                                                            data-bar={p.bar.id}
+                                                            data-stop={key}
+                                                            tabIndex={current === key ? 0 : -1}
+                                                            aria-keyshortcuts={
+                                                                data.canMove
+                                                                    ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown M'
+                                                                    : undefined
+                                                            }
+                                                            onFocus={() => {
+                                                                setActive(key);
+                                                                window.clearTimeout(cardTimer.current);
+                                                                setCard({ id: p.bar.id, keys: true });
+                                                            }}
+                                                            onBlur={() => setCard(null)}
+                                                            onPointerEnter={(e) => {
+                                                                if (e.pointerType === 'touch' || dragRef.current) {
+                                                                    return;
+                                                                }
+                                                                window.clearTimeout(cardTimer.current);
+                                                                cardTimer.current = window.setTimeout(
+                                                                    () =>
+                                                                        setCard((c) =>
+                                                                            c?.keys ? c : { id: p.bar.id, keys: false },
+                                                                        ),
+                                                                    CARD_DELAY,
+                                                                );
+                                                            }}
+                                                            onPointerLeave={() => {
+                                                                window.clearTimeout(cardTimer.current);
+                                                                setCard((c) => (c && !c.keys ? null : c));
+                                                            }}
+                                                            onKeyDown={(e) => onStopKey(e, li, stop)}
+                                                            onPointerDown={(e) => onPointerDown(e, p)}
+                                                            onPointerMove={onPointerMove}
+                                                            onPointerUp={(e) => onPointerUp(e, p)}
+                                                            onPointerCancel={() => {
+                                                                dragRef.current = null;
+                                                                setDrag(null);
+                                                            }}
+                                                            onClick={(e) => {
+                                                                if (suppressClick.current === p.bar.id) {
+                                                                    suppressClick.current = '';
+                                                                    e.preventDefault();
+                                                                }
+                                                            }}
+                                                            onContextMenu={(e) => {
+                                                                if (data.canMove) {
+                                                                    e.preventDefault();
+                                                                    setMoving(p.bar);
+                                                                }
+                                                            }}
+                                                            draggable={false}
+                                                            className={`flex min-w-0 flex-1 scroll-ms-48 flex-col justify-center overflow-hidden rounded-md px-2 text-[12px] leading-tight ring-1 ring-inset select-none ${barTones[tone]} ${
+                                                                p.before
+                                                                    ? 'rounded-s-none border-s-2 border-dashed border-current'
+                                                                    : ''
+                                                            } ${p.after ? 'rounded-e-none border-e-2 border-dashed border-current' : ''} ${
+                                                                dragging
+                                                                    ? 'cursor-grabbing shadow-pop'
+                                                                    : data.canMove
+                                                                      ? 'cursor-grab'
+                                                                      : ''
+                                                            } ${moves[p.bar.id] && !dragging ? 'animate-pulse' : ''}`}
+                                                        >
+                                                            <span className="truncate font-medium">
+                                                                {p.bar.text ||
+                                                                    display(p.bar.title) ||
+                                                                    t('common.untitled')}
                                                             </span>
-                                                        )}
-                                                        <span className="sr-only">{detailsOf(p.bar)}</span>
-                                                    </Link>
+                                                            {titleBesides(p.bar) && (
+                                                                <span className="truncate font-mono text-[11px]">
+                                                                    {titleBesides(p.bar)}
+                                                                </span>
+                                                            )}
+                                                            <span className="sr-only">{detailsOf(p.bar)}</span>
+                                                        </Link>
+                                                    </div>
                                                 );
                                             })}
                                         </div>
@@ -680,6 +1133,7 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                         laneTitle={laneTitle}
                         onGo={go}
                         mondayOf={mondayOf}
+                        newHref={canCreate ? newHref : undefined}
                     />
                 </>
             )}
@@ -715,15 +1169,45 @@ export default function Timeline({ collection, list }: { collection: CollectionM
                     </p>
                 )}
                 {/* The keys, read with the timeline by screen readers and
-                    shown only while a bar has focus, never on a touch screen;
-                    under the lanes, so showing them moves nothing. */}
+                    shown only while the grid has focus, never on a touch
+                    screen; under the lanes, so showing them moves nothing. */}
                 <p
                     id="timeline-hint"
                     className="sr-only ms-auto pointer-fine:group-has-[[aria-describedby=timeline-hint]:focus-within]/timeline:not-sr-only"
                 >
-                    {canMoveHint}
+                    {hint}
                 </p>
             </div>
+            {cardBar && (
+                <BarCard
+                    bar={cardBar}
+                    keys={card?.keys === true}
+                    canMove={data.canMove}
+                    lane={laneTitle(lanes.find((l) => l.id === (cardBar.lane || '')))}
+                    dates={datesOf(cardBar, meta.dateTime)}
+                    toneField={toneField}
+                    fields={collection.fields}
+                />
+            )}
+            {choiceOpen && choice && (
+                <ChoicePrompt
+                    title={t('timeline.choiceTitle', { lane: laneTitle(lanes[choiceLane]), dates: choiceDays() })}
+                    label={t('timeline.choiceLabel', {
+                        singular: singular.toLowerCase(),
+                        lane: laneTitle(lanes[choiceLane]),
+                        dates: choiceDays('long'),
+                    })}
+                    note={stopText(choice)}
+                    warning={
+                        data.truncated || data.blocksTruncated || data.blocksFailed
+                            ? t('timeline.choiceMaybe', { label: collection.label.toLowerCase() })
+                            : ''
+                    }
+                    action={t('collection.new', { singular: singular.toLowerCase() })}
+                    href={newHref(choice.lane, addDays(data.from, choiceFirst), addDays(data.from, choiceLast + 1))}
+                    onCancel={(said) => clearChoice(said, said)}
+                />
+            )}
             <MoveDialog
                 bar={moving}
                 meta={meta}
@@ -755,6 +1239,216 @@ export default function Timeline({ collection, list }: { collection: CollectionM
     );
 }
 
+// deepest is the stop at column c of a lane entered from below: its last
+// track's bar there, so ↑ visits a lane's tracks from the bottom up.
+function deepest(stops: GridStop[], c: number): GridStop | undefined {
+    const over = stops.filter((s) => s.kind === 'bar' && s.item.from <= c && c < s.item.to);
+    if (over.length > 0) {
+        return over.reduce((a, b) => (a.kind === 'bar' && b.kind === 'bar' && b.item.track > a.item.track ? b : a));
+    }
+    return stopAt(stops, c);
+}
+
+// anchored places a floating panel at the element found by selector: under
+// it, or above it near the bottom of the window, kept inside the window,
+// and again when the page scrolls or resizes.
+function useAnchored(selector: string, deps: unknown[]) {
+    const ref = useRef<HTMLDivElement>(null);
+    const [place, setPlace] = useState<{ top: number; left: number; above: boolean } | null>(null);
+    useLayoutEffect(() => {
+        function measure() {
+            const target = document.querySelector<HTMLElement>(selector);
+            const panel = ref.current;
+            if (!target || !panel) {
+                return;
+            }
+            const box = target.getBoundingClientRect();
+            const width = panel.offsetWidth;
+            const height = panel.offsetHeight;
+            const rtl = isRtl(target);
+            const above = box.bottom + 8 + height > window.innerHeight - 8 && box.top - 8 - height > 8;
+            const left = Math.max(8, Math.min(window.innerWidth - width - 8, rtl ? box.right - width : box.left));
+            setPlace({ top: above ? box.top - 8 - height : box.bottom + 8, left, above });
+        }
+        measure();
+        window.addEventListener('scroll', measure, true);
+        window.addEventListener('resize', measure);
+        return () => {
+            window.removeEventListener('scroll', measure, true);
+            window.removeEventListener('resize', measure);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, deps);
+    return { ref, place };
+}
+
+// ChoicePrompt confirms the days chosen for a new record: which lane and
+// days, how to choose more, why the choice stopped, and a warning when the
+// timeline may not show everything. It has no fields and saves nothing:
+// its button opens the collection's own New form. It is anchored to the
+// chosen days; Escape, Cancel or a click elsewhere drops the choice.
+function ChoicePrompt({
+    title,
+    label,
+    note,
+    warning,
+    action,
+    href,
+    onCancel,
+}: {
+    title: string;
+    label: string;
+    note: string;
+    warning: string;
+    action: string;
+    href: string;
+    // onCancel drops the choice: aloud, with the focus back on the day,
+    // from Escape or Cancel; quietly from a click elsewhere.
+    onCancel: (said: boolean) => void;
+}) {
+    const { ref, place } = useAnchored('[data-choice]', [title, note, warning]);
+    const primary = useRef<HTMLAnchorElement>(null);
+    useEffect(() => {
+        primary.current?.focus();
+    }, []);
+    useEffect(() => {
+        function outside(e: PointerEvent) {
+            if (ref.current && !ref.current.contains(e.target as Node)) {
+                onCancel(false);
+            }
+        }
+        document.addEventListener('pointerdown', outside, true);
+        return () => document.removeEventListener('pointerdown', outside, true);
+    }, [ref, onCancel]);
+    function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            onCancel(true);
+            return;
+        }
+        // Tab stays between the two buttons.
+        if (e.key === 'Tab') {
+            const buttons = Array.from(ref.current?.querySelectorAll<HTMLElement>('a[href], button') ?? []);
+            const at = buttons.indexOf(document.activeElement as HTMLElement);
+            const next = buttons[(at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length];
+            if (next) {
+                e.preventDefault();
+                next.focus();
+            }
+        }
+    }
+    return createPortal(
+        <div
+            ref={ref}
+            role="dialog"
+            aria-label={label}
+            aria-describedby="timeline-choice-hint"
+            onKeyDown={onKeyDown}
+            className="animate-pop fixed z-50 w-80 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-surface text-fg shadow-pop"
+            style={place ? { top: place.top, left: place.left } : { top: -9999, left: -9999 }}
+        >
+            <div className="space-y-1 p-3.5">
+                <h2 className="text-[14px] font-semibold">{title}</h2>
+                <p id="timeline-choice-hint" className="text-[12.5px] text-muted">
+                    {t('timeline.choiceHint')}
+                </p>
+                {note && (
+                    <p className="flex items-start gap-1.5 pt-1 text-[12.5px]">
+                        <Ban className="mt-0.5 size-3.5 shrink-0 text-muted" aria-hidden />
+                        <span>{note}</span>
+                    </p>
+                )}
+                {warning && <p className="mt-1 rounded-md bg-warning-soft px-2 py-1.5 text-[12px]">{warning}</p>}
+            </div>
+            <div className="flex justify-end gap-2 rounded-b-lg border-t border-line bg-raised px-3.5 py-2.5">
+                <Button size="sm" tone="secondary" onClick={() => onCancel(true)}>
+                    {t('common.cancel')}
+                </Button>
+                <Link ref={primary} href={href} className={buttonClass('primary', 'sm')}>
+                    <Plus className="size-3.5" aria-hidden />
+                    {action}
+                </Link>
+            </div>
+        </div>,
+        document.body,
+    );
+}
+
+// BarCard is a bar's card, under it after the pointer rests on it or as
+// soon as it has focus: its title and status, its lane and dates, and the
+// collection's columns the bar does not show. It pictures what the bar's
+// hidden description already says, so screen readers skip it, and it never
+// takes focus or the pointer.
+function BarCard({
+    bar,
+    keys,
+    canMove,
+    lane,
+    dates,
+    toneField,
+    fields,
+}: {
+    bar: TimelineBar;
+    keys: boolean;
+    canMove: boolean;
+    lane: string;
+    dates: string;
+    toneField: CollectionMeta['fields'][number] | undefined;
+    fields: CollectionMeta['fields'];
+}) {
+    const { ref, place } = useAnchored(`[data-bar="${CSS.escape(bar.id)}"]`, [bar.id]);
+    const tone = typeof bar.tone === 'string' && bar.tone !== '' ? bar.tone : '';
+    const besides = titleBesides(bar);
+    return createPortal(
+        <div
+            ref={ref}
+            aria-hidden
+            data-bar-card={bar.id}
+            className="animate-pop pointer-events-none fixed z-40 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-surface p-3 text-fg shadow-pop"
+            style={place ? { top: place.top, left: place.left } : { top: -9999, left: -9999 }}
+        >
+            <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 truncate text-[14px] font-semibold">
+                    {bar.text || display(bar.title) || t('common.untitled')}
+                </p>
+                {tone && toneField && <Badge tone={optionTone(toneField, tone)}>{optionLabel(toneField, tone)}</Badge>}
+            </div>
+            <p className="mt-0.5 truncate text-[12px] text-muted">
+                {besides && <span className="font-mono text-[11px]">{besides} · </span>}
+                {lane}
+            </p>
+            <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[12.5px]">
+                <dt className="text-muted">{t('timeline.cardDates')}</dt>
+                <dd className="text-end tabular-nums">{dates}</dd>
+                {(bar.card ?? []).map((c) => {
+                    const field = fields.find((f) => f.name === c.field);
+                    return [
+                        <dt key={`${c.field}-t`} className="truncate text-muted">
+                            {c.label}
+                        </dt>,
+                        <dd key={`${c.field}-d`} className="min-w-0 truncate text-end tabular-nums">
+                            {c.option !== undefined && field ? (
+                                <Badge tone={optionTone(field, c.option)}>{c.value}</Badge>
+                            ) : c.instant ? (
+                                formatDate(c.instant)
+                            ) : (
+                                c.value
+                            )}
+                        </dd>,
+                    ];
+                })}
+            </dl>
+            <p className="mt-2.5 border-t border-line pt-2 text-[11.5px] text-muted">
+                {keys
+                    ? t(canMove ? 'timeline.cardKeys' : 'timeline.cardKeysRead')
+                    : t(canMove ? 'timeline.cardPointer' : 'timeline.cardPointerRead')}
+            </p>
+        </div>,
+        document.body,
+    );
+}
+
 // Agenda is the timeline on a phone: one day, with who arrives, leaves and
 // stays, and the lanes free that night. A record that leaves its lane free
 // (a cancelled stay) is left out.
@@ -769,6 +1463,7 @@ function Agenda({
     laneTitle,
     onGo,
     mondayOf,
+    newHref,
 }: {
     collection: CollectionMeta;
     meta: TimelineMeta;
@@ -780,6 +1475,9 @@ function Agenda({
     laneTitle: (lane: TimelineLane | undefined) => string;
     onGo: (from: string) => void;
     mondayOf: (day: string) => string;
+    // newHref opens the New form for a lane from a day; absent for someone
+    // who may not create.
+    newHref?: (lane: string, first: string, after: string) => string;
 }) {
     const paths = usePaths();
     const inRange = (day: string) => daysBetween(data.from, day) >= 0 && daysBetween(data.from, day) < data.days;
@@ -911,10 +1609,27 @@ function Agenda({
                 ) : free.length > 0 ? (
                     <ul className="divide-y divide-line">
                         {free.map((lane) => (
-                            <li key={lane.id} className="px-3 py-2.5">
-                                <span className="block truncate text-[13px] font-medium">{laneTitle(lane)}</span>
-                                {lane.note && (
-                                    <span className="block truncate text-[12px] text-muted">{lane.note}</span>
+                            <li key={lane.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                                <span className="min-w-0">
+                                    <span className="block truncate text-[13px] font-medium">{laneTitle(lane)}</span>
+                                    {lane.note && (
+                                        <span className="block truncate text-[12px] text-muted">{lane.note}</span>
+                                    )}
+                                </span>
+                                {/* A new record in the lane from tonight, for one
+                                    night: the form's dates change the rest. */}
+                                {newHref && (
+                                    <Link
+                                        href={newHref(lane.id, day, addDays(day, 1))}
+                                        aria-label={t('timeline.newFromAgenda', {
+                                            singular: collection.singular.toLowerCase(),
+                                            lane: laneTitle(lane),
+                                        })}
+                                        className={`shrink-0 ${buttonClass('secondary', 'sm')}`}
+                                    >
+                                        <Plus className="size-3.5" aria-hidden />
+                                        {t('collection.new', { singular: collection.singular.toLowerCase() })}
+                                    </Link>
                                 )}
                             </li>
                         ))}
@@ -1084,13 +1799,15 @@ function blockBar(block: TimelineBlock, i: number): TimelineBar {
     };
 }
 
-// BlockedBar is a range an imported calendar blocks: "Blocked: Airbnb",
-// with its dates for screen readers. It is not a record, so it opens
-// nothing and takes no focus; the page's Calendar sync link manages it.
-function BlockedBar({ p, dateTime }: { p: Placed; dateTime: boolean }) {
+// BlockedBar is a range an imported calendar blocks: "Blocked: Airbnb". It
+// is not a record, so it opens nothing and takes no focus; its days are
+// the grid's cells, which say they are blocked and by what. The page's
+// Calendar sync link manages it.
+function BlockedBar({ p }: { p: Placed }) {
     const block = p.block!;
     return (
         <div
+            aria-hidden
             data-blocked={block.sourceId}
             className={`relative z-[1] m-0.5 flex min-w-0 items-center overflow-hidden rounded-md px-1.5 text-[12px] leading-tight ring-1 ring-inset ${blockedClass} ${
                 p.before ? 'rounded-s-none' : ''
@@ -1100,7 +1817,6 @@ function BlockedBar({ p, dateTime }: { p: Placed; dateTime: boolean }) {
             <span className="flex min-w-0 items-center gap-1 rounded bg-surface px-1 py-0.5 font-medium text-fg">
                 <Ban className="size-3 shrink-0 text-muted" aria-hidden />
                 <span className="truncate">{t('timeline.blocked', { source: block.source })}</span>
-                <span className="sr-only">{datesOf(block, dateTime)}</span>
             </span>
         </div>
     );

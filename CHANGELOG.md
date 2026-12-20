@@ -8,6 +8,18 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Added
+
+- Creating a record from free days on a timeline
+  ([ideas #41](docs/ideas.md#41-create-a-record-from-an-empty-timeline-cell)): a click, a drag
+  or Shift and the arrow keys choose days in one lane, a small prompt confirms them, and
+  **New …** opens the collection's own New form with the lane and the days filled in. The
+  timeline is now a grid for the keyboard (each free day and each bar a stop, Page Up and Page
+  Down for the next two weeks), a bar shows a card of its table columns on hover or focus, the
+  phone's agenda has **New …** on each free lane, and the empty timeline offers a new lane.
+- The New form fills in date and date-time fields from `prefill[…]` as well, and marks every
+  field filled in this way **Filled in** until it is changed, for "New … with this" too.
+
 ### Deprecated
 
 - The menus' names moved from the root package to the new package `pannier/menus`, the
@@ -22,6 +34,11 @@ release may break the public API; a patch release never does. See
   which `go fix` leaves alone), and regenerate Go types with
   `go run . pannier:generate --go content/types_gen.go`: until then
   `pannier:generate --go --check` fails. See [docs/upgrading.md](docs/upgrading.md#moved-names).
+
+### Fixed
+
+- The `NoOverlap` and blocked-dates refusals in the admin write their dates as the admin writes
+  dates in the person's locale ("Dec 18, 2026") instead of ISO; the REST API keeps ISO.
 
 ## [0.4.0] - 2026-12-19
 

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"go.laravel.com/web"
 
@@ -124,8 +125,10 @@ func prefillValue(c *schema.Collection, via *schema.Field, id string) string {
 
 // prefill reads the prefill[<field>] parameters of a new record's editor
 // into the values its form starts with: a relation's ID, a many-to-many
-// field's list of one, a link to a record. Anything else is ignored, and
-// the save validates what is sent as always.
+// field's list of one, a link to a record, a date ("2026-12-18") and an
+// instant (RFC 3339, written back in UTC), each only when it has that
+// shape. Anything else is ignored, and the save validates what is sent as
+// always. The timeline fills a lane and two dates in this way.
 func prefill(r *web.Request, c *schema.Collection) map[string]any {
 	out := map[string]any{}
 	for key, values := range r.URL.Query() {
@@ -152,6 +155,14 @@ func prefill(r *web.Request, c *schema.Collection) map[string]any {
 			collection, id, ok := strings.Cut(value, ":")
 			if ok && looksLikeID(id) && f.AllowsLink(schema.LinkRecord) && slices.Contains(f.Targets, collection) {
 				out[f.Name] = map[string]any{"type": string(schema.LinkRecord), "collection": collection, "id": id}
+			}
+		case schema.KindDate:
+			if day, err := time.Parse(time.DateOnly, value); err == nil {
+				out[f.Name] = day.Format(time.DateOnly)
+			}
+		case schema.KindDateTime:
+			if at, err := time.Parse(time.RFC3339, value); err == nil {
+				out[f.Name] = at.UTC().Format(time.RFC3339)
 			}
 		}
 	}

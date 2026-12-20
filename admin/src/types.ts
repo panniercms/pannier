@@ -490,6 +490,13 @@ export interface TimelineProps {
     total: number;
     truncated: boolean;
     canMove: boolean;
+    // Whether the person may create a record from a free day (ideas #41),
+    // as the table's New button.
+    canCreate?: boolean;
+    // The lanes' collection, and whether the person may add a lane there,
+    // for the empty timeline's button.
+    laneCollection?: string;
+    canCreateLane?: boolean;
     // Dates the lanes' imported calendars block (ADR 0050, calendar sync).
     blocks?: TimelineBlock[];
     // blocksTruncated says only the first 5,000 are in blocks, and
@@ -522,6 +529,21 @@ export interface TimelineBar {
     // False for a record a NoOverlap rule leaves out (a cancelled
     // booking), which leaves its lane free.
     blocks: boolean;
+    // What its card shows on hover and focus: the table's columns less
+    // what the bar shows, written by the server, only what the person may
+    // read.
+    card?: TimelineCardEntry[];
+}
+
+// TimelineCardEntry is one field on a bar's card: a select's option (shown
+// as a badge) or a date-time's instant (written in the browser's zone)
+// besides the written value.
+export interface TimelineCardEntry {
+    field: string;
+    label: string;
+    value: string;
+    option?: string;
+    instant?: string;
 }
 
 export interface TimelineLane {

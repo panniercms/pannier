@@ -94,10 +94,17 @@ func English(m Message) string {
 // language has no text for falls back to English, and so does a plural
 // form it lacks. Nil lookup and plural write English.
 func Render(m Message, lookup Lookup, plural Plural) string {
-	return render(m, lookup, plural, nil)
+	return render(m, lookup, plural, writers{})
 }
 
-func render(m Message, lookup Lookup, plural Plural, labels Labels) string {
+// writers write the parameters a language writes its own way: labels
+// and dates. The zero writers write them in English, as given.
+type writers struct {
+	labels Labels
+	dates  Dates
+}
+
+func render(m Message, lookup Lookup, plural Plural, w writers) string {
 	if m.IsZero() {
 		return ""
 	}
@@ -119,7 +126,7 @@ func render(m Message, lookup Lookup, plural Plural, labels Labels) string {
 			text = form
 		}
 	}
-	return Fill(text, resolveLabels(m.Params, labels), func(nested Message) string { return render(nested, lookup, plural, labels) })
+	return Fill(text, resolveParams(m.Params, w), func(nested Message) string { return render(nested, lookup, plural, w) })
 }
 
 var placeholder = regexp.MustCompile(`\{(\w+)\}`)

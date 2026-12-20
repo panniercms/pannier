@@ -117,6 +117,36 @@ test('a timeline with blocked dates', async ({ page }) => {
     await expectAccessible(page, 'a timeline with blocked dates');
 });
 
+// Creating from a free day (ideas #41): a bar's card, the chosen days with
+// their prompt, and the New form filled in; when narrow, the agenda's New
+// button on a free room and the same form.
+test('a timeline’s card, its prompt and the New form it fills in', async ({ page }) => {
+    const room = await newRoom(page);
+    await newReservation(page, room.id, 'Ada Lovelace', '2031-07-02', '2031-07-04');
+    await timeline(page, room.id, '2031-06-30');
+    if ((page.viewportSize()?.width ?? 1280) < 640) {
+        await page.getByRole('button', { name: 'Next day' }).click();
+        await page.getByRole('button', { name: 'Next day' }).click();
+        await page.getByRole('button', { name: 'Next day' }).click();
+        await page.getByRole('button', { name: 'Next day' }).click();
+        const start = page.getByRole('link', { name: `New reservation in ${room.name} from tonight` });
+        await expect(start).toBeVisible();
+        await expectAccessible(page, 'the agenda with New on a free room');
+        await start.click();
+    } else {
+        await page.locator('[data-bar]').first().focus();
+        await expect(page.locator('[data-bar-card]')).toBeVisible();
+        await expectAccessible(page, 'a timeline with a bar’s card');
+        await page.getByRole('gridcell', { name: `${room.name}, Monday, July 7, free` }).click();
+        await expect(page.getByRole('dialog', { name: /^New reservation in / })).toBeVisible();
+        await expectAccessible(page, 'a timeline with chosen days and the prompt');
+        await page.keyboard.press('Enter');
+    }
+    await page.waitForURL(/\/admin\/collections\/reservations\/new\?/);
+    await expect(page.getByText('Filled in').first()).toBeVisible();
+    await expectAccessible(page, 'a New form filled in from a timeline');
+});
+
 // A form's editor and its submissions, with one open (ADR 0034).
 test('a form and its submissions', async ({ page }) => {
     await page.goto('/admin/collections/forms');

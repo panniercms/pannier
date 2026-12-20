@@ -10,6 +10,7 @@ import {
     Columns2,
     Copy,
     CopyPlus,
+    CornerDownRight,
     EllipsisVertical,
     ExternalLink,
     Eye,
@@ -568,6 +569,30 @@ function Editor({
 
     const url = isNew ? paths.collection(collection.name) : paths.document(collection.name, record.id);
     const form = useForm(isNew ? 'post' : 'patch', url, initial);
+    // The fields a new record's address filled in ("New … with this", a
+    // timeline's free days) are marked until the person changes them.
+    const prefilled = !record && document.prefill ? Object.keys(document.prefill) : [];
+    const isPrefilled = (name: string) =>
+        prefilled.includes(name) && sameValue(form.data[name] ?? null, initial[name] ?? null);
+    // Filled in from elsewhere, the form starts at its first required
+    // field that is still empty, as the timeline's New form does.
+    useEffect(() => {
+        if (prefilled.length === 0) {
+            return;
+        }
+        const title = collection.fields.filter((f) => f.name === collection.titleField);
+        const ordered = [...title, ...collection.fields.filter((f) => f.name !== collection.titleField)];
+        const first = ordered.find(
+            (f) => f.required && !hasValue(initial[f.name] ?? null) && !f.setByCode && !f.sequence,
+        );
+        const box =
+            first && window.document.querySelector<HTMLElement>(`main [data-field="${CSS.escape(first.name)}"]`);
+        box?.querySelector<HTMLElement>(
+            'input:not([type=hidden]), textarea, select, [contenteditable="true"], button',
+        )?.focus();
+        // Once, when the new record's editor opens.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     // The form's values and AI's suggestions as they are now, for an AI
     // answer that arrives after the person typed, and for its Undo.
     const latest = useRef(form.data);
@@ -1607,9 +1632,12 @@ function Editor({
                             <>
                                 <SharedMark locked={!readOnly && fieldLocked(field) ? lockedReason : undefined} />
                                 {isSuggested(suggestions, field.name, form.data[field.name] ?? null) && <AIMark />}
+                                {isPrefilled(field.name) && <PrefillMark />}
                             </>
                         ) : isSuggested(suggestions, field.name, form.data[field.name] ?? null) ? (
                             <AIMark />
+                        ) : isPrefilled(field.name) ? (
+                            <PrefillMark />
                         ) : undefined
                     }
                 />
@@ -3771,5 +3799,17 @@ function Banner({
             <Icon className="size-4 shrink-0" aria-hidden />
             <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">{children}</div>
         </div>
+    );
+}
+
+// PrefillMark follows the label of a field a new record's address filled
+// in (the lane and days chosen on a timeline, the record "New … with this"
+// came from), drawn as AI's mark is, until the person changes the field.
+function PrefillMark() {
+    return (
+        <span className="ms-1 inline-flex items-center gap-0.5 self-center rounded bg-accent-soft px-1 py-0.5 text-[11px] leading-none font-medium text-accent-text">
+            <CornerDownRight className="size-3" aria-hidden />
+            {t('editor.prefilled')}
+        </span>
     );
 }

@@ -87,7 +87,7 @@ test('a second stay in a room on the same nights is a field error', async ({ pag
 
     await fillStay(page, room.id, '2026-07-12', '2026-07-16');
     await page.getByRole('button', { name: /^(Save|Create)$/ }).click();
-    const error = `${room.name} is already taken from 2026-07-10 to 2026-07-14 by ${reference}.`;
+    const error = `${room.name} is already taken from Jul 10, 2026 to Jul 14, 2026 by ${reference}.`;
     await expect(page.getByText(error)).toBeVisible();
     // The error belongs to the arrival date, as screen readers hear it.
     await expect(page.getByLabel(/^Check in/)).toHaveAttribute('aria-invalid', 'true');

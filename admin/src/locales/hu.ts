@@ -2869,9 +2869,33 @@ const hu: Catalogue = {
     'timeline.next': 'Következő két hét',
     'timeline.previousDay': 'Előző nap',
     'timeline.nextDay': 'Következő nap',
-    'timeline.hint':
-        'A nyílbillentyűk sávról sávra lépnek. Az Alt+nyilak áthelyeznek egyet, az M-mel választhat helyet, az Enter megnyitja.',
-    'timeline.hintRead': 'A nyílbillentyűk sávról sávra lépnek. Az Enter megnyit egyet.',
+    'timeline.keysMoveCreate':
+        'A nyílbillentyűk napról napra és sávról sávra lépnek. Szabad napon az Enter új elemet kezd ({singular}), a Shift+nyilak további napokat jelölnek ki. Sávon az Enter megnyitja, az Alt+nyilak áthelyezik, az M-mel helyet választhat.',
+    'timeline.keysMove':
+        'A nyílbillentyűk napról napra és sávról sávra lépnek. Sávon az Enter megnyitja, az Alt+nyilak áthelyezik, az M-mel helyet választhat.',
+    'timeline.keysCreate':
+        'A nyílbillentyűk napról napra és sávról sávra lépnek. Szabad napon az Enter új elemet kezd ({singular}), a Shift+nyilak további napokat jelölnek ki. Sávon az Enter megnyitja.',
+    'timeline.keysRead':
+        'A nyílbillentyűk napról napra és sávról sávra lépnek. Az Enter megnyit egy elemet ({singular}).',
+    'timeline.freeDay': '{lane}, {day}, szabad',
+    'timeline.blockedDay': '{lane}, {day}, letiltva: {source}',
+    'timeline.chosen': '{lane}, {dates}, kijelölve',
+    'timeline.choiceCleared': 'Kijelölés törölve.',
+    'timeline.stopsBefore': 'Megáll a következő előtt: {title} (kezdete: {day}).',
+    'timeline.stopsAfter': 'A következő után kezdődik: {title} (vége: {day}).',
+    'timeline.stopsBeforeBlocked': 'Megáll a napok előtt, amelyeket ez tilt: {source}.',
+    'timeline.stopsAfterBlocked': 'A napok után kezdődik, amelyeket ez tilt: {source}.',
+    'timeline.choiceTitle': '{lane} · {dates}',
+    'timeline.choiceLabel': 'Új: {singular} – {lane}, {dates}',
+    'timeline.choiceHint': 'Húzással, vagy a Shift nyomva tartásával és a nyilakkal több nap jelölhető ki.',
+    'timeline.choiceMaybe':
+        'Előfordulhat, hogy itt nem látszik minden ({label}); mentéskor a dátumok újra ellenőrzésre kerülnek.',
+    'timeline.newFromAgenda': 'Új: {singular} – {lane}, ma éjjeltől',
+    'timeline.cardDates': 'Dátumok',
+    'timeline.cardKeys': 'Enter: megnyitás, M: helyválasztás, Alt+nyilak: áthelyezés.',
+    'timeline.cardKeysRead': 'Enter: megnyitás.',
+    'timeline.cardPointer': 'Kattintás: megnyitás, húzás: áthelyezés.',
+    'timeline.cardPointerRead': 'Kattintás: megnyitás.',
     'timeline.label': '{label}, {range}',
     'timeline.count': {
         one: '{label}: {number} ebben a két hétben',
@@ -3159,6 +3183,7 @@ const hu: Catalogue = {
     'document.noPrevious': 'Nincs előző elem ({singular}) a listában',
     'document.noNext': 'Nincs következő elem ({singular}) a listában',
     'editor.moreFields': 'További mezők',
+    'editor.prefilled': 'Kitöltve',
     'editor.addField': 'Hozzáadás: {label}',
     'editor.firstTab': 'Tartalom',
     'editor.tabs': 'Az űrlap részei',

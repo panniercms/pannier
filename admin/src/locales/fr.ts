@@ -3052,9 +3052,33 @@ const fr: Catalogue = {
     'timeline.next': 'Deux semaines suivantes',
     'timeline.previousDay': 'Jour précédent',
     'timeline.nextDay': 'Jour suivant',
-    'timeline.hint':
-        'Les flèches passent d’une barre à l’autre. Alt+flèches en déplacent une, M permet de choisir où, Entrée l’ouvre.',
-    'timeline.hintRead': 'Les flèches passent d’une barre à l’autre. Entrée en ouvre une.',
+    'timeline.keysMoveCreate':
+        'Les flèches passent d’un jour à l’autre et d’une barre à l’autre. Sur un jour libre, Entrée commence une nouvelle entrée ({singular}) et Maj+flèches choisissent d’autres jours. Sur une barre, Entrée l’ouvre, Alt+flèches la déplacent et M permet de choisir où.',
+    'timeline.keysMove':
+        'Les flèches passent d’un jour à l’autre et d’une barre à l’autre. Sur une barre, Entrée l’ouvre, Alt+flèches la déplacent et M permet de choisir où.',
+    'timeline.keysCreate':
+        'Les flèches passent d’un jour à l’autre et d’une barre à l’autre. Sur un jour libre, Entrée commence une nouvelle entrée ({singular}) et Maj+flèches choisissent d’autres jours. Sur une barre, Entrée l’ouvre.',
+    'timeline.keysRead':
+        'Les flèches passent d’un jour à l’autre et d’une barre à l’autre. Entrée ouvre l’élément ({singular}).',
+    'timeline.freeDay': '{lane}, {day}, libre',
+    'timeline.blockedDay': '{lane}, {day}, bloqué : {source}',
+    'timeline.chosen': '{lane}, {dates}, choisi',
+    'timeline.choiceCleared': 'Choix annulé.',
+    'timeline.stopsBefore': 'S’arrête avant {title}, qui commence le {day}.',
+    'timeline.stopsAfter': 'Commence après {title}, qui se termine le {day}.',
+    'timeline.stopsBeforeBlocked': 'S’arrête avant les jours bloqués par {source}.',
+    'timeline.stopsAfterBlocked': 'Commence après les jours bloqués par {source}.',
+    'timeline.choiceTitle': '{lane} · {dates}',
+    'timeline.choiceLabel': 'Créer : {singular} dans {lane}, {dates}',
+    'timeline.choiceHint': 'Faites glisser, ou maintenez Maj avec les flèches, pour choisir d’autres jours.',
+    'timeline.choiceMaybe':
+        'Tout n’est peut-être pas affiché ici ({label}) ; l’enregistrement vérifie à nouveau les dates.',
+    'timeline.newFromAgenda': 'Créer : {singular} dans {lane} à partir de ce soir',
+    'timeline.cardDates': 'Dates',
+    'timeline.cardKeys': 'Entrée l’ouvre, M permet de choisir où, Alt+flèches la déplacent.',
+    'timeline.cardKeysRead': 'Entrée l’ouvre.',
+    'timeline.cardPointer': 'Cliquez pour l’ouvrir, faites glisser pour la déplacer.',
+    'timeline.cardPointerRead': 'Cliquez pour l’ouvrir.',
     'timeline.label': '{label}, {range}',
     'timeline.count': {
         one: '{label} : {number} sur ces deux semaines',
@@ -3358,6 +3382,7 @@ const fr: Catalogue = {
     'document.noPrevious': 'Aucune entrée ({singular}) avant celle-ci dans la liste',
     'document.noNext': 'Aucune entrée ({singular}) après celle-ci dans la liste',
     'editor.moreFields': 'Plus de champs',
+    'editor.prefilled': 'Prérempli',
     'editor.addField': 'Ajouter {label}',
     'editor.firstTab': 'Contenu',
     'editor.tabs': 'Sections du formulaire',

@@ -2895,9 +2895,33 @@ const de: Catalogue = {
     'timeline.next': 'Nächste zwei Wochen',
     'timeline.previousDay': 'Vorheriger Tag',
     'timeline.nextDay': 'Nächster Tag',
-    'timeline.hint':
-        'Pfeiltasten gehen von Balken zu Balken. Alt+Pfeiltasten verschieben einen, M wählt das Ziel, Enter öffnet ihn.',
-    'timeline.hintRead': 'Pfeiltasten gehen von Balken zu Balken. Enter öffnet einen.',
+    'timeline.keysMoveCreate':
+        'Pfeiltasten gehen von Tag zu Tag und von Balken zu Balken. Auf einem freien Tag beginnt Enter einen neuen Eintrag ({singular}) und Umschalt+Pfeiltasten wählen weitere Tage. Auf einem Balken öffnet Enter ihn, Alt+Pfeiltasten verschieben ihn und M wählt das Ziel.',
+    'timeline.keysMove':
+        'Pfeiltasten gehen von Tag zu Tag und von Balken zu Balken. Auf einem Balken öffnet Enter ihn, Alt+Pfeiltasten verschieben ihn und M wählt das Ziel.',
+    'timeline.keysCreate':
+        'Pfeiltasten gehen von Tag zu Tag und von Balken zu Balken. Auf einem freien Tag beginnt Enter einen neuen Eintrag ({singular}) und Umschalt+Pfeiltasten wählen weitere Tage. Auf einem Balken öffnet Enter ihn.',
+    'timeline.keysRead':
+        'Pfeiltasten gehen von Tag zu Tag und von Balken zu Balken. Enter öffnet einen Eintrag ({singular}).',
+    'timeline.freeDay': '{lane}, {day}, frei',
+    'timeline.blockedDay': '{lane}, {day}, gesperrt: {source}',
+    'timeline.chosen': '{lane}, {dates}, ausgewählt',
+    'timeline.choiceCleared': 'Auswahl aufgehoben.',
+    'timeline.stopsBefore': 'Endet vor {title}, das am {day} beginnt.',
+    'timeline.stopsAfter': 'Beginnt nach {title}, das am {day} endet.',
+    'timeline.stopsBeforeBlocked': 'Endet vor den Tagen, die {source} sperrt.',
+    'timeline.stopsAfterBlocked': 'Beginnt nach den Tagen, die {source} sperrt.',
+    'timeline.choiceTitle': '{lane} · {dates}',
+    'timeline.choiceLabel': 'Neu: {singular} in {lane}, {dates}',
+    'timeline.choiceHint': 'Ziehe, oder halte Umschalt mit den Pfeiltasten, um weitere Tage zu wählen.',
+    'timeline.choiceMaybe':
+        'Hier wird vielleicht nicht alles angezeigt ({label}); beim Speichern werden die Daten erneut geprüft.',
+    'timeline.newFromAgenda': 'Neu: {singular} in {lane} ab heute Nacht',
+    'timeline.cardDates': 'Zeitraum',
+    'timeline.cardKeys': 'Enter öffnet ihn, M wählt das Ziel, Alt+Pfeiltasten verschieben ihn.',
+    'timeline.cardKeysRead': 'Enter öffnet ihn.',
+    'timeline.cardPointer': 'Klicken zum Öffnen, ziehen zum Verschieben.',
+    'timeline.cardPointerRead': 'Klicken zum Öffnen.',
     'timeline.label': '{label}, {range}',
     'timeline.count': {
         one: '{label}: {number} in diesen zwei Wochen',
@@ -3188,6 +3212,7 @@ const de: Catalogue = {
     'document.noPrevious': 'Kein Eintrag ({singular}) vor diesem in der Liste',
     'document.noNext': 'Kein Eintrag ({singular}) nach diesem in der Liste',
     'editor.moreFields': 'Weitere Felder',
+    'editor.prefilled': 'Vorausgefüllt',
     'editor.addField': '{label} hinzufügen',
     'editor.firstTab': 'Inhalt',
     'editor.tabs': 'Abschnitte des Formulars',

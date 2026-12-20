@@ -126,6 +126,13 @@ func (h *Handlers) timeline(r *web.Request, c *schema.Collection, opts store.Lis
 	h.fillTitles(r, c, items, opts.Locale)
 
 	overlap := laneOverlap(c, t)
+	card := cardFields(c, t)
+	var titles map[string]map[string]any
+	if slices.ContainsFunc(card, func(f *schema.Field) bool {
+		return f.Kind == schema.KindRelation || f.Kind == schema.KindRelations
+	}) {
+		titles, _ = h.relationTitles(r, c, items)
+	}
 	bars := make([]map[string]any, 0, len(items))
 	for _, item := range items {
 		bar := map[string]any{
@@ -139,6 +146,7 @@ func (h *Handlers) timeline(r *web.Request, c *schema.Collection, opts store.Lis
 		if t.ToneBy != "" {
 			bar["tone"] = item[t.ToneBy]
 		}
+		bar["card"] = barCard(lb, c, card, item, titles)
 		bars = append(bars, bar)
 	}
 	update, owner, err := h.Store.Reach(r, principal(r), access.Update, c.Name)
@@ -148,10 +156,106 @@ func (h *Handlers) timeline(r *web.Request, c *schema.Collection, opts store.Lis
 		"bars": bars, "total": total, "truncated": total > len(bars),
 		"lanes":   lanes,
 		"canMove": err == nil && (update.Allowed || owner != ""),
+		// Free days start a new record (ideas #41), as the table's New
+		// button does.
+		"canCreate": h.Store.Can(r, principal(r), access.Create, c.Name).Allowed,
+	}
+	// The empty timeline offers a new lane to whoever may add one.
+	if target := h.Store.Registry().Collection(c.Field(t.Lanes).Target); target != nil && !target.Single {
+		out["laneCollection"] = target.Name
+		out["canCreateLane"] = h.Store.Can(r, principal(r), access.Create, target.Name).Allowed
 	}
 	// Dates the lanes' imported calendars block (ADR 0050, calendar sync).
 	h.timelineBlocks(r, c, bound(from, -1), bound(to, 1), lanes, out)
 	return out
+}
+
+// cardFields are the fields a bar's card shows when it is pointed at or
+// has focus: the table's columns, less the title, the lane, the start, the
+// end and the tone, which the bar shows already.
+func cardFields(c *schema.Collection, t *schema.TimelineSpec) []*schema.Field {
+	var out []*schema.Field
+	for _, name := range c.DefaultColumns() {
+		f := c.Field(name)
+		if f == nil || f.Kind == schema.KindMedia || slices.Contains([]string{c.TitleField, t.Lanes, t.Start, t.End, t.ToneBy}, name) {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+// barCard is a bar's card: each field of fields that has a value the
+// person may read, by its label, written as the table writes it. The
+// list query leaves out what the person may not read (private fields,
+// field rules), so neither its label nor its value reaches them. A select
+// sends its option, which the admin shows as a badge, and a date-time its
+// instant, which the admin writes in the browser's time zone.
+func barCard(lb labeller, c *schema.Collection, fields []*schema.Field, item store.Record, titles map[string]map[string]any) []map[string]any {
+	out := []map[string]any{}
+	format := formatFor(cmpOr(lb.format, lb.tag))
+	for _, f := range fields {
+		v, ok := item[f.Name]
+		if !ok || v == nil || v == "" {
+			continue
+		}
+		entry := map[string]any{"field": f.Name, "label": lb.text(c.FieldLabel(f))}
+		switch f.Kind {
+		case schema.KindSelect:
+			s, _ := v.(string)
+			entry["option"], entry["value"] = s, s
+			if label, ok := lb.options(c, f)[s]; ok {
+				entry["value"] = label
+			}
+		case schema.KindMultiSelect:
+			var names []string
+			labels := lb.options(c, f)
+			for _, s := range linkedIDs(v) {
+				names = append(names, cmpOr(labels[s], s))
+			}
+			if len(names) == 0 {
+				continue
+			}
+			entry["value"] = strings.Join(names, ", ")
+		case schema.KindBoolean:
+			entry["value"] = fillValues(lb, c, item, "{"+f.Name+"}")
+		case schema.KindInteger, schema.KindDecimal:
+			digits := fillValues(lb, c, item, "{"+f.Name+"}")
+			places := 0
+			if f.Kind == schema.KindDecimal {
+				places = f.Places
+			}
+			entry["value"] = format.number(digits, places)
+		case schema.KindDate:
+			s, _ := v.(string)
+			entry["value"] = format.date(s)
+		case schema.KindDateTime:
+			entry["instant"], entry["value"] = rangeValue(v), rangeValue(v)
+		case schema.KindRelation, schema.KindRelations:
+			var names []string
+			for _, id := range linkedIDs(v) {
+				if title, ok := titles[f.Name][id]; ok && title != nil {
+					names = append(names, fmt.Sprint(title))
+				}
+			}
+			if len(names) == 0 {
+				continue
+			}
+			entry["value"] = strings.Join(names, ", ")
+		default:
+			entry["value"] = fillValues(lb, c, item, "{"+f.Name+"}")
+		}
+		out = append(out, entry)
+	}
+	return out
+}
+
+// rangeValue is a date-time as the API sends it, in UTC.
+func rangeValue(v any) string {
+	if t, ok := v.(time.Time); ok {
+		return t.UTC().Format(time.RFC3339)
+	}
+	return fmt.Sprint(v)
 }
 
 // laneOverlap is the collection's NoOverlap rule on the timeline's lanes

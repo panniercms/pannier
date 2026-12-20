@@ -154,6 +154,19 @@ export default async function globalSetup(_config: FullConfig) {
         '--password',
         admin.password,
     );
+    // A reader of the reservations' timeline who may not create one
+    // (timeline.e2e.ts, ideas #41).
+    run('pannier:role', 'deskread', '--label', 'Desk reader', '--allow', 'reservations=read', '--allow', 'rooms=read');
+    run(
+        'pannier:user',
+        'desmond@example.com',
+        '--name',
+        'Desmond Desk',
+        '--role',
+        'deskread',
+        '--password',
+        admin.password,
+    );
     run('pannier:role', 'checked', '--label', 'Checked', '--allow', 'authors=read');
     run(
         'pannier:user',

@@ -224,7 +224,7 @@ func (s *Store) checkBlocks(ctx context.Context, p access.Principal, c *panniers
 	}
 	b := found[0]
 	if name, ok := s.groupTitle(ctx, p, c, o, group); ok {
-		return invalidField(o.Start, i18n.M("server.rules.blocked", "group", name, "source", b.Source, "start", b.Start, "end", b.End))
+		return invalidField(o.Start, i18n.M("server.rules.blocked", "group", name, "source", b.Source, "start", i18n.Date(b.Start), "end", i18n.Date(b.End)))
 	}
 	// A lane the writer may not read: neither it nor its calendar's name.
 	return invalidField(o.Start, i18n.M("server.rules.blockedHidden", "group", c.FieldLabel(c.Field(o.Group))))

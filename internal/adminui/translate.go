@@ -77,17 +77,25 @@ func readCatalogue(assets fs.FS, tag string) catalogue {
 }
 
 // Render writes m in the language tag, with the labels it names
-// (labels.go) in that language too.
+// (labels.go) in that language too, and its dates as the language's own
+// locale writes them.
 func (l *Languages) Render(tag string, m i18n.Message) string {
+	return l.RenderIn(tag, tag, m)
+}
+
+// RenderIn is Render with the dates written in the format locale
+// (FormatLocale), as the admin writes them for the reader.
+func (l *Languages) RenderIn(tag, format string, m i18n.Message) string {
+	dates := formatFor(format).dates
 	c := l.catalogueOf(tag)
 	if c == nil {
-		return i18n.RenderWith(m, nil, nil, l.labelsIn(tag))
+		return i18n.RenderFormatted(m, nil, nil, l.labelsIn(tag), dates)
 	}
 	lookup := func(key string) (i18n.Forms, bool) {
 		forms, ok := c[key]
 		return forms, ok
 	}
-	return i18n.RenderWith(m, lookup, i18n.PluralRule(tag), l.labelsIn(tag))
+	return i18n.RenderFormatted(m, lookup, i18n.PluralRule(tag), l.labelsIn(tag), dates)
 }
 
 // --- In handlers --------------------------------------------------------------
@@ -105,7 +113,8 @@ func (h *Handlers) UserLanguage(r *web.Request, u *accounts.User) string {
 }
 
 func (h *Handlers) text(r *web.Request, m i18n.Message) string {
-	return h.Languages.Render(h.language(r).Tag, m)
+	lang := h.language(r)
+	return h.Languages.RenderIn(lang.Tag, FormatLocale(lang, r.Header.Get("Accept-Language")), m)
 }
 
 // flash tells the editor about a change on the next page, in their

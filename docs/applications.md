@@ -425,12 +425,47 @@ Move to… form (M, or the context menu) all send
 is an ordinary update of those three fields and nothing else: the person's permissions,
 validation, rules and history apply, and `NoOverlap` refuses a move onto another stay with
 its usual message, shown in a toast (or under the field in Move to…), and the bar goes
-back. The arrow keys alone go from bar to bar, and Enter opens the record in the usual
-editor, as a click does.
+back. The message's dates are written as the admin writes dates in the person's locale
+("from Dec 18, 2026 to Dec 21, 2026"; the REST API keeps them as ISO).
+
+**The keyboard.** The timeline is a grid (`role="grid"`) and one Tab stop. Each free day
+and each bar is a stop: ← → go day by day (a bar is one step), ↑ ↓ the same day in the lane
+above or below (overlapping bars in one lane first), Home and End the lane's first and last
+stop, Page Up and Page Down the previous and next two weeks. On a bar, Enter opens the
+record in the usual editor, as a click does, and Alt+arrows and M move it. A day an
+imported calendar blocks is a stop too, and says so.
+
+**Creating from free days.** For someone who may create records in the collection (the
+check of its New button), a click on a free day, a drag across free days in one lane, or
+Shift+← → from a focused day chooses days, and Enter or the end of the drag opens a small
+prompt beside them: the lane and the days, and **New …**, which opens the collection's own
+New form with the lane and the days filled in
+(`/new?prefill[room]=…&prefill[check_in]=2026-12-18&prefill[check_out]=2026-12-21`). The
+prompt saves nothing, and Escape, Cancel or a click elsewhere drops the choice. A choice
+stays in the lane it started in and stops before a record that holds the lane (as
+`NoOverlap` counts them: a cancelled stay does not) or the days an imported calendar
+blocks, and the prompt says where it stopped; when the timeline may not show everything
+(more than 1,000 records, or blocked dates that could not be read), it says that too. Past
+days can be chosen. The form is the ordinary one, so the save checks everything again;
+each field filled in this way carries a **Filled in** mark until it is changed, the form
+starts at the first required field still empty, and its way back returns to the same two
+weeks. On a date-time timeline a day fills in midnight to midnight in the browser's time
+zone, as the timeline places bars; the times are marked to adjust. The "No …" lane of
+records without one never offers creation, and someone who may not create reads the free
+days but cannot choose them. With no lanes yet, the empty timeline offers **New …** in the
+lanes' collection to whoever may create there.
+
+**A bar's card.** Pointing at a bar for a moment, or focusing it, shows a card with its
+title, status, lane and dates, and the collection's table columns (`Columns`) other than
+the lane, the dates and the tone, which the bar shows already. The values are written by
+the server as the table writes them, and only those the person may read reach the page: a
+private field or one a field rule hides is left out. Screen readers hear the same fields in
+the bar's description.
 
 **On a phone** (below 640 px) the timeline is one day's agenda: who arrives, who leaves,
-who stays, and the lanes free that night. A record the lane's `NoOverlap` rule leaves out
-(a cancelled booking, with `Unless`) does not hold its lane there.
+who stays, and the lanes free that night, each free lane with a **New …** button for that
+night (for someone who may create). A record the lane's `NoOverlap` rule leaves out (a
+cancelled booking, with `Unless`) does not hold its lane there.
 
 **On the dashboard** the same day is the **Today** widget, for any collection with a
 timeline: who arrives, leaves and stays, and the lanes free, each row a link to its record

@@ -67,11 +67,14 @@ func (l *Languages) labelsIn(tag string) i18n.Labels {
 type labeller struct {
 	langs *Languages
 	tag   string
+	// format is the locale dates and numbers are written in (FormatLocale).
+	format string
 }
 
 // labels returns the request's labeller.
 func (h *Handlers) labels(r *web.Request) labeller {
-	return labeller{langs: h.Languages, tag: h.language(r).Tag}
+	lang := h.language(r)
+	return labeller{langs: h.Languages, tag: lang.Tag, format: FormatLocale(lang, r.Header.Get("Accept-Language"))}
 }
 
 // text writes lb; the zero Label is "".
@@ -83,7 +86,9 @@ func (lb labeller) text(l i18n.Label) string {
 }
 
 // message writes m in this language.
-func (lb labeller) message(m i18n.Message) string { return lb.langs.Render(lb.tag, m) }
+func (lb labeller) message(m i18n.Message) string {
+	return lb.langs.RenderIn(lb.tag, cmpOr(lb.format, lb.tag), m)
+}
 
 // plural is the collection's label ("Άρθρα").
 func (lb labeller) plural(c *schema.Collection) string { return lb.text(c.PluralLabel()) }

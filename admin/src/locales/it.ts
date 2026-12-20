@@ -2994,9 +2994,32 @@ const it: Catalogue = {
     'timeline.next': 'Due settimane successive',
     'timeline.previousDay': 'Giorno precedente',
     'timeline.nextDay': 'Giorno successivo',
-    'timeline.hint':
-        'Le frecce passano da una barra all’altra. Alt+frecce ne spostano una, M sceglie dove, Invio la apre.',
-    'timeline.hintRead': 'Le frecce passano da una barra all’altra. Invio ne apre una.',
+    'timeline.keysMoveCreate':
+        'Le frecce passano da un giorno all’altro e da una barra all’altra. Su un giorno libero, Invio avvia un nuovo elemento ({singular}) e Maiusc+frecce scelgono altri giorni. Su una barra, Invio la apre, Alt+frecce la spostano e M sceglie dove.',
+    'timeline.keysMove':
+        'Le frecce passano da un giorno all’altro e da una barra all’altra. Su una barra, Invio la apre, Alt+frecce la spostano e M sceglie dove.',
+    'timeline.keysCreate':
+        'Le frecce passano da un giorno all’altro e da una barra all’altra. Su un giorno libero, Invio avvia un nuovo elemento ({singular}) e Maiusc+frecce scelgono altri giorni. Su una barra, Invio la apre.',
+    'timeline.keysRead':
+        'Le frecce passano da un giorno all’altro e da una barra all’altra. Invio apre un elemento ({singular}).',
+    'timeline.freeDay': '{lane}, {day}, libero',
+    'timeline.blockedDay': '{lane}, {day}, bloccato: {source}',
+    'timeline.chosen': '{lane}, {dates}, scelto',
+    'timeline.choiceCleared': 'Scelta annullata.',
+    'timeline.stopsBefore': 'Si ferma prima di {title}, che inizia il {day}.',
+    'timeline.stopsAfter': 'Inizia dopo {title}, che finisce il {day}.',
+    'timeline.stopsBeforeBlocked': 'Si ferma prima dei giorni bloccati da {source}.',
+    'timeline.stopsAfterBlocked': 'Inizia dopo i giorni bloccati da {source}.',
+    'timeline.choiceTitle': '{lane} · {dates}',
+    'timeline.choiceLabel': 'Aggiungi {singular} in {lane}, {dates}',
+    'timeline.choiceHint': 'Trascina, oppure tieni premuto Maiusc con le frecce, per scegliere altri giorni.',
+    'timeline.choiceMaybe': 'Qui potrebbe non comparire tutto ({label}); il salvataggio controlla di nuovo le date.',
+    'timeline.newFromAgenda': 'Aggiungi {singular} in {lane} da stanotte',
+    'timeline.cardDates': 'Date',
+    'timeline.cardKeys': 'Invio la apre, M sceglie dove, Alt+frecce la spostano.',
+    'timeline.cardKeysRead': 'Invio la apre.',
+    'timeline.cardPointer': 'Fai clic per aprirla, trascina per spostarla.',
+    'timeline.cardPointerRead': 'Fai clic per aprirla.',
     'timeline.label': '{label}, {range}',
     'timeline.count': {
         one: '{label}: {number} in queste due settimane',
@@ -3295,6 +3318,7 @@ const it: Catalogue = {
     'document.noPrevious': 'Nessun elemento ({singular}) prima di questo nell’elenco',
     'document.noNext': 'Nessun elemento ({singular}) dopo questo nell’elenco',
     'editor.moreFields': 'Altri campi',
+    'editor.prefilled': 'Precompilato',
     'editor.addField': 'Aggiungi {label}',
     'editor.firstTab': 'Contenuto',
     'editor.tabs': 'Sezioni del modulo',

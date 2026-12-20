@@ -133,6 +133,8 @@ update-golden: ## Rewrite generator golden files after an intended change
 	@# the browser's plural rules that Go's must match (ADR 0036).
 	go test ./i18n -run TestServerCatalogue -update
 	cd admin && node scripts/plurals.mjs
+	@# How Intl writes dates and numbers, which the server's messages use.
+	cd admin && node scripts/formats.mjs
 
 .PHONY: lint
 lint: admin/node_modules ## Check formatting, vet and lint Go and TypeScript

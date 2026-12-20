@@ -2838,9 +2838,32 @@ const nl: Catalogue = {
     'timeline.next': 'Volgende twee weken',
     'timeline.previousDay': 'Vorige dag',
     'timeline.nextDay': 'Volgende dag',
-    'timeline.hint':
-        'Pijltoetsen gaan van balk naar balk. Alt+pijltoetsen verplaatsen er een, M kiest waarheen, Enter opent hem.',
-    'timeline.hintRead': 'Pijltoetsen gaan van balk naar balk. Enter opent er een.',
+    'timeline.keysMoveCreate':
+        'Pijltoetsen gaan van dag naar dag en van balk naar balk. Op een vrije dag start Enter een nieuw item ({singular}) en kiezen Shift+pijltoetsen meer dagen. Op een balk opent Enter hem, verplaatsen Alt+pijltoetsen hem en kiest M waarheen.',
+    'timeline.keysMove':
+        'Pijltoetsen gaan van dag naar dag en van balk naar balk. Op een balk opent Enter hem, verplaatsen Alt+pijltoetsen hem en kiest M waarheen.',
+    'timeline.keysCreate':
+        'Pijltoetsen gaan van dag naar dag en van balk naar balk. Op een vrije dag start Enter een nieuw item ({singular}) en kiezen Shift+pijltoetsen meer dagen. Op een balk opent Enter hem.',
+    'timeline.keysRead': 'Pijltoetsen gaan van dag naar dag en van balk naar balk. Enter opent een item ({singular}).',
+    'timeline.freeDay': '{lane}, {day}, vrij',
+    'timeline.blockedDay': '{lane}, {day}, geblokkeerd: {source}',
+    'timeline.chosen': '{lane}, {dates}, gekozen',
+    'timeline.choiceCleared': 'Keuze gewist.',
+    'timeline.stopsBefore': 'Stopt vóór {title}, dat begint op {day}.',
+    'timeline.stopsAfter': 'Begint na {title}, dat eindigt op {day}.',
+    'timeline.stopsBeforeBlocked': 'Stopt vóór de dagen die {source} blokkeert.',
+    'timeline.stopsAfterBlocked': 'Begint na de dagen die {source} blokkeert.',
+    'timeline.choiceTitle': '{lane} · {dates}',
+    'timeline.choiceLabel': 'Nieuw: {singular} in {lane}, {dates}',
+    'timeline.choiceHint': 'Sleep, of houd Shift ingedrukt met de pijltoetsen, om meer dagen te kiezen.',
+    'timeline.choiceMaybe':
+        'Misschien staat hier niet alles ({label}); bij het opslaan worden de datums opnieuw gecontroleerd.',
+    'timeline.newFromAgenda': 'Nieuw: {singular} in {lane} vanaf vannacht',
+    'timeline.cardDates': 'Datums',
+    'timeline.cardKeys': 'Enter opent hem, M kiest waarheen, Alt+pijltoetsen verplaatsen hem.',
+    'timeline.cardKeysRead': 'Enter opent hem.',
+    'timeline.cardPointer': 'Klik om te openen, sleep om te verplaatsen.',
+    'timeline.cardPointerRead': 'Klik om te openen.',
     'timeline.label': '{label}, {range}',
     'timeline.count': {
         one: '{label}: {number} in deze twee weken',
@@ -3127,6 +3150,7 @@ const nl: Catalogue = {
     'document.noPrevious': 'Geen {singular} vóór dit item in de lijst',
     'document.noNext': 'Geen {singular} na dit item in de lijst',
     'editor.moreFields': 'Meer velden',
+    'editor.prefilled': 'Ingevuld',
     'editor.addField': '{label} toevoegen',
     'editor.firstTab': 'Inhoud',
     'editor.tabs': 'Onderdelen van het formulier',

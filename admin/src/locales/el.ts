@@ -1827,9 +1827,32 @@ const el: Catalogue = {
     'timeline.next': 'Επόμενες δύο εβδομάδες',
     'timeline.previousDay': 'Προηγούμενη μέρα',
     'timeline.nextDay': 'Επόμενη μέρα',
-    'timeline.hint':
-        'Τα βέλη πηγαίνουν από μπάρα σε μπάρα. Το Alt+βέλη μετακινεί μία, το M επιλέγει πού, το Enter την ανοίγει.',
-    'timeline.hintRead': 'Τα βέλη πηγαίνουν από μπάρα σε μπάρα. Το Enter ανοίγει μία.',
+    'timeline.keysMoveCreate':
+        'Τα βέλη πηγαίνουν από μέρα σε μέρα και από μπάρα σε μπάρα. Σε μια ελεύθερη μέρα, το Enter ξεκινά νέα εγγραφή ({singular}) και το Shift+βέλη επιλέγει περισσότερες μέρες. Σε μια μπάρα, το Enter την ανοίγει, το Alt+βέλη τη μετακινεί και το M επιλέγει πού.',
+    'timeline.keysMove':
+        'Τα βέλη πηγαίνουν από μέρα σε μέρα και από μπάρα σε μπάρα. Σε μια μπάρα, το Enter την ανοίγει, το Alt+βέλη τη μετακινεί και το M επιλέγει πού.',
+    'timeline.keysCreate':
+        'Τα βέλη πηγαίνουν από μέρα σε μέρα και από μπάρα σε μπάρα. Σε μια ελεύθερη μέρα, το Enter ξεκινά νέα εγγραφή ({singular}) και το Shift+βέλη επιλέγει περισσότερες μέρες. Σε μια μπάρα, το Enter την ανοίγει.',
+    'timeline.keysRead':
+        'Τα βέλη πηγαίνουν από μέρα σε μέρα και από μπάρα σε μπάρα. Το Enter ανοίγει μια εγγραφή ({singular}).',
+    'timeline.freeDay': '{lane}, {day}, ελεύθερη',
+    'timeline.blockedDay': '{lane}, {day}, αποκλεισμένη: {source}',
+    'timeline.chosen': '{lane}, {dates}, επιλεγμένες',
+    'timeline.choiceCleared': 'Η επιλογή καταργήθηκε.',
+    'timeline.stopsBefore': 'Σταματά πριν από «{title}», που ξεκινά στις {day}.',
+    'timeline.stopsAfter': 'Ξεκινά μετά από «{title}», που τελειώνει στις {day}.',
+    'timeline.stopsBeforeBlocked': 'Σταματά πριν από τις μέρες που αποκλείει το {source}.',
+    'timeline.stopsAfterBlocked': 'Ξεκινά μετά από τις μέρες που αποκλείει το {source}.',
+    'timeline.choiceTitle': '{lane} · {dates}',
+    'timeline.choiceLabel': 'Δημιουργία: {singular} σε {lane}, {dates}',
+    'timeline.choiceHint': 'Σύρετε ή κρατήστε πατημένο το Shift με τα βέλη για να επιλέξετε περισσότερες μέρες.',
+    'timeline.choiceMaybe': 'Ίσως δεν φαίνονται όλα εδώ ({label}). Η αποθήκευση ελέγχει ξανά τις ημερομηνίες.',
+    'timeline.newFromAgenda': 'Δημιουργία: {singular} σε {lane} από απόψε',
+    'timeline.cardDates': 'Ημερομηνίες',
+    'timeline.cardKeys': 'Το Enter την ανοίγει, το M επιλέγει πού, το Alt+βέλη τη μετακινεί.',
+    'timeline.cardKeysRead': 'Το Enter την ανοίγει.',
+    'timeline.cardPointer': 'Κλικ για άνοιγμα, σύρσιμο για μετακίνηση.',
+    'timeline.cardPointerRead': 'Κλικ για άνοιγμα.',
     'timeline.label': '{label}, {range}',
     'timeline.count': {
         one: '{label}: {number} σε αυτές τις δύο εβδομάδες',
@@ -2109,6 +2132,7 @@ const el: Catalogue = {
     'document.noPrevious': 'Δεν υπάρχει προηγούμενη εγγραφή ({singular}) στη λίστα',
     'document.noNext': 'Δεν υπάρχει επόμενη εγγραφή ({singular}) στη λίστα',
     'editor.moreFields': 'Περισσότερα πεδία',
+    'editor.prefilled': 'Συμπληρώθηκε',
     'editor.addField': 'Προσθήκη: {label}',
     'editor.firstTab': 'Περιεχόμενο',
     'editor.tabs': 'Ενότητες της φόρμας',

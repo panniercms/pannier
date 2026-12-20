@@ -51,18 +51,52 @@ type Labels func(l Label) (string, bool)
 
 // RenderWith is Render for a language that also translates labels.
 func RenderWith(m Message, lookup Lookup, plural Plural, labels Labels) string {
-	return render(m, lookup, plural, labels)
+	return render(m, lookup, plural, writers{labels: labels})
 }
 
-// resolveLabels returns params with each Label written by labels.
-func resolveLabels(params map[string]any, labels Labels) map[string]any {
-	if labels == nil {
+// RenderFormatted is RenderWith that also writes each Date parameter with
+// dates, as the reader's locale writes dates.
+func RenderFormatted(m Message, lookup Lookup, plural Plural, labels Labels, dates Dates) string {
+	return render(m, lookup, plural, writers{labels: labels, dates: dates})
+}
+
+// Date is a parameter that is a date ("2026-12-18") or an instant in UTC
+// ("2026-12-18T09:00:00Z"). English writes it as it is, for the REST API
+// and the logs; the admin writes it as it writes dates, in the reader's
+// locale (RenderFormatted).
+type Date string
+
+// String writes d as it is.
+func (d Date) String() string { return string(d) }
+
+// Dates writes a Date in one locale.
+type Dates func(d Date) string
+
+// resolveParams returns params with each Label written by w's labels and
+// each Date by its dates.
+func resolveParams(params map[string]any, w writers) map[string]any {
+	if w.labels == nil && w.dates == nil {
 		return params
 	}
 	var out map[string]any
 	for name, value := range params {
-		l, ok := value.(Label)
-		if !ok {
+		var text string
+		switch v := value.(type) {
+		case Label:
+			if w.labels == nil {
+				continue
+			}
+			if found, ok := w.labels(v); ok {
+				text = found
+			} else {
+				text = v.String()
+			}
+		case Date:
+			if w.dates == nil {
+				continue
+			}
+			text = w.dates(v)
+		default:
 			continue
 		}
 		if out == nil {
@@ -71,11 +105,7 @@ func resolveLabels(params map[string]any, labels Labels) map[string]any {
 				out[k] = v
 			}
 		}
-		if text, found := labels(l); found {
-			out[name] = text
-		} else {
-			out[name] = l.String()
-		}
+		out[name] = text
 	}
 	if out == nil {
 		return params

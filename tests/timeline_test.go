@@ -9,6 +9,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
@@ -120,7 +121,7 @@ func TestTimelineInTheAdmin(t *testing.T) {
 	admin.PostJSON("/admin/collections/sailings/"+ada+"/timeline", map[string]any{
 		"start": "2027-05-22", "end": "2027-05-24", "lane": aft,
 	}).AssertStatus(422).AssertJSONPath("errors.boards.0",
-		"Aft is already taken from 2027-05-10 to 2027-06-04 by Long.")
+		"Aft is already taken from May 10, 2027 to Jun 4, 2027 by Long.")
 	admin.PostJSON("/admin/collections/sailings/"+ada+"/timeline", map[string]any{
 		"start": "2027-05-19", "end": "2027-05-21",
 	}).AssertOK().AssertJSONPath("message", "Moved Ada.").AssertJSONPath("record.start", "2027-05-19")
@@ -165,4 +166,88 @@ func TestTimelineKeepsOwnGrants(t *testing.T) {
 	})
 	client.PostJSON("/admin/collections/sailings/"+theirs["id"].(string)+"/timeline", map[string]any{"start": "2027-05-23"}).
 		AssertNotFound()
+}
+
+// Creating from a free day (ideas #41): the timeline says whether the
+// person may create, each bar carries its card, the table's columns less
+// what the bar shows, written as the table writes them and only with what
+// the person may read, and the New form takes the lane and the dates from
+// its address.
+func TestTimelineCreatesAndCards(t *testing.T) {
+	client, g := testkit.NewAppWith(t, func(cfg *pannier.Config) {
+		cfg.Collections = []*schema.Collection{
+			{Name: "cabins", Singular: "Cabin", Fields: []*schema.Field{schema.Text("name", schema.Required)}},
+			{Name: "sailings", Singular: "Sailing", Kind: schema.Data, TitleField: "guest", Fields: []*schema.Field{
+				schema.Text("guest", schema.Required),
+				schema.Text("reference"),
+				schema.Relation("cabin", "cabins", schema.Required),
+				schema.Date("boards", schema.Required),
+				schema.Date("leaves", schema.Required),
+				schema.Select("status", []string{"held", "confirmed"}, schema.Default("confirmed")),
+				schema.Decimal("fare", 2, schema.Label("Fare (£)")),
+				schema.Decimal("deposit", 2, schema.Private),
+				schema.Date("paid_on"),
+				schema.Text("note"),
+			}, Columns: []string{"reference", "cabin", "boards", "leaves", "status", "fare", "deposit", "paid_on", "note"},
+				Views: []schema.View{schema.Timeline("boards", "leaves", schema.Lanes("cabin"), schema.ToneBy("status"))}},
+		}
+	}, laravel.Options{}, nil)
+	ctx := client.Context()
+	sys := g.System("Test")
+	cabin, err := sys.Collection("cabins").Create(ctx, map[string]any{"name": "Fore"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ada, err := sys.Collection("sailings").Create(ctx, map[string]any{
+		"guest": "Ada", "reference": "S-1", "cabin": cabin["id"], "boards": "2027-05-18", "leaves": "2027-05-20",
+		"fare": "1290.5", "deposit": "100", "paid_on": "2027-05-01",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin := browser(t, client, "ada@example.com", "admin")
+	admin.Get("/admin/collections/sailings?view=timeline&from=2027-05-17").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("list.timeline.canCreate", true).
+			Equals("list.timeline.bars.0.id", ada["id"]).
+			Count("list.timeline.bars.0.card", 4).
+			Equals("list.timeline.bars.0.card.0.label", "Reference").Equals("list.timeline.bars.0.card.0.value", "S-1").
+			Equals("list.timeline.bars.0.card.1.label", "Fare (£)").Equals("list.timeline.bars.0.card.1.value", "1,290.50").
+			Equals("list.timeline.bars.0.card.2.field", "deposit").Equals("list.timeline.bars.0.card.2.value", "100.00").
+			Equals("list.timeline.bars.0.card.3.value", "May 1, 2027").Etc()
+	})
+	// In the reader's format locale.
+	admin.WithHeader("Accept-Language", "en-GB").Get("/admin/collections/sailings?view=timeline&from=2027-05-17").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("list.timeline.bars.0.card.3.value", "1 May 2027").Etc()
+	})
+
+	// A role that reads sailings with the deposit hidden by a field rule
+	// gets neither its label nor its value, and may not create.
+	if _, err := accounts.CreateRole(ctx, system, accounts.RoleInput{
+		Name: "deckhand", Label: "Deckhand",
+		Permissions: map[string][]access.Action{"sailings": {access.Read}, "cabins": {access.Read}},
+		Fields:      map[string]access.FieldRules{"sailings": {"deposit": access.FieldHidden}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	reader := browser(t, client, "deck@example.com", "deckhand")
+	reader.Get("/admin/collections/sailings?view=timeline&from=2027-05-17").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("list.timeline.canCreate", false).Count("list.timeline.bars.0.card", 3).
+			Equals("list.timeline.bars.0.card.2.field", "paid_on").Etc()
+	})
+	// One who reads sailings only through the Public role does not get
+	// the private deposit either.
+	changeRole(t, client, "public", "Public", map[string][]access.Action{"sailings": {access.Read}, "cabins": {access.Read}})
+	makeRole(t, client, "visitor", "Visitor", map[string][]access.Action{})
+	visitor := browser(t, client, "visitor@example.com", "visitor")
+	visitor.Get("/admin/collections/sailings?view=timeline&from=2027-05-17").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Count("list.timeline.bars.0.card", 3).Equals("list.timeline.bars.0.card.2.field", "paid_on").Etc()
+	})
+
+	// The New form starts with the lane and the dates from its address;
+	// what does not parse is left out, and the save still decides.
+	admin.Get("/admin/collections/sailings/new?prefill[cabin]=" + cabin["id"].(string) +
+		"&prefill[boards]=2027-05-21&prefill[leaves]=2027-05-2x&prefill[guest]=Eve").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("document.prefill.cabin", cabin["id"]).Equals("document.prefill.boards", "2027-05-21").
+			Missing("document.prefill.leaves").Missing("document.prefill.guest").Etc()
+	})
 }

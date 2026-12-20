@@ -106,7 +106,7 @@ test('imports: blocked dates on the timeline, a failed fetch and a refused addre
     await page.locator('[data-bar]').filter({ hasText: 'Ada Lovelace' }).focus();
     await page.keyboard.press('Alt+ArrowRight');
     await expect(
-        page.getByText(`${room.name} is blocked by Moorland Stays from 2031-10-09 to 2031-10-12.`),
+        page.getByText(`${room.name} is blocked by Moorland Stays from Oct 9, 2031 to Oct 12, 2031.`),
     ).toBeVisible();
 
     // Calendar sync lists it with its last good copy; a failed fetch says
