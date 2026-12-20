@@ -699,3 +699,13 @@ comparison recommends moving them to Milestone 2.
 - **Cost:** M–L, depending on the answers.
 - **Prior art:** WordPress's Jetpack AI Assistant in the block
   editor; Sanity's AI Assist, which works on fields with instructions per field.
+
+## Added while designing form uploads (2026-12-20)
+
+### 43. Scan uploaded files after the submit, and hold them until they pass
+
+- **Status:** not built; proposed in ADR 0034's note on phase 4.
+- **Idea:** a submission's files start as "not checked"; a queued job asks a scanner, and
+  the admin offers a download only once the file passes, so a slow scanner never holds the
+  visitor's request or the database transaction open (ADR 0034's `Event.Files` scans inline).
+- **Cost:** S–M (a status on `pannier_submission_files`, a job, the pane's states).

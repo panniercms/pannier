@@ -1142,3 +1142,505 @@ record:
 - **Hooks** now run for every write section 6 lists: status changes as `update`
   (`Event.Previous["status"]` holds the status before), and the retention prune as
   `delete`. Deletes carry `Event.Submission` without answers and the new `Event.Reason`.
+
+## Note, 2026-12-20: phase 4 (file uploads), before building
+
+Section 10 was written on 2026-12-09, against Laravel Go v0.3.0 and before phases 1, 2, 3
+and 5 were built. This note checks it against the code as it is now (Laravel Go v0.4.0,
+read in the module cache) and sets out the design to build, for the owner's agreement.
+Nothing here is built yet.
+
+### What has changed since section 10
+
+- **The package split comes first.** ADR 0054's step 6 moves the root's form names into
+  `pannier/forms` (`FormsConfig` becomes `forms.Config`) and today's `forms/` package into
+  `internal/forms`. Uploads are written for that layout: the new settings go on
+  `forms.Config`, and the block, its options and the file checks go in `internal/forms`.
+  `internal/forms` stays in the architecture test's core list
+  (`internal/archtest/arch_test.go`), so it may use `archive/zip` and
+  `github.com/gabriel-vasile/mimetype` but not Laravel Go's HTTP or storage packages. So
+  does `store`, which is why it reaches disks through an interface.
+- **Laravel Go already writes uploads to temporary files.** `web/body.go` (`saveUpload`)
+  copies each multipart file part to `os.CreateTemp("", "laravel-upload-*")` and removes
+  it after the response (`AfterResponse`). `web.Upload` keeps only the base name the client
+  sent, and its `ContentType()` and `Extension()` judge the type from the bytes with
+  mimetype (`web/upload.go`). Section 10's "the request is read into a temporary file" is
+  therefore the framework's job, not new code.
+- **But the router reads the body before the handler.** `routing/table.go` (`pipeline`)
+  calls `ParseInput` just before the handler, after the route's middleware. Today
+  `limitSubmission` (`forms_submit.go`) runs in the handler, so a visitor over the rate limit
+  has already had the files written to the temporary directory by then. For uploads, the
+  limits must move into route middleware, which runs before the body is read. Route limits
+  are `web.Limits{Body, Uploads, Fields, Files}`. A route middleware may still change them
+  with `r.SetLimits`, because `limitedBody` reads them late.
+- **Found while reading: the submit routes take 16 MiB of files today.** Both routes set
+  only `Limits{Body: MaxBody}` (`internal/api/forms.go`, `pannier.go`). `routing/limits.go`
+  (`override`) keeps the other fields, so `Uploads` stays at the kernel's 16 MiB and `Files`
+  at `SERVER_MAX_FILE_UPLOADS` (20). A multipart POST to any form is written to the
+  temporary directory, up to 16 MiB, before validation refuses the unknown key. Nothing is
+  kept, but it lets anyone make the server write to disk. It can be fixed in a patch release
+  before phase 4 by setting `Uploads` to `MaxBody` on both routes (question 11).
+- **Download headers are in Laravel Go.** `web.DiskDownload(disk, path, name)`
+  (`web/disk.go`) sends `Content-Disposition: attachment` (with a safe name), `X-Content-Type-Options:
+  nosniff` and `Content-Security-Policy: sandbox; default-src 'none'`, and supports Range
+  and conditional requests. Section 10's headers come with it.
+- **Which disks are public is in the config.** `config.LocalDisk{Public: true}` is public;
+  `config.CloudDisk` is public when `URL` is set. An `S3Disk` with `URL` set is meant for
+  public links. A `ReadThroughDisk` names two other disks. Laravel Go's default `local`
+  disk is `LocalDisk{Root: "storage/app/private", Mount: "/storage/private/local"}`, which
+  serves only signed temporary URLs (`config/filesystems.go`). In the Docker image it is on
+  the `/data` volume, since `APP_BASE_PATH=/data`.
+- **What media offers, and what it does not.**
+  - Reused: the `store.MediaDisk` interface and the root's `mediaDisk` adapter of a Laravel Go disk
+    (`store/media.go`, `pannier.go`); `cleanFilename`; the order of `UploadMedia`, which
+    writes the file before the transaction when no `BeforeWrite` hook looks at it, otherwise
+    after the hooks inside it, and deletes it if the transaction fails; and the type judged
+    from bytes against an allow-list.
+  - **Media does not check the extension.** It keeps the client's name for display and stores
+    the file under the detected extension (`media/<id>.<ext>`). Section 10's "the extension
+    must agree" is new code.
+  - **Media has no `Event.Files`.** It has `Event.File *MediaFile`: one file, set for
+    `BeforeWrite` and `BeforeCommit` and nil in `AfterWrite` (`store/hooks.go`). Submissions
+    get a new field, `Event.Files`, built the same way.
+  - **Media keeps no hash.**
+- **Phases 1–5 as built.**
+  - All four kinds of deletion go through one function, `removeSubmissions`
+    (`store/submissions.go`), called by `deleteSubmissions` (manual and form deleted),
+    `PruneSubmissions` (retention and spam), `ErasePerson` and `ReapplyDeletions`
+    (`store/privacy.go`). Files are added in that one place. Deleting after the commit uses
+    `db.AfterCommit`, as `dispatchSubmission` already does.
+  - Multiple-choice selects are left out of `Compile` and checked by `forms` code
+    (`forms/validate.go`). A file field is treated the same way.
+  - Sensitive fields (phase 2), Find a person and export (phase 2), the webhooks' values
+    (phase 5) and the CSV export all exist now and each has to say what it does with files
+    (below).
+  - Agent tools have no submissions tool (`agents_tools.go`), and AI in the admin reads
+    media only (`ImageForAI`). Neither changes.
+- **Backups refuse files they do not know.** `internal/backup/archive.go` (`validName`)
+  accepts only the manifest, the sums, the database and `media/…`. An archive with form files
+  therefore needs a new format number, so an older build refuses it with "newer format"
+  rather than "holds a file a backup does not hold".
+- **Section 12's files table lacks `form_id`.** The daily budget per form and the sweep need
+  it. It is added.
+
+### The design as it would be built
+
+**The `file` block** (`form_file` in the registry, `file` in the definition, phase 1's
+prefix rule). It has the common sub-fields (`name`, `label`, `help`, `required`,
+`error_message`, `sensitive`) and:
+
+| Sub-field | Default | Rule |
+| --- | --- | --- |
+| `accept` | every type on the allow-list | one or more of the allow-list's names: `pdf`, `png`, `jpeg`, `webp`, `text`, `docx`, `odt` |
+| `max_size` | 5 MiB | at most `forms.Config.MaxFileSize` (default 20 MiB); stored in bytes, edited in MiB |
+| `max_files` | 1 | 1 to 5 |
+
+The form's check (`internal/forms/check.go`) refuses an empty `accept`, a size or count out
+of range, and a file field with a default. The locale structure check counts `accept`,
+`max_size` and `max_files` as structure. A field's name and kind still cannot change once
+there are submissions. A form has at most 5 file fields.
+
+**The allow-list** (`internal/forms/files.go`, new) maps each name to its MIME type and to
+the extensions a file name may end with:
+
+| Name | Type judged from bytes | Extensions |
+| --- | --- | --- |
+| `pdf` | `application/pdf` | `pdf` |
+| `png` | `image/png` | `png` |
+| `jpeg` | `image/jpeg` | `jpg`, `jpeg` |
+| `webp` | `image/webp` | `webp` |
+| `text` | `text/plain` | `txt` |
+| `docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | `docx` |
+| `odt` | `application/vnd.oasis.opendocument.text` | `odt` |
+
+`CheckFile(r io.ReaderAt, size int64, name string, accept []string)` returns the type, the
+extension, the cleaned name and the SHA-256, or a visitor message. In order:
+
+1. The type comes from the bytes with mimetype, the same library and version Laravel Go's
+   `Upload.ContentType()` uses (v1.4.16, already in `go.mod`), and must be on the field's
+   `accept`. SVG, HTML, executables, archives, legacy Office files and anything else are
+   refused because they are not on the list.
+2. The name is cleaned as `cleanFilename` does, and Unicode format characters (category
+   Cf: the bidirectional overrides U+202A–U+202E and U+2066–U+2069, zero-width characters)
+   are removed too, so `cv\u202Efdp.exe` cannot pass as `cvexe.pdf`. `cleanFilename` is moved
+   from `store` to `internal/forms` so both use one copy.
+3. The cleaned name's extension must be one of the type's (`cv.exe` holding a PDF is
+   refused: "The file's name ends in .exe, but it is a PDF. Rename it and choose it again.").
+   A name with no extension gets the type's first one.
+4. **DOCX and ODT, without extracting.** Both are ZIP files, and mimetype only looks at the
+   local headers in the first 3 KiB, which is a guess. The check opens the archive's
+   central directory with `archive/zip.NewReader` on the temporary file. That reads the
+   directory and decompresses nothing. It refuses an archive:
+   - whose first local header is not at byte 0, or with bytes after the end of the
+     central directory record and its comment (a ZIP behind another format, or something
+     appended to one);
+   - with more than 1,000 entries, an entry name that is absolute, contains `..` or a
+     backslash, or appears twice;
+   - whose entries declare more than 100 MiB uncompressed in all, or more than 100 times
+     their compressed size for any entry of more than 1 MiB (a ZIP bomb is refused by its
+     declared sizes, never by unpacking it);
+   - that lacks the parts of its format: `[Content_Types].xml` and `word/document.xml` for
+     DOCX; for ODT, `content.xml` and a first entry named `mimetype`, stored uncompressed,
+     whose at most 64 bytes read exactly `application/vnd.oasis.opendocument.text` (the only
+     bytes of an entry ever read);
+   - with macros or active content: `word/vbaProject.bin`, anything under `word/activeX/`,
+     or, in ODT, anything under `Basic/` or `Scripts/`.
+5. The SHA-256 is computed by reading the file once, for the admin and for hooks (a hook
+   can compare it with a list of known bad files). PDFs and images are not parsed. Section 10 holds: no decoder or
+   parser of a stranger's file runs on the server.
+
+`CheckFile` gets a fuzz test and a set of hostile samples written by the tests themselves, so
+no malware is committed.
+
+**The private disk.** `forms.Config.Disk` names a Laravel Go disk (default `local`). When the
+application starts (`pannier.go`, `Register`, where the routes receive `*config.Config`),
+Pannier reads `config.Filesystems.Disks` and refuses to start, naming the setting, when the disk:
+
+- is missing;
+- is the media disk (`Config.MediaDisk`);
+- is a `LocalDisk` with `Public: true`;
+- is a `CloudDisk` or `S3Disk` with `URL` set;
+- is a `ReadThroughDisk` whose primary or fallback would be refused.
+
+Pannier cannot see an S3 bucket's policy. For an `S3Disk` without `URL`, `pannier:doctor`
+says so and asks for a private bucket. Pannier never asks Laravel Go for a temporary URL to
+these files. The `local` disk's signed mount stays unused, and every download goes through
+the permission check and the audit log. `store` reaches the disk through `store.MediaDisk`
+(the same interface, set with a new `store.WithSubmissionFiles(disk, diskName)`), and the
+root adapts it with its existing `mediaDisk` type.
+
+**Paths.** `submissions/<form id>/<file id>`, where the file ID is a UUIDv7. There is no
+extension, so a disk wrongly served over HTTP gives the browser no type to guess from. The
+visitor's name is kept, cleaned, in the database for the download only.
+
+**Temporary files and the write step.** The flow runs in this order, with new parts marked:
+
+```
+route middleware (new)       look up the published form (cached); set r.SetLimits for this
+                             form; run limitSubmission here; a 413 becomes the visitor's message
+ParseInput (Laravel Go)      files go to os.TempDir, removed after the response
+submit (forms_submit.go)     take *web.Upload values (one, or a list) out of the answers as files
+validate                     answers as today; per file field: required, count, CheckFile, sizes;
+                             the submission's total against MaxUpload
+transaction:
+  BeforeWrite hooks          Event.Files: read-only, may refuse a file with store.Invalid(field, …)
+                             or return MarkSpam
+  database checks            idempotency key (a repeat stores nothing, files included);
+                             the form's daily file budget
+  write                      copy each temporary file to the disk (before the transaction when
+                             no BeforeWrite hook on @submissions, as UploadMedia does); rows in
+                             pannier_submission_files; file IDs in data
+  BeforeCommit hooks
+commit                       mail jobs, events, AfterWrite hooks (no Event.Files: the temporary
+                             files may be gone)
+on any error                 delete the files written, with context.WithoutCancel
+```
+
+A file that fails validation is never written to the form disk, only to the temporary file
+Laravel Go removes. A crash after a file is written and before the commit leaves a file with
+no row, which the sweep removes (below).
+
+**Limits.** The middleware sets the request's limits from the form before the body is read:
+
+- `Uploads` is the smaller of the sum of the form's file fields (`max_size × max_files`) and
+  `MaxUpload`, plus `MaxBody` and 64 KiB for the multipart framing.
+- `Files` is the sum of `max_files`.
+- A form with no file field gets `Uploads = MaxBody`.
+
+The routes' static limits are the largest any form can need (`MaxUpload + MaxBody + 64 KiB`,
+25 files). On the web route, a request without `Sec-Fetch-Site: same-origin` has its body
+read by Laravel Go's CSRF check (`middleware/csrf.go`) before Pannier's middleware, so for
+those the static limits apply. Pannier's middleware calls `ParseInput` itself, and a 413
+becomes "The files are too large: at most 25 MB in all." in the visitor's language: JSON on
+the API, a redirect back with the error on the web route. The rate limits move into the same
+middleware, unchanged, so a limited address never gets a byte written.
+
+| Limit | Default | Setting |
+| --- | --- | --- |
+| one file | field's `max_size`, 5 MiB | at most `forms.Config.MaxFileSize`, 20 MiB |
+| files per field | field's `max_files`, 1 | 1 to 5 |
+| all files of a submission | 25 MiB | `forms.Config.MaxUpload` (at least `MaxFileSize`) |
+| file bytes a form stores per day | 1 GiB | `forms.RateLimits.FileBytesPerFormDay` |
+
+The daily budget is a sum over `pannier_submission_files` by `form_id` and `created_at`, in
+the transaction. Two submissions at once may go slightly over it, which is acceptable. A
+submission over it gets a 422 on the file field ("This form is not taking files just now. Try
+again later."). This is new: the per-address and per-form submission counts of section 4 bound
+requests, not bytes. Without it, 300 submissions an hour of 25 MiB is 7.5 GiB an hour per form.
+
+**Storage.** One migration adds the table section 12 named, with `form_id`:
+
+```
+pannier_submission_files
+  id             UUIDv7, primary key
+  submission_id  → pannier_submissions.id (cascade)
+  form_id        UUID
+  field          varchar(63)
+  disk           varchar(100)
+  path           varchar(200), unique
+  name           varchar(255)       cleaned, for the download only
+  mime_type      varchar(100)
+  size           bigint
+  sha256         char(64)
+  created_at     timestamp
+  index (submission_id), (form_id, created_at)
+```
+
+`data` holds, under the file field's name, the list of the submission's file IDs for that
+field, in the order sent, so "required", the answers' order and the columns work as for any
+field. The metadata is read from the table. `store.Submission` gains `Files []SubmissionFile`
+(ID, field, name, type, size, SHA-256, time) for reads, and the REST submission gains `files`.
+
+**`Event.Files`** (new, `store/hooks.go`): `[]store.SubmittedFile`, each with the field, the
+cleaned name, the type, the extension, the size, the SHA-256 and `Open() (io.ReadSeekCloser,
+error)` on the temporary file. It is set for `BeforeWrite` and `BeforeCommit` of a create to
+`access.Submissions`, and nil otherwise, as `Event.File` is for media. Hooks get a copy:
+changing it changes nothing. To read a stored file later (an `AfterWrite` hook queuing a push
+to a CRM), the local API gains `pannier.From(ctx).Forms().OpenFile(ctx, submissionID, fileID)`,
+on `FormsService`, which stays in the root (ADR 0054). It is for code only; there is no route.
+A scan in a `BeforeWrite` hook runs inside the transaction, as a media hook's does. On SQLite
+that holds the write lock, so the ClamAV recipe gives `clamd` a 10-second timeout and marks
+the submission as spam ("scanner unavailable") when it cannot answer. Scanning after the
+submit, with files held until they pass, is ideas #43.
+
+**The download route.** The admin route is `GET {admin}/submissions/{id}/files/{file}` and the
+REST route is `GET /api/v1/submissions/{id}/files/{file}` (a token). Both:
+
+- check `read` on `@submissions` or `@submissions/<form id>`, with `AllowSubmissions`;
+- check that the file belongs to that submission (404 otherwise, the same as a missing one);
+- answer with `web.DiskDownload(disk, path, name)` and set `Content-Type` from the row
+  (the checked type, so the file opens in the right program once saved);
+- add `Cache-Control: private, no-store` and `Cross-Origin-Resource-Policy: same-origin`.
+
+A file missing from the disk (a restore made with `--no-form-files`) is a 404 that says so.
+`submission.file_downloaded` is recorded for every response that starts at byte 0: a whole
+file, or a Range from 0. A resumed download is not recorded again. That is a narrowing of
+"never coalesced" in section 12, so that a download manager does not write ten events.
+
+**Deletion.** `removeSubmissions` selects the chunk's paths from `pannier_submission_files`
+before it deletes the rows, and registers their deletion with `db.AfterCommit`. A failure
+there is logged and left to the sweep, as `DeleteMedia` does. All of these get it with no
+other change:
+
+- manual delete;
+- form deleted (which also calls `DeleteDirectory("submissions/<form id>")` after the commit);
+- retention and spam prune;
+- erasure;
+- re-applied deletions after a restore.
+
+The deletion events (`submission.deleted`, `.pruned`, `.erased`) gain a `files` count.
+
+**The orphan sweep** runs at the end of `pannier:forms prune` (daily at 03:30). It lists
+`submissions/` on the forms disk (`AllFiles`), looks the paths up 500 at a time, and deletes
+each file with no row whose last change is more than a day old. That covers a crash between a
+file's write and the commit, a crash between the commit and the delete, and files a restore
+left that the backup's database does not name. It logs a count, never a name. It is not an
+audit event, because no person did it and it deletes no submission.
+
+**Spam.** A submission the honeypot caught keeps its files' metadata, but the files are not
+written: a bot's files never reach the disk. Spam from a hook or "captcha unavailable" may be a
+real person, so their files are written and go with the submission after 30 days. Releasing
+it from spam keeps them (question 6).
+
+**Backups.** `pannier:backup` adds the forms disk's `submissions/…` files to the archive under
+the same paths, with `--no-form-files` to leave them out. The manifest gains `form_files`
+(`disk`, `included`, `files`, `bytes`). `backup.Format` becomes 2. This build reads 1 and 2,
+and an older build refuses a format 2 archive by its number. `pannier:restore` writes the
+files back as it does media's and leaves files the backup lacks alone (the sweep removes
+them), then `reapplyDeletions` deletes the erased submissions' files again through
+`removeSubmissions`. `docs/backups.md` says the archive now holds strangers' files and
+recommends encryption at rest, as it does for the values.
+
+**The admin.** Everything below is in `ui.tsx` primitives, with every string through `t()`
+in every admin locale.
+
+- **The form builder** gets the block from `forms.Blocks()` as the other blocks; its help
+  says files are kept on a private disk and come from strangers.
+- **The submissions table** shows a file column as the name, or "3 files". A sensitive file
+  field shows "1 file" without the name.
+- **A submission's pane** lists each file under its question: name, type, size and a
+  Download link, as a plain link to the admin route. There is no preview and no thumbnail.
+  Above the list is a warning note: "These files come from people outside your
+  organisation. Open them only if you expect them, with up-to-date software."
+- **CSV and JSON exports** list file names and sizes, never contents. Names get the formula
+  prefixing of section 13 (a name can start with `=`). Sensitive fields follow phase 2's
+  rule.
+- **Find a person's** export lists each file's metadata, and its screen links each file
+  (question 8). Erasure says it deletes the files and that copies already downloaded cannot
+  be reached.
+- **The text search** of submissions does not search file names. That is Later, if asked.
+
+**Email, webhooks, the visitor's form.**
+
+- **Notifications.** `{answers}` shows a file field as its names and sizes, escaped, with
+  the link to the submission in the admin that notifications already carry. No file is
+  attached (question 7). Sensitive fields are left out, as today.
+- **Webhooks.** `submission.created` values, when included, give a file field as a list of
+  `{id, name, type, size, sha256}`, with no link and no bytes. A receiver that needs the
+  bytes calls the REST download with a token.
+- **`pannier::form`** sets `enctype="multipart/form-data"` on a form with a file field. It
+  renders `<input type="file">` with `accept` (types and extensions), `multiple` when
+  `max_files > 1`, and help naming the types and size. After an error, the old input cannot
+  hold files, so the field says "Choose the file again." in the visitor's language. A small
+  script, `{Forms.Path}/files/v1.js` (a bare route like the captcha's, no inline script),
+  checks the count and sizes before sending and writes the message in the form's status
+  (question 9).
+- **New visitor messages** go in the catalogue (`internal/forms/messages_*.go`, 14
+  languages): type refused, name and type disagree, too large, too many, all files too large,
+  budget reached, choose again.
+
+**The REST API, OpenAPI and generated types.**
+
+- **Submit.** `POST /api/v1/forms/{form}/submissions` accepts `multipart/form-data`. Each
+  file goes under its field's name, once or repeated, or as `name[0]`, `name[1]`, which
+  Laravel Go folds into a list (`web/body.go`, `listed`). Text answers are form values, as
+  on the web route. A JSON body cannot carry files: a required file field answers 422 "Choose
+  a file." There is no base64 in JSON, which would make the body a third larger and hold it
+  in memory.
+- **Definition.** A file field gives `accept` (names), `accept_types` (MIME types and
+  extensions, ready for the HTML attribute), `max_size` (bytes) and `max_files`.
+- **OpenAPI** (`openapi/forms.go`). `FormField` gains `file` and its three properties; the
+  submit path gains the multipart body; the download path is added with
+  `application/octet-stream`; a `SubmissionFile` schema is added.
+- **TypeScript** (`tsgen/forms.go`). The union gains
+  `(FormFieldBase & { type: 'file'; accept: string[]; accept_types: string; max_size: number; max_files: number })`,
+  and the submission read type gains `files: SubmissionFile[]`. The goldens change on
+  purpose (`make update-golden`).
+
+**Audit events.**
+
+- `submission.file_downloaded`: form, submission, file ID and size. It carries no file
+  name, since a name such as `Ada_Lovelace_CV.pdf` is personal data, as section 7 rules for
+  every event.
+- The three deletion events gain `files`.
+- No new event names.
+
+**`pannier:doctor`** names the forms disk and says whether it is local or a bucket. It warns
+for an S3 disk without `URL` (the bucket's policy cannot be seen). It lists the forms that
+accept files and says that core does not scan them, pointing at docs/forms.md.
+
+**New code and reused code, in short.**
+
+- **New:**
+  - in `internal/forms`: the block, its checks, `CheckFile` with the ZIP directory check,
+    the name's format characters, the extension check and the hash;
+  - in `store`: the files table and its migration, `Event.Files`, the write step, file paths
+    in `removeSubmissions`, the sweep and the daily budget;
+  - in the root: the start-up refusal, the routes' middleware, the download routes and the
+    view's file input with its script;
+  - in `internal/backup`: the backup format 2;
+  - in `admin/src`: the files in the pane and the table, and the exports.
+- **Reused:**
+  - from Laravel Go: temporary files, type detection, multipart parsing and folding, route
+    limits, `DiskDownload` and its headers, `db.AfterCommit`;
+  - from Pannier: `store.MediaDisk` and the `mediaDisk` adapter, `cleanFilename`,
+    `UploadMedia`'s order of writes, `removeSubmissions` as the one path for deletions,
+    `pannier:forms prune` and its schedule, and the backup's walk and restore of a disk.
+
+### Dependencies
+
+None new. `github.com/gabriel-vasile/mimetype` v1.4.16 is already a direct dependency (used
+by `agents_tools.go`, and by Laravel Go's `web.Upload`); `archive/zip`, `crypto/sha256` and
+`unicode` are the standard library.
+
+### Risks, and the test that proves each
+
+| Risk | Defence | Test |
+| --- | --- | --- |
+| A renamed executable (`cv.pdf` holding a Windows or ELF binary; `cv.exe` holding a PDF; `cv\u202Efdp.exe`) | Type from bytes on the allow-list; name and type must agree; format characters removed | Submit each through the API and the web route: 422 on the field; nothing on the disk; no row |
+| A polyglot (a JPEG with a ZIP appended; a PDF that is also HTML; a DOCX with bytes before its first header) | Type from the leading bytes; ZIP types must start at 0 and end at their directory; download as an attachment with the checked type, `nosniff`, `sandbox` CSP and CORP | The JPEG+ZIP is stored as `image/jpeg` and downloads as `.jpg` with those headers; the PDF+HTML downloads with `application/pdf` and the headers; the DOCX with a prefix is refused |
+| A ZIP bomb in a DOCX (a nested archive in the style of 42.zip, an entry declaring 4 GiB, 100,000 entries) | Central directory only; declared sizes, ratios and entry counts; nothing decompressed | Each is refused, and a counting `io.ReaderAt` shows the check read under 64 KiB of the file |
+| A path in a file name (`../../x.pdf`, `..\\..\\x.pdf`, `/etc/x.pdf`, `C:\x.pdf`, a NUL) | Laravel Go keeps the base name; `cleanFilename`; paths are random and never use the name; the local disk refuses paths outside its root | The file is stored at `submissions/<form>/<uuid>`, its name is `x.pdf`, and nothing exists outside that directory |
+| A public disk | Refused at start-up | Start-up fails, naming `forms.Config.Disk`, for `public`, a `LocalDisk{Public: true}`, a `CloudDisk` and an `S3Disk` with `URL`, the media disk, and a read-through disk over `public` |
+| A download without `read` on `@submissions` | `AllowSubmissions` on both routes; the file must belong to the submission | 403 for a role without it, for `*`, for a role with another form's subject, and for a token; 404 for another submission's file ID; no audit event for a refusal; one `submission.file_downloaded` for a success |
+| A file left after a failed write | Written before the transaction only when no hook looks; deleted on any error | A `BeforeWrite` hook that refuses, a `BeforeCommit` hook that fails, a database error on the files insert, and a disk that fails on the second file: no file and no row left |
+| A crash between commit and delete | The sweep in `pannier:forms prune` | Delete a submission with a disk whose `Delete` fails: the file stays; the clock moves a day; the prune removes it and logs a count. A file with no row less than a day old stays |
+| Limits per file and per submission | Field limits, `MaxFileSize`, `MaxUpload`, per-form route limits, the daily budget | One byte over `max_size` is a 422 on the field; `max_files + 1` is a 422; over `MaxUpload` is a 413 in the visitor's language on both routes; a form with no file field refuses a 100 KiB multipart body; the budget's 422 |
+| The rate limits | Moved into middleware before the body | Over the per-address limit, a multipart request is answered 429 before `ParseInput`: with `TMPDIR` set to the test's own directory, it stays empty |
+| Malware the allow-list lets through (a PDF with JavaScript, a macro-free DOCX exploit) | No processing on the server; the admin's warning; attachment downloads; `Event.Files` for a scanner | The ClamAV recipe's hook runs in `app/` against a fake `clamd` (a test listener that answers `FOUND` for the EICAR string), and its refusal is a 422 |
+| Personal data leaking through files | Audit events carry no names; no file in emails, webhooks, the jobs table or logs; erasure and retention delete files | The deletion paths each leave no file; the sweep logs no name; the mail and webhook goldens show names only where values are allowed |
+
+### Questions for the owner
+
+1. **The allow-list: PDF, PNG, JPEG, WebP, plain text, DOCX, ODT, as section 10 says?**
+   Recommended: yes. Alternatives: add HEIC (phone photos), or XLSX and ODS
+   (spreadsheets, checked like DOCX). Or drop DOCX and ODT and ask for PDFs only, which
+   removes the ZIP check and most of the risk. CSV, legacy `.doc`, RTF and ZIP stay out:
+   CSV runs formulas when opened, and the others are where Office exploits live.
+2. **Sizes: 5 MiB per file by default, at most 20 MiB (`MaxFileSize`); 1 file per field by
+   default, at most 5; 25 MiB per submission (`MaxUpload`); 1 GiB of files per form per day
+   (`FileBytesPerFormDay`)?** Recommended: yes; the daily budget is new and stops a flood
+   filling the disk. Alternative: 10 MiB by default and 50 MiB at most for sites that take
+   portfolios, with a 100 MiB submission.
+3. **Thumbnails of images?** Recommended: no, as section 10 says: making one means decoding a
+   stranger's file on the server. Alternative: Later, in a separate process with limits,
+   which is its own ADR.
+4. **ClamAV: a ready-made hook in core, or a recipe?** Recommended: a recipe in
+   docs/forms.md, with the same code in `app/` as a hook its tests run against a fake
+   `clamd`, so the recipe cannot rot and core owns no scanner protocol or its outages.
+   Alternative: `forms.ClamAV{Address: "unix:/run/clamav/clamd.ctl"}` in `pannier/forms`.
+5. **A starter showing an upload?** Recommended: no; the starters' contact forms stay as they
+   are, and the reference app `app/` gets a "Job application" form with a file field for the
+   tests and the e2e run. Alternative: Studio's contact form gets an optional "Attach a
+   brief" field.
+6. **Files of spam: not written for the honeypot, kept for hook and "captcha unavailable"
+   spam?** Recommended: yes. Alternatives: keep all (simplest, more strangers' files on disk)
+   or none (a real person caught by mistake loses the attachment).
+7. **Files attached to notification emails?** Recommended: never; the email names the files
+   and links to the submission. An attached copy sits in mailboxes, outside retention and
+   erasure, and providers cap sizes. Alternative: attach files under 5 MiB when a rule asks.
+8. **A person's export (a subject access request): JSON with each file's metadata, and the
+   files downloaded one by one from Find a person?** Recommended: yes for phase 4.
+   Alternative: one ZIP with the JSON and the files, which needs a streamed archive and a
+   size limit.
+9. **A small script in `pannier::form` that checks sizes before sending?** Recommended: yes,
+   loaded like the captcha's, so a visitor with a 30 MB file learns it before waiting for the
+   upload. Without it the server's message still arrives. Alternative: no script.
+10. **Build phase 4 after ADR 0054's step 6?** Recommended: yes, as ADR 0054 plans. Built
+    before it, every new name would move again in step 6. Alternative: build now in the
+    root layout and add its names to step 6's table.
+11. **Close the 16 MiB upload ceiling on the submit routes now, in a patch release?**
+    Recommended: yes, one line on each route (`Uploads: MaxBody`) and a test; it does not
+    wait for phase 4.
+
+### Build plan
+
+Each step is a commit with its tests on SQLite and PostgreSQL. The last step adds
+docs/forms.md, ROADMAP and CHANGELOG.
+
+| Step | What | Days |
+| --- | --- | --- |
+| 0 | (Before, if question 11 is yes) the submit routes' `Uploads` ceiling, in a patch | 0.5 |
+| 1 | `internal/forms`: the `file` block, its sub-fields, the form's checks, the locale structure check, the definition's keys, validation of required and count; OpenAPI and TypeScript; goldens | 1.5 |
+| 2 | `internal/forms/files.go`: the allow-list, `CheckFile`, the ZIP directory check, the name's format characters and extension, the hash; `cleanFilename` moved; fuzz test and hostile samples | 1.5 |
+| 3 | `store`: the migration, `SubmitInput.Files`, the write step, `Event.Files`, the daily budget, `Submission.Files`, file paths in `removeSubmissions`, the sweep in the prune | 2.5 |
+| 4 | Root and `pannier/forms`: `Disk`, `MaxFileSize`, `MaxUpload`, `FileBytesPerFormDay`; the start-up refusal; the routes' middleware (limits, rate limits, 413 message); uploads taken out of the answers; the two download routes with audit; `FormsService.OpenFile`; doctor | 2 |
+| 5 | Admin: the pane's files and warning, the table's column, exports and Find a person; `t()` strings in every locale | 1.5 |
+| 6 | `pannier::form`: enctype, the file input, "Choose the file again", the size script; visitor messages in 14 languages | 1 |
+| 7 | Backups: format 2, `--no-form-files`, restore, re-applied deletions with files | 1 |
+| 8 | The ClamAV recipe and its hook in `app/` with a fake `clamd`; the reference app's job application form; an e2e test (upload, see the file, download, axe); docs/forms.md, docs/hooks.md, docs/backups.md, docs/security, ARCHITECTURE.md | 1.5 |
+
+**Tests**, beyond the risks table:
+
+- each sub-field's limits in the form's check;
+- the structure check across locales;
+- a file field's name refused once there are submissions;
+- a required file field with no file;
+- a JSON submission to a file form;
+- an idempotent repeat that stores no second file;
+- `Event.Files` read in `BeforeWrite` and refusing one file;
+- `Event.Files` nil in `AfterWrite`;
+- a sensitive file field masked in the table and left out of exports and emails;
+- webhook values with file metadata only;
+- formula prefixing of a file name in CSV;
+- each deletion path (manual, form deleted, retention, spam, erasure, re-applied after a
+  restore) removing files after the commit, and none removed on a rollback;
+- a backup with and without `--no-form-files`, and a format 1 archive still restoring;
+- an older build's refusal of format 2 (by the number);
+- the download headers;
+- a download of a file missing from the disk;
+- the honeypot's files not written;
+- the doctor's lines.
+
+**Estimate:** about 13 working days with step 0, M at its upper end, which matches section
+10's "about 2 weeks". The phase starts once ADR 0054's step 6 has landed.
