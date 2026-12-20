@@ -1,6 +1,6 @@
 # 54. Split the root package
 
-Status: Proposed, 2026-12-20. Planned for 0.5 (ROADMAP.md, "Before 1.0", first item).
+Status: Accepted, 2026-12-20 (proposed the same day; the owner accepted every recommendation in "Questions for the owner"). Planned for 0.5 (ROADMAP.md, "Before 1.0", first item).
 Builds on the library-first design ([ADR 0002](0002-library-first-with-a-reference-app.md)),
 the local API and hooks ([ADR 0030](0030-local-api-and-hooks.md)), search engines
 ([ADR 0033](0033-seo.md)), forms ([ADR 0034](0034-forms-and-submissions.md)), agent tools

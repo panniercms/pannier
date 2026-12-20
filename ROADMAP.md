@@ -899,9 +899,10 @@ against a Stripe test account, partial refunds, and payments that were imported.
 
 Chosen by the owner on 2026-12-20:
 
-- **Split the root package**, the first steps of the item under Before 1.0: an ADR (0054)
-  with the target layout and the names that change, for the owner to accept before any
-  code moves.
+- **Split the root package**, the first steps of the item under Before 1.0
+  ([ADR 0054](docs/adr/0054-split-the-root-package.md), accepted 2026-12-20): steps 1–3
+  (menus; redirects and site strings; calendars and agents), each with the old names kept
+  for one release and rewritten by `go fix -inline`.
 - **Creating a record from an empty timeline cell**
   ([ideas #41](docs/ideas.md#41-create-a-record-from-an-empty-timeline-cell)): mock-ups
   first, then the collection's normal New form with the lane and dates filled in.
