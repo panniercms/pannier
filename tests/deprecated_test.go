@@ -7,6 +7,9 @@ import (
 	"testing"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/agents"
+	"github.com/panniercms/pannier/calendars"
+	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
@@ -108,5 +111,49 @@ func TestDeprecatedStringsNamesStillWork(t *testing.T) {
 	got, err := cms.Site().String(context.WithoutCancel(client.Context()), "read_more")
 	if err != nil || got != "Read more" {
 		t.Errorf("String = %q, %v; want the default", got, err)
+	}
+}
+
+// Step 3: calendars.
+func TestDeprecatedCalendarsNamesStillWork(t *testing.T) {
+	if pannier.CalendarsFetchTask != calendars.FetchTask || pannier.CalendarFeedPath != calendars.FeedPath {
+		t.Errorf("CalendarsFetchTask, CalendarFeedPath = %q, %q, want %q, %q", pannier.CalendarsFetchTask, pannier.CalendarFeedPath, calendars.FetchTask, calendars.FeedPath)
+	}
+	// The task keeps its name, so the scheduler's lock is the same.
+	if pannier.CalendarsFetchTask != "pannier:calendars fetch" {
+		t.Errorf("CalendarsFetchTask = %q", pannier.CalendarsFetchTask)
+	}
+	// An old block is a new one: CalendarBlocks' result fits either.
+	first := func(blocks []pannier.CalendarBlock) calendars.Block { return blocks[0] }
+	if b := first([]calendars.Block{{Source: "Airbnb", Lane: "room-3", Start: "2026-12-19", End: "2026-12-21"}}); b.Source != "Airbnb" || b.Start != "2026-12-19" {
+		t.Errorf("CalendarBlock lost a field: %+v", b)
+	}
+}
+
+// Step 3: agents.
+func TestDeprecatedAgentsNamesStillWork(t *testing.T) {
+	if pannier.DefaultAgentsPath != agents.DefaultPath ||
+		pannier.DefaultAgentCallsPerMinute != agents.DefaultCallsPerMinute ||
+		pannier.DefaultAgentWritesPerMinute != agents.DefaultWritesPerMinute ||
+		pannier.DefaultAgentWritesPerDay != agents.DefaultWritesPerDay ||
+		pannier.DefaultAgentMaxUpload != agents.DefaultMaxUpload ||
+		pannier.DefaultAgentMaxResult != agents.DefaultMaxResult ||
+		pannier.DefaultAgentCallTimeout != agents.DefaultCallTimeout {
+		t.Error("an agents default changed in its move")
+	}
+	// A configuration written with the old name is the new one.
+	cfg := pannier.Config{Agents: &pannier.Agents{Origins: []string{"https://studio.example.com"}, CallsPerMinute: pannier.DefaultAgentCallsPerMinute}}
+	current := func(a *agents.Config) *agents.Config { return a }(cfg.Agents)
+	if current.CallsPerMinute != agents.DefaultCallsPerMinute || len(current.Origins) != 1 {
+		t.Errorf("Agents = %+v", current)
+	}
+	// A site that still sets &pannier.Agents{} serves the agent tools.
+	client, _ := newApp(t, func(cfg *pannier.Config) {
+		cfg.Agents = &pannier.Agents{}
+	}, nil)
+	token := testkit.AgentToken(t, client, "ada@example.com", "editor", "")
+	res, err := testkit.Connect(t, client, token, "").ListTools(context.Background(), nil)
+	if err != nil || len(res.Tools) == 0 {
+		t.Errorf("ListTools = %v, %v; want the agent tools", res, err)
 	}
 }

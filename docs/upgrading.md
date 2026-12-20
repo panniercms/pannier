@@ -103,6 +103,17 @@ it once more so the import joins Pannier's group.
 | `pannier.SiteString` | `sitestrings.Entry` | 0.5 |
 | `pannier.Long` (a variable) | `sitestrings.Long` | 0.5 |
 | `pannier.StringsCollection` | `sitestrings.Name` | 0.5 |
+| `pannier.CalendarBlock` | `calendars.Block` | 0.5 |
+| `pannier.CalendarFeedPath` | `calendars.FeedPath` | 0.5 |
+| `pannier.CalendarsFetchTask` | `calendars.FetchTask` | 0.5 |
+| `pannier.Agents` (`Config.Agents: &pannier.Agents{…}`) | `agents.Config` (`Config.Agents: &agents.Config{…}`) | 0.5 |
+| `pannier.DefaultAgentsPath` | `agents.DefaultPath` | 0.5 |
+| `pannier.DefaultAgentCallsPerMinute` | `agents.DefaultCallsPerMinute` | 0.5 |
+| `pannier.DefaultAgentWritesPerMinute` | `agents.DefaultWritesPerMinute` | 0.5 |
+| `pannier.DefaultAgentWritesPerDay` | `agents.DefaultWritesPerDay` | 0.5 |
+| `pannier.DefaultAgentMaxUpload` | `agents.DefaultMaxUpload` | 0.5 |
+| `pannier.DefaultAgentMaxResult` | `agents.DefaultMaxResult` | 0.5 |
+| `pannier.DefaultAgentCallTimeout` | `agents.DefaultCallTimeout` | 0.5 |
 
 **Site strings need `gofmt -r` first.** `go fix` cannot rewrite a call inside another call
 it rewrites, as in `pannier.Strings(pannier.String(…), …)`. While a package has one, it

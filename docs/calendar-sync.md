@@ -150,7 +150,7 @@ Each lane can import calendars: a booking site's export address (iCal, `.ics`, `
 or `webcal://`) and a name, such as "Airbnb", which the timeline and refusals show.
 
 - **Fetching.** Adding a calendar fetches it at once; the `pannier:calendars fetch` task
-  then fetches each every 15 minutes (the scheduler runs it every five, on one server), and
+  (`calendars.FetchTask`) then fetches each every 15 minutes (the scheduler runs it every five, on one server), and
   **Fetch now** at any time. A calendar that has not changed answers 304 to the `ETag` or
   `Last-Modified` it last gave.
 - **The guard.** Fetches go through the same check as webhooks (`internal/netguard`, at dial
@@ -204,7 +204,7 @@ or `webcal://`) and a name, such as "Airbnb", which the timeline and refusals sh
   is blocked by an imported calendar for these dates", naming neither). The timeline draws them as striped
   "Blocked: Airbnb" bars, which are not records and take no focus; the phone's agenda lists
   them under Blocked; the Today widget does not count a blocked lane as free. A site's own
-  availability reads them with `Pannier.CalendarBlocks` (Fernhallow House's booking pages
+  availability reads them with `Pannier.CalendarBlocks`, as `calendars.Block`s (Fernhallow House's booking pages
   do), since `NoOverlap` would refuse the booking anyway; it returns every range, however
   many, in one query. The timeline shows at most 5,000 and says so past that, and the
   phone's agenda then (or when they could not be read, or when the day's records were cut

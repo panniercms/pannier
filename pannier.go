@@ -53,7 +53,9 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/admin"
+	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/calendars"
 	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/actions"
@@ -272,7 +274,7 @@ type Config struct {
 	// Agents turns on the tools for AI agents (ADR 0039): an MCP server at
 	// /mcp and the pannier:mcp command, used with agent tokens. Nil, the
 	// default, leaves both off. See docs/agents.md.
-	Agents *Agents
+	Agents *agents.Config
 
 	// Passkeys configures signing in with passkeys (ADR 0038): the
 	// relying party ID and the admin's origins, when they are not APP_URL's
@@ -897,7 +899,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		// Imported calendars (ADR 0050, calendar sync), each at most every
 		// fifteen minutes.
 		if g.hasCalendars() {
-			s.Call(CalendarsFetchTask, g.FetchCalendars).EveryFiveMinutes().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
+			s.Call(calendars.FetchTask, g.FetchCalendars).EveryFiveMinutes().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
 		}
 	})
 	if g.payments.Schedule != nil {

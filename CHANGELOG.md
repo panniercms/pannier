@@ -44,6 +44,15 @@ release may break the public API; a patch release never does. See
   keep their names; `{{str}}`, `/api/v1/strings` and the redirects' API do not change.
   `go fix` leaves `pannier.Strings(pannier.String(…))` alone, so rewrite the site strings
   with `gofmt -r` first, as docs/upgrading.md shows.
+- Step 3 moved calendar sync's names to `pannier/calendars` and the agents' to
+  `pannier/agents`: `CalendarBlock` → `calendars.Block`, `CalendarFeedPath` →
+  `calendars.FeedPath`, `CalendarsFetchTask` → `calendars.FetchTask`; `pannier.Agents` →
+  `agents.Config` (so `Config.Agents: &agents.Config{…}`), `DefaultAgentsPath` →
+  `agents.DefaultPath`, and the six `DefaultAgent…` limits → `agents.DefaultCallsPerMinute`,
+  `DefaultWritesPerMinute`, `DefaultWritesPerDay`, `DefaultMaxUpload`, `DefaultMaxResult`,
+  `DefaultCallTimeout`. `go fix -inline ./...` rewrites them all. `CalendarBlocks`,
+  `FetchCalendars`, `ServeStdio`, the task's name, the feeds' addresses and the MCP tools do
+  not change.
 
 ### Fixed
 

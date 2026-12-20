@@ -509,3 +509,23 @@ read. Nothing generated changed. Where the code differed from this record:
   translation sources, so it imports `store`, `access` and `go.laravel.com/db`, and
   `pannier/sitestrings` brings them in with it. None of them imports the root or the HTTP
   layer.
+
+## Note, 2026-12-20: step 3 (calendars and agents) built
+
+`pannier/calendars` holds `Block`, `FeedPath` and `FetchTask`; `pannier/agents` holds
+`Config`, `DefaultPath` and the six limits' defaults. The root keeps the eleven old names in
+`deprecated_calendars.go` and `deprecated_agents.go` for one release, and `Config.Agents` is
+a `*agents.Config`, so `Config{Agents: &pannier.Agents{…}}` still compiles. `FetchTask` keeps
+its value (`pannier:calendars fetch`). `go fix -inline` rewrote `app/` and one root test;
+`tests/agents_test.go` was moved by hand, since `go fix` writes nothing in the `tests`
+package while `tests/deprecated_test.go` holds an overlapping fix (step 2's finding, seen
+here with types alone). Nothing generated changed. The architecture test's core list gains
+`agents` and `calendars`. Where the code differed from this record:
+
+- **Filling in the defaults stays in the root.** `Agents.withDefaults` was a method; a
+  method on `agents.Config` would have to be exported to be called from the root, which adds
+  a name section 4 does not list. It is the root's `agentsWithDefaults` now, with
+  `agentMaxBody`, which no site sets.
+- **Section 6's row says the root files are calendars.go, agents.go and pannier.go**, and
+  `agents_internal_test.go` and `cachetables_test.go` too, as the "root tests" in the
+  group table say. Starters had no call site, as measured.

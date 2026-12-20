@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 
+	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/doctor"
@@ -20,7 +21,7 @@ func TestDoctorChecksAgents(t *testing.T) {
 	if r := e.g.checkAgents(e.sync()); len(r) != 1 || r[0].Message != "off" {
 		t.Fatalf("agents off: %+v", r)
 	}
-	e.g.cfg.Agents = &Agents{}
+	e.g.cfg.Agents = &agents.Config{}
 	e.Config.App.URL = "http://cms.example.com"
 	e.Config.App.Env = config.Production
 	if r := find(e.g.checkAgents(e.sync()), "agents"); r == nil || r.Status != doctor.StatusWarn || !strings.Contains(r.Message, "without HTTPS") {

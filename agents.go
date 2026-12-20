@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/rate"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
@@ -30,57 +31,13 @@ import (
 	"github.com/panniercms/pannier/store"
 )
 
-// Agents turns on Pannier's tools for AI agents (ADR 0039): an MCP server
-// at Path over Streamable HTTP, and pannier:mcp over stdio. Both act as an
-// agent token, made under Account or Users with the kind "Agent token", and
-// save drafts unless the token may publish. Leave Config.Agents nil to keep
-// them off. See docs/agents.md.
-//
-//	Agents: &pannier.Agents{},
-type Agents struct {
-	// Path is where the MCP endpoint is served. It defaults to /mcp.
-	Path string
-	// Origins are the browser origins, such as "https://studio.example.com",
-	// that may call the endpoint. Requests without an Origin header, as
-	// agents' native clients send, are always allowed; any other origin is
-	// refused, so a web page cannot drive the endpoint from a visitor's
-	// browser.
-	Origins []string
-	// CallsPerMinute is how many tool calls each token may make a minute.
-	// It defaults to 120.
-	CallsPerMinute int
-	// WritesPerMinute and WritesPerDay limit each token's writes. They
-	// default to 30 and 500, so a looping agent cannot fill the history.
-	WritesPerMinute, WritesPerDay int
-	// MaxUpload is the largest file upload_media accepts, in bytes. It
-	// defaults to 10 MiB; the media library's own limit applies too.
-	MaxUpload int64
-	// MaxResult is the most JSON a tool result holds, in bytes. A longer
-	// list is cut at a record with "truncated": true. It defaults to 256
-	// KiB.
-	MaxResult int
-	// CallTimeout is how long one tool call may run before it is cancelled
-	// and its transaction rolled back. It defaults to 30 seconds.
-	CallTimeout time.Duration
-}
+// agentMaxBody is the largest request body but an upload's.
+const agentMaxBody = 1 << 20
 
-// The defaults of Agents.
-const (
-	DefaultAgentsPath           = "/mcp"
-	DefaultAgentCallsPerMinute  = 120
-	DefaultAgentWritesPerMinute = 30
-	DefaultAgentWritesPerDay    = 500
-	DefaultAgentMaxUpload       = 10 << 20
-	DefaultAgentMaxResult       = 256 << 10
-	DefaultAgentCallTimeout     = 30 * time.Second
-	// agentMaxBody is the largest request body but an upload's.
-	agentMaxBody = 1 << 20
-)
-
-// withDefaults returns a copy of a with its defaults filled in.
-func (a Agents) withDefaults() Agents {
+// agentsWithDefaults returns a copy of a with its defaults filled in.
+func agentsWithDefaults(a agents.Config) agents.Config {
 	if a.Path == "" {
-		a.Path = DefaultAgentsPath
+		a.Path = agents.DefaultPath
 	}
 	a.Path = "/" + strings.Trim(a.Path, "/")
 	origins := make([]string, 0, len(a.Origins))
@@ -89,33 +46,33 @@ func (a Agents) withDefaults() Agents {
 	}
 	a.Origins = origins
 	if a.CallsPerMinute <= 0 {
-		a.CallsPerMinute = DefaultAgentCallsPerMinute
+		a.CallsPerMinute = agents.DefaultCallsPerMinute
 	}
 	if a.WritesPerMinute <= 0 {
-		a.WritesPerMinute = DefaultAgentWritesPerMinute
+		a.WritesPerMinute = agents.DefaultWritesPerMinute
 	}
 	if a.WritesPerDay <= 0 {
-		a.WritesPerDay = DefaultAgentWritesPerDay
+		a.WritesPerDay = agents.DefaultWritesPerDay
 	}
 	if a.MaxUpload <= 0 {
-		a.MaxUpload = DefaultAgentMaxUpload
+		a.MaxUpload = agents.DefaultMaxUpload
 	}
 	if a.MaxResult <= 0 {
-		a.MaxResult = DefaultAgentMaxResult
+		a.MaxResult = agents.DefaultMaxResult
 	}
 	if a.CallTimeout <= 0 {
-		a.CallTimeout = DefaultAgentCallTimeout
+		a.CallTimeout = agents.DefaultCallTimeout
 	}
 	return a
 }
 
 // agents returns the agents' settings with their defaults, or nil when
 // they are off.
-func (g *Pannier) agents() *Agents {
+func (g *Pannier) agents() *agents.Config {
 	if g.cfg.Agents == nil {
 		return nil
 	}
-	a := g.cfg.Agents.withDefaults()
+	a := agentsWithDefaults(*g.cfg.Agents)
 	return &a
 }
 

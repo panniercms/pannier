@@ -54,6 +54,14 @@ sitestrings The site strings' public names (ADR 0040; moved from the root by
           ADR 0054, step 2): Collection, String, Entry, Long and Name. Builds
           on schema and internal/sitestrings; the root reads them
           (Content.String, StringIn) and gives templates str (strings.go).
+calendars Calendar sync's public names (ADR 0050; moved from the root by
+          ADR 0054, step 3): Block, FeedPath and FetchTask. Builds on store;
+          the root serves the feeds, fetches the calendars and reads the
+          blocked ranges (calendars.go, CalendarBlocks, FetchCalendars).
+agents    The agent tools' settings (ADR 0039; moved from the root by
+          ADR 0054, step 3): Config, which Config.Agents takes, DefaultPath
+          and the limits' defaults. Standard library only; the root serves
+          the tools (agents.go, agents_tools.go, ServeStdio).
           ── the core above does not import Laravel Go's HTTP layer ──
 pannier    (root) The Laravel Go package: the public API and the glue that wires
           the implementations in internal/. Register wires migrations,
@@ -86,7 +94,8 @@ internal/mcp      The MCP server for AI agents (ADR 0039): Streamable HTTP at
                   /mcp and stdio for pannier:mcp, on the official Go SDK, the only
                   package that imports it. It authenticates the agent token and
                   adapts the tools, which are plain functions on the local API in
-                  the root package (agents.go, agents_tools.go).
+                  the root package (agents.go, agents_tools.go); their settings
+                  are package agents' Config.
 internal/backup   The backup archive (manifest, SHA256SUMS), the SQLite and
                   pg_dump copies, and the pannier_processes heartbeat that
                   pannier:restore checks (ADR 0027), and the two commands

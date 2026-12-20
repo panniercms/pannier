@@ -14,7 +14,7 @@ const module = "github.com/panniercms/pannier"
 // core lists the packages that hold Pannier's logic. They may use Laravel
 // Go's database and validation packages, but nothing from its HTTP layer, so
 // they can be read, tested and reused without a running web application.
-var core = []string{"schema", "access", "version", "audit", "store", "openapi", "tsgen", "i18n", "forms", "internal/redirects", "internal/sitestrings", "seo"}
+var core = []string{"schema", "access", "version", "audit", "store", "openapi", "tsgen", "i18n", "forms", "internal/redirects", "internal/sitestrings", "seo", "agents", "calendars"}
 
 // allowedLaravel lists the go.laravel.com packages core may depend on,
 // directly or indirectly.

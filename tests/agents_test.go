@@ -19,6 +19,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/golden"
@@ -45,7 +46,7 @@ func agentApp(t *testing.T, configure func(*pannier.Config)) (*laraveltest.Clien
 		cfg.Collections = append(cfg.Collections, &schema.Collection{Name: "products", Singular: "Product", Group: "Shop", Fields: []*schema.Field{
 			schema.Text("name", schema.Required),
 		}})
-		cfg.Agents = &pannier.Agents{Origins: []string{"https://studio.example.com"}}
+		cfg.Agents = &agents.Config{Origins: []string{"https://studio.example.com"}}
 		if configure != nil {
 			configure(cfg)
 		}

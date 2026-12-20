@@ -16,6 +16,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/calendars"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/buildinfo"
 	"github.com/panniercms/pannier/internal/calendar"
@@ -29,16 +30,8 @@ import (
 // Calendar sync (ADR 0050, note of 2026-12-15; docs/calendar-sync.md): the
 // iCal feeds of collections with a timeline, at private addresses under
 // the API, and the calendars their lanes import, fetched by the scheduler
-// through the outbound guard. The work is in internal/calendar; this file
-// wires it.
-
-// CalendarsFetchTask names the scheduled task that fetches the imported
-// calendars.
-const CalendarsFetchTask = brand.Slug + ":calendars fetch"
-
-// CalendarFeedPath is where the feeds are served, under the API:
-// /api/v1/calendars/{token}.ics.
-const CalendarFeedPath = "/calendars/{token}"
+// through the outbound guard. The public names are in package calendars,
+// the work in internal/calendar; this file wires them.
 
 // hasCalendars reports whether any collection offers feeds or imports.
 func (g *Pannier) hasCalendars() bool {
@@ -57,7 +50,7 @@ func (g *Pannier) newCalendars() *calendar.Service {
 		Fetcher: &calendar.Fetcher{UserAgent: brand.Name + "/" + buildinfo.Version()},
 		Local:   time.Local,
 		FeedURL: func(ctx context.Context, token string) string {
-			return appURLOf(ctx) + "/api/v1" + strings.Replace(CalendarFeedPath, "{token}", token, 1) + ".ics"
+			return appURLOf(ctx) + "/api/v1" + strings.Replace(calendars.FeedPath, "{token}", token, 1) + ".ics"
 		},
 	}
 }
@@ -290,15 +283,12 @@ func (g *Pannier) calendarFeeds() func(r *web.Request) *web.Response {
 	return g.serveCalendarFeed
 }
 
-// CalendarBlock is a range a lane's imported calendar blocks.
-type CalendarBlock = store.Block
-
 // CalendarBlocks returns the ranges the imported calendars block in
 // collection that overlap [from, to), in the form of the collection's
 // start and end fields, by start. A site's own availability (a booking
 // page's free rooms) reads them beside the records, since NoOverlap
 // refuses both. They name only dates and the calendar's name.
-func (g *Pannier) CalendarBlocks(ctx context.Context, collection, from, to string) ([]CalendarBlock, error) {
+func (g *Pannier) CalendarBlocks(ctx context.Context, collection, from, to string) ([]calendars.Block, error) {
 	c := g.Registry().Collection(collection)
 	if c == nil {
 		return nil, store.ErrUnknownCollection

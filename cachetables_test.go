@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 )
@@ -22,7 +23,7 @@ func TestTheDatabaseCacheStoreWorks(t *testing.T) {
 		cfg.Collections = append(cfg.Collections, &schema.Collection{Name: "products", Singular: "Product", Fields: []*schema.Field{
 			schema.Text("name", schema.Required),
 		}})
-		cfg.Agents = &pannier.Agents{}
+		cfg.Agents = &agents.Config{}
 	}, laravel.Options{}, map[string]string{
 		"CACHE_STORE":         "database",
 		"DB_CACHE_TABLE":      "site_cache",

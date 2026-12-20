@@ -5,6 +5,7 @@ package content
 import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
@@ -343,7 +344,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 	// `go run . pannier:mcp` over stdio, for agent tokens made under
 	// Account. Agents save drafts unless their token may publish. See
 	// docs/agents.md.
-	Agents: &pannier.Agents{},
+	Agents: &agents.Config{},
 	// The site's own rules on top of the roles (rules.go, ADR 0043): they
 	// only ever restrict what the roles allow.
 	Authorization: func(roles access.Authorizer) access.Authorizer { return SiteRules{roles} },

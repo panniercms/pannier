@@ -919,6 +919,12 @@ Done so far:
   `Entry`, `Long` and `Name`. The root keeps the old names for one release
   (`deprecated_redirects.go`, `deprecated_strings.go`) and its glue (`RecordMoved`, serving,
   `Content.String`); `app/`, the starters, the tests and the guides use the new names.
+- Step 3: calendars and agents. `pannier/calendars` holds `Block`, `FeedPath` and
+  `FetchTask`; `pannier/agents` holds `Config` (`Config.Agents` is now `*agents.Config`),
+  `DefaultPath` and the limits' defaults. The root keeps the old names for one release
+  (`deprecated_calendars.go`, `deprecated_agents.go`) and its glue (`CalendarBlocks`,
+  `FetchCalendars`, `ServeStdio`, the tools). With it the 0.5 part of the split is done;
+  steps 4 to 6 (seo, webhooks, forms) follow in a later release.
 - Creating from a timeline's free days, option B of the mock-ups ("choose, then confirm"):
   the grid for the keyboard, the prompt, a bar's card, the agenda's New button, dates and
   date-times in `prefill[…]` with the **Filled in** mark, and refusals that write their

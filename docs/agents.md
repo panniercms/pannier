@@ -11,12 +11,13 @@ fields stay home unless a token is given them.
 
 ## Turning it on
 
-Agents are off until the application sets `Config.Agents`:
+Agents are off until the application sets `Config.Agents` to an `agents.Config`, from the
+package `github.com/panniercms/pannier/agents`:
 
 ```go
 pannier.MustNew(pannier.Config{
 	Collections: …,
-	Agents:      &pannier.Agents{},
+	Agents:      &agents.Config{},
 })
 ```
 
