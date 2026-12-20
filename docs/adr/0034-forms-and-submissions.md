@@ -1644,3 +1644,14 @@ docs/forms.md, ROADMAP and CHANGELOG.
 
 **Estimate:** about 13 working days with step 0, M at its upper end, which matches section
 10's "about 2 weeks". The phase starts once ADR 0054's step 6 has landed.
+
+## Owner's decisions, 2026-12-20
+
+The owner accepted every recommendation of the phase 4 note's questions: the allow-list as
+listed; the sizes as listed (5 MiB a file by default, at most 20; one file a field by default,
+at most 5; 25 MiB a submission; 1 GiB of files a form a day); no thumbnails; ClamAV as a
+recipe with a tested hook in `app/`, not in core; no starter with an upload, a job application
+form in the reference app; honeypot spam's files never written, the others' kept; no email
+attachments; a person's export lists the files; a size check in `pannier::form`; phase 4
+built after ADR 0054's step 6; and the upload ceiling on the submit routes fixed at once, in
+a patch release (0.5.1).
