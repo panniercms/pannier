@@ -105,7 +105,9 @@ the tag.
    (`scripts/release.sh --sign v0.1.0` makes signed tags, and `--run-checks` runs `make check`
    first). It refuses a version that is not semver, a tag that exists, changed or untracked
    files, a branch other than `main`, a `main` that differs from `origin/main`, a missing
-   CHANGELOG section and a starter whose module path does not match its directory.
+   CHANGELOG section and a starter whose module path does not match its directory. A patch
+   release that leaves out what `main` gained since vX.Y.0 is tagged the same way on a branch
+   `release/X.Y` cut from that tag, which must match `origin/release/X.Y` (ADR 0017).
 3. The script never pushes. Push the tags with the command it prints, such as
    `git push origin v0.1.0 starters/journal/v0.1.0 starters/studio/v0.1.0 starters/fernhallow/v0.1.0`, all in one push.
 4. Check the release as users get it, outside the checkout: `go run

@@ -700,6 +700,12 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		g.admin.Calendars = g.calendars
 	}
 	app.Middleware(func(m *laravel.Middleware) { m.Global.Prepend(feedPaths{}) })
+	// Pannier's routes take no files but the media uploads, refused before
+	// Laravel Go would copy them to the temporary directory (uploads.go).
+	app.Middleware(func(m *laravel.Middleware) {
+		m.Web.Prepend(takesNoFiles{})
+		m.API.Prepend(takesNoFiles{})
+	})
 	// The string translation screen (ADR 0046).
 	g.admin.Strings = g.stringsName
 	// The application's dashboard widgets (ADR 0047, phase 2).
@@ -746,38 +752,38 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	if g.admin.Preview != nil {
 		// The helper sites include on preview routes (ADR 0032): bare, so
 		// no session starts for another site's page that loads it.
-		app.Bare(func(route *routing.Router, _ *config.Config) {
+		app.Bare(bare(func(route *routing.Router, _ *config.Config) {
 			route.Get(g.cfg.AdminPath+"/preview/v1.js", g.admin.HelperScript(false)).Name("pannier.preview.helper")
 			route.Get(g.cfg.AdminPath+"/preview/v1.mjs", g.admin.HelperScript(true)).Name("pannier.preview.module")
-		})
+		}))
 	}
 	if g.cspReportsRaw == adminui.CSPReportsLog {
 		// The built-in receiver of CSP reports: bare, as browsers send
 		// reports without the session or a CSRF token; limited per IP
 		// address and for everyone, so it cannot fill the log.
-		app.Bare(func(route *routing.Router, _ *config.Config) {
+		app.Bare(bare(func(route *routing.Router, _ *config.Config) {
 			route.Middleware(
 				middleware.ThrottlePerMinute(cspReportsPerIP).WithBucket("pannier-csp-reports"),
 				middleware.ThrottlePerMinute(cspReportsPerMinute).WithBucket("pannier-csp-reports-all").WithKey("all"),
 			).Post(g.cfg.AdminPath+adminui.CSPReportsPath, g.admin.ReceiveCSPReports).
 				Name("pannier.admin.cspReports").
 				Limits(web.Limits{Body: adminui.CSPReportsMaxBody})
-		})
+		}))
 	}
 	if g.hasForms {
 		// The script that draws a form's captcha (ADR 0034, phase 3):
 		// bare, so loading it starts no session.
-		app.Bare(func(route *routing.Router, _ *config.Config) {
+		app.Bare(bare(func(route *routing.Router, _ *config.Config) {
 			route.Get(g.captchaScriptPath(), serveCaptchaScript).Name("pannier.forms.captcha")
-		})
+		}))
 	}
 	if g.payments.Routes != nil {
 		// The payment provider's webhook (docs/payments.md).
-		app.Bare(g.payments.Routes)
+		app.Bare(bare(g.payments.Routes))
 	}
 	// The site's sitemaps and robots.txt, unless the application has its
 	// own; bare routes come after the application's, so it can tell.
-	app.Bare(g.siteFiles)
+	app.Bare(bare(g.siteFiles))
 	if !g.indexed && len(g.routes) > 0 {
 		// Outside production, every page the application renders asks
 		// search engines to leave it out.

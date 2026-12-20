@@ -61,3 +61,14 @@ tags go up in one push. It does not look at the remote's tags (no network), so a
 exists only on the remote is caught by that push.
 
 The owner accepted the decisions of the release script note above on 2026-12-10.
+
+## Note, 2026-12-20: patch releases from release/X.Y
+
+A patch release that must not carry what `main` gained since vX.Y.0 (a security fix, such as
+v0.5.1) is made on a branch named `release/X.Y`, cut from the vX.Y.0 tag, with the fix
+cherry-picked onto it. `scripts/release.sh vX.Y.Z` tags there as it does on `main`, with
+three changes. The version must be a patch release of that branch's X.Y (Z above 0; X.Y.0 is
+always tagged on `main`). The branch must be `origin/release/X.Y` as last fetched, instead
+of `main` being `origin/main`. The CHANGELOG section is prepared and committed on the
+release branch. The fix and its CHANGELOG entry also go to `main`, so the next minor
+release lists it.

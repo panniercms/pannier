@@ -3,6 +3,7 @@
 #
 #   scripts/release.sh --prepare v0.4.0   # 1. CHANGELOG: Unreleased becomes 0.4.0
 #   scripts/release.sh v0.4.0             # 2. on main, after that is merged: tag it
+#   scripts/release.sh v0.4.1             #    or a patch release, on release/0.4
 #   scripts/release.sh --dry-run v0.4.0   #    say what step 2 would do, change nothing
 #
 # Step 2 makes annotated tags on HEAD: vX.Y.Z for Pannier, and
@@ -11,10 +12,15 @@
 # pannier-new can fetch the starter that matches its own version. Starters
 # have no versions of their own.
 #
+# A patch release (vX.Y.Z, Z above 0) may instead be tagged on a branch
+# named release/X.Y, made from the vX.Y.0 tag to take fixes alone; X.Y must
+# be the version's.
+#
 # It refuses a version that is not semver, a tag that exists, a tree with
-# changes, a branch other than main, a main that differs from origin/main
-# as last fetched, and a CHANGELOG without the release's section. It never
-# commits and never pushes: it prints the git push command to run.
+# changes, a branch other than main or the version's release/X.Y, a branch
+# that differs from its origin/ branch as last fetched, and a CHANGELOG
+# without the release's section. It never commits and never pushes: it
+# prints the git push command to run.
 #
 # Pannier writes its version nowhere in the code: Go reads it from the tag
 # (the build information of `go run …@vX.Y.Z`), so the tag and CHANGELOG.md
@@ -100,7 +106,8 @@ if [ "$mode" = prepare ]; then
 	' CHANGELOG.md >"$tmp"
 	cat "$tmp" >CHANGELOG.md
 	rm -f "$tmp"
-	echo "CHANGELOG.md: Unreleased is now $bare. Review it, commit it (git commit -s) and merge it into main,"
+	echo "CHANGELOG.md: Unreleased is now $bare. Review it, commit it (git commit -s) and merge it into main"
+	echo "(or into release/X.Y for a patch release made there),"
 	echo "then run: scripts/release.sh $version"
 	exit 0
 fi
@@ -109,10 +116,19 @@ fi
 [ -z "$(git status --porcelain)" ] || fail "the working tree has changes; commit or remove them first:
 $(git status --short)"
 branch=$(git symbolic-ref --quiet --short HEAD || true)
-[ "$branch" = main ] || fail "releases are tagged on main, and this is ${branch:-a detached HEAD}"
+case $branch in
+main) ;;
+release/*)
+	# release/X.Y takes patch releases of X.Y only.
+	numbers=${bare%%-*}
+	[ "$branch" = "release/${numbers%.*}" ] || fail "$branch takes patch releases of its own version only, not $version"
+	[ "${numbers##*.}" != 0 ] || fail "$version is not a patch release; X.Y.0 is tagged on main"
+	;;
+*) fail "releases are tagged on main, or a patch release on release/X.Y, and this is ${branch:-a detached HEAD}" ;;
+esac
 head=$(git rev-parse HEAD)
-if upstream=$(git rev-parse -q --verify refs/remotes/origin/main); then
-	[ "$upstream" = "$head" ] || fail "main is not origin/main as last fetched; run git pull (or push main first)"
+if upstream=$(git rev-parse -q --verify "refs/remotes/origin/$branch"); then
+	[ "$upstream" = "$head" ] || fail "$branch is not origin/$branch as last fetched; run git pull (or push $branch first)"
 fi
 has_section || fail "CHANGELOG.md has no section for $bare; run scripts/release.sh --prepare $version, then commit and merge it"
 
