@@ -8,6 +8,10 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-20
+
+Starters: what changed in them since v0.4.0 is `git diff v0.4.0 v0.5.0 -- starters/`.
+
 ### Added
 
 - Creating a record from free days on a timeline
@@ -22,37 +26,38 @@ release may break the public API; a patch release never does. See
 
 ### Deprecated
 
-- The menus' names moved from the root package to the new package `pannier/menus`, the
-  first step of splitting the root package
-  ([ADR 0054](docs/adr/0054-split-the-root-package.md)): `pannier.Menus` →
-  `menus.Collection`, `MenusOption` → `menus.Option`, `LocalizedMenus` →
-  `menus.Localized`, `MenusCollection` → `menus.Name`, `MenuKey` → `menus.Key`,
-  `MenuItem` → `menus.Item`, `MenuLink` → `menus.Link`. The old names still work in this
-  release and go in the next. `Content.Menu` and `MenuIn` keep their names and return
-  `[]menus.Item`; `_menu`, `{{menu}}` and the REST API do not change. To upgrade, run
-  `go fix -inline ./...`, write `menus.Localized` for `pannier.LocalizedMenus` (a variable,
-  which `go fix` leaves alone), and regenerate Go types with
-  `go run . pannier:generate --go content/types_gen.go`: until then
-  `pannier:generate --go --check` fails. See [docs/upgrading.md](docs/upgrading.md#moved-names).
-- Step 2 moved the redirects' names to `pannier/redirects` and the site strings' to
-  `pannier/sitestrings`, in the same way: `pannier.Redirects` → `redirects.Collection`,
-  `RedirectsCollection` → `redirects.Name`, `DefaultMaxRegexRedirects` →
-  `redirects.DefaultMaxRegex`, `WithoutAutoRedirects` → `redirects.WithoutAuto`;
-  `pannier.Strings` → `sitestrings.Collection`, `String` → `sitestrings.String`,
-  `SiteString` → `sitestrings.Entry`, `Long` → `sitestrings.Long` (a variable),
-  `StringsCollection` → `sitestrings.Name`. `RecordMoved`, `Content.String` and `StringIn`
-  keep their names; `{{str}}`, `/api/v1/strings` and the redirects' API do not change.
-  `go fix` leaves `pannier.Strings(pannier.String(…))` alone, so rewrite the site strings
-  with `gofmt -r` first, as docs/upgrading.md shows.
-- Step 3 moved calendar sync's names to `pannier/calendars` and the agents' to
-  `pannier/agents`: `CalendarBlock` → `calendars.Block`, `CalendarFeedPath` →
-  `calendars.FeedPath`, `CalendarsFetchTask` → `calendars.FetchTask`; `pannier.Agents` →
-  `agents.Config` (so `Config.Agents: &agents.Config{…}`), `DefaultAgentsPath` →
-  `agents.DefaultPath`, and the six `DefaultAgent…` limits → `agents.DefaultCallsPerMinute`,
-  `DefaultWritesPerMinute`, `DefaultWritesPerDay`, `DefaultMaxUpload`, `DefaultMaxResult`,
-  `DefaultCallTimeout`. `go fix -inline ./...` rewrites them all. `CalendarBlocks`,
-  `FetchCalendars`, `ServeStdio`, the task's name, the feeds' addresses and the MCP tools do
-  not change.
+- Twenty-seven names moved out of the root package into packages of their own, the first
+  three steps of splitting it ([ADR 0054](docs/adr/0054-split-the-root-package.md)). The old
+  names still work in this release, as deprecated aliases, and go in the next. Nothing a
+  visitor, an editor or the REST API sees changes: the database, routes, `{{menu}}`,
+  `{{str}}`, the task's name, the feeds' addresses and the MCP tools stay as they are.
+  - **`pannier/menus`**: `pannier.Menus` → `menus.Collection`, `MenusOption` →
+    `menus.Option`, `LocalizedMenus` → `menus.Localized`, `MenusCollection` → `menus.Name`,
+    `MenuKey` → `menus.Key`, `MenuItem` → `menus.Item`, `MenuLink` → `menus.Link`.
+    `Content.Menu` and `MenuIn` keep their names and return `[]menus.Item`.
+  - **`pannier/redirects`**: `pannier.Redirects` → `redirects.Collection`,
+    `RedirectsCollection` → `redirects.Name`, `DefaultMaxRegexRedirects` →
+    `redirects.DefaultMaxRegex`, `WithoutAutoRedirects` → `redirects.WithoutAuto`.
+    `RecordMoved` keeps its name.
+  - **`pannier/sitestrings`**: `pannier.Strings` → `sitestrings.Collection`, `String` →
+    `sitestrings.String`, `SiteString` → `sitestrings.Entry`, `Long` → `sitestrings.Long`,
+    `StringsCollection` → `sitestrings.Name`. `Content.String` and `StringIn` keep their
+    names.
+  - **`pannier/calendars`**: `CalendarBlock` → `calendars.Block`, `CalendarFeedPath` →
+    `calendars.FeedPath`, `CalendarsFetchTask` → `calendars.FetchTask`. `CalendarBlocks` and
+    `FetchCalendars` keep their names.
+  - **`pannier/agents`**: `pannier.Agents` → `agents.Config` (so
+    `Config.Agents: &agents.Config{…}`), `DefaultAgentsPath` → `agents.DefaultPath`, and the
+    six `DefaultAgent…` limits → `agents.DefaultCallsPerMinute`, `DefaultWritesPerMinute`,
+    `DefaultWritesPerDay`, `DefaultMaxUpload`, `DefaultMaxResult`, `DefaultCallTimeout`.
+    `ServeStdio` keeps its name.
+
+  To upgrade, rewrite the site strings with `gofmt -r` and `goimports` (`go fix` leaves the
+  nested `pannier.Strings(pannier.String(…))` alone), then run `go fix -inline ./...` for the
+  rest, write `menus.Localized` and `sitestrings.Long` for the two variables if any remain,
+  and regenerate Go types with `go run . pannier:generate --go content/types_gen.go`: until
+  then `pannier:generate --go --check` fails. [docs/upgrading.md](docs/upgrading.md#moved-names)
+  has the commands.
 
 ### Fixed
 

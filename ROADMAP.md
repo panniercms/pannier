@@ -895,9 +895,10 @@ Done so far:
 Released as v0.4.0 on 2026-12-19. Left for later: a full Stripe example once it has run
 against a Stripe test account, partial refunds, and payments that were imported.
 
-## 0.5 (planned)
+## 0.5 (released 2026-12-20)
 
-Chosen by the owner on 2026-12-20:
+The first three steps of splitting the root package, and creating a record from a timeline's
+free days. Chosen by the owner on 2026-12-20:
 
 - **Split the root package**, the first steps of the item under Before 1.0
   ([ADR 0054](docs/adr/0054-split-the-root-package.md), accepted 2026-12-20): steps 1–3
@@ -929,6 +930,9 @@ Done so far:
   the grid for the keyboard, the prompt, a bar's card, the agenda's New button, dates and
   date-times in `prefill[…]` with the **Filled in** mark, and refusals that write their
   dates in the person's locale ([docs/applications.md](docs/applications.md#views)).
+
+Released as v0.5.0 on 2026-12-20. The old names stay as deprecated aliases until 0.6, which
+removes them; steps 4 to 6 of the split (seo, webhooks, forms) are left for later.
 
 ## Before 1.0
 

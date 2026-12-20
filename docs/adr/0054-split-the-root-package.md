@@ -529,3 +529,7 @@ here with types alone). Nothing generated changed. The architecture test's core 
 - **Section 6's row says the root files are calendars.go, agents.go and pannier.go**, and
   `agents_internal_test.go` and `cachetables_test.go` too, as the "root tests" in the
   group table say. Starters had no call site, as measured.
+
+## Note, 2026-12-20: 0.5 released
+
+Steps 1 to 3 shipped in v0.5.0. Their old names go in 0.6; steps 4 to 6 come later.
