@@ -94,7 +94,14 @@ test('imports: blocked dates on the timeline, a failed fetch and a refused addre
     await timeline(page, room.id, '2031-10-06');
     const blocked = page.locator('[data-blocked]');
     await expect(blocked).toHaveCount(2);
-    await expect(blocked.first()).toHaveText(/Blocked: Moorland Stays\s*Oct 9 – 12/);
+    await expect(blocked.first()).toHaveText('Blocked: Moorland Stays');
+    // The bar is drawn for the eye; each blocked day is a cell that says so.
+    for (const day of ['Thursday, October 9', 'Friday, October 10', 'Saturday, October 11']) {
+        await expect(page.getByRole('gridcell', { name: `${room.name}, ${day}, blocked: Moorland Stays` })).toHaveCount(
+            1,
+        );
+    }
+    await expect(page.getByRole('gridcell', { name: `${room.name}, Sunday, October 12, free` })).toHaveCount(1);
     await expect(blocked.first()).toHaveCSS('grid-column-start', '4');
     await expect(blocked.first()).toHaveCSS('grid-column-end', '7');
     await expect(page.getByText('Blocked by an imported calendar')).toBeVisible();
