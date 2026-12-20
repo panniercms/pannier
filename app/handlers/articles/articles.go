@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 
 	"app/content"
@@ -78,13 +79,13 @@ func Index(r *web.Request) *web.Response {
 	if locale != pannier.From(r).Registry().DefaultLocale() {
 		path = strings.TrimPrefix(path, "/"+locale)
 	}
-	seo, err := pannier.From(r).Site().SEOPage(r, pannier.SEOPage{
+	meta, err := pannier.From(r).Site().SEOPage(r, seo.Page{
 		Title: title, Path: path, Locale: locale, Locales: site.Locales(r),
 	})
 	if err != nil {
 		return web.Fail(err)
 	}
-	layout, err := site.NewLayout(r, seo, false)
+	layout, err := site.NewLayout(r, meta, false)
 	if err != nil {
 		return web.Fail(err)
 	}

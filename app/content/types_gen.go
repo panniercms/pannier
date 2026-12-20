@@ -10,6 +10,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/richtext"
+	"github.com/panniercms/pannier/seo"
 )
 
 // Author is a record of the authors collection.
@@ -56,8 +57,8 @@ type Article struct {
 	URL string `json:"_url,omitempty"`
 	// SEO is the record's metadata for search engines, which a read of one
 	// record fills. Render it with {{seo .SEO}}.
-	SEO   *pannier.SEO `json:"_seo,omitempty"`
-	Title string       `json:"title"`
+	SEO   *seo.Meta `json:"_seo,omitempty"`
+	Title string    `json:"title"`
 	// Used in the article's URL. Leave empty to make one from the title.
 	Slug string `json:"slug"`
 	// Shown at the top of the article and when it is shared.
@@ -144,8 +145,8 @@ type Page struct {
 	Breadcrumbs []pannier.Breadcrumb `json:"_breadcrumbs,omitempty"`
 	// SEO is the record's metadata for search engines, which a read of one
 	// record fills. Render it with {{seo .SEO}}.
-	SEO   *pannier.SEO `json:"_seo,omitempty"`
-	Title string       `json:"title"`
+	SEO   *seo.Meta `json:"_seo,omitempty"`
+	Title string    `json:"title"`
 	// Used in the page's URL, after its parent's. Leave empty to make one from
 	// the title.
 	Slug     string             `json:"slug"`

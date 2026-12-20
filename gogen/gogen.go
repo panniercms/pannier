@@ -60,6 +60,7 @@ const (
 	pannierImport  = "github.com/panniercms/pannier"
 	menusImport    = "github.com/panniercms/pannier/menus"
 	richtextImport = "github.com/panniercms/pannier/richtext"
+	seoImport      = "github.com/panniercms/pannier/seo"
 )
 
 // Header is the first line of a generated file. Go tools, and
@@ -91,7 +92,7 @@ func Generate(reg *schema.Registry, opts Options) ([]byte, error) {
 		}
 	}
 	out.WriteString("\n")
-	for _, path := range []string{pannierImport, menusImport, richtextImport} {
+	for _, path := range []string{pannierImport, menusImport, richtextImport, seoImport} {
 		if g.imports[path] {
 			fmt.Fprintf(&out, "\t%q\n", path)
 		}
@@ -149,7 +150,8 @@ func (g *gen) record(c *schema.Collection) {
 	}
 	if c.SEO != nil {
 		comment(b, "\t", "SEO is the record's metadata for search engines, which a read of one record fills. Render it with {{seo .SEO}}.")
-		b.WriteString("\tSEO *pannier.SEO `json:\"_seo,omitempty\"`\n")
+		b.WriteString("\tSEO *seo.Meta `json:\"_seo,omitempty\"`\n")
+		g.imports[seoImport] = true
 		reserved = append(reserved, "SEO")
 	}
 	if c.Name == g.menus && g.menus != "" {

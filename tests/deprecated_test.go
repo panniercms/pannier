@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/panniercms/pannier"
@@ -13,6 +15,7 @@ import (
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/sitestrings"
 )
 
@@ -155,5 +158,60 @@ func TestDeprecatedAgentsNamesStillWork(t *testing.T) {
 	res, err := testkit.Connect(t, client, token, "").ListTools(context.Background(), nil)
 	if err != nil || len(res.Tools) == 0 {
 		t.Errorf("ListTools = %v, %v; want the agent tools", res, err)
+	}
+}
+
+// Step 4: search engines.
+func TestDeprecatedSEONamesStillWork(t *testing.T) {
+	// The checks keep their names, which Site.Checks and the admin use.
+	for old, want := range map[string]string{
+		pannier.CheckTitle: "title", pannier.CheckDuplicateTitle: "duplicate_title",
+		pannier.CheckDuplicateDescription: "duplicate_description", pannier.CheckDescription: "description",
+		pannier.CheckShareImage: "share_image", pannier.CheckAltText: "alt_text", pannier.CheckHidden: "hidden",
+		pannier.CheckCanonical: "canonical", pannier.CheckURLChange: "url_change", pannier.CheckSameURL: "same_url",
+	} {
+		if old != want {
+			t.Errorf("check %q, want %q", old, want)
+		}
+	}
+	if !slices.Equal(pannier.SEOChecks, seo.Checks) || len(pannier.SEOChecks) != 10 || pannier.SEOChecks[0] != seo.CheckTitle {
+		t.Errorf("SEOChecks = %v, want %v", pannier.SEOChecks, seo.Checks)
+	}
+
+	// The types are the new ones, and write the same JSON.
+	old := pannier.SEO{
+		Title: "Hello", Robots: "index, follow",
+		Image:      &pannier.SEOImage{URL: "https://example.com/a.jpg", Width: 1200, Height: 630},
+		Alternates: []pannier.SEOAlternate{{HrefLang: "en", URL: "https://example.com/"}},
+		OG:         pannier.SEOOpenGraph{Type: "website", Title: "Hello"},
+		Twitter:    pannier.SEOTwitter{Card: "summary_large_image"},
+	}
+	current := func(m seo.Meta) seo.Meta { return m }(old)
+	a, errA := json.Marshal(old)
+	b, errB := json.Marshal(current)
+	if errA != nil || errB != nil || string(a) != string(b) || !strings.Contains(string(a), `"description":null`) {
+		t.Errorf("SEO JSON = %s, %v; seo.Meta JSON = %s, %v", a, errA, b, errB)
+	}
+	site := pannier.SiteSEO{Name: "Gazette", Verification: []pannier.SEOMeta{{Name: "google-site-verification", Content: "abc"}}}
+	if b, err := json.Marshal(func(m seo.SiteMeta) seo.SiteMeta { return m }(site)); err != nil || !strings.Contains(string(b), `"url":null`) || !strings.Contains(string(b), `"verification":[{"name":"google-site-verification","content":"abc"}]`) {
+		t.Errorf("SiteSEO JSON = %s, %v", b, err)
+	}
+
+	// A site that still writes the old names reads its metadata, and
+	// still turns a check off by its old name.
+	client, cms := newApp(t, func(cfg *pannier.Config) {
+		withSEO(cfg)
+		cfg.Site.Checks = map[string]bool{pannier.CheckDescription: false}
+	}, nil)
+	ctx := context.WithoutCancel(client.Context())
+	var page *pannier.SEO
+	page, err := cms.Site().SEOPage(ctx, pannier.SEOPage{Title: "Articles", Path: "/articles"})
+	if err != nil || page.Canonical != "https://example.com/articles" || page.Title != "Articles" {
+		t.Errorf("SEOPage = %+v, %v", page, err)
+	}
+	var meta pannier.SiteSEO
+	meta, err = cms.SiteSEO(ctx, "")
+	if err != nil || meta.URL != "https://example.com/" {
+		t.Errorf("SiteSEO = %+v, %v", meta, err)
 	}
 }

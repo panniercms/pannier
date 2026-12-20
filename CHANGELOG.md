@@ -8,6 +8,27 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Deprecated
+
+- Nineteen search engine names moved out of the root package into `pannier/seo`, beside the
+  JSON-LD types, step 4 of splitting it ([ADR 0054](docs/adr/0054-split-the-root-package.md)).
+  The old names still work in this release, as deprecated aliases, and go in 0.7. Nothing a
+  visitor, an editor or the REST API sees changes: `_seo` and `GET /api/v1/seo/site` write
+  the same JSON, and `{{seo}}`, `{{jsonld}}` and the checks' names and messages stay as they
+  are.
+  - **`pannier/seo`**: `pannier.SEO` → `seo.Meta`, `SiteSEO` → `seo.SiteMeta`, `SEOMeta` →
+    `seo.MetaTag`, `SEOPage` → `seo.Page`, `SEOImage` → `seo.Image`, `SEOAlternate` →
+    `seo.Alternate`, `SEOOpenGraph` → `seo.OpenGraph`, `SEOTwitter` → `seo.Twitter`,
+    `SEOChecks` → `seo.Checks`, and the ten `Check…` names → the same names in `seo`
+    (`seo.CheckTitle` …). `Content.SEOPage` and `Pannier.SiteSEO` keep their names and take
+    and return the new types; `SharePreset` stays in the root.
+
+  To upgrade, run `go fix -inline ./...`, write `seo.Checks` for the variable if it remains,
+  rename a variable called `seo` where `go fix` imported the package as `seo0`, and
+  regenerate Go types with `go run . pannier:generate --go content/types_gen.go`, which now
+  writes `SEO *seo.Meta`: until then `pannier:generate --go --check` fails.
+  [docs/upgrading.md](docs/upgrading.md#moved-names) has the commands.
+
 ## [0.5.0] - 2026-12-20
 
 Starters: what changed in them since v0.4.0 is `git diff v0.4.0 v0.5.0 -- starters/`.

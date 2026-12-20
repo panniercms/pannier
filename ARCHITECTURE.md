@@ -62,6 +62,11 @@ agents    The agent tools' settings (ADR 0039; moved from the root by
           ADR 0054, step 3): Config, which Config.Agents takes, DefaultPath
           and the limits' defaults. Standard library only; the root serves
           the tools (agents.go, agents_tools.go, ServeStdio).
+seo       Search engine metadata (ADR 0033; moved from the root by ADR 0054,
+          step 4): Meta (a record's _seo), SiteMeta, MetaTag, Page and the
+          checks' names, beside the JSON-LD types. Standard library only, and
+          schema imports it; the root fills it (seo*.go, Content.SEOPage,
+          Pannier.SiteSEO, {{seo}}, the checks).
           ── the core above does not import Laravel Go's HTTP layer ──
 pannier    (root) The Laravel Go package: the public API and the glue that wires
           the implementations in internal/. Register wires migrations,
@@ -325,7 +330,7 @@ through the root package ([ADR 0030](docs/adr/0030-local-api-and-hooks.md),
   and which fields each needs, reads those fields too, and calls it after a top-level
   `Get` or `List`, never in a write. The root package's `computed.go` implements it:
   `_url` from `Config.Site` (`site.go`) and `_seo` from `Collection.SEO` and the site's
-  defaults (`seo.go`, `{{seo}}` in `seo_head.go`), and `_menu` on the records of
+  defaults (`seo.go`, a `*seo.Meta`; `{{seo}}` in `seo_head.go`), and `_menu` on the records of
   `menus.Collection()` (package `menus`; the glue in `menus.go`, the collection in
   `internal/menus`), built from entries whose links the store resolved for the reader
   first. The admin's Search engines card runs the same code on the unsaved form:

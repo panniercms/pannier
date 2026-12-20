@@ -76,7 +76,7 @@ func (g *Pannier) llmsCollections(ctx context.Context, p access.Principal) ([]ll
 // APP_NAME, else its host) and description, then a section per collection
 // with pages, in the default locale first and then a section per other
 // locale, as the sitemap lists them.
-func (g *Pannier) llmsTxt(ctx context.Context, p access.Principal, site SiteSEO, collections []llmsCollection) ([]byte, error) {
+func (g *Pannier) llmsTxt(ctx context.Context, p access.Principal, site siteDefaults, collections []llmsCollection) ([]byte, error) {
 	var b strings.Builder
 	name := site.Name
 	if name == "" {

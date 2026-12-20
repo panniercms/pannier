@@ -114,6 +114,13 @@ it once more so the import joins Pannier's group.
 | `pannier.DefaultAgentMaxUpload` | `agents.DefaultMaxUpload` | 0.5 |
 | `pannier.DefaultAgentMaxResult` | `agents.DefaultMaxResult` | 0.5 |
 | `pannier.DefaultAgentCallTimeout` | `agents.DefaultCallTimeout` | 0.5 |
+| `pannier.SEO` | `seo.Meta` | 0.6 |
+| `pannier.SiteSEO` | `seo.SiteMeta` | 0.6 |
+| `pannier.SEOMeta` | `seo.MetaTag` | 0.6 |
+| `pannier.SEOPage` (`Site().SEOPage(r, pannier.SEOPage{…})`) | `seo.Page` (`Site().SEOPage(r, seo.Page{…})`) | 0.6 |
+| `pannier.SEOImage`, `SEOAlternate`, `SEOOpenGraph`, `SEOTwitter` | `seo.Image`, `seo.Alternate`, `seo.OpenGraph`, `seo.Twitter` | 0.6 |
+| `pannier.SEOChecks` (a variable) | `seo.Checks` | 0.6 |
+| `pannier.CheckTitle`, `CheckDuplicateTitle`, `CheckDuplicateDescription`, `CheckDescription`, `CheckShareImage`, `CheckAltText`, `CheckHidden`, `CheckCanonical`, `CheckURLChange`, `CheckSameURL` | the same names in `seo` (`seo.CheckTitle` …) | 0.6 |
 
 **Site strings need `gofmt -r` first.** `go fix` cannot rewrite a call inside another call
 it rewrites, as in `pannier.Strings(pannier.String(…), …)`. While a package has one, it
@@ -131,6 +138,12 @@ go fix -inline ./...
 
 `go fix -inline -diff ./...` exits with 1 while anything is left, even where it can show
 no diff.
+
+**A variable named `seo`.** Code that keeps a page's metadata in a variable called `seo`,
+as in `seo, err := cms.Site().SEOPage(r, pannier.SEOPage{…})`, hides package `seo`.
+Where that matters, `go fix` imports the package a second time as `seo0`. Rename the
+variable (to `meta`, say) and drop the `seo0` import. `pannier.SEOChecks` is a variable,
+so `go fix` leaves it alone: `gofmt -w -r 'pannier.SEOChecks -> seo.Checks' .`.
 
 ## Rolling back
 

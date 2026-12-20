@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -198,8 +199,8 @@ func checkSite(reg *schema.Registry, site Site) (map[string]*route, error) {
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(site.Checks)) {
-		if !slices.Contains(SEOChecks, name) {
-			return nil, fmt.Errorf("pannier: Site.Checks names %q, which is not a check; use one of %s", name, strings.Join(SEOChecks, ", "))
+		if !slices.Contains(seo.Checks, name) {
+			return nil, fmt.Errorf("pannier: Site.Checks names %q, which is not a check; use one of %s", name, strings.Join(seo.Checks, ", "))
 		}
 	}
 	routes := map[string]*route{}
@@ -318,7 +319,7 @@ func (rt *route) describe() string {
 // checksOff lists the editor's checks Site.Checks turns off.
 func (g *Pannier) checksOff() []string {
 	var off []string
-	for _, name := range SEOChecks {
+	for _, name := range seo.Checks {
 		if !g.checkOn(name) {
 			off = append(off, name)
 		}

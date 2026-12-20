@@ -16,6 +16,7 @@ import (
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/seo"
 )
 
 // Search engines, phase 4 (ADR 0033): the editor's checks, the fallbacks
@@ -145,55 +146,55 @@ func TestSEOChecks(t *testing.T) {
 	}
 
 	t.Run("title", func(t *testing.T) {
-		if a := fresh(with(map[string]any{"title": ""})); !hasCheck(a, pannier.CheckTitle) {
+		if a := fresh(with(map[string]any{"title": ""})); !hasCheck(a, seo.CheckTitle) {
 			t.Errorf("no title: %v", a["checks"])
 		}
 	})
 
 	t.Run("duplicate titles per locale", func(t *testing.T) {
-		if a := fresh(with(map[string]any{"title": "Hello"})); !hasCheck(a, pannier.CheckDuplicateTitle, "Hello") {
+		if a := fresh(with(map[string]any{"title": "Hello"})); !hasCheck(a, seo.CheckDuplicateTitle, "Hello") {
 			t.Errorf("the same title: %v", a["checks"])
 		}
 		// A title written to give what the template gives another page.
-		if a := fresh(with(map[string]any{"seo_title": "Hello · Gazette"})); !hasCheck(a, pannier.CheckDuplicateTitle, "Hello") {
+		if a := fresh(with(map[string]any{"seo_title": "Hello · Gazette"})); !hasCheck(a, seo.CheckDuplicateTitle, "Hello") {
 			t.Errorf("the template's title written by hand: %v", a["checks"])
 		}
-		if a := fresh(with(map[string]any{"seo_title": "Written by hand"})); !hasCheck(a, pannier.CheckDuplicateTitle, "Second") {
+		if a := fresh(with(map[string]any{"seo_title": "Written by hand"})); !hasCheck(a, seo.CheckDuplicateTitle, "Second") {
 			t.Errorf("the same written title: %v", a["checks"])
 		}
 		// German has Hallo, not Hello; French has no translation of it.
-		if a := in("de", with(map[string]any{"title": "Hallo"})); !hasCheck(a, pannier.CheckDuplicateTitle, "Hallo") {
+		if a := in("de", with(map[string]any{"title": "Hallo"})); !hasCheck(a, seo.CheckDuplicateTitle, "Hallo") {
 			t.Errorf("the same German title: %v", a["checks"])
 		}
 		for _, c := range []struct{ locale, title string }{{"de", "Hello"}, {"fr", "Hello"}, {"en", "Hallo"}} {
-			if a := in(c.locale, with(map[string]any{"title": c.title})); hasCheck(a, pannier.CheckDuplicateTitle) {
+			if a := in(c.locale, with(map[string]any{"title": c.title})); hasCheck(a, seo.CheckDuplicateTitle) {
 				t.Errorf("%s %q is not a duplicate there: %v", c.locale, c.title, a["checks"])
 			}
 		}
 		// The page itself is not its own duplicate.
-		if a := seoAsk(t, b, "posts", map[string]any{"id": hello, "values": map[string]any{}}); hasCheck(a, pannier.CheckDuplicateTitle) {
+		if a := seoAsk(t, b, "posts", map[string]any{"id": hello, "values": map[string]any{}}); hasCheck(a, seo.CheckDuplicateTitle) {
 			t.Errorf("the page against itself: %v", a["checks"])
 		}
 	})
 
 	t.Run("description", func(t *testing.T) {
-		if a := fresh(with(map[string]any{"summary": ""})); !hasCheck(a, pannier.CheckDescription, "Search description") {
+		if a := fresh(with(map[string]any{"summary": ""})); !hasCheck(a, seo.CheckDescription, "Search description") {
 			t.Errorf("no description: %v", a["checks"])
 		}
-		if a := fresh(with(map[string]any{"summary": "", "seo_description": "Written."})); hasCheck(a, pannier.CheckDescription) {
+		if a := fresh(with(map[string]any{"summary": "", "seo_description": "Written."})); hasCheck(a, seo.CheckDescription) {
 			t.Errorf("a written description: %v", a["checks"])
 		}
 	})
 
 	t.Run("duplicate descriptions", func(t *testing.T) {
-		if a := fresh(with(map[string]any{"seo_description": "The same words."})); !hasCheck(a, pannier.CheckDuplicateDescription, "Hello") {
+		if a := fresh(with(map[string]any{"seo_description": "The same words."})); !hasCheck(a, seo.CheckDuplicateDescription, "Hello") {
 			t.Errorf("the same description: %v", a["checks"])
 		}
 		// From the summary another page falls back to.
-		if a := fresh(with(map[string]any{"summary": "Shared words."})); !hasCheck(a, pannier.CheckDuplicateDescription, "Second") {
+		if a := fresh(with(map[string]any{"summary": "Shared words."})); !hasCheck(a, seo.CheckDuplicateDescription, "Second") {
 			t.Errorf("the same summary: %v", a["checks"])
 		}
-		if a := in("de", with(map[string]any{"seo_description": "The same words."})); hasCheck(a, pannier.CheckDuplicateDescription) {
+		if a := in("de", with(map[string]any{"seo_description": "The same words."})); hasCheck(a, seo.CheckDuplicateDescription) {
 			t.Errorf("an English description is not a German duplicate: %v", a["checks"])
 		}
 	})
@@ -207,7 +208,7 @@ func TestSEOChecks(t *testing.T) {
 			{small["id"], []string{"400 by"}},
 			{noAlt["id"], []string{"alt text"}},
 		} {
-			if a := fresh(with(map[string]any{"cover": c.cover})); !hasCheck(a, pannier.CheckShareImage, c.words...) {
+			if a := fresh(with(map[string]any{"cover": c.cover})); !hasCheck(a, seo.CheckShareImage, c.words...) {
 				t.Errorf("cover %v: %v", c.cover, a["checks"])
 			}
 		}
@@ -236,10 +237,10 @@ func TestSEOChecks(t *testing.T) {
 			}
 			return seoAsk(t, b, "posts", map[string]any{"id": r["id"], "values": map[string]any{}})
 		}
-		if a := saved(image(noAlt["id"], nil)); !hasCheck(a, pannier.CheckAltText, "Body", "decorative") {
+		if a := saved(image(noAlt["id"], nil)); !hasCheck(a, seo.CheckAltText, "Body", "decorative") {
 			t.Errorf("an image without alt text: %v", a["checks"])
 		}
-		if a := fresh(with(map[string]any{"cover": noAlt["id"]})); !hasCheck(a, pannier.CheckAltText, "Cover", "media library") {
+		if a := fresh(with(map[string]any{"cover": noAlt["id"]})); !hasCheck(a, seo.CheckAltText, "Cover", "media library") {
 			t.Errorf("a media field's image without alt text: %v", a["checks"])
 		}
 		for _, c := range []struct {
@@ -251,7 +252,7 @@ func TestSEOChecks(t *testing.T) {
 			{"marked decorative in the admin", decorative(noAlt["id"])},
 			{"the library's alt text", image(big["id"], nil)},
 		} {
-			if a := saved(c.body); hasCheck(a, pannier.CheckAltText) {
+			if a := saved(c.body); hasCheck(a, seo.CheckAltText) {
 				t.Errorf("%s: %v", c.name, a["checks"])
 			}
 		}
@@ -259,10 +260,10 @@ func TestSEOChecks(t *testing.T) {
 		// Through the admin's requests, which turn "" into null: the
 		// unsaved values pass with decorative: true, and a save through the
 		// admin stores alt "", so the saved page passes too.
-		if a := fresh(with(map[string]any{"body": decorative(noAlt["id"])})); hasCheck(a, pannier.CheckAltText) {
+		if a := fresh(with(map[string]any{"body": decorative(noAlt["id"])})); hasCheck(a, seo.CheckAltText) {
 			t.Errorf("unsaved decorative image: %v", a["checks"])
 		}
-		if a := fresh(with(map[string]any{"body": image(noAlt["id"], "")})); !hasCheck(a, pannier.CheckAltText) {
+		if a := fresh(with(map[string]any{"body": image(noAlt["id"], "")})); !hasCheck(a, seo.CheckAltText) {
 			t.Errorf("an empty alt sent by the admin should arrive as null: %v", a["checks"])
 		}
 		r, err := posts.Create(ctx, with(map[string]any{"title": "Images by the admin"}))
@@ -280,7 +281,7 @@ func TestSEOChecks(t *testing.T) {
 		if !strings.Contains(string(body), `"alt":""`) || strings.Contains(string(body), "decorative") {
 			t.Errorf("saved through the admin: %s", body)
 		}
-		if a := seoAsk(t, b, "posts", map[string]any{"id": id, "values": map[string]any{}}); hasCheck(a, pannier.CheckAltText) {
+		if a := seoAsk(t, b, "posts", map[string]any{"id": id, "values": map[string]any{}}); hasCheck(a, seo.CheckAltText) {
 			t.Errorf("saved decorative image: %v", a["checks"])
 		}
 
@@ -304,44 +305,44 @@ func TestSEOChecks(t *testing.T) {
 	})
 
 	t.Run("hidden", func(t *testing.T) {
-		if a := fresh(with(map[string]any{"seo_noindex": true})); !hasCheck(a, pannier.CheckHidden, "Once published", "Hide from search engines") {
+		if a := fresh(with(map[string]any{"seo_noindex": true})); !hasCheck(a, seo.CheckHidden, "Once published", "Hide from search engines") {
 			t.Errorf("a draft that will be hidden: %v", a["checks"])
 		}
-		if a := seoAsk(t, b, "posts", map[string]any{"id": hello, "values": map[string]any{"seo_noindex": true}}); !hasCheck(a, pannier.CheckHidden, "is published") {
+		if a := seoAsk(t, b, "posts", map[string]any{"id": hello, "values": map[string]any{"seo_noindex": true}}); !hasCheck(a, seo.CheckHidden, "is published") {
 			t.Errorf("a published page hidden: %v", a["checks"])
 		}
 	})
 
 	t.Run("canonical", func(t *testing.T) {
-		if a := fresh(with(map[string]any{"seo_canonical": "https://elsewhere.example/a"})); !hasCheck(a, pannier.CheckCanonical, "https://elsewhere.example/a") {
+		if a := fresh(with(map[string]any{"seo_canonical": "https://elsewhere.example/a"})); !hasCheck(a, seo.CheckCanonical, "https://elsewhere.example/a") {
 			t.Errorf("canonical elsewhere: %v", a["checks"])
 		}
-		if a := fresh(with(map[string]any{"slug": "unique", "seo_canonical": "https://example.com/posts/unique"})); hasCheck(a, pannier.CheckCanonical) {
+		if a := fresh(with(map[string]any{"slug": "unique", "seo_canonical": "https://example.com/posts/unique"})); hasCheck(a, seo.CheckCanonical) {
 			t.Errorf("canonical at itself: %v", a["checks"])
 		}
 	})
 
 	t.Run("url change", func(t *testing.T) {
 		a := seoAsk(t, b, "posts", map[string]any{"id": hello, "values": map[string]any{"slug": "moved"}})
-		if !hasCheck(a, pannier.CheckURLChange, "/posts/hello", "/posts/moved", "adds a redirect") {
+		if !hasCheck(a, seo.CheckURLChange, "/posts/hello", "/posts/moved", "adds a redirect") {
 			t.Errorf("a moved page: %v", a["checks"])
 		}
-		if a := seoAsk(t, b, "posts", map[string]any{"id": hello, "values": map[string]any{"title": "Hello again"}}); hasCheck(a, pannier.CheckURLChange) {
+		if a := seoAsk(t, b, "posts", map[string]any{"id": hello, "values": map[string]any{"title": "Hello again"}}); hasCheck(a, seo.CheckURLChange) {
 			t.Errorf("a page that stays: %v", a["checks"])
 		}
 	})
 
 	t.Run("same url", func(t *testing.T) {
-		if a := fresh(with(map[string]any{"slug": "hello"})); !hasCheck(a, pannier.CheckSameURL, "Hello", "/posts/hello") {
+		if a := fresh(with(map[string]any{"slug": "hello"})); !hasCheck(a, seo.CheckSameURL, "Hello", "/posts/hello") {
 			t.Errorf("another page's address: %v", a["checks"])
 		}
 		if _, err := sys.Collection("redirects").Create(ctx, map[string]any{"from": "/posts/old", "to": "/elsewhere"}); err != nil {
 			t.Fatal(err)
 		}
-		if a := fresh(with(map[string]any{"slug": "old"})); !hasCheck(a, pannier.CheckSameURL, "/posts/old") {
+		if a := fresh(with(map[string]any{"slug": "old"})); !hasCheck(a, seo.CheckSameURL, "/posts/old") {
 			t.Errorf("a redirect's address: %v", a["checks"])
 		}
-		if a := fresh(with(map[string]any{"slug": "unique"})); hasCheck(a, pannier.CheckSameURL) {
+		if a := fresh(with(map[string]any{"slug": "unique"})); hasCheck(a, seo.CheckSameURL) {
 			t.Errorf("a free address: %v", a["checks"])
 		}
 	})
@@ -369,11 +370,11 @@ func publishPost(t *testing.T, ctx context.Context, posts *pannier.Query, locale
 func TestSiteChecksTurnChecksOff(t *testing.T) {
 	client, _ := newApp(t, func(cfg *pannier.Config) {
 		withChecks(cfg)
-		cfg.Site.Checks = map[string]bool{pannier.CheckDescription: false, pannier.CheckShareImage: true}
+		cfg.Site.Checks = map[string]bool{seo.CheckDescription: false, seo.CheckShareImage: true}
 	}, nil)
 	b := browser(t, client, "ada@example.com", "admin")
 	a := seoAsk(t, b, "posts", map[string]any{"values": map[string]any{"title": "Bare"}})
-	if hasCheck(a, pannier.CheckDescription) || !hasCheck(a, pannier.CheckShareImage) {
+	if hasCheck(a, seo.CheckDescription) || !hasCheck(a, seo.CheckShareImage) {
 		t.Fatalf("with description off: %v", a["checks"])
 	}
 
@@ -447,7 +448,7 @@ func TestSEOSuggestionsAndSocialFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := r[pannier.SEOKey].(*pannier.SEO)
+	s := r[pannier.SEOKey].(*seo.Meta)
 	if s.Title != "Hello · Gazette" || s.Description != "In short: Boats." || s.OG.Title != "Look at this" || s.OG.Description != "Boats, again." {
 		t.Fatalf("with social fields: %+v", s)
 	}
@@ -529,14 +530,14 @@ func TestSEOChecksFollowFieldRules(t *testing.T) {
 	if f, _ := fallbacks["seo_title"].(map[string]any); f == nil || f["suggest"] != false {
 		t.Errorf("a read-only field is offered a suggestion: %v", fallbacks["seo_title"])
 	}
-	seo := a["seo"].(map[string]any)
+	meta := a["seo"].(map[string]any)
 	if strings.Contains(roundTripString(t, a), "secret") || strings.Contains(roundTripString(t, a), "Secret") {
 		t.Errorf("hidden values reach the answer: %v", a)
 	}
-	if seo["title"] == "Forced" {
-		t.Errorf("a read-only field took the posted value: %v", seo)
+	if meta["title"] == "Forced" {
+		t.Errorf("a read-only field took the posted value: %v", meta)
 	}
-	if hasCheck(a, pannier.CheckDescription) || hasCheck(a, pannier.CheckDuplicateDescription) {
+	if hasCheck(a, seo.CheckDescription) || hasCheck(a, seo.CheckDuplicateDescription) {
 		t.Errorf("checks on hidden fields: %v", a["checks"])
 	}
 }
@@ -556,7 +557,7 @@ func TestDoctorListsRoutes(t *testing.T) {
 	client, _ := newApp(t, func(cfg *pannier.Config) {
 		withChecks(cfg)
 		cfg.Site.Routes["posts"] = pannier.Route{Path: "/posts/{slug}", Title: func(context.Context, pannier.RouteInput) string { return "" }}
-		cfg.Site.Checks = map[string]bool{pannier.CheckSameURL: false}
+		cfg.Site.Checks = map[string]bool{seo.CheckSameURL: false}
 	}, nil)
 	client.Command("pannier:doctor").
 		AssertOutputContains("route posts").

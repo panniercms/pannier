@@ -104,7 +104,7 @@ func TestStructuredData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := r[pannier.SEOKey].(*pannier.SEO)
+	s := r[pannier.SEOKey].(*seo.Meta)
 	doc := jsonld(t, s.JSONLD)
 	if doc["@context"] != "https://schema.org" || doc["@type"] != "BlogPosting" ||
 		doc["headline"] != "The engine </script><!--" || doc["description"] != "On Babbage's engine." ||
@@ -142,7 +142,7 @@ func TestStructuredData(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, _ = cms.Site().Collection("stories").Get(ctx, id)
-	if d, _ := jsonld(t, r[pannier.SEOKey].(*pannier.SEO).JSONLD)["datePublished"].(string); !strings.HasPrefix(d, time.Now().UTC().Format("2006-01-02")) && !strings.HasPrefix(d, time.Now().Format("2006-01-02")) {
+	if d, _ := jsonld(t, r[pannier.SEOKey].(*seo.Meta).JSONLD)["datePublished"].(string); !strings.HasPrefix(d, time.Now().UTC().Format("2006-01-02")) && !strings.HasPrefix(d, time.Now().Format("2006-01-02")) {
 		t.Errorf("datePublished without a date = %q", d)
 	}
 
@@ -163,21 +163,21 @@ func TestStructuredData(t *testing.T) {
 
 	// A page that is not a record: the home page gets the site's nodes,
 	// and any page what it describes itself.
-	page, err := cms.Site().SEOPage(ctx, pannier.SEOPage{Path: "/?page=2"})
+	page, err := cms.Site().SEOPage(ctx, seo.Page{Path: "/?page=2"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if g, _ := jsonld(t, page.JSONLD)["@graph"].([]any); len(g) != 2 {
 		t.Fatalf("home page jsonld = %s", page.JSONLD)
 	}
-	page, err = cms.Site().SEOPage(ctx, pannier.SEOPage{Path: "/people/ada", Title: "Ada", JSONLD: []any{map[string]any{"@type": "Person", "name": "Ada"}}})
+	page, err = cms.Site().SEOPage(ctx, seo.Page{Path: "/people/ada", Title: "Ada", JSONLD: []any{map[string]any{"@type": "Person", "name": "Ada"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if d := jsonld(t, page.JSONLD); d["@type"] != "Person" || d["@context"] != "https://schema.org" {
 		t.Fatalf("author page jsonld = %s", page.JSONLD)
 	}
-	page, _ = cms.Site().SEOPage(ctx, pannier.SEOPage{Path: "/stories"})
+	page, _ = cms.Site().SEOPage(ctx, seo.Page{Path: "/stories"})
 	if page.JSONLD != nil {
 		t.Fatalf("a list has no jsonld: %s", page.JSONLD)
 	}
@@ -226,7 +226,7 @@ func TestStructuredDataNamesOnlyAuthorsTheReaderReads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if author, _ := jsonld(t, r[pannier.SEOKey].(*pannier.SEO).JSONLD)["author"].(map[string]any); author["name"] != "Ada Lovelace" {
+	if author, _ := jsonld(t, r[pannier.SEOKey].(*seo.Meta).JSONLD)["author"].(map[string]any); author["name"] != "Ada Lovelace" {
 		t.Fatalf("the site's author = %v", author)
 	}
 	res := client.GetJSON("/api/v1/stories/"+id).AssertOK().AssertJSONPath("_seo.jsonld.@type", "BlogPosting")

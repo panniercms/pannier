@@ -207,7 +207,9 @@ Pannier refuses them at startup otherwise.
 `hreflang` links, Open Graph and Twitter tags, the site's verification tags and the
 structured data (below).
 `html/template` escapes each value for where it goes. It takes a record's `_seo` (a
-`*pannier.SEO` from the local API, or a map from JSON); nil writes nothing.
+`*seo.Meta` from the local API, or a map from JSON); nil writes nothing. The metadata's
+types are in package `seo` (`github.com/panniercms/pannier/seo`): `seo.Meta`, the site's
+`seo.SiteMeta`, and `seo.Page` for the pages below.
 
 A typed read fills `SEO` and `URL` on the generated struct:
 
@@ -220,7 +222,7 @@ layout.SEO = article.SEO
 A page that is not a record, such as a list, gets the site's defaults with `SEOPage`:
 
 ```go
-seo, err := pannier.From(r).Site().SEOPage(r, pannier.SEOPage{
+meta, err := pannier.From(r).Site().SEOPage(r, seo.Page{
 	Title:   "Articles",
 	Path:    "/articles?page=2", // within the locale; makes the canonical URL
 	Locale:  "fr",
@@ -268,7 +270,7 @@ Dates are in RFC 3339 and every address is absolute (media paths are made absolu
 date and an `Author` field that is not a relation.
 
 **The home page.** A record whose `_url` is the site's address in its locale (a route
-`"/"`), a `SEOPage` with `Path: "/"`, and `GET /api/v1/seo/site` get the site's `WebSite`
+`"/"`), a `seo.Page` with `Path: "/"`, and `GET /api/v1/seo/site` get the site's `WebSite`
 and the `Organization` behind it, from the settings single: `SiteSEO.Name`, its logo at
 its own size, and `SameAs`. They are in one `@graph`, the site pointing at the
 organisation by `@id`.
@@ -285,7 +287,7 @@ organisation by `@id`.
 `SEOPage`, or print them in a view:
 
 ```go
-meta, err := pannier.From(r).Site().SEOPage(r, pannier.SEOPage{
+meta, err := pannier.From(r).Site().SEOPage(r, seo.Page{
 	Title: name, Path: path,
 	JSONLD: []any{seo.Thing{"@type": "ProfilePage", "mainEntity": seo.Person{Name: name, URL: url}}},
 })
@@ -669,10 +671,11 @@ collection, which the Public role does not have unless you give it. See
 | `url_change` | publishing (saving, in a collection without drafts) moves the page, and whether a redirect is added (a note) |
 | `same_url` | another page with a pattern route has the same address, or a redirect leaves from it. Routes made by a function or from a tree's paths are not compared |
 
-Turn any check off by name:
+Turn any check off by name. Package `seo` names them (`seo.CheckTitle` …
+`seo.CheckSameURL`), and `seo.Checks` lists them in the editor's order:
 
 ```go
-Site: pannier.Site{Checks: map[string]bool{pannier.CheckDuplicateDescription: false}},
+Site: pannier.Site{Checks: map[string]bool{seo.CheckDuplicateDescription: false}},
 ```
 
 An unknown name is refused at startup; `pannier:doctor` lists the checks turned off. The

@@ -31,7 +31,7 @@ func Home(r *web.Request) *web.Response {
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return failed(r, err)
 	}
-	s, _ := home[pannier.SEOKey].(*pannier.SEO)
+	s, _ := home[pannier.SEOKey].(*seo.Meta)
 	if s == nil {
 		if s, err = seoPage(r, "", "/", false); err != nil {
 			return web.Fail(err)
@@ -124,7 +124,7 @@ func Room(r *web.Request) *web.Response {
 	if err != nil {
 		return failed(r, err)
 	}
-	s, _ := room[pannier.SEOKey].(*pannier.SEO)
+	s, _ := room[pannier.SEOKey].(*seo.Meta)
 	data := RoomPage{Room: room}
 	if data.Layout, err = newLayout(r, s, preview); err != nil {
 		return web.Fail(err)
@@ -175,7 +175,7 @@ func Page(r *web.Request) *web.Response {
 	if err != nil {
 		return failed(r, err)
 	}
-	s, _ := page[pannier.SEOKey].(*pannier.SEO)
+	s, _ := page[pannier.SEOKey].(*seo.Meta)
 	data := PagePage{Page: page}
 	if data.Layout, err = newLayout(r, s, preview); err != nil {
 		return web.Fail(err)

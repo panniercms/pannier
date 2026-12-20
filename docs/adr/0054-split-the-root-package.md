@@ -533,3 +533,39 @@ here with types alone). Nothing generated changed. The architecture test's core 
 ## Note, 2026-12-20: 0.5 released
 
 Steps 1 to 3 shipped in v0.5.0. Their old names go in 0.6; steps 4 to 6 come later.
+
+## Note, 2026-12-20: step 4 (seo) built
+
+`pannier/seo` holds the nineteen names beside the JSON-LD types: `Meta`, `SiteMeta`,
+`MetaTag`, `Page`, `Image`, `Alternate`, `OpenGraph`, `Twitter`, `Checks` and the ten
+`Check…` constants. It still imports only the standard library: the moved types are plain
+structs with their `MarshalJSON`, and the checks' names are strings. The root keeps the old
+names in `deprecated_seo.go` until 0.7, and `SharePreset`, `Content.SEOPage`,
+`Pannier.SiteSEO`, the head, the checks and the JSON-LD glue. `pannier:generate --go`
+writes `SEO *seo.Meta`; the only golden change is `internal/fixture/blog/types_gen.go`, as
+section 7 expected. `_seo`, `GET /api/v1/seo/site`, the OpenAPI and TypeScript goldens and
+the checks' ids and messages do not change. Where the code differed from this record:
+
+- **`SiteSEO` had private fields.** It carried the media IDs of the share image and the logo
+  (`image`, `logo`) until they were resolved. A package below the root cannot keep fields
+  the root sets, so the root wraps the moved type in an unexported `siteDefaults`
+  (`seo.SiteMeta` embedded, with the two IDs), and `Pannier.SiteSEO` returns its
+  `SiteMeta`. No hook was needed, unlike step 1.
+- **A variable named `seo` hides the package.** Handlers in `app/`, the starters and one
+  test kept a page's metadata in a variable called `seo`. Where it hid the package,
+  `go fix` imported it a second time as `seo0` (Journal's `hasLanguage`,
+  `tests/seo_checks_test.go`); elsewhere the code compiled with the variable shadowing the
+  package. Those variables are `meta` now, renamed with a type-checked program rather than
+  by hand. docs/upgrading.md tells sites to do the same.
+- **The `tests` package.** As in steps 2 and 3, `go fix -inline` wrote nothing there while
+  `tests/deprecated_test.go` held its fixes. Setting that one file aside for the run let
+  `go fix` rewrite the four other test files; the file then came back. With it back,
+  `go fix -inline -diff ./...` exits 1 and prints only "1 of 64 fixes skipped" for
+  `tests`, no diff: it does not list `deprecated_test.go` by name, as step 1's note says.
+  The measuring programs show the old names are used only there.
+- **Section 6's row** names seo*.go, site.go, computed.go and gogen.go. `sitemap.go` and
+  `llms.go` changed too (types in their signatures), and the root test
+  `seo_head_test.go`. The starters had 36 call sites, not 33. `SEOChecks` is the only
+  variable, as counted; the ten `Check…` names are constants, not functions.
+- **One message changed:** `{{seo}}` given the wrong type now says it needs "a record's
+  _seo or a *seo.Meta" instead of "a *pannier.SEO". The checks' messages do not change.

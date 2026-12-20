@@ -30,6 +30,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -55,7 +56,7 @@ type Language struct {
 type Layout struct {
 	// SEO is the page's metadata, which {{seo .SEO}} writes into the head:
 	// a record's _seo, or what SEOPage gives a page that is not a record.
-	SEO *pannier.SEO
+	SEO *seo.Meta
 	// Locale is the page's language, DefaultLocale the site's first.
 	Locale, DefaultLocale string
 	// Settings are Site settings in the page's language, the logo and the
@@ -80,7 +81,7 @@ type Layout struct {
 
 // newLayout reads what the layout shows: the settings in the page's
 // language, always the published ones.
-func newLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
+func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	cms := pannier.From(r)
 	reg := cms.Registry()
 	locale := Locale(r)
@@ -88,7 +89,7 @@ func newLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
 	}
-	l := Layout{SEO: seo, Locale: locale, DefaultLocale: reg.DefaultLocale(), Settings: settings, Preview: preview, Now: date.Now(r)}
+	l := Layout{SEO: meta, Locale: locale, DefaultLocale: reg.DefaultLocale(), Settings: settings, Preview: preview, Now: date.Now(r)}
 	l.Theme = theme(r, settings)
 	l.Scheme = scheme(r, settings, l.Theme)
 	if locale != reg.DefaultLocale() {
@@ -99,8 +100,8 @@ func newLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
 	// which name only the languages the page exists in. A language it is
 	// missing in links to that language's home page.
 	alternates := map[string]string{}
-	if seo != nil {
-		for _, a := range seo.Alternates {
+	if meta != nil {
+		for _, a := range meta.Alternates {
 			alternates[a.HrefLang] = pathOf(a.URL)
 		}
 	}
@@ -192,12 +193,12 @@ func NotFound(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	seo, err := pannier.From(r).Site().SEOPage(r, pannier.SEOPage{Title: title, Locale: locale, NoIndex: true})
+	meta, err := pannier.From(r).Site().SEOPage(r, seo.Page{Title: title, Locale: locale, NoIndex: true})
 	if err != nil {
 		return web.Fail(err)
 	}
 	data := NotFoundPage{}
-	if data.Layout, err = newLayout(r, seo, false); err != nil {
+	if data.Layout, err = newLayout(r, meta, false); err != nil {
 		return web.Fail(err)
 	}
 	if data.Services, err = allServices(r); err != nil {

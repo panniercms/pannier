@@ -1,4 +1,9 @@
-// Package seo describes pages as structured data, the JSON-LD that search
+// Package seo is what Pannier tells search engines and shared links about a
+// page (ADR 0033): Meta, a record's _seo or a page's from Content.SEOPage;
+// SiteMeta, the site's own; Page, which describes a page that is not a
+// record; and the names of the editor's checks (Checks).
+//
+// It also describes pages as structured data, the JSON-LD that search
 // engines read (ADR 0033, section 9): the types Pannier fills from records
 // and site settings, Article, Person, Organization and WebSite, a
 // BreadcrumbList, and Thing for anything else. JSONLD renders them in a
@@ -11,6 +16,7 @@
 //	{{jsonld (seo.Thing{"@type": "Event", "name": "Launch"})}}
 //
 // The package imports nothing but the standard library: no store, no HTTP.
+// The root package fills its types; see docs/seo.md.
 package seo
 
 import (

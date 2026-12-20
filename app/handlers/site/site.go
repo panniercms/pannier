@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -55,7 +56,7 @@ func Locales(r *web.Request) []string {
 type Layout struct {
 	// SEO is the page's metadata, which {{seo .SEO}} writes into the
 	// head: a record's _seo, or what Site().SEOPage gives.
-	SEO      *pannier.SEO
+	SEO      *seo.Meta
 	Settings store.Record
 	// Preview says the page shows working copies.
 	Preview bool
@@ -75,7 +76,7 @@ func (l Layout) Lang() string {
 
 // NewLayout reads what the layout shows. The settings are always the
 // published ones, as are the pages in the navigation.
-func NewLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
+func NewLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	reader := pannier.From(r).Site()
 	settings, err := reader.Single("settings").Fields("site_name", "tagline", "brand_colour", "announcement", "announcement_link").Get(r)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
@@ -85,7 +86,7 @@ func NewLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
 	if code := Locale(r); code != pannier.From(r).Registry().DefaultLocale() {
 		articles += "." + code
 	}
-	return Layout{SEO: seo, Settings: settings, Preview: preview, ArticlesRoute: articles}, nil
+	return Layout{SEO: meta, Settings: settings, Preview: preview, ArticlesRoute: articles}, nil
 }
 
 // ViewFuncs are the sample site's own view functions, beside Laravel Go's

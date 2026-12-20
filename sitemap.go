@@ -28,6 +28,7 @@ import (
 	"github.com/panniercms/pannier/internal/api"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -63,10 +64,10 @@ const (
 
 // sitemapEntry is one page in a sitemap: a record in one locale.
 type sitemapEntry struct {
-	Loc        string         `json:"loc"`
-	LastMod    string         `json:"lastmod"`
-	Alternates []SEOAlternate `json:"alternates"`
-	Images     []string       `json:"images"`
+	Loc        string          `json:"loc"`
+	LastMod    string          `json:"lastmod"`
+	Alternates []seo.Alternate `json:"alternates"`
+	Images     []string        `json:"images"`
 
 	// locale is the locale the entry is in, and record the record as read
 	// there, with the fields sitemapRead asked for (llms.go).

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 
 	"app/handlers/site"
@@ -38,8 +39,8 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	// The page's _seo, resolved by the read, gives the head tags.
-	seo, _ := page[pannier.SEOKey].(*pannier.SEO)
-	layout, err := site.NewLayout(r, seo, preview)
+	meta, _ := page[pannier.SEOKey].(*seo.Meta)
+	layout, err := site.NewLayout(r, meta, preview)
 	if err != nil {
 		return web.Fail(err)
 	}

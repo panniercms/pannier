@@ -10,6 +10,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/seo"
 )
 
 // Search engines (ADR 0033): record URLs, _seo resolved on read, the
@@ -87,7 +88,7 @@ func TestSEOFallsBackPerLocale(t *testing.T) {
 		t.Fatal(err)
 	}
 	en, de, es := "https://example.com/posts/hello", "https://example.de/posts/hallo", "https://example.com/es/posts/hello"
-	alternates := []pannier.SEOAlternate{{HrefLang: "en", URL: en}, {HrefLang: "de", URL: de}, {HrefLang: "x-default", URL: en}}
+	alternates := []seo.Alternate{{HrefLang: "en", URL: en}, {HrefLang: "de", URL: de}, {HrefLang: "x-default", URL: en}}
 	for _, c := range []struct {
 		locale, url, title, ogTitle, description, canonical, ogLocale string
 	}{
@@ -104,7 +105,7 @@ func TestSEOFallsBackPerLocale(t *testing.T) {
 		if r[pannier.URLKey] != c.url {
 			t.Errorf("%s: _url = %v, want %s", c.locale, r[pannier.URLKey], c.url)
 		}
-		s, _ := r[pannier.SEOKey].(*pannier.SEO)
+		s, _ := r[pannier.SEOKey].(*seo.Meta)
 		if s == nil {
 			t.Fatalf("%s: no _seo in %v", c.locale, r)
 		}
@@ -130,7 +131,7 @@ func TestSEOFallsBackPerLocale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := r[pannier.SEOKey].(*pannier.SEO)
+	s := r[pannier.SEOKey].(*seo.Meta)
 	if s.Title != "Hallo, Welt" || s.OG.Title != "Hallo, Welt" || s.Description != "Kurz." ||
 		s.Canonical != "https://elsewhere.example/hallo" || s.Robots != "noindex, follow" {
 		t.Fatalf("written values = %+v", s)
@@ -140,7 +141,7 @@ func TestSEOFallsBackPerLocale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := r[pannier.SEOKey].(*pannier.SEO); s.Title != "Hello · Gazette" || s.Robots != "noindex, follow" {
+	if s := r[pannier.SEOKey].(*seo.Meta); s.Title != "Hello · Gazette" || s.Robots != "noindex, follow" {
 		t.Fatalf("English after the German values = %+v", s)
 	}
 
@@ -156,7 +157,7 @@ func TestSEOFallsBackPerLocale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := r[pannier.SEOKey].(*pannier.SEO); s.Image == nil || s.Image.Width != 1200 || s.Image.Height != 630 ||
+	if s := r[pannier.SEOKey].(*seo.Meta); s.Image == nil || s.Image.Width != 1200 || s.Image.Height != 630 ||
 		s.Image.Alt != "The engine" || !strings.Contains(s.Image.URL, "/variants/share/") ||
 		s.Twitter.Card != "summary_large_image" {
 		t.Fatalf("the share image = %+v", s.Image)
@@ -321,7 +322,7 @@ func TestHomeURLsInEveryLocale(t *testing.T) {
 	ctx := client.Context()
 	homes := map[string]string{"en": "https://example.com/", "es": "https://example.com/es", "de": "https://example.de/"}
 	for locale, want := range homes {
-		page, err := cms.Site().SEOPage(ctx, pannier.SEOPage{Path: "/", Locale: locale, Locales: []string{"en", "es", "de"}})
+		page, err := cms.Site().SEOPage(ctx, seo.Page{Path: "/", Locale: locale, Locales: []string{"en", "es", "de"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -333,7 +334,7 @@ func TestHomeURLsInEveryLocale(t *testing.T) {
 				t.Errorf("%s: the home page's %s alternate = %s, want %s", locale, code, a.URL, homes[code])
 			}
 		}
-		paged, err := cms.Site().SEOPage(ctx, pannier.SEOPage{Path: "/?page=2", Locale: locale})
+		paged, err := cms.Site().SEOPage(ctx, seo.Page{Path: "/?page=2", Locale: locale})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -349,7 +350,7 @@ func TestHomeURLsInEveryLocale(t *testing.T) {
 			})
 	}
 	// Other paths are unchanged.
-	page, err := cms.Site().SEOPage(ctx, pannier.SEOPage{Path: "/articles", Locale: "es"})
+	page, err := cms.Site().SEOPage(ctx, seo.Page{Path: "/articles", Locale: "es"})
 	if err != nil || page.Canonical != "https://example.com/es/articles" {
 		t.Errorf("/articles in Spanish = %v, %v", page, err)
 	}

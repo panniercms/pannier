@@ -26,6 +26,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -61,7 +62,7 @@ type Language struct {
 type Layout struct {
 	// SEO is the page's metadata, which {{seo .SEO}} writes into the head:
 	// a record's _seo, or what SEOPage gives a page that is not a record.
-	SEO *pannier.SEO
+	SEO *seo.Meta
 	// Locale is the page's language.
 	Locale   string
 	Settings store.Record
@@ -98,7 +99,7 @@ type FeedLink struct{ URL, Title string }
 
 // newLayout reads what the layout shows: the settings in the page's
 // language, always the published ones.
-func newLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
+func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	cms := pannier.From(r)
 	reg := cms.Registry()
 	locale := Locale(r)
@@ -106,7 +107,7 @@ func newLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
 	}
-	l := Layout{SEO: seo, Locale: locale, Settings: settings, Preview: preview, Now: date.Now(r), Newsletter: true, Subscribe: true}
+	l := Layout{SEO: meta, Locale: locale, Settings: settings, Preview: preview, Now: date.Now(r), Newsletter: true, Subscribe: true}
 	l.Theme = theme(r, settings)
 	if l.Topics, err = topics(r, false); err != nil {
 		return Layout{}, err
@@ -119,8 +120,8 @@ func newLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
 	// which name only the languages the page exists in. A language it is
 	// missing in links to that language's home page.
 	alternates := map[string]string{}
-	if seo != nil {
-		for _, a := range seo.Alternates {
+	if meta != nil {
+		for _, a := range meta.Alternates {
 			alternates[a.HrefLang] = pathOf(a.URL)
 		}
 	}
@@ -308,14 +309,14 @@ func NotFound(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	seo, err := pannier.From(r).Site().SEOPage(r, pannier.SEOPage{
+	meta, err := pannier.From(r).Site().SEOPage(r, seo.Page{
 		Title: title, Locale: locale, NoIndex: true,
 	})
 	if err != nil {
 		return web.Fail(err)
 	}
 	data := NotFoundPage{}
-	if data.Layout, err = newLayout(r, seo, false); err != nil {
+	if data.Layout, err = newLayout(r, meta, false); err != nil {
 		return web.Fail(err)
 	}
 	latest, err := listCards(r, cards(r).Limit(3))
@@ -330,7 +331,7 @@ func NotFound(r *web.Request) *web.Response {
 // list, which exists in every language at the same path.
 // things describe the page as structured data (package seo); the home page
 // gets the site's WebSite and Organization without asking.
-func seoPage(r *web.Request, title, description string, things ...any) (*pannier.SEO, error) {
+func seoPage(r *web.Request, title, description string, things ...any) (*seo.Meta, error) {
 	cms := pannier.From(r)
 	locale := Locale(r)
 	path := r.URL.RequestURI()
@@ -340,7 +341,7 @@ func seoPage(r *web.Request, title, description string, things ...any) (*pannier
 			path = "/" + path
 		}
 	}
-	return cms.Site().SEOPage(r, pannier.SEOPage{
+	return cms.Site().SEOPage(r, seo.Page{
 		Title: title, Description: description, Path: path,
 		Locale: locale, Locales: cms.Registry().LocaleCodes(), JSONLD: things,
 	})

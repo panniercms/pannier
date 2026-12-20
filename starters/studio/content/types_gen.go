@@ -10,6 +10,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/richtext"
+	"github.com/panniercms/pannier/seo"
 )
 
 // HomePage is the one record of the single collection home (Home page). It has
@@ -22,7 +23,7 @@ type HomePage struct {
 	URL string `json:"_url,omitempty"`
 	// SEO is the record's metadata for search engines, which a read of one
 	// record fills. Render it with {{seo .SEO}}.
-	SEO *pannier.SEO `json:"_seo,omitempty"`
+	SEO *seo.Meta `json:"_seo,omitempty"`
 	// The page's name in the admin, and in search results when the search title
 	// is empty.
 	Title    string                 `json:"title"`
@@ -163,8 +164,8 @@ type Page struct {
 	Breadcrumbs []pannier.Breadcrumb `json:"_breadcrumbs,omitempty"`
 	// SEO is the record's metadata for search engines, which a read of one
 	// record fills. Render it with {{seo .SEO}}.
-	SEO   *pannier.SEO `json:"_seo,omitempty"`
-	Title string       `json:"title"`
+	SEO   *seo.Meta `json:"_seo,omitempty"`
+	Title string    `json:"title"`
 	// Used in the page's address, after the addresses of the pages above it.
 	// Leave empty to make one from the title.
 	Slug     string             `json:"slug"`
@@ -303,8 +304,8 @@ type Service struct {
 	URL string `json:"_url,omitempty"`
 	// SEO is the record's metadata for search engines, which a read of one
 	// record fills. Render it with {{seo .SEO}}.
-	SEO   *pannier.SEO `json:"_seo,omitempty"`
-	Title string       `json:"title"`
+	SEO   *seo.Meta `json:"_seo,omitempty"`
+	Title string    `json:"title"`
 	// Used in the service's address. Leave empty to make one from the title.
 	Slug string `json:"slug"`
 	// A sentence, in lists of services and in search results.

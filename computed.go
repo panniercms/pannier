@@ -8,6 +8,7 @@ import (
 	internalmenus "github.com/panniercms/pannier/internal/menus"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -200,7 +201,7 @@ func (g *Pannier) localeURLs(ctx context.Context, c *schema.Collection, locale s
 // record holds the saved working copy, if any, with the unsaved values on
 // top. The admin's search-result preview shows them, so it shows what the
 // site will get, with the authors p may read.
-func (g *Pannier) previewKeys(ctx context.Context, p access.Principal, c *schema.Collection, locale string, record store.Record) (any, *SEO, error) {
+func (g *Pannier) previewKeys(ctx context.Context, p access.Principal, c *schema.Collection, locale string, record store.Record) (any, *seo.Meta, error) {
 	if record == nil {
 		record = store.Record{}
 	}
@@ -223,6 +224,6 @@ func (g *Pannier) previewKeys(ctx context.Context, p access.Principal, c *schema
 	if err := g.computeKeys(ctx, p, c, locale, c.Drafts, []string{URLKey, SEOKey}, []store.Record{record}); err != nil {
 		return nil, nil, err
 	}
-	seo, _ := record[SEOKey].(*SEO)
-	return record[URLKey], seo, nil
+	meta, _ := record[SEOKey].(*seo.Meta)
+	return record[URLKey], meta, nil
 }

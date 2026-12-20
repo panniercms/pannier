@@ -192,11 +192,11 @@ func Home(r *web.Request) *web.Response {
 	}
 	data.Stats.Topics, data.Stats.Authors = len(data.Topics), len(data.Authors)
 	data.Stats.Languages = len(cms.Registry().LocaleCodes())
-	seo, err := seoPage(r, "", "")
+	meta, err := seoPage(r, "", "")
 	if err != nil {
 		return web.Fail(err)
 	}
-	if data.Layout, err = newLayout(r, seo, false); err != nil {
+	if data.Layout, err = newLayout(r, meta, false); err != nil {
 		return web.Fail(err)
 	}
 	if data.Theme == "studio" {
@@ -329,11 +329,11 @@ func list(r *web.Request, q *pannier.Query, data ListPage, seoTitle string) *web
 	if data.Topics, err = topics(r, true); err != nil {
 		return web.Fail(err)
 	}
-	seo, err := seoPage(r, seoTitle, data.Intro)
+	meta, err := seoPage(r, seoTitle, data.Intro)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if data.Layout, err = newLayout(r, seo, false); err != nil {
+	if data.Layout, err = newLayout(r, meta, false); err != nil {
 		return web.Fail(err)
 	}
 	if data.Topic != nil {
@@ -446,11 +446,11 @@ func Topics(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	seo, err := seoPage(r, title, intro)
+	meta, err := seoPage(r, title, intro)
 	if err != nil {
 		return web.Fail(err)
 	}
-	layout, err := newLayout(r, seo, false)
+	layout, err := newLayout(r, meta, false)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -512,11 +512,11 @@ func Authors(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	seo, err := seoPage(r, title, "")
+	meta, err := seoPage(r, title, "")
 	if err != nil {
 		return web.Fail(err)
 	}
-	layout, err := newLayout(r, seo, false)
+	layout, err := newLayout(r, meta, false)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -564,11 +564,11 @@ func Author(r *web.Request) *web.Response {
 	slices.SortFunc(data.Topics, func(a, b Topic) int { return strings.Compare(a.Name, b.Name) })
 	name, _ := author["name"].(string)
 	bio, _ := author["bio"].(string)
-	seo, err := seoPage(r, name, bio, person(r, author))
+	meta, err := seoPage(r, name, bio, person(r, author))
 	if err != nil {
 		return web.Fail(err)
 	}
-	if data.Layout, err = newLayout(r, seo, false); err != nil {
+	if data.Layout, err = newLayout(r, meta, false); err != nil {
 		return web.Fail(err)
 	}
 	if url, _ := author["_url"].(string); url != "" {
@@ -704,11 +704,11 @@ func Article(r *web.Request) *web.Response {
 	return web.View("article", data)
 }
 
-// hasLanguage reports whether a record whose metadata is seo is written in
+// hasLanguage reports whether a record whose metadata is meta is written in
 // locale: its hreflang links name each language it is written in, when
 // there is more than one.
-func hasLanguage(seo *pannier.SEO, locale string) bool {
-	return seo != nil && slices.ContainsFunc(seo.Alternates, func(a pannier.SEOAlternate) bool { return a.HrefLang == locale })
+func hasLanguage(meta *seo.Meta, locale string) bool {
+	return meta != nil && slices.ContainsFunc(meta.Alternates, func(a seo.Alternate) bool { return a.HrefLang == locale })
 }
 
 // ArchivePage is the data of the archive view: every article by month.
@@ -763,11 +763,11 @@ func Archive(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	seo, err := seoPage(r, title, intro)
+	meta, err := seoPage(r, title, intro)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if data.Layout, err = newLayout(r, seo, false); err != nil {
+	if data.Layout, err = newLayout(r, meta, false); err != nil {
 		return web.Fail(err)
 	}
 	return web.View("archive", data)
@@ -827,11 +827,11 @@ func Search(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	cms := pannier.From(r)
-	seo, err := cms.Site().SEOPage(r, pannier.SEOPage{Title: title, Locale: Locale(r), NoIndex: true})
+	meta, err := cms.Site().SEOPage(r, seo.Page{Title: title, Locale: Locale(r), NoIndex: true})
 	if err != nil {
 		return web.Fail(err)
 	}
-	if data.Layout, err = newLayout(r, seo, false); err != nil {
+	if data.Layout, err = newLayout(r, meta, false); err != nil {
 		return web.Fail(err)
 	}
 	// The switcher keeps the search in the other language.
@@ -867,8 +867,8 @@ func Page(r *web.Request) *web.Response {
 	if err != nil {
 		return failed(r, err)
 	}
-	seo, _ := page[pannier.SEOKey].(*pannier.SEO)
-	layout, err := newLayout(r, seo, preview)
+	meta, _ := page[pannier.SEOKey].(*seo.Meta)
+	layout, err := newLayout(r, meta, preview)
 	if err != nil {
 		return web.Fail(err)
 	}

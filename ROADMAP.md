@@ -895,6 +895,19 @@ Done so far:
 Released as v0.4.0 on 2026-12-19. Left for later: a full Stripe example once it has run
 against a Stripe test account, partial refunds, and payments that were imported.
 
+## 0.6 (planned)
+
+Done so far:
+
+- Step 4 of the root package split: seo
+  ([ADR 0054](docs/adr/0054-split-the-root-package.md)). `pannier/seo`, beside the JSON-LD
+  types and still standard library only, holds `Meta`, `SiteMeta`, `MetaTag`, `Page`,
+  `Image`, `Alternate`, `OpenGraph`, `Twitter`, `Checks` and the ten `Check…` names. The
+  root keeps the old names for one release (`deprecated_seo.go`, until 0.7) and its glue
+  (`Content.SEOPage`, `Pannier.SiteSEO`, `SharePreset`, the head and the checks); generated
+  Go types write `seo.Meta`, and `app/`, the starters, the tests and the guides use the new
+  names.
+
 ## 0.5 (released 2026-12-20)
 
 The first three steps of splitting the root package, and creating a record from a timeline's

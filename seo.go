@@ -2,7 +2,6 @@ package pannier
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -22,108 +21,10 @@ import (
 
 // Search engine metadata (ADR 0033). Pannier stores what editors write in
 // the seo_* fields and works out the rest when a record is read, into _seo,
-// so an empty search title always follows the title.
+// so an empty search title always follows the title. The types it fills,
+// seo.Meta and seo.SiteMeta, are in package seo (ADR 0054, step 4).
 
-// SEO is a page's metadata for search engines and shared links: a record's
-// _seo, or what SEOPage gives a page that is not a record. Render it in a
-// view's <head> with {{seo .}}.
-type SEO struct {
-	// Title is the page's <title>: seo_title as written, or the title
-	// through the site's title template.
-	Title string `json:"title"`
-	// Description is seo_description, or the start of the field that
-	// SEO.Description names. It is empty when there is neither.
-	Description string `json:"description"`
-	// Image is the share image, or nil.
-	Image *SEOImage `json:"image"`
-	// Canonical is the page's preferred URL, or empty without a site URL.
-	Canonical string `json:"canonical"`
-	// Robots is "index, follow" unless the page asks otherwise.
-	Robots string `json:"robots"`
-	// Locale is the locale of the page, or empty without locales.
-	Locale string `json:"locale,omitempty"`
-	// Alternates are the page's versions in other locales, with
-	// x-default, when it has more than one.
-	Alternates []SEOAlternate `json:"alternates"`
-	// OG and Twitter are for shared links.
-	OG      SEOOpenGraph `json:"og"`
-	Twitter SEOTwitter   `json:"twitter"`
-	// JSONLD is the page's structured data, a JSON-LD document to print in
-	// a <script type="application/ld+json">: the type the collection's
-	// SEO.Type names, and on the site's home page its WebSite and
-	// Organization. It is nil when there is none.
-	JSONLD json.RawMessage `json:"jsonld"`
-}
-
-// SEOImage is a share image: the share variant of a library image, 1200 by
-// 630 pixels cropped round its focal point, or the image itself when it is
-// smaller or cannot be resized.
-type SEOImage struct {
-	URL    string `json:"url"`
-	Width  int64  `json:"width"`
-	Height int64  `json:"height"`
-	Alt    string `json:"alt"`
-}
-
-// SEOAlternate is a page's version in a locale (hreflang).
-type SEOAlternate struct {
-	HrefLang string `json:"hreflang"`
-	URL      string `json:"url"`
-}
-
-// SEOOpenGraph is what Open Graph tags say about a page.
-type SEOOpenGraph struct {
-	// Type is "article", or "website" for a single collection's record
-	// and for pages that are not records.
-	Type string `json:"type"`
-	// Title is the title without the site's template.
-	Title       string `json:"title"`
-	Description string `json:"description,omitempty"`
-	SiteName    string `json:"site_name,omitempty"`
-	// Locale is the page's locale as language_TERRITORY, such as el_GR.
-	Locale string `json:"locale,omitempty"`
-}
-
-// SEOTwitter is what the twitter: tags say about a page.
-type SEOTwitter struct {
-	// Card is summary_large_image with an image, else summary.
-	Card string `json:"card"`
-	// Site is the site's handle, such as @example.
-	Site string `json:"site,omitempty"`
-}
-
-// MarshalJSON writes an empty description and canonical as null, and no
-// alternates as [], keeping the fields in their order.
-func (s SEO) MarshalJSON() ([]byte, error) {
-	return json.Marshal(struct {
-		Title       string          `json:"title"`
-		Description *string         `json:"description"`
-		Image       *SEOImage       `json:"image"`
-		Canonical   *string         `json:"canonical"`
-		Robots      string          `json:"robots"`
-		Locale      string          `json:"locale,omitempty"`
-		Alternates  []SEOAlternate  `json:"alternates"`
-		OG          SEOOpenGraph    `json:"og"`
-		Twitter     SEOTwitter      `json:"twitter"`
-		JSONLD      json.RawMessage `json:"jsonld"`
-	}{s.Title, nullable(s.Description), s.Image, nullable(s.Canonical), s.Robots, s.Locale, orNone(s.Alternates), s.OG, s.Twitter, jsonOrNull(s.JSONLD)})
-}
-
-// jsonOrNull writes no document as null.
-func jsonOrNull(doc json.RawMessage) json.RawMessage {
-	if len(doc) == 0 {
-		return json.RawMessage("null")
-	}
-	return doc
-}
-
-func nullable(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
-
+// orNone gives an empty list for nil, which JSON writes as [].
 func orNone[T any](list []T) []T {
 	if list == nil {
 		return []T{}
@@ -143,63 +44,14 @@ const (
 // characters, the "…" included.
 const descriptionLength = 155
 
-// SiteSEO is the site's own metadata, for pages that are not records: the
-// values of the collection with schema.SiteSEO, resolved, and the site's
-// addresses. GET /api/v1/seo/site returns it.
-type SiteSEO struct {
-	// URL is the site's address in Locale, or empty without one.
-	URL string `json:"url"`
-	// Locale is the locale the values are in, or empty without locales.
-	Locale string `json:"locale,omitempty"`
-	// Locales gives each locale's address.
-	Locales []SEOAlternate `json:"locales"`
-	// Name is the site's name.
-	Name string `json:"name"`
-	// TitleTemplate makes a title from a page's: {title} and {site}.
-	TitleTemplate string `json:"title_template"`
-	Description   string `json:"description"`
-	// Image is the default share image, and Logo the site's logo.
-	Image *SEOImage `json:"image"`
-	Logo  *SEOImage `json:"logo"`
-	// SameAs are the site's profiles elsewhere.
-	SameAs       []string `json:"same_as"`
-	SocialHandle string   `json:"social_handle"`
-	// Verification are the meta tags search consoles ask for on every
-	// page.
-	Verification []SEOMeta `json:"verification"`
-	// JSONLD is the home page's structured data: the WebSite and the
-	// Organization behind it, or nil without a site name.
-	JSONLD json.RawMessage `json:"jsonld"`
-
+// siteDefaults is the site's metadata as seo.SiteMeta gives it, with the
+// media IDs of its share image and logo, which SiteSEO and the JSON-LD
+// resolve.
+type siteDefaults struct {
+	seo.SiteMeta
 	// image is the default share image's media ID, resolved into Image,
 	// and logo the logo's.
 	image, logo string
-}
-
-// SEOMeta is a <meta name content> tag.
-type SEOMeta struct {
-	Name    string `json:"name"`
-	Content string `json:"content"`
-}
-
-// MarshalJSON writes empty strings as null and nil lists as [], keeping the
-// fields in their order.
-func (s SiteSEO) MarshalJSON() ([]byte, error) {
-	return json.Marshal(struct {
-		URL           *string         `json:"url"`
-		Locale        string          `json:"locale,omitempty"`
-		Locales       []SEOAlternate  `json:"locales"`
-		Name          string          `json:"name"`
-		TitleTemplate string          `json:"title_template"`
-		Description   *string         `json:"description"`
-		Image         *SEOImage       `json:"image"`
-		Logo          *SEOImage       `json:"logo"`
-		SameAs        []string        `json:"same_as"`
-		SocialHandle  *string         `json:"social_handle"`
-		Verification  []SEOMeta       `json:"verification"`
-		JSONLD        json.RawMessage `json:"jsonld"`
-	}{nullable(s.URL), s.Locale, orNone(s.Locales), s.Name, s.TitleTemplate, nullable(s.Description), s.Image, s.Logo,
-		orNone(s.SameAs), nullable(s.SocialHandle), orNone(s.Verification), jsonOrNull(s.JSONLD)})
 }
 
 // siteReader is the principal Pannier reads site settings, media and other
@@ -209,11 +61,11 @@ var siteReader = access.SystemPrincipal(siteActor)
 // siteSEO reads the site's defaults in locale from the published record of
 // the collection with schema.SiteSEO. The share image stays a media ID
 // (image) until resolved.
-func (g *Pannier) siteSEO(ctx context.Context, locale string) (SiteSEO, error) {
-	out := SiteSEO{Locale: locale, TitleTemplate: schema.DefaultTitleTemplate, URL: g.absolute(locale, "/")}
+func (g *Pannier) siteSEO(ctx context.Context, locale string) (siteDefaults, error) {
+	out := siteDefaults{SiteMeta: seo.SiteMeta{Locale: locale, TitleTemplate: schema.DefaultTitleTemplate, URL: g.absolute(locale, "/")}}
 	for _, code := range g.Registry().LocaleCodes() {
 		if home := g.absolute(code, "/"); home != "" {
-			out.Locales = append(out.Locales, SEOAlternate{HrefLang: code, URL: home})
+			out.Locales = append(out.Locales, seo.Alternate{HrefLang: code, URL: home})
 		}
 	}
 	c := g.Registry().SiteSEO()
@@ -244,7 +96,7 @@ func (g *Pannier) siteSEO(ctx context.Context, locale string) (SiteSEO, error) {
 	items, _ := r[schema.SEOVerification].([]map[string]any)
 	for _, item := range items {
 		if name, content := seoText(item["name"]), seoText(item["content"]); name != "" && content != "" {
-			out.Verification = append(out.Verification, SEOMeta{Name: name, Content: content})
+			out.Verification = append(out.Verification, seo.MetaTag{Name: name, Content: content})
 		}
 	}
 	if s.Logo != "" {
@@ -262,36 +114,36 @@ func (g *Pannier) siteSEO(ctx context.Context, locale string) (SiteSEO, error) {
 
 // SiteSEO returns the site's own metadata in locale (empty for the
 // default), resolved: what GET /api/v1/seo/site returns.
-func (g *Pannier) SiteSEO(ctx context.Context, locale string) (SiteSEO, error) {
+func (g *Pannier) SiteSEO(ctx context.Context, locale string) (seo.SiteMeta, error) {
 	if locale == "" {
 		locale = g.defaultLocale()
 	} else if _, ok := g.Registry().Locale(locale); !ok && len(g.Registry().Locales()) > 0 {
 		var errs validation.Errors
 		errs.Add("locale", fmt.Sprintf("There is no locale %q. Use one of: %s.", locale, strings.Join(g.Registry().LocaleCodes(), ", ")))
-		return SiteSEO{}, &store.InvalidError{Errors: errs}
+		return seo.SiteMeta{}, &store.InvalidError{Errors: errs}
 	}
 	site, err := g.siteSEO(ctx, locale)
 	if err != nil {
-		return site, err
+		return site.SiteMeta, err
 	}
 	if site.image != "" {
 		images, err := g.shareImages(ctx, []string{site.image})
 		if err != nil {
-			return site, err
+			return site.SiteMeta, err
 		}
 		site.Image = images[site.image]
 	}
 	nodes, err := g.siteNodes(ctx, site)
 	if err != nil {
-		return site, err
+		return site.SiteMeta, err
 	}
 	site.JSONLD, err = seo.Document(nodes...)
-	return site, err
+	return site.SiteMeta, err
 }
 
 // shareImages reads library items by ID and returns each as a share image.
-func (g *Pannier) shareImages(ctx context.Context, ids []string) (map[string]*SEOImage, error) {
-	out := map[string]*SEOImage{}
+func (g *Pannier) shareImages(ctx context.Context, ids []string) (map[string]*seo.Image, error) {
+	out := map[string]*seo.Image{}
 	if len(ids) == 0 {
 		return out, nil
 	}
@@ -303,7 +155,7 @@ func (g *Pannier) shareImages(ctx context.Context, ids []string) (map[string]*SE
 		return nil, err
 	}
 	for id, item := range items {
-		img := &SEOImage{URL: seoText(item["url"]), Width: int64(number(item["width"])), Height: int64(number(item["height"])), Alt: seoText(item["alt"])}
+		img := &seo.Image{URL: seoText(item["url"]), Width: int64(number(item["width"])), Height: int64(number(item["height"])), Alt: seoText(item["alt"])}
 		if variants, ok := item["variants"].(map[string]any); ok {
 			if v, ok := variants[sharePreset].(map[string]any); ok {
 				img.URL, img.Width, img.Height = seoText(v["url"]), int64(number(v["width"])), int64(number(v["height"]))
@@ -336,7 +188,7 @@ type seoInput struct {
 
 // resolveSEO works out _seo for records of one collection read in one
 // locale, with the site's defaults read once and every image in one query.
-func (g *Pannier) resolveSEO(ctx context.Context, in []seoInput) ([]*SEO, error) {
+func (g *Pannier) resolveSEO(ctx context.Context, in []seoInput) ([]*seo.Meta, error) {
 	if len(in) == 0 {
 		return nil, nil
 	}
@@ -356,7 +208,7 @@ func (g *Pannier) resolveSEO(ctx context.Context, in []seoInput) ([]*SEO, error)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]*SEO, len(in))
+	out := make([]*seo.Meta, len(in))
 	described := make([]jsonldInput, len(in))
 	for i, s := range in {
 		out[i] = g.seoOf(s, site, images[shareImageOf(s, fallbacks[i])], fallbacks[i])
@@ -391,7 +243,7 @@ type seoFallback struct {
 
 // fallbackOf works out a record's fallbacks, running the route's
 // generators once each.
-func (g *Pannier) fallbackOf(ctx context.Context, s seoInput, site SiteSEO) seoFallback {
+func (g *Pannier) fallbackOf(ctx context.Context, s seoInput, site siteDefaults) seoFallback {
 	c, r := s.c, s.record
 	var fb seoFallback
 	rt := g.routes[c.Name]
@@ -444,9 +296,9 @@ func shareImageOf(s seoInput, fb seoFallback) string {
 }
 
 // seoOf resolves one record's _seo, following the table in ADR 0033.
-func (g *Pannier) seoOf(s seoInput, site SiteSEO, image *SEOImage, fb seoFallback) *SEO {
+func (g *Pannier) seoOf(s seoInput, site siteDefaults, image *seo.Image, fb seoFallback) *seo.Meta {
 	c, r := s.c, s.record
-	out := &SEO{Locale: s.locale, Image: image, Robots: g.robots(r)}
+	out := &seo.Meta{Locale: s.locale, Image: image, Robots: g.robots(r)}
 	if t := seoText(r[schema.SEOTitle]); t != "" {
 		// A title an editor writes is used as written.
 		out.Title, out.OG.Title = t, t
@@ -493,8 +345,8 @@ func (g *Pannier) seoOf(s seoInput, site SiteSEO, image *SEOImage, fb seoFallbac
 	return out
 }
 
-func twitterOf(image *SEOImage, site SiteSEO) SEOTwitter {
-	t := SEOTwitter{Card: "summary", Site: site.SocialHandle}
+func twitterOf(image *seo.Image, site siteDefaults) seo.Twitter {
+	t := seo.Twitter{Card: "summary", Site: site.SocialHandle}
 	if image != nil {
 		t.Card = "summary_large_image"
 	}
@@ -503,11 +355,11 @@ func twitterOf(image *SEOImage, site SiteSEO) SEOTwitter {
 
 // alternates lists a record's URL in each locale it has, in the
 // configured order, then x-default; nothing when it has one locale.
-func (g *Pannier) alternates(has []string, urls map[string]string) []SEOAlternate {
-	var out []SEOAlternate
+func (g *Pannier) alternates(has []string, urls map[string]string) []seo.Alternate {
+	var out []seo.Alternate
 	for _, code := range g.Registry().LocaleCodes() {
 		if slices.Contains(has, code) && urls[code] != "" {
-			out = append(out, SEOAlternate{HrefLang: code, URL: urls[code]})
+			out = append(out, seo.Alternate{HrefLang: code, URL: urls[code]})
 		}
 	}
 	if len(out) < 2 {
@@ -522,7 +374,7 @@ func (g *Pannier) alternates(has []string, urls map[string]string) []SEOAlternat
 		x = xd
 	}
 	if x != "" {
-		out = append(out, SEOAlternate{HrefLang: "x-default", URL: x})
+		out = append(out, seo.Alternate{HrefLang: "x-default", URL: x})
 	}
 	return out
 }
@@ -642,40 +494,13 @@ func mediaID(v any) string {
 	return ""
 }
 
-// SEOPage describes a page that is not a record, such as a list or a
-// search page, for Content.SEOPage.
-type SEOPage struct {
-	// Title is the page's title, which the site's title template is
-	// applied to.
-	Title string
-	// Description is the page's description. It defaults to the site's.
-	Description string
-	// Path is the page's path, such as r.URL.RequestURI(), which makes
-	// its canonical URL; a ?page=2 keeps its own.
-	Path string
-	// Locale is the page's locale, empty for the default.
-	Locale string
-	// Locales lists the locales the page exists in at the same path, for
-	// hreflang. Empty means only Locale.
-	Locales []string
-	// Image is a library item to share instead of the site's default
-	// image.
-	Image string
-	// NoIndex asks search engines to leave the page out.
-	NoIndex bool
-	// JSONLD describes the page as structured data, with the types of
-	// package seo, such as a seo.Person on an author's page. The home
-	// page (Path "/") also gets the site's WebSite and Organization.
-	JSONLD []any
-}
-
 // SEOPage returns the metadata of a page that is not a record, from the
 // site's defaults, to render with {{seo}}:
 //
-//	layout.SEO, err = pannier.From(r).Site().SEOPage(r, pannier.SEOPage{
+//	layout.SEO, err = pannier.From(r).Site().SEOPage(r, seo.Page{
 //		Title: "Articles", Path: r.URL.RequestURI(),
 //	})
-func (c *Content) SEOPage(ctx context.Context, p SEOPage) (*SEO, error) {
+func (c *Content) SEOPage(ctx context.Context, p seo.Page) (*seo.Meta, error) {
 	if c.err != nil {
 		return nil, c.err
 	}
@@ -693,7 +518,7 @@ func (c *Content) SEOPage(ctx context.Context, p SEOPage) (*SEO, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &SEO{
+	out := &seo.Meta{
 		Title:       applyTemplate(site.TitleTemplate, p.Title, site.Name),
 		Description: cmpOr(p.Description, site.Description),
 		Image:       images[image],
@@ -717,7 +542,7 @@ func (c *Content) SEOPage(ctx context.Context, p SEOPage) (*SEO, error) {
 		}
 		out.Alternates = g.alternates(p.Locales, urls)
 	}
-	out.OG = SEOOpenGraph{Type: "website", Title: cmpOr(p.Title, site.Name), Description: out.Description, SiteName: site.Name, Locale: ogLocale(locale)}
+	out.OG = seo.OpenGraph{Type: "website", Title: cmpOr(p.Title, site.Name), Description: out.Description, SiteName: site.Name, Locale: ogLocale(locale)}
 	out.Twitter = twitterOf(out.Image, site)
 	path, _, _ := strings.Cut(p.Path, "?")
 	if out.JSONLD, err = g.pageNodes(ctx, site, g.absolute(locale, path), p.JSONLD); err != nil {

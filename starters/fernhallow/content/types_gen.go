@@ -9,6 +9,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/richtext"
+	"github.com/panniercms/pannier/seo"
 )
 
 // HomePage is the one record of the single collection home (Home page). It has
@@ -21,7 +22,7 @@ type HomePage struct {
 	URL string `json:"_url,omitempty"`
 	// SEO is the record's metadata for search engines, which a read of one
 	// record fills. Render it with {{seo .SEO}}.
-	SEO *pannier.SEO `json:"_seo,omitempty"`
+	SEO *seo.Meta `json:"_seo,omitempty"`
 	// The page's name in the admin, and in search results when the search title
 	// is empty.
 	Title string `json:"title"`
@@ -77,8 +78,8 @@ type Page struct {
 	URL string `json:"_url,omitempty"`
 	// SEO is the record's metadata for search engines, which a read of one
 	// record fills. Render it with {{seo .SEO}}.
-	SEO   *pannier.SEO `json:"_seo,omitempty"`
-	Title string       `json:"title"`
+	SEO   *seo.Meta `json:"_seo,omitempty"`
+	Title string    `json:"title"`
 	// The page's address after the site's, such as “breakfast”. Leave empty
 	// to make one from the title.
 	Slug string `json:"slug"`
@@ -114,8 +115,8 @@ type Room struct {
 	URL string `json:"_url,omitempty"`
 	// SEO is the record's metadata for search engines, which a read of one
 	// record fills. Render it with {{seo .SEO}}.
-	SEO  *pannier.SEO `json:"_seo,omitempty"`
-	Name string       `json:"name"`
+	SEO  *seo.Meta `json:"_seo,omitempty"`
+	Name string    `json:"name"`
 	// Used in the room's address. Leave empty to make one from the name.
 	Slug string `json:"slug"`
 	// A line in the list of rooms and on the booking pages.

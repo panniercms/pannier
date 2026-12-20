@@ -22,6 +22,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -589,10 +590,10 @@ func TestNotIndexedOutsideProduction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := got[pannier.SEOKey].(*pannier.SEO); s.Robots != "noindex, nofollow" {
+	if s := got[pannier.SEOKey].(*seo.Meta); s.Robots != "noindex, nofollow" {
 		t.Errorf("_seo.robots = %q", s.Robots)
 	}
-	page, err := cms.Site().SEOPage(ctx, pannier.SEOPage{Title: "Articles", Path: "/articles"})
+	page, err := cms.Site().SEOPage(ctx, seo.Page{Title: "Articles", Path: "/articles"})
 	if err != nil || page.Robots != "noindex, nofollow" {
 		t.Errorf("SEOPage robots = %v, %v", page, err)
 	}

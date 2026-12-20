@@ -14,46 +14,12 @@ import (
 	"github.com/panniercms/pannier/internal/adminui"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
 
-// The editor's search engine checks (ADR 0033, section 6): a short, fixed
-// list of suggestions shown in the Search engines card. None blocks a save
-// or a publish, and there is no score. Site.Checks turns any of them off
-// by these names.
-const (
-	// CheckTitle: the page has no title at all.
-	CheckTitle = "title"
-	// CheckDuplicateTitle and CheckDuplicateDescription: another published
-	// record of the collection, in the same locale, has the same title or
-	// description.
-	CheckDuplicateTitle       = "duplicate_title"
-	CheckDuplicateDescription = "duplicate_description"
-	// CheckDescription: no description and nothing to fall back to.
-	CheckDescription = "description"
-	// CheckShareImage: no share image, one smaller than 1200 by 630, or
-	// one without alt text.
-	CheckShareImage = "share_image"
-	// CheckAltText: an image in a media or rich text field has no alt
-	// text. Empty alt text marks a decorative image, which passes.
-	CheckAltText = "alt_text"
-	// CheckHidden: a published page, or one about to be, asks search
-	// engines to leave it out.
-	CheckHidden = "hidden"
-	// CheckCanonical: the canonical URL is another page (information).
-	CheckCanonical = "canonical"
-	// CheckURLChange: publishing moves the page to a new address.
-	CheckURLChange = "url_change"
-	// CheckSameURL: another page has the same address, or a redirect
-	// leaves from it.
-	CheckSameURL = "same_url"
-)
-
-// SEOChecks lists the checks' names, in the order the editor shows them.
-var SEOChecks = []string{
-	CheckTitle, CheckDuplicateTitle, CheckDescription, CheckDuplicateDescription, CheckShareImage,
-	CheckAltText, CheckHidden, CheckCanonical, CheckURLChange, CheckSameURL,
-}
+// The editor's search engine checks (ADR 0033, section 6) are named by
+// seo.Checks; the code below runs them.
 
 // The levels of a check.
 const (
@@ -80,12 +46,12 @@ const (
 // apply. p reads the other records the checks compare with, so a check
 // names only pages the editor may read.
 func (g *Pannier) seoEditor(ctx context.Context, p access.Principal, c *schema.Collection, id, locale string, record store.Record, hidden func(string) bool) (adminui.SEOAnswer, error) {
-	address, seo, err := g.previewKeys(ctx, p, c, locale, record)
+	address, meta, err := g.previewKeys(ctx, p, c, locale, record)
 	if err != nil {
 		return adminui.SEOAnswer{}, err
 	}
-	answer := adminui.SEOAnswer{URL: address, SEO: seo, Fallbacks: map[string]adminui.SEOFallback{}}
-	if seo == nil {
+	answer := adminui.SEOAnswer{URL: address, SEO: meta, Fallbacks: map[string]adminui.SEOFallback{}}
+	if meta == nil {
 		return answer, nil
 	}
 	if locale == "" {
@@ -99,7 +65,7 @@ func (g *Pannier) seoEditor(ctx context.Context, p access.Principal, c *schema.C
 	fb := g.fallbackOf(ctx, seoInput{c: c, locale: locale, record: record, url: u}, site)
 	answer.Fallbacks = fallbacksFor(c, record, fb)
 
-	e := &seoChecker{g: g, p: p, c: c, id: id, locale: locale, record: record, seo: seo, fb: fb, site: site, url: u, hidden: hidden}
+	e := &seoChecker{g: g, p: p, c: c, id: id, locale: locale, record: record, seo: meta, fb: fb, site: site, url: u, hidden: hidden}
 	for _, check := range []func(context.Context) error{
 		e.title, e.duplicateTitle, e.description, e.duplicateDescription, e.shareImage,
 		e.altText, e.robots, e.canonical, e.urlChange, e.sameURL,
@@ -159,9 +125,9 @@ type seoChecker struct {
 	id     string
 	locale string
 	record store.Record
-	seo    *SEO
+	seo    *seo.Meta
 	fb     seoFallback
-	site   SiteSEO
+	site   siteDefaults
 	url    string
 	hidden func(string) bool
 	out    []adminui.SEOCheck
@@ -191,15 +157,15 @@ func (e *seoChecker) title(context.Context) error {
 	// Without a title of its own, a page's search title is the site's
 	// name alone.
 	untitled := seoText(e.record[schema.SEOTitle]) == "" && e.fb.titleFrom == ""
-	if e.on(CheckTitle, schema.SEOTitle, e.c.TitleField) && (e.seo.Title == "" || untitled) {
-		e.add(CheckTitle, checkWarning, schema.SEOTitle, i18n.M("server.seo.check.noTitle"))
+	if e.on(seo.CheckTitle, schema.SEOTitle, e.c.TitleField) && (e.seo.Title == "" || untitled) {
+		e.add(seo.CheckTitle, checkWarning, schema.SEOTitle, i18n.M("server.seo.check.noTitle"))
 	}
 	return nil
 }
 
 func (e *seoChecker) description(context.Context) error {
-	if e.on(CheckDescription, schema.SEODescription, e.c.SEO.Description) && e.seo.Description == "" {
-		e.add(CheckDescription, checkWarning, schema.SEODescription, i18n.M("server.seo.check.noDescription"))
+	if e.on(seo.CheckDescription, schema.SEODescription, e.c.SEO.Description) && e.seo.Description == "" {
+		e.add(seo.CheckDescription, checkWarning, schema.SEODescription, i18n.M("server.seo.check.noDescription"))
 	}
 	return nil
 }
@@ -210,7 +176,7 @@ func (e *seoChecker) description(context.Context) error {
 // the site's template. Titles a route's Title makes are not compared.
 func (e *seoChecker) duplicateTitle(ctx context.Context) error {
 	title, tf := e.seo.Title, e.c.TitleField
-	if !e.on(CheckDuplicateTitle, schema.SEOTitle, tf) || title == "" {
+	if !e.on(seo.CheckDuplicateTitle, schema.SEOTitle, tf) || title == "" {
 		return nil
 	}
 	same, err := e.others(ctx, schema.SEOTitle, title, nil)
@@ -231,7 +197,7 @@ func (e *seoChecker) duplicateTitle(ctx context.Context) error {
 		}
 	}
 	if len(same) > 0 {
-		e.add(CheckDuplicateTitle, checkWarning, schema.SEOTitle, i18n.M("server.seo.check.duplicateTitle", "count", len(same), "page", e.pageTitle(same[0])))
+		e.add(seo.CheckDuplicateTitle, checkWarning, schema.SEOTitle, i18n.M("server.seo.check.duplicateTitle", "count", len(same), "page", e.pageTitle(same[0])))
 	}
 	return nil
 }
@@ -242,7 +208,7 @@ func (e *seoChecker) duplicateTitle(ctx context.Context) error {
 // Rich text and a route's Description are not compared.
 func (e *seoChecker) duplicateDescription(ctx context.Context) error {
 	desc := e.seo.Description
-	if !e.on(CheckDuplicateDescription, schema.SEODescription) || desc == "" {
+	if !e.on(seo.CheckDuplicateDescription, schema.SEODescription) || desc == "" {
 		return nil
 	}
 	same, err := e.others(ctx, schema.SEODescription, desc, nil)
@@ -266,7 +232,7 @@ func (e *seoChecker) duplicateDescription(ctx context.Context) error {
 		}
 	}
 	if len(same) > 0 {
-		e.add(CheckDuplicateDescription, checkWarning, schema.SEODescription, i18n.M("server.seo.check.duplicateDescription", "count", len(same), "page", e.pageTitle(same[0])))
+		e.add(seo.CheckDuplicateDescription, checkWarning, schema.SEODescription, i18n.M("server.seo.check.duplicateDescription", "count", len(same), "page", e.pageTitle(same[0])))
 	}
 	return nil
 }
@@ -353,18 +319,18 @@ func untemplate(template, title, site string) (string, bool) {
 
 // shareImage checks the image a shared link shows.
 func (e *seoChecker) shareImage(context.Context) error {
-	if !e.on(CheckShareImage, schema.SEOImage, e.c.SEO.Image) {
+	if !e.on(seo.CheckShareImage, schema.SEOImage, e.c.SEO.Image) {
 		return nil
 	}
 	img := e.seo.Image
 	switch {
 	case img == nil:
-		e.add(CheckShareImage, checkWarning, schema.SEOImage, i18n.M("server.seo.check.noImage"))
+		e.add(seo.CheckShareImage, checkWarning, schema.SEOImage, i18n.M("server.seo.check.noImage"))
 	case img.Width < shareWidth || img.Height < shareHeight:
-		e.add(CheckShareImage, checkWarning, schema.SEOImage, i18n.M("server.seo.check.smallImage", "width", img.Width, "height", img.Height))
+		e.add(seo.CheckShareImage, checkWarning, schema.SEOImage, i18n.M("server.seo.check.smallImage", "width", img.Width, "height", img.Height))
 	}
 	if img != nil && img.Alt == "" {
-		e.add(CheckShareImage, checkWarning, schema.SEOImage, i18n.M("server.seo.check.imageAlt"))
+		e.add(seo.CheckShareImage, checkWarning, schema.SEOImage, i18n.M("server.seo.check.imageAlt"))
 	}
 	return nil
 }
@@ -377,7 +343,7 @@ func (e *seoChecker) shareImage(context.Context) error {
 // an image in a media field passes only with the library's. The share
 // image has a check of its own.
 func (e *seoChecker) altText(ctx context.Context) error {
-	if !e.g.checkOn(CheckAltText) {
+	if !e.g.checkOn(seo.CheckAltText) {
 		return nil
 	}
 	type use struct {
@@ -455,7 +421,7 @@ func (e *seoChecker) altText(ctx context.Context) error {
 			// A media field has no alt text of its own: the library's it is.
 			key = "server.seo.check.altTextMedia"
 		}
-		e.add(CheckAltText, checkWarning, field, i18n.M(key, "count", missing[field]))
+		e.add(seo.CheckAltText, checkWarning, field, i18n.M(key, "count", missing[field]))
 	}
 	return nil
 }
@@ -483,7 +449,7 @@ func mediaIDs(v any) []string {
 // robots says when a published page, or one about to be, asks search
 // engines to leave it out.
 func (e *seoChecker) robots(context.Context) error {
-	if !e.on(CheckHidden, schema.SEONoIndex) {
+	if !e.on(seo.CheckHidden, schema.SEONoIndex) {
 		return nil
 	}
 	if noindex, _ := e.record[schema.SEONoIndex].(bool); !noindex {
@@ -493,27 +459,27 @@ func (e *seoChecker) robots(context.Context) error {
 	if !e.c.Drafts || e.record[store.PublishedAtKey] != nil {
 		key = "server.seo.check.hidden"
 	}
-	e.add(CheckHidden, checkWarning, schema.SEONoIndex, i18n.M(key))
+	e.add(seo.CheckHidden, checkWarning, schema.SEONoIndex, i18n.M(key))
 	return nil
 }
 
 // canonical says when the canonical URL is another page.
 func (e *seoChecker) canonical(context.Context) error {
-	if !e.on(CheckCanonical, schema.SEOCanonical) {
+	if !e.on(seo.CheckCanonical, schema.SEOCanonical) {
 		return nil
 	}
 	written := seoText(e.record[schema.SEOCanonical])
 	if written == "" || written == e.url {
 		return nil
 	}
-	e.add(CheckCanonical, checkInfo, schema.SEOCanonical, i18n.M("server.seo.check.canonical", "url", written))
+	e.add(seo.CheckCanonical, checkInfo, schema.SEOCanonical, i18n.M("server.seo.check.canonical", "url", written))
 	return nil
 }
 
 // urlChange says when publishing (saving, without drafts) moves the page
 // from its published address, and whether that adds a redirect.
 func (e *seoChecker) urlChange(ctx context.Context) error {
-	if !e.g.checkOn(CheckURLChange) || e.id == "" {
+	if !e.g.checkOn(seo.CheckURLChange) || e.id == "" {
 		return nil
 	}
 	moves, err := e.g.moves(ctx, e.c, e.id, e.locale, e.record)
@@ -533,7 +499,7 @@ func (e *seoChecker) urlChange(ctx context.Context) error {
 		if !auto {
 			key += "NoRedirect"
 		}
-		e.add(CheckURLChange, checkInfo, "", i18n.M(key, "from", m.From, "to", m.To))
+		e.add(seo.CheckURLChange, checkInfo, "", i18n.M(key, "from", m.From, "to", m.To))
 	}
 	return nil
 }
@@ -543,7 +509,7 @@ func (e *seoChecker) urlChange(ctx context.Context) error {
 // redirect, which the page would then hide. Routes made by a function or
 // from a tree's paths are not compared.
 func (e *seoChecker) sameURL(ctx context.Context) error {
-	if !e.g.checkOn(CheckSameURL) || e.url == "" {
+	if !e.g.checkOn(seo.CheckSameURL) || e.url == "" {
 		return nil
 	}
 	for _, name := range slices.Sorted(maps.Keys(e.g.routes)) {
@@ -584,7 +550,7 @@ func (e *seoChecker) sameURL(ctx context.Context) error {
 			if title == "" {
 				title, _ = r["id"].(string)
 			}
-			e.add(CheckSameURL, checkWarning, "", i18n.M("server.seo.check.sameURL", "page", title, "path", addressPath(e.url)))
+			e.add(seo.CheckSameURL, checkWarning, "", i18n.M("server.seo.check.sameURL", "page", title, "path", addressPath(e.url)))
 			return nil
 		}
 	}
@@ -600,7 +566,7 @@ func (e *seoChecker) sameURL(ctx context.Context) error {
 	if rule == nil || (rule.Ref == e.c.Name+":"+e.id && e.id != "") {
 		return nil
 	}
-	e.add(CheckSameURL, checkInfo, "", i18n.M("server.seo.check.redirectFrom", "path", path))
+	e.add(seo.CheckSameURL, checkInfo, "", i18n.M("server.seo.check.redirectFrom", "path", path))
 	return nil
 }
 

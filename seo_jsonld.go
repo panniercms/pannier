@@ -29,7 +29,7 @@ type jsonldInput struct {
 
 // siteNodes returns the WebSite and Organization nodes of the site in
 // locale, or nothing when the site has no name or no address.
-func (g *Pannier) siteNodes(ctx context.Context, site SiteSEO) ([]any, error) {
+func (g *Pannier) siteNodes(ctx context.Context, site siteDefaults) ([]any, error) {
 	if site.Name == "" || site.URL == "" {
 		return nil, nil
 	}
@@ -46,7 +46,7 @@ func (g *Pannier) siteNodes(ctx context.Context, site SiteSEO) ([]any, error) {
 
 // organization returns the Organization behind the site, with its logo at
 // its own size, or nil without a site name.
-func (g *Pannier) organization(ctx context.Context, site SiteSEO) (*seo.Organization, error) {
+func (g *Pannier) organization(ctx context.Context, site siteDefaults) (*seo.Organization, error) {
 	if site.Name == "" {
 		return nil, nil
 	}
@@ -74,7 +74,7 @@ func (g *Pannier) organization(ctx context.Context, site SiteSEO) (*seo.Organiza
 // structuredData sets _seo.jsonld on records of one collection read in one
 // locale: the type SEO.Type names, and the WebSite and Organization on the
 // site's home page. Authors are read in one query.
-func (g *Pannier) structuredData(ctx context.Context, in []jsonldInput, out []*SEO, site SiteSEO) error {
+func (g *Pannier) structuredData(ctx context.Context, in []jsonldInput, out []*seo.Meta, site siteDefaults) error {
 	if len(in) == 0 {
 		return nil
 	}
@@ -114,7 +114,7 @@ func (g *Pannier) structuredData(ctx context.Context, in []jsonldInput, out []*S
 }
 
 // article describes one record as the type its collection's SEO names.
-func (g *Pannier) article(s jsonldInput, meta *SEO, authors map[string]seo.Person, org *seo.Organization) seo.Article {
+func (g *Pannier) article(s jsonldInput, meta *seo.Meta, authors map[string]seo.Person, org *seo.Organization) seo.Article {
 	c, r := s.c, s.record
 	a := seo.Article{
 		Type: c.SEO.Type, Headline: s.headline, Description: meta.Description, URL: meta.Canonical,
@@ -321,7 +321,7 @@ func jsonldFunc(things ...any) (template.HTML, error) {
 
 // pageNodes returns the structured data of a page that is not a record:
 // the WebSite and Organization on the home page, then the page's own.
-func (g *Pannier) pageNodes(ctx context.Context, site SiteSEO, canonical string, own []any) (json.RawMessage, error) {
+func (g *Pannier) pageNodes(ctx context.Context, site siteDefaults, canonical string, own []any) (json.RawMessage, error) {
 	var nodes []any
 	if canonical != "" && canonical == site.URL {
 		siteNodes, err := g.siteNodes(ctx, site)

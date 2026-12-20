@@ -49,9 +49,9 @@ func Home(r *web.Request) *web.Response {
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return failed(r, err)
 	}
-	s, _ := home[pannier.SEOKey].(*pannier.SEO)
+	s, _ := home[pannier.SEOKey].(*seo.Meta)
 	if s == nil {
-		if s, err = pannier.From(r).Site().SEOPage(r, pannier.SEOPage{Path: "/", Locale: Locale(r), Locales: pannier.From(r).Registry().LocaleCodes()}); err != nil {
+		if s, err = pannier.From(r).Site().SEOPage(r, seo.Page{Path: "/", Locale: Locale(r), Locales: pannier.From(r).Registry().LocaleCodes()}); err != nil {
 			return web.Fail(err)
 		}
 	}
@@ -79,7 +79,7 @@ func Page(r *web.Request) *web.Response {
 	if err != nil {
 		return failed(r, err)
 	}
-	s, _ := page[pannier.SEOKey].(*pannier.SEO)
+	s, _ := page[pannier.SEOKey].(*seo.Meta)
 	data, err := pageData(r, page, s, preview)
 	if err != nil {
 		return web.Fail(err)
@@ -88,7 +88,7 @@ func Page(r *web.Request) *web.Response {
 }
 
 // pageData reads what a page's blocks show beside the page itself.
-func pageData(r *web.Request, page store.Record, s *pannier.SEO, preview bool) (PagePage, error) {
+func pageData(r *web.Request, page store.Record, s *seo.Meta, preview bool) (PagePage, error) {
 	data := PagePage{Page: page}
 	var err error
 	if data.Layout, err = newLayout(r, s, preview); err != nil {
@@ -134,12 +134,12 @@ func allServices(r *web.Request) ([]store.Record, error) {
 // untranslated reports whether a page whose metadata is s is not written in
 // the page's language: its hreflang links name each language it is written
 // in, when there is more than one.
-func untranslated(r *web.Request, s *pannier.SEO) bool {
+func untranslated(r *web.Request, s *seo.Meta) bool {
 	locale := Locale(r)
 	if s == nil || locale == pannier.From(r).Registry().DefaultLocale() {
 		return false
 	}
-	return !slices.ContainsFunc(s.Alternates, func(a pannier.SEOAlternate) bool { return a.HrefLang == locale })
+	return !slices.ContainsFunc(s.Alternates, func(a seo.Alternate) bool { return a.HrefLang == locale })
 }
 
 // ServicePage is the data of a service's page.

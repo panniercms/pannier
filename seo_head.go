@@ -67,19 +67,19 @@ var headTemplate = template.Must(template.New("seo").Parse(`<title>{{.Title}}</t
 
 // head is what the head template reads.
 type head struct {
-	*SEO
-	Verification []SEOMeta
+	*seo.Meta
+	Verification []seo.MetaTag
 	// Script is the structured data's <script>, escaped by package seo.
 	Script template.HTML
 }
 
 // renderHead writes the head tags of s, with the site's verification tags.
-func renderHead(s *SEO, verification []SEOMeta) (template.HTML, error) {
+func renderHead(s *seo.Meta, verification []seo.MetaTag) (template.HTML, error) {
 	if s == nil {
 		return "", nil
 	}
 	var b strings.Builder
-	if err := headTemplate.Execute(&b, head{SEO: s, Verification: verification, Script: seo.Script(s.JSONLD)}); err != nil {
+	if err := headTemplate.Execute(&b, head{Meta: s, Verification: verification, Script: seo.Script(s.JSONLD)}); err != nil {
 		return "", err
 	}
 	return template.HTML(b.String()), nil //nolint:gosec // html/template escaped every value above
@@ -101,26 +101,26 @@ func (g *Pannier) seoFunc(ctx context.Context) func(v any) (template.HTML, error
 	}
 }
 
-// seoArg reads the seo view function's argument: an SEO, a pointer to
+// seoArg reads the seo view function's argument: a seo.Meta, a pointer to
 // one, or the same as a map, as a record decoded from JSON holds it.
-func seoArg(v any) (*SEO, error) {
+func seoArg(v any) (*seo.Meta, error) {
 	switch v := v.(type) {
 	case nil:
 		return nil, nil
-	case *SEO:
+	case *seo.Meta:
 		return v, nil
-	case SEO:
+	case seo.Meta:
 		return &v, nil
 	case map[string]any:
 		data, err := json.Marshal(v)
 		if err != nil {
 			return nil, err
 		}
-		var s SEO
+		var s seo.Meta
 		if err := json.Unmarshal(data, &s); err != nil {
 			return nil, fmt.Errorf("pannier: seo needs a record's _seo: %w", err)
 		}
 		return &s, nil
 	}
-	return nil, fmt.Errorf("pannier: seo needs a record's _seo or a *pannier.SEO, not a %T", v)
+	return nil, fmt.Errorf("pannier: seo needs a record's _seo or a *seo.Meta, not a %T", v)
 }

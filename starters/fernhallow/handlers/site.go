@@ -22,6 +22,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 
 	"github.com/panniercms/pannier/starters/fernhallow/content"
@@ -31,7 +32,7 @@ import (
 type Layout struct {
 	// SEO is the page's metadata, which {{seo .SEO}} writes into the head:
 	// a record's _seo, or what SEOPage gives a page that is not a record.
-	SEO *pannier.SEO
+	SEO *seo.Meta
 	// Settings are Site settings.
 	Settings store.Record
 	// Preview says the page shows working copies.
@@ -44,12 +45,12 @@ type Layout struct {
 }
 
 // newLayout reads what the layout shows: the published settings.
-func newLayout(r *web.Request, seo *pannier.SEO, preview bool) (Layout, error) {
+func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	settings, err := pannier.From(r).Site().Single(content.Settings.Name).Get(r)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
 	}
-	return Layout{SEO: seo, Settings: settings, Preview: preview, Now: date.Now(r)}, nil
+	return Layout{SEO: meta, Settings: settings, Preview: preview, Now: date.Now(r)}, nil
 }
 
 // SiteName is the guesthouse's name, from Site settings.
@@ -62,8 +63,8 @@ func (l Layout) SiteName() string {
 
 // seoPage is the metadata of a page that is not a record, such as a
 // booking step.
-func seoPage(r *web.Request, title, path string, noIndex bool) (*pannier.SEO, error) {
-	return pannier.From(r).Site().SEOPage(r, pannier.SEOPage{Title: title, Path: path, Locale: "en", NoIndex: noIndex})
+func seoPage(r *web.Request, title, path string, noIndex bool) (*seo.Meta, error) {
+	return pannier.From(r).Site().SEOPage(r, seo.Page{Title: title, Path: path, Locale: "en", NoIndex: noIndex})
 }
 
 // failed answers a read that failed: the 404 page for a record that does
@@ -91,12 +92,12 @@ func NotFound(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	seo, err := seoPage(r, title, "", true)
+	meta, err := seoPage(r, title, "", true)
 	if err != nil {
 		return web.Fail(err)
 	}
 	data := NotFoundPage{}
-	if data.Layout, err = newLayout(r, seo, false); err != nil {
+	if data.Layout, err = newLayout(r, meta, false); err != nil {
 		return web.Fail(err)
 	}
 	if data.Rooms, err = allRooms(r); err != nil {
