@@ -4,13 +4,13 @@ import (
 	"cmp"
 	"context"
 	"slices"
-	"time"
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/adminui"
 	"github.com/panniercms/pannier/internal/clock"
+	internalforms "github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -25,8 +25,8 @@ func (g *Pannier) formTitles(ctx context.Context) ([]string, map[string]adminui.
 	if !g.hasForms {
 		return nil, titles, nil
 	}
-	page, err := g.store.List(ctx, access.SystemPrincipal("Forms"), forms.Name, store.ListOptions{
-		Limit: 1000, Draft: true, Sort: forms.FieldTitle, Fields: []string{"id", forms.FieldTitle, forms.FieldSlug},
+	page, err := g.store.List(ctx, access.SystemPrincipal("Forms"), internalforms.Name, store.ListOptions{
+		Limit: 1000, Draft: true, Sort: internalforms.FieldTitle, Fields: []string{"id", internalforms.FieldTitle, internalforms.FieldSlug},
 	})
 	if err != nil {
 		return nil, nil, err
@@ -34,8 +34,8 @@ func (g *Pannier) formTitles(ctx context.Context) ([]string, map[string]adminui.
 	ids := make([]string, 0, len(page.Items))
 	for _, rec := range page.Items {
 		id, _ := rec["id"].(string)
-		title, _ := rec[forms.FieldTitle].(string)
-		slug, _ := rec[forms.FieldSlug].(string)
+		title, _ := rec[internalforms.FieldTitle].(string)
+		slug, _ := rec[internalforms.FieldSlug].(string)
 		ids = append(ids, id)
 		titles[id] = adminui.FormInfo{ID: id, Title: cmp.Or(title, slug, id), Slug: slug}
 	}
@@ -58,51 +58,33 @@ func (g *Pannier) findPerson(ctx context.Context, p access.Principal, email stri
 	return out, err
 }
 
-// PersonExport is a subject access request's answer: every submission
-// chosen, with its form, and the email log rows that name the address.
-type PersonExport struct {
-	Email       string             `json:"email"`
-	ExportedAt  time.Time          `json:"exported_at"`
-	Submissions []PersonSubmission `json:"submissions"`
-	// Emails are the email log's rows that name the address (ADR 0035),
-	// when the exporter may read the log.
-	Emails []any `json:"emails,omitempty"`
-}
-
-// PersonSubmission is one submission of an export by person.
-type PersonSubmission struct {
-	store.Submission
-	FormTitle string `json:"form_title"`
-	FormSlug  string `json:"form_slug"`
-}
-
 // exportPerson reads the submissions ids (the exact matches, and the text
 // matches someone chose) for p, and records submission.exported.
-func (g *Pannier) exportPerson(ctx context.Context, p access.Principal, email string, ids []string) (PersonExport, error) {
+func (g *Pannier) exportPerson(ctx context.Context, p access.Principal, email string, ids []string) (forms.PersonExport, error) {
 	email, ok := store.NormalizeEmail(email)
 	if !ok {
 		_, err := g.store.FindPerson(ctx, p, email, nil)
-		return PersonExport{}, err
+		return forms.PersonExport{}, err
 	}
 	_, titles, err := g.formTitles(ctx)
 	if err != nil {
-		return PersonExport{}, err
+		return forms.PersonExport{}, err
 	}
 	subs, err := g.store.PersonSubmissions(ctx, p, ids)
 	if err != nil {
-		return PersonExport{}, err
+		return forms.PersonExport{}, err
 	}
-	out := PersonExport{Email: email, ExportedAt: clock.Now(ctx).UTC(), Submissions: make([]PersonSubmission, 0, len(subs))}
+	out := forms.PersonExport{Email: email, ExportedAt: clock.Now(ctx).UTC(), Submissions: make([]forms.PersonSubmission, 0, len(subs))}
 	for _, s := range subs {
 		info := titles[s.FormID]
-		out.Submissions = append(out.Submissions, PersonSubmission{Submission: s, FormTitle: info.Title, FormSlug: info.Slug})
+		out.Submissions = append(out.Submissions, forms.PersonSubmission{Submission: s, FormTitle: info.Title, FormSlug: info.Slug})
 	}
 	out.Emails, err = g.personMailLogRows(ctx, p, email)
 	if err != nil {
-		return PersonExport{}, err
+		return forms.PersonExport{}, err
 	}
 	if err := g.store.RecordPersonExport(ctx, p, subs, len(out.Emails)); err != nil {
-		return PersonExport{}, err
+		return forms.PersonExport{}, err
 	}
 	return out, nil
 }

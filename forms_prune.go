@@ -19,12 +19,8 @@ import (
 	"github.com/panniercms/pannier/store"
 )
 
-// FormsPruneTask names the scheduled task that applies the submissions'
-// retention, and the command that does the same by hand.
-const FormsPruneTask = brand.Slug + ":forms prune"
-
 // PruneSubmissions deletes the submissions past their form's retention,
-// and spam past FormsConfig.SpamRetention, with their emails, and records
+// and spam past forms.Config.SpamRetention, with their emails, and records
 // one submission.pruned per form in the audit log (ADR 0034, section 7).
 // The scheduler runs it daily at 03:30.
 func (g *Pannier) PruneSubmissions(ctx context.Context) error {
@@ -74,7 +70,7 @@ func (fc *formsCommand) Run(ctx context.Context, c *console.Console) error {
 		return console.Usagef("unknown action %q: use prune, find, export or erase", action)
 	}
 	if !fc.g.hasForms {
-		c.Info("The application has no forms (pannier.Forms() is not in Config.Collections).")
+		c.Info("The application has no forms (forms.Collection() is not in Config.Collections).")
 		return nil
 	}
 	ctx = audit.WithOrigin(ctx, audit.CommandOrigin())

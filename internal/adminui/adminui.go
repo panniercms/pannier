@@ -137,7 +137,7 @@ type Handlers struct {
 	// string translation screen edits (ADR 0046), or "" without one.
 	Strings string
 	// Forms is the forms of ADR 0034, or nil when the application has no
-	// pannier.Forms() collection.
+	// forms.Collection() collection.
 	Forms Forms
 
 	// Widgets are the application's own dashboard widgets

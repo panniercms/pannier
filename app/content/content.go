@@ -6,6 +6,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/agents"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
@@ -207,7 +208,7 @@ var (
 	}
 )
 
-// FormSection shows a form of pannier.Forms() on a page, such as a contact
+// FormSection shows a form of forms.Collection() on a page, such as a contact
 // form (ADR 0034). The page's view renders it with pannier::form.
 var FormSection = &schema.Block{
 	Name:  "form",
@@ -288,7 +289,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 	// address adds one from the old address. menus.Collection() is the site's
 	// navigation (ADR 0040): the layout renders the menu with the key
 	// "main", and an entry whose page is not published stays off the site.
-	// Strings (above) are the templates' own words. pannier.Forms() lets
+	// Strings (above) are the templates' own words. forms.Collection() lets
 	// editors build forms, such as a contact form, which a page shows with
 	// a form section (ADR 0034).
 	//
@@ -301,7 +302,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 		// (guesthouse.go, ADR 0050), under their own heading.
 		Rooms, Reservations,
 		Settings.InGroup("Site"), redirects.Collection().InGroup("Site"), menus.Collection().InGroup("Site"),
-		Strings.InGroup("Site"), pannier.Forms().InGroup("Site"),
+		Strings.InGroup("Site"), forms.Collection().InGroup("Site"),
 	},
 	// The languages content is written in. English is the default, which
 	// every record has; a French, German or Spanish field without a value
@@ -339,7 +340,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 	// Forms may ask visitors to pass Cloudflare Turnstile (ADR 0034): the
 	// keys come from TURNSTILE_SITE_KEY and TURNSTILE_SECRET, and without
 	// them no form shows a captcha. A form asks for it with its Captcha box.
-	Forms: pannier.FormsConfig{Captcha: captcha()},
+	Forms: forms.Config{Captcha: captcha()},
 	// Tools for AI agents (ADR 0039): an MCP server at /mcp and
 	// `go run . pannier:mcp` over stdio, for agent tokens made under
 	// Account. Agents save drafts unless their token may publish. See

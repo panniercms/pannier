@@ -16,9 +16,9 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
-	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/brand"
+	"github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/version"
 )

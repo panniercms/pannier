@@ -5,17 +5,17 @@ import (
 	"errors"
 	"os"
 
-	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/forms"
 )
 
 // captcha is the forms' captcha: Cloudflare Turnstile, with its keys from
 // the environment. The browser tests set PANNIER_E2E_CAPTCHA, which swaps
 // in e2eCaptcha so no test reaches Cloudflare.
-func captcha() pannier.Captcha {
+func captcha() forms.CaptchaProvider {
 	if os.Getenv("PANNIER_E2E_CAPTCHA") == "1" {
 		return e2eCaptcha{}
 	}
-	return pannier.Turnstile{}
+	return forms.Turnstile{}
 }
 
 // e2eCaptcha looks like Turnstile to the page, with Cloudflare's

@@ -56,6 +56,7 @@ import (
 	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/calendars"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/actions"
@@ -260,11 +261,11 @@ type Config struct {
 	// its routed pages itself needs none. See docs/preview.md.
 	Preview Preview
 
-	// Forms sets how the forms of pannier.Forms() take submissions: rate
+	// Forms sets how the forms of forms.Collection() take submissions: rate
 	// limits, allowed origins, how much of an IP address is kept, how long
 	// spam stays, the visitors' messages and the web route's path (ADR
 	// 0034). The defaults suit production. See docs/forms.md.
-	Forms FormsConfig
+	Forms forms.Config
 
 	// Seeds are demo content that pannier:seed loads, such as a starter's
 	// articles and images (ADR 0037). Each is tracked in pannier_seeds, so
@@ -377,13 +378,13 @@ type Pannier struct {
 	translations *labels.Translations
 	// actionForms are the forms of Actions, by ID (actions.go).
 	actionForms map[string]*schema.Collection
-	// hasForms says Collections lists pannier.Forms(), and formsCfg is
+	// hasForms says Collections lists forms.Collection(), and formsCfg is
 	// Config.Forms with its defaults (ADR 0034, forms.go).
 	hasForms bool
-	formsCfg FormsConfig
+	formsCfg forms.Config
 	// captcha is the forms' captcha provider with its keys, or nil without
 	// one; captchaSetup says how it was configured (Register fills both).
-	captcha      Captcha
+	captcha      forms.CaptchaProvider
 	captchaSetup captchaSetup
 	// previews are the checked preview templates by collection, and
 	// signer signs preview tokens with a key from APP_KEY (ADR 0032,
@@ -516,7 +517,7 @@ func New(cfg Config) (*Pannier, error) {
 		access.SetActionLabel(a.ID, a.Label)
 	}
 	g := &Pannier{cfg: cfg, actionForms: actionForms, raw: raw, routes: routes, previews: previews, siteURL: cfg.Site.URL, translations: translations, stringsName: stringsName,
-		hasForms: hasForms, formsCfg: cfg.Forms.withDefaults(), payments: payments}
+		hasForms: hasForms, formsCfg: formsWithDefaults(cfg.Forms), payments: payments}
 	options = append(options, store.WithSpamRetention(g.formsCfg.SpamRetention), store.WithReleased(g.releaseSubmissions))
 	if routes[stringsName] != nil {
 		return nil, fmt.Errorf("pannier: Site.Routes gives the strings collection %s a route; strings are not pages", stringsName)
@@ -892,7 +893,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		s.Call(TokenExpiryTask, g.NotifyTokenExpiry).DailyAt("03:30").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// The submissions' retention (ADR 0034), beside the audit log's.
 		if g.hasForms {
-			s.Call(FormsPruneTask, g.PruneSubmissions).DailyAt("03:30").OnOneRunner().WithoutOverlappingFor(time.Hour)
+			s.Call(forms.PruneTask, g.PruneSubmissions).DailyAt("03:30").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		}
 		// The email log's retention (ADR 0035, section 5).
 		s.Call(MailPruneTask, g.PruneMailLog).DailyAt("03:40").OnOneRunner().WithoutOverlappingFor(time.Hour)

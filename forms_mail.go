@@ -21,6 +21,7 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/adminui"
 	"github.com/panniercms/pannier/internal/brand"
+	internalforms "github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/internal/jobs"
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
@@ -93,34 +94,6 @@ func (g *Pannier) queueSubmissionMail(ctx context.Context, _ store.Submission, i
 	return nil
 }
 
-// SubmissionEmail is what pannier::mails.submission shows: every sentence
-// already in the recipient's language, and the answers as text, which the
-// view escapes.
-type SubmissionEmail struct {
-	Subject string
-	Heading string
-	Intro   string
-	// Answers are the questions with their answers, when the rule includes
-	// them; NoValues says why not otherwise.
-	Answers  []SubmissionAnswer
-	NoValues string
-	Page     string
-	Button   string
-	URL      string
-	Footer   string
-}
-
-// SubmissionAnswer is one question and its answer, as text.
-type SubmissionAnswer struct {
-	Label string
-	Value string
-}
-
-// Build renders pannier::mails.submission.
-func (e SubmissionEmail) Build() mail.Message {
-	return mail.Message{Subject: e.Subject, View: brand.Slug + "::mails.submission", Data: e}
-}
-
 // sendSubmissionMail sends the email of row id: to each recipient group,
 // in its language.
 func (g *Pannier) sendSubmissionMail(ctx context.Context, id string) error {
@@ -147,12 +120,12 @@ func (g *Pannier) sendSubmissionMail(ctx context.Context, id string) error {
 		return g.sendConfirmation(ctx, id, row, sub)
 	}
 	def := g.Registry().DefaultLocale()
-	rec, err := g.store.GetVersion(ctx, access.SystemPrincipal("Forms"), forms.Name, sub.FormID, sub.FormVersion, store.ReadOptions{Locale: def})
+	rec, err := g.store.GetVersion(ctx, access.SystemPrincipal("Forms"), internalforms.Name, sub.FormID, sub.FormVersion, store.ReadOptions{Locale: def})
 	if err != nil {
 		return err
 	}
-	d := forms.Parse(rec)
-	var rule *forms.Notification
+	d := internalforms.Parse(rec)
+	var rule *internalforms.Notification
 	for i := range d.Notifications {
 		if row.Rule != nil && d.Notifications[i].Key == *row.Rule {
 			rule = &d.Notifications[i]
@@ -161,9 +134,9 @@ func (g *Pannier) sendSubmissionMail(ctx context.Context, id string) error {
 	if rule == nil {
 		// The rule is gone from the form's settings: send to the row's
 		// recipients with the defaults.
-		rule = &forms.Notification{To: forms.Addresses(row.Recipient), ReplyToSubmitter: true, IncludeValues: true}
+		rule = &internalforms.Notification{To: internalforms.Addresses(row.Recipient), ReplyToSubmitter: true, IncludeValues: true}
 	}
-	groups, err := g.recipientLanguages(ctx, forms.Addresses(row.Recipient))
+	groups, err := g.recipientLanguages(ctx, internalforms.Addresses(row.Recipient))
 	if err != nil {
 		return err
 	}
@@ -228,7 +201,7 @@ func (g *Pannier) recipientLanguages(ctx context.Context, to []string) ([]langua
 }
 
 // submissionEmail writes the email of a rule in lang.
-func (g *Pannier) submissionEmail(ctx context.Context, d *forms.Definition, rule *forms.Notification, sub store.Submission, lang string) SubmissionEmail {
+func (g *Pannier) submissionEmail(ctx context.Context, d *internalforms.Definition, rule *internalforms.Notification, sub store.Submission, lang string) forms.SubmissionEmail {
 	w := func(key string, params ...any) string { return g.admin.Languages.Render(lang, i18n.M(key, params...)) }
 	site := appName(ctx)
 	when := sub.CreatedAt.UTC().Format("2006-01-02 15:04 UTC")
@@ -239,14 +212,14 @@ func (g *Pannier) submissionEmail(ctx context.Context, d *forms.Definition, rule
 			values[f.Name] = "" // Sensitive answers are never emailed.
 			continue
 		}
-		values[f.Name] = forms.Line(answerText(f, sub.Data[f.Name], yes, no, w))
+		values[f.Name] = internalforms.Line(answerText(f, sub.Data[f.Name], yes, no, w))
 	}
 	subject := w("server.email.submission.subject", "form", d.Title)
 	if rule.Subject != "" {
-		subject = forms.Placeholders(rule.Subject, values)
+		subject = internalforms.Placeholders(rule.Subject, values)
 	}
-	e := SubmissionEmail{
-		Subject: forms.Line(subject),
+	e := forms.SubmissionEmail{
+		Subject: internalforms.Line(subject),
 		Heading: w("server.email.submission.heading", "form", d.Title),
 		Intro:   w("server.email.submission.intro", "form", d.Title, "site", site, "when", when),
 		Button:  w("server.email.submission.button"),
@@ -266,24 +239,24 @@ func (g *Pannier) submissionEmail(ctx context.Context, d *forms.Definition, rule
 
 // emailAnswers are a submission's answers for an email, each under its
 // label; sensitive answers are never included (ADR 0034, section 7).
-func emailAnswers(d *forms.Definition, sub store.Submission, w func(string, ...any) string) []SubmissionAnswer {
+func emailAnswers(d *internalforms.Definition, sub store.Submission, w func(string, ...any) string) []forms.Answer {
 	yes, no, empty := w("server.email.submission.yes"), w("server.email.submission.no"), w("server.email.submission.empty")
-	var out []SubmissionAnswer
+	var out []forms.Answer
 	for _, f := range d.Questions() {
 		if f.Sensitive {
 			continue
 		}
 		v := answerText(f, sub.Data[f.Name], yes, no, w)
-		out = append(out, SubmissionAnswer{Label: cmp.Or(f.Label, f.Name), Value: cmp.Or(v, empty)})
+		out = append(out, forms.Answer{Label: cmp.Or(f.Label, f.Name), Value: cmp.Or(v, empty)})
 	}
 	return out
 }
 
 // answerText writes a stored answer as text: an option's label, yes or
 // no, a consent with what was agreed to.
-func answerText(f forms.Field, v any, yes, no string, w func(string, ...any) string) string {
+func answerText(f internalforms.Field, v any, yes, no string, w func(string, ...any) string) string {
 	switch f.Type {
-	case forms.TypeSelect:
+	case internalforms.TypeSelect:
 		label := func(value string) string {
 			for _, o := range f.Options {
 				if o.Value == value {
@@ -302,7 +275,7 @@ func answerText(f forms.Field, v any, yes, no string, w func(string, ...any) str
 			}
 			return strings.Join(parts, ", ")
 		}
-	case forms.TypeConsent:
+	case internalforms.TypeConsent:
 		if m, ok := v.(map[string]any); ok {
 			if given, _ := m["given"].(bool); given {
 				text, _ := m["text"].(string)
@@ -311,7 +284,7 @@ func answerText(f forms.Field, v any, yes, no string, w func(string, ...any) str
 			return no
 		}
 	}
-	return forms.Display(v, yes, no)
+	return internalforms.Display(v, yes, no)
 }
 
 // appName is APP_NAME, or the product's name.
@@ -340,13 +313,13 @@ func appURLOf(ctx context.Context) (u string) {
 func (g *Pannier) releaseSubmissions(ctx context.Context, subs []store.Submission) error {
 	def := g.Registry().DefaultLocale()
 	for _, sub := range subs {
-		rec, err := g.store.GetVersion(ctx, access.SystemPrincipal("Forms"), forms.Name, sub.FormID, sub.FormVersion, store.ReadOptions{Locale: def})
+		rec, err := g.store.GetVersion(ctx, access.SystemPrincipal("Forms"), internalforms.Name, sub.FormID, sub.FormVersion, store.ReadOptions{Locale: def})
 		if errors.Is(err, store.ErrNotFound) {
 			continue
 		} else if err != nil {
 			return err
 		}
-		d := forms.Parse(rec)
+		d := internalforms.Parse(rec)
 		var ids []string
 		for _, rule := range d.Notifications {
 			id, err := g.store.AddSubmissionMail(ctx, sub.ID, rule.Key, strings.Join(rule.To, ", "))

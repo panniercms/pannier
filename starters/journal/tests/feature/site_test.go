@@ -345,7 +345,7 @@ func TestTheCreditsPageNamesEveryImage(t *testing.T) {
 	}
 }
 
-// The newsletter is a form of pannier.Forms(): a visitor signs up from the
+// The newsletter is a form of forms.Collection(): a visitor signs up from the
 // home page, without JavaScript, and comes back to it with the thanks.
 func TestSigningUpForTheNewsletter(t *testing.T) {
 	client := tests.Seeded(t)

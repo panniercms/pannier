@@ -945,9 +945,21 @@ Done so far:
   `DeliverWebhooks`, `SyncDeclaredWebhooks`, `PruneWebhooks`); `Config.Webhooks` takes a
   `webhooks.Config`, and the tests and the guides use the new names.
 - The four small fixes of [ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md):
-  `expand` follows a path every block type that has it, and three relations deep;
+  `expand` follows a path through every block type that has it, and three relations deep;
   `MinItems` and `MaxItems` on many-to-many fields (API, OpenAPI and the admin's picker);
   `SingleQuery.Update`; and an `InvalidError` whose text names its first field.
+- Step 6 of the root package split: forms
+  ([ADR 0054](docs/adr/0054-split-the-root-package.md)). What `pannier/forms` held
+  (definitions, blocks, checks, messages) moved to `internal/forms`, which the store and the
+  admin import; `pannier/forms` now holds `Collection`, `CollectionOption`, `Localized`,
+  `Config`, `RateLimits`, `Form`, `Control`, `CaptchaProvider`, `Turnstile`, `HCaptcha`,
+  `ReCAPTCHA`, `CaptchaError`, the three verify URLs, the emails' data, `PersonExport`,
+  `PersonSubmission`, `DefaultPath`, `DefaultMaxBody` and `PruneTask`, beside aliases of the
+  names sites used (`Definition`, `Check`, `Messages`, `DefaultMessages`, `Name`, the message
+  keys). The root keeps the old names for one release (`deprecated_forms.go`, until 0.7)
+  and what runs forms (`FormsService`, `SendSubmissionMail`, `PruneSubmissions`);
+  `Config.Forms` takes a `forms.Config`, and `app/`, the starters, the tests and the guides
+  use the new names.
 
 ## 0.5 (released 2026-12-20)
 

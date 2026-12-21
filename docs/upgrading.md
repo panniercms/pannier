@@ -129,6 +129,15 @@ it once more so the import joins Pannier's group.
 | `pannier.WebhookEvents`, `WebhookFamilies`, `RotationOverlaps` (variables) | `webhooks.Events`, `webhooks.Families`, `webhooks.RotationOverlaps` | 0.6 |
 | `pannier.WebhooksDeliverTask`, `WebhooksPruneTask` | `webhooks.DeliverTask`, `webhooks.PruneTask` (same values) | 0.6 |
 | `pannier.MaxWebhookHeaders`, `MaxWebhookConcurrency`, `DefaultRotationOverlap` | `webhooks.MaxHeaders`, `webhooks.MaxConcurrency`, `webhooks.DefaultRotationOverlap` | 0.6 |
+| `pannier.Forms(…)`, `FormsOption`, `LocalizedForms` (a variable) | `forms.Collection(…)`, `forms.CollectionOption`, `forms.Localized` | 0.6 |
+| `pannier.FormsCollection`, `FormDefinition` | `forms.Name`, `forms.Definition` | 0.6 |
+| `pannier.FormsConfig` (`Config.Forms: pannier.FormsConfig{…}`), `FormRateLimits` | `forms.Config` (`Config.Forms: forms.Config{…}`), `forms.RateLimits` | 0.6 |
+| `pannier.Form`, `FormField` | `forms.Form`, `forms.Control` | 0.6 |
+| `pannier.Captcha` (the interface) | `forms.CaptchaProvider` | 0.6 |
+| `pannier.Turnstile`, `HCaptcha`, `ReCAPTCHA`, `CaptchaError`, `TurnstileVerifyURL`, `HCaptchaVerifyURL`, `ReCAPTCHAVerifyURL` | the same names in `forms` (`forms.Turnstile` …) | 0.6 |
+| `pannier.ConfirmationEmail`, `SubmissionEmail`, `SubmissionAnswer` | `forms.ConfirmationEmail`, `forms.SubmissionEmail`, `forms.Answer` | 0.6 |
+| `pannier.PersonExport`, `PersonSubmission` | `forms.PersonExport`, `forms.PersonSubmission` | 0.6 |
+| `pannier.DefaultFormsPath`, `DefaultFormMaxBody`, `FormsPruneTask` | `forms.DefaultPath`, `forms.DefaultMaxBody`, `forms.PruneTask` (same value) | 0.6 |
 
 **Site strings need `gofmt -r` first.** `go fix` cannot rewrite a call inside another call
 it rewrites, as in `pannier.Strings(pannier.String(…), …)`. While a package has one, it
@@ -164,6 +173,23 @@ goimports -w .        # or add "github.com/panniercms/pannier/webhooks" by hand
 ```
 
 A variable named `webhooks` hides the package, as one named `seo` does; rename it first.
+
+**Forms.** The forms' names are in `pannier/forms`, the package that already held
+`forms.Definition`, `forms.Check`, `forms.Messages` and `forms.DefaultMessages`; those keep
+their names. `go fix` leaves the variable alone:
+
+```sh
+gofmt -w -r 'pannier.LocalizedForms -> forms.Localized' .
+```
+
+Run it after `go fix`, which adds the import when it rewrites `pannier.Forms(…)`. Two
+things in `pannier/forms` changed with no old name to fall back on: `forms.Collection` takes
+`forms.Localized` instead of a bool (write `forms.Collection(forms.Localized)` for
+`forms.Collection(true)`, `forms.Collection()` for `false`), and the helpers Pannier used
+itself (`forms.Blocks`, `forms.CheckForm`, `forms.Parse`, the `Field…`, `Sub…` and `Rule…`
+names, the limits and the like) are internal now. A `Form`'s embedded definition is the
+field `Definition` (it was `FormDefinition`); `form.Slug` and the other promoted fields read
+as before.
 
 ## Rolling back
 

@@ -42,14 +42,14 @@ func contactForm(ctx context.Context) error {
 	g := content.Pannier
 	s := g.Store()
 	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, pannier.FormsCollection, store.ListOptions{Limit: 1, Draft: true})
+	existing, err := s.List(ctx, seeder, forms.Name, store.ListOptions{Limit: 1, Draft: true})
 	if err != nil || existing.Total > 0 {
 		return err
 	}
 	text := func(s string) map[string]any {
 		return map[string]any{"type": "doc", "content": []any{map[string]any{"type": "paragraph", "content": []any{map[string]any{"type": "text", "text": s}}}}}
 	}
-	form, err := s.Create(ctx, seeder, pannier.FormsCollection, map[string]any{
+	form, err := s.Create(ctx, seeder, forms.Name, map[string]any{
 		"title": "Contact us", "slug": "contact", "submit_label": "Send message", "_publish": true,
 		"confirmation_message": text("Thank you. We read every message and reply within a few days."),
 		// In a local environment without mail settings, the notification
@@ -116,14 +116,14 @@ func newsletterForm(ctx context.Context) error {
 	}
 	s := content.Pannier.Store()
 	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, pannier.FormsCollection, store.ListOptions{Limit: 1, Draft: true, Filters: []store.Filter{{Path: "slug", Values: []string{"newsletter"}}}})
+	existing, err := s.List(ctx, seeder, forms.Name, store.ListOptions{Limit: 1, Draft: true, Filters: []store.Filter{{Path: "slug", Values: []string{"newsletter"}}}})
 	if err != nil || existing.Total > 0 {
 		return err
 	}
 	text := func(s string) map[string]any {
 		return map[string]any{"type": "doc", "content": []any{map[string]any{"type": "paragraph", "content": []any{map[string]any{"type": "text", "text": s}}}}}
 	}
-	form, err := s.Create(ctx, seeder, pannier.FormsCollection, map[string]any{
+	form, err := s.Create(ctx, seeder, forms.Name, map[string]any{
 		"title": "Newsletter", "slug": "newsletter", "submit_label": "Sign up", "captcha": true, "_publish": true,
 		"confirmation_message": text("Thank you. The next issue is on its way to you."),
 		"fields": []any{

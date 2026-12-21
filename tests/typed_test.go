@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/fixture"
 	typed "github.com/panniercms/pannier/internal/fixture/blog"
@@ -32,12 +33,12 @@ import (
 
 func newTypedClient(t *testing.T) (*laraveltest.Client, *pannier.Pannier) {
 	t.Helper()
-	// The fixture's forms collection is what pannier.Forms() gives; Pannier
-	// takes it only from pannier.Forms() itself.
+	// The fixture's forms collection is what forms.Collection() gives; Pannier
+	// takes it only from forms.Collection() itself.
 	collections := fixture.Registry().Collections()
 	for i, c := range collections {
-		if c.Name == pannier.FormsCollection {
-			collections[i] = pannier.Forms()
+		if c.Name == forms.Name {
+			collections[i] = forms.Collection()
 		}
 	}
 	cms := pannier.MustNew(pannier.Config{

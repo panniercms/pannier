@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/date"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
@@ -363,7 +364,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 	// to Locales gets its own list of entries; an entry for a page without
 	// a label shows the page's title, and leaves the menu while the page is
 	// unpublished. Strings (above) are the templates' own words.
-	// pannier.Forms() lets editors build forms, such as the Contact page's
+	// forms.Collection() lets editors build forms, such as the Contact page's
 	// (ADR 0034); each language has its own labels, and publishing checks
 	// that they ask the same questions.
 	//
@@ -373,7 +374,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 	Collections: []*schema.Collection{
 		// Each group in alphabetical order of its English labels.
 		Articles, Authors, Pages, Tags,
-		pannier.Forms(pannier.LocalizedForms).InGroup(site),
+		forms.Collection(forms.Localized).InGroup(site),
 		menus.Collection(menus.Localized).InGroup(site),
 		redirects.Collection().InGroup(site),
 		Settings.InGroup(site),

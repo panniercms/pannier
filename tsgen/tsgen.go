@@ -29,7 +29,7 @@ type Options struct {
 	// Menus names the collection menus.Collection gave, whose records have
 	// _menu (ADR 0040), or "".
 	Menus string
-	// Forms says the registry has pannier.Forms(): the types of a form's
+	// Forms says the registry has forms.Collection(): the types of a form's
 	// definition, a submit's answer and its errors are written (ADR 0034).
 	Forms bool
 	// Actions are the application's record actions (ADR 0050): each

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/forms"
 )
 
 // pluralCategories are Intl.PluralRules(tag).resolvedOptions().pluralCategories
@@ -56,7 +56,7 @@ func messageCode(tag string) string {
 // Every language of the admin (admin/src/locales/languages.ts) has visitor
 // messages too.
 func TestEveryAdminLanguageHasVisitorMessages(t *testing.T) {
-	data, err := os.ReadFile("../admin/src/locales/languages.ts")
+	data, err := os.ReadFile("../../admin/src/locales/languages.ts")
 	if err != nil {
 		t.Fatal(err)
 	}

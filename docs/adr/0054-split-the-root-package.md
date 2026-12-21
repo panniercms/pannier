@@ -610,3 +610,69 @@ variables in one test were moved by hand. Where the code differed from this reco
   The measuring programs show the twenty-one names declared only in `deprecated_webhooks.go`
   and used only by that test. Section 6's counts held: 68 call sites (63 in `tests/`, 3 in a
   root test, 2 in `internal/testkit`) and 7 mentions in the guides.
+
+## Note, 2026-12-21: step 6 (forms) built
+
+What `pannier/forms` held (definitions, blocks, checks, messages) is `internal/forms` now,
+which the store, the admin, webhooks and the fixture import, and which replaces `forms` in
+the architecture test's core list. `pannier/forms` holds the twenty-five names of section
+4: `Collection`, `CollectionOption`, `Localized`, `Name`, `Definition`, `Config`,
+`RateLimits`, `Form`, `Control`, `CaptchaProvider`, `Turnstile`, `HCaptcha`, `ReCAPTCHA`,
+`CaptchaError`, the three `…VerifyURL`, `ConfirmationEmail`, `SubmissionEmail`, `Answer`,
+`PersonExport`, `PersonSubmission`, `DefaultPath`, `DefaultMaxBody` and `PruneTask`. Beside
+them it keeps aliases of what sites used: `Definition` and the types its fields name
+(`Field`, `Option`, `Captcha`, `Confirmation`, `ConfirmEmail`, `Notification`, `RichText`),
+`Check`, `Errors`, `Problem`, `Messages`, `DefaultMessages`, and the message keys, field
+types, statuses and displays as constants. The root keeps the old names in
+`deprecated_forms.go` until 0.7, and `FormsService`, `SendSubmissionMail`, `Pannier.Forms`,
+`PruneSubmissions`, the local API and the forms ↔ mail glue; `Config.Forms` is a
+`forms.Config`. The captcha providers moved with their checks and call the same URLs with
+the same requests; the root still reads their keys from the environment and tells
+`pannier:doctor` about them. `FormsPruneTask` keeps its value (`pannier:forms prune`), and
+the mail log's kinds (`pannier.ConfirmationEmail`, `pannier.SubmissionNotification`) are
+stored strings and do not change. Nothing generated changed, and `make update-golden`
+changed nothing. `go fix -inline` rewrote the root, `app/`, Journal, Studio and the tests;
+`LocalizedForms` was moved with `gofmt -r`. Where the code differed from this record:
+
+- **The clashes.** As section 4 says: the root's `Captcha` interface is
+  `forms.CaptchaProvider`, since `forms.Captcha` is the definition's struct; `FormsOption` is
+  `forms.CollectionOption`, since `forms.Option` is a select's choice. Today's
+  `forms.Collection(bool)` could not stay compatible: `forms.Collection(opts...)` takes its
+  name. Only the generators' fixture called it, and it calls `internal/forms` now; the
+  CHANGELOG lists it under Breaking with the one-line fix. So do the old package's helpers
+  for Pannier's own use (`Blocks`, `CheckForm`, `Parse`, the `Field…`, `Sub…` and `Rule…`
+  names, the limits), which no site, starter or guide used and which stay internal.
+- **`Form` had private fields.** Its messages, the visitor's locale chain and the captcha
+  script's path, and each `Control`'s link to its `Form`, are set by the root. As in step
+  1, `internal/forms` holds a function value (`Attach`) that `pannier/forms` sets when it
+  loads, with a `View` struct for the three values; the root builds the `Form` from its
+  exported fields and calls `Attach`. `internal/forms` also records which collections
+  `forms.Collection` returned (`Provide`, `Provided`), and holds the captcha's error key.
+- **A struct field changed.** `Form` embedded `FormDefinition`, an alias, so its embedded
+  field was called `FormDefinition`; it embeds `forms.Definition` now, and the field is
+  `Definition`. Promoted fields and methods (`form.Slug`, `form.Field(name)`) do not change,
+  and nothing measured used the field by name. Keeping it would have meant a twenty-sixth
+  name in `pannier/forms`.
+- **Section 3's row is the direct imports, and it is short.** `pannier/forms` also imports
+  `go.laravel.com/mail` (the emails' `Build`), `go.laravel.com/httpclient` and
+  `github.com/google/uuid` (the providers' checks), `go.laravel.com/validation` (`Form`'s
+  methods take `validation.Errors`) and `internal/brand` (the views' and the task's names),
+  as section 2 allowed. It is not a core package; `TestFormsSitsBelowTheHTTPLayer` keeps it
+  off Laravel Go's HTTP layer and the admin and API packages.
+- **Import aliases.** The root's forms files import `internal/forms` as `internalforms`, as
+  steps 1 and 2 did, before `go fix` ran, so it did not add a `forms0`. No variable was
+  called `forms` where an old name was used.
+- **Three developer messages changed:** the errors for a misnamed or repeated forms
+  collection, the `pannier:doctor` line without forms and its captcha advice, and
+  `pannier:forms` without forms name `forms.Collection()` and `forms.Turnstile{}` instead
+  of the root's names. Messages visitors see do not change.
+- **The tests package.** As in steps 4 and 5, `tests/deprecated_test.go` was set aside for
+  the run; with it back, `go fix -inline -diff ./...` prints only "1 of 115 fixes skipped"
+  for `tests`. The measuring programs show the twenty-five names declared only in
+  `deprecated_forms.go` and used only by that test. A test in `tests/forms_test.go` keeps a
+  0.5-style `forms.Definition{…}` checked with `forms.Check` working; it stays after 0.7.
+- **Section 6's counts held** for `app/` (8: `FormsCollection` four times in the seeders,
+  `Forms`, `FormsConfig`, `Captcha`, `Turnstile`) and the starters (4: `pannier.Forms` and
+  `LocalizedForms` in Journal and Studio). The guides' mentions were in the five files
+  counted, 20 of them in docs/forms.md; the `pannier.ConfirmationEmail` in docs/mail.md
+  names the mail log's kind and stays.

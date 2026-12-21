@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/adminui"
 	"github.com/panniercms/pannier/internal/buildinfo"
 	"github.com/panniercms/pannier/internal/doctor"
@@ -167,7 +168,7 @@ func (g *Pannier) captchaItems() []adminui.SystemItem {
 	if !st.custom {
 		items = append(items, adminui.SystemItem{ID: "captchaSecret", Value: st.secretSet, Format: "flag", Source: from(st.secretFrom)})
 	}
-	if r, ok := g.captcha.(ReCAPTCHA); ok && r.MinScore > 0 {
+	if r, ok := g.captcha.(forms.ReCAPTCHA); ok && r.MinScore > 0 {
 		items = append(items, adminui.SystemItem{ID: "captchaMinScore", Value: r.MinScore, Source: from(st.scoreFrom)})
 	}
 	if csp := captchaCSP(st.provider); len(csp) > 0 {

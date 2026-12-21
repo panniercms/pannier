@@ -38,7 +38,7 @@ type Options struct {
 	// Redirects names the collection redirects.Collection gave, whose rules
 	// /seo/redirect and /seo/redirects answer with (ADR 0033), or "".
 	Redirects string
-	// Forms says the registry has pannier.Forms(): the forms' definition,
+	// Forms says the registry has forms.Collection(): the forms' definition,
 	// submit and submissions endpoints are described (ADR 0034).
 	Forms bool
 	// Menus names the collection menus.Collection gave, whose records have

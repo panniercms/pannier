@@ -4,18 +4,18 @@ Editors build forms in the admin, such as a contact form; visitors fill them in 
 site, or on a front end elsewhere; editors read what comes in and get an email when it
 does ([ADR 0034](adr/0034-forms-and-submissions.md), phase 1).
 
-A form is content: a record of the collection `pannier.Forms()` gives, with drafts,
-versions, history and roles like any other. A submission is not: it is a row in Pannier's
-own tables, private by default, never versioned, deleted on a schedule, and every read
-of it is recorded in the audit log.
+A form is content: a record of the collection `forms.Collection()` gives (package
+`github.com/panniercms/pannier/forms`), with drafts, versions, history and roles like any
+other. A submission is not: it is a row in Pannier's own tables, private by default, never
+versioned, deleted on a schedule, and every read of it is recorded in the audit log.
 
 ## Turning forms on
 
 ```go
-Collections: []*schema.Collection{Articles, Pages, pannier.Forms()},
+Collections: []*schema.Collection{Articles, Pages, forms.Collection()},
 ```
 
-`pannier.Forms(pannier.LocalizedForms)` gives each language its own title, button, messages
+`forms.Collection(forms.Localized)` gives each language its own title, button, messages
 and list of fields (see [Languages](#languages)). The collection is called `forms`; that
 name is fixed, and no collection may be called `submissions`. Run `pannier:migrate`
 afterwards: it creates the `forms` table and Pannier's `pannier_submissions`,
@@ -83,7 +83,7 @@ and its template renders it with the `form` view function and the `pannier::form
 ```
 
 `form` takes the form's ID (or slug, or an expanded record) and a locale, and returns a
-`*pannier.Form`, or nothing when the form is not published. From Go,
+`*forms.Form`, or nothing when the form is not published. From Go,
 `pannier.From(r).Forms().Get(r, "contact", "fr")` does the same.
 
 A page can show the same form more than once, such as a newsletter form in the page and
@@ -122,16 +122,16 @@ writes `resources/views/vendor/pannier/form.html`.
 
 ### What the views receive
 
-`pannier::form` receives a `*pannier.Form`: the definition's fields (`ID`, `Slug`, `Title`,
+`pannier::form` receives a `*forms.Form`: the definition's fields (`ID`, `Slug`, `Title`,
 `Locale`, `Status`, `SubmitLabel`, `Honeypot`, `ClosedMessage`, `Confirmation`) and
-`Fields` ([]`pannier.FormField`), `Action`, `Bag` (the error bag: `{{error .Name .Bag}}`),
+`Fields` ([]`forms.Control`), `Action`, `Bag` (the error bag: `{{error .Name .Bag}}`),
 `Anchor` (its element's id; every other id of the form starts with it), `Instance` (1 for
 the first copy of the form on the page, 2 for the second, …), `Key` (the slug, or
 `newsletter--2` for a second copy; the `pannier_form_sent` flash holds it), `Idempotency`,
 `Closed`, `Captcha` (nil, or the provider, site key and field), and the methods `Text "key"` (a
 visitor message, see below), `Button`, `FieldID`, `FieldLabel`, `FirstError`,
 `ProblemCount`, `CaptchaID`, `CaptchaScript` and `CaptchaInvisible`. `pannier::field` receives `(dict "Field" f "First" bool)`; a
-`pannier.FormField` has the field's definition (`Type`, `Name`, `Label`, `Help`,
+`forms.Control` has the field's definition (`Type`, `Name`, `Label`, `Help`,
 `Required`, `Placeholder`, `MaxLength`, `Options`, `Display`, …), its `ID`, `HelpID`,
 `ErrorID` and `Bag`, and `InputType`, `InputMode`, `AutoComplete`, `DateMin`, `DateMax`,
 `Limit`, `Describedby`, `IsChoice`, `IsBox`, `IsLong`, `IsText`, `IsMessage`, `Shown`,
@@ -152,7 +152,7 @@ the captcha's token when the definition has a `captcha` ([Captcha](#captcha)), a
 `Idempotency-Key` header so a double click sends one submission. See
 [api.md](api.md#forms) for the answers. `pannier:generate` writes `FormDefinition`,
 `FormField`, `SubmissionResult` and `SubmissionErrors` to the TypeScript types; in Go they
-are `pannier.FormDefinition`, `pannier.Form` and `pannier.FormField`.
+are `forms.Definition`, `forms.Form` and `forms.Control`.
 
 ## Spam, limits and size
 
@@ -180,16 +180,16 @@ are `pannier.FormDefinition`, `pannier.Form` and `pannier.FormField`.
 Off by default. A site chooses one provider in code; each form then asks for it with its
 **Captcha** box (in the editor's sidebar, shown only when the site has a provider).
 Cloudflare Turnstile is the one we recommend; hCaptcha and Google reCAPTCHA (version 2, or
-version 3 with a score) are built in, and any other provider implements `pannier.Captcha`.
+version 3 with a score) are built in, and any other provider implements `forms.CaptchaProvider`.
 
 ```go
-Forms: pannier.FormsConfig{
+Forms: forms.Config{
 	// Keys from TURNSTILE_SITE_KEY and TURNSTILE_SECRET.
-	Captcha: pannier.Turnstile{},
-	// or pannier.HCaptcha{}           HCAPTCHA_SITE_KEY, HCAPTCHA_SECRET
-	// or pannier.ReCAPTCHA{}          RECAPTCHA_SITE_KEY, RECAPTCHA_SECRET: version 2
-	// or pannier.ReCAPTCHA{MinScore: 0.5}   version 3 (or RECAPTCHA_MIN_SCORE)
-	// or pannier.Turnstile{SiteKey: …, Secret: …} to set the keys in code
+	Captcha: forms.Turnstile{},
+	// or forms.HCaptcha{}           HCAPTCHA_SITE_KEY, HCAPTCHA_SECRET
+	// or forms.ReCAPTCHA{}          RECAPTCHA_SITE_KEY, RECAPTCHA_SECRET: version 2
+	// or forms.ReCAPTCHA{MinScore: 0.5}   version 3 (or RECAPTCHA_MIN_SCORE)
+	// or forms.Turnstile{SiteKey: …, Secret: …} to set the keys in code
 },
 ```
 
@@ -246,7 +246,7 @@ in the browser. **reCAPTCHA sends visitors' data to Google**: a site that uses i
 its privacy notice. Turnstile and hCaptcha say they collect less, but they are third parties
 all the same; name the one you use.
 
-**Your own provider.** Implement `pannier.Captcha` (`Provider`, `PublicKey`, `Field`,
+**Your own provider.** Implement `forms.CaptchaProvider` (`Provider`, `PublicKey`, `Field`,
 `Verify(ctx, token, ip) (bool, error)`; an error means "could not check", which keeps the
 submission as spam). Pannier's script draws only the built-in widgets, so copy the
 `pannier::captcha` view to `resources/views/vendor/pannier/captcha.html` and draw yours
@@ -313,7 +313,7 @@ people who may change the mail settings get a `mail.failed` notification. The su
 pane shows each email's state, with Send again, recorded as `submission.mail_resent`
 (Send again from the Mail tool's log is `mail.resent` instead).
 
-The view is `pannier::mails.submission` (a `pannier.SubmissionEmail`); every value is
+The view is `pannier::mails.submission` (a `forms.SubmissionEmail`); every value is
 escaped by `html/template`, and subjects lose line breaks and control characters.
 
 ### A confirmation to the sender
@@ -334,7 +334,7 @@ or the first). It is the one email a form sends to an address a stranger typed, 
 - none goes for spam, and releasing a submission from spam sends the notifications only;
 - it is in the sender's language (the form's text in that locale, Pannier's own sentences
   in the admin language closest to it), through `pannier::mails.confirmation` (a
-  `pannier.ConfirmationEmail`).
+  `forms.ConfirmationEmail`).
 
 `pannier:doctor` lists the forms that send confirmations without a captcha: with no
 provider, every one of them; with one, those whose Captcha box is not ticked. It also lists
@@ -434,7 +434,7 @@ by address cannot be found again, since the audit log keeps no address; the log'
 
 ## Languages
 
-With `pannier.LocalizedForms`, the title, button, messages, redirect address and the list
+With `forms.Localized`, the title, button, messages, redirect address and the list
 of fields have a value per language. The list is localized as a whole, so publishing checks
 that every language that has its own list asks the same questions: the same names, types,
 rules and option values, in the same order ("The Français fields must match the English
@@ -453,7 +453,7 @@ language lacks falls back to `.other`, then to the key alone. `Forms.Messages` a
 overrides a language:
 
 ```go
-Forms: pannier.FormsConfig{Messages: forms.Messages{"de": {forms.MsgRequired: "Dieses Feld ist erforderlich."}}},
+Forms: forms.Config{Messages: forms.Messages{"de": {forms.MsgRequired: "Dieses Feld ist erforderlich."}}},
 ```
 
 ## Conditional questions

@@ -11,7 +11,7 @@ import (
 // The messages a visitor sees (ADR 0034, section 9) are not the admin's
 // strings, which are for editors: Pannier ships them here, per locale,
 // English first, and an application adds or overrides a locale with
-// FormsConfig.Messages. A message is a whole sentence with {name}
+// forms.Config.Messages. A message is a whole sentence with {name}
 // placeholders; one that depends on a number has a form per plural
 // category of its language (Intl.PluralRules: "one", "few", "many",
 // "other"), under the key with ".one", ".few" and so on added. A field's

@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 )
@@ -32,7 +33,7 @@ func TestErasuresAreReappliedAfterARestore(t *testing.T) {
 			}
 		}
 	}
-	cms := MustNew(Config{Collections: []*schema.Collection{Forms()}})
+	cms := MustNew(Config{Collections: []*schema.Collection{forms.Collection()}})
 	client := laraveltest.New(t, laravel.Options{Packages: []laravel.Package{cms}, Drivers: []db.Driver{sqlite.Driver, postgres.Driver}},
 		laraveltest.Env(map[string]string{
 			"APP_ENV": "testing", "APP_BASE_PATH": base, "APP_KEY": "base64:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",

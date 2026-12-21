@@ -2,7 +2,7 @@
 package fixture
 
 import (
-	"github.com/panniercms/pannier/forms"
+	"github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/internal/menus"
 	"github.com/panniercms/pannier/internal/redirects"
 	"github.com/panniercms/pannier/openapi"
@@ -138,7 +138,7 @@ func Registry() *schema.Registry {
 		redirects.Collection(),
 		// What menus.Collection() gives (ADR 0040); Menus names it.
 		menus.Collection(false),
-		// What pannier.Forms() gives (ADR 0034).
+		// What forms.Collection() gives (ADR 0034).
 		forms.Collection(false),
 	)
 	if err != nil {

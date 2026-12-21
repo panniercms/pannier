@@ -8,6 +8,18 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Breaking
+
+- `pannier/forms` (step 6 of [ADR 0054](docs/adr/0054-split-the-root-package.md)):
+  `forms.Collection` is the forms collection, as `pannier.Forms` was, and takes
+  `forms.Localized` instead of a bool: write `forms.Collection(forms.Localized)` for
+  `forms.Collection(true)` and `forms.Collection()` for `forms.Collection(false)`. The rest
+  of what the package held for Pannier's own use (`Blocks`, `CheckForm`, `Parse`, the
+  `Field…`, `Sub…` and `Rule…` names, the limits and the like) is internal now. A
+  `pannier.Form`'s embedded definition is the field `Definition`, not `FormDefinition`;
+  the promoted fields (`form.Slug` …) do not change. Neither `app/` nor the starters used
+  these.
+
 ### Added
 
 - `SingleQuery.Update`: `cms.System("Import").Single("settings").Update(ctx, values)` changes
@@ -29,12 +41,13 @@ release may break the public API; a patch release never does. See
 ### Deprecated
 
 - Nineteen search engine names moved out of the root package into `pannier/seo`, beside the
-  JSON-LD types, and twenty-one webhook names into `pannier/webhooks`, steps 4 and 5 of
-  splitting it ([ADR 0054](docs/adr/0054-split-the-root-package.md)).
+  JSON-LD types, twenty-one webhook names into `pannier/webhooks`, and twenty-five forms
+  names into `pannier/forms`, steps 4 to 6 of splitting it
+  ([ADR 0054](docs/adr/0054-split-the-root-package.md)).
   The old names still work in this release, as deprecated aliases, and go in 0.7. Nothing a
   visitor, an editor or the REST API sees changes: `_seo` and `GET /api/v1/seo/site` write
-  the same JSON, and `{{seo}}`, `{{jsonld}}` and the checks' names and messages stay as they
-  are.
+  the same JSON, `{{seo}}`, `{{jsonld}}`, `{{form}}` and the checks' names and messages stay
+  as they are, and forms take submissions, check captchas and send mail as before.
   - **`pannier/seo`**: `pannier.SEO` → `seo.Meta`, `SiteSEO` → `seo.SiteMeta`, `SEOMeta` →
     `seo.MetaTag`, `SEOPage` → `seo.Page`, `SEOImage` → `seo.Image`, `SEOAlternate` →
     `seo.Alternate`, `SEOOpenGraph` → `seo.OpenGraph`, `SEOTwitter` → `seo.Twitter`,
@@ -56,11 +69,25 @@ release may break the public API; a patch release never does. See
     `MaxWebhookConcurrency` → `webhooks.MaxConcurrency`. `WebhookService`,
     `DeliverWebhooks`, `SyncDeclaredWebhooks`, `PruneWebhooks` and the `Webhooks()` methods
     stay in the root. Webhook payloads, signatures, event and task names do not change.
+  - **`pannier/forms`** (step 6; what the package held before moves to Pannier's internal
+    code, and `forms.Definition`, `Check`, `Messages`, `DefaultMessages`, `Name`, the
+    message keys and the field types keep their names): `pannier.Forms(…)` →
+    `forms.Collection(…)`, `FormsOption` → `forms.CollectionOption`, `LocalizedForms` →
+    `forms.Localized`, `FormsCollection` → `forms.Name`, `FormDefinition` →
+    `forms.Definition`, `FormsConfig` → `forms.Config` (so `Config.Forms: forms.Config{…}`),
+    `FormRateLimits` → `forms.RateLimits`, `Form` → `forms.Form`, `FormField` →
+    `forms.Control`, the interface `Captcha` → `forms.CaptchaProvider`, `Turnstile`,
+    `HCaptcha`, `ReCAPTCHA`, `CaptchaError` and the three `…VerifyURL` → the same names in
+    `forms`, `ConfirmationEmail`, `SubmissionEmail` → the same names in `forms`,
+    `SubmissionAnswer` → `forms.Answer`, `PersonExport`, `PersonSubmission` → the same names
+    in `forms`, `DefaultFormsPath` → `forms.DefaultPath`, `DefaultFormMaxBody` →
+    `forms.DefaultMaxBody` and `FormsPruneTask` → `forms.PruneTask`. `FormsService`,
+    `SendSubmissionMail`, `Pannier.Forms` and `PruneSubmissions` stay in the root.
 
   To upgrade, run `go fix -inline ./...`, write `seo.Checks`, `webhooks.Events`,
-  `webhooks.Families` and `webhooks.RotationOverlaps` for the variables if they remain,
-  rename a variable called `seo` or `webhooks` where `go fix` imported the package as `seo0`
-  or `webhooks0`, and
+  `webhooks.Families`, `webhooks.RotationOverlaps` and `forms.Localized` for the variables
+  if they remain, rename a variable called `seo`, `webhooks` or `forms` where `go fix`
+  imported the package as `seo0`, `webhooks0` or `forms0`, and
   regenerate Go types with `go run . pannier:generate --go content/types_gen.go`, which now
   writes `SEO *seo.Meta`: until then `pannier:generate --go --check` fails.
   [docs/upgrading.md](docs/upgrading.md#moved-names) has the commands.

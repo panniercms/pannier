@@ -22,6 +22,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/fakesmtp"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -35,12 +36,12 @@ import (
 // localized is true.
 func formSite(localized bool) func(cfg *pannier.Config) {
 	return func(cfg *pannier.Config) {
-		var options []pannier.FormsOption
+		var options []forms.CollectionOption
 		if localized {
 			cfg.Locales = []schema.Locale{{Code: "en", Label: "English"}, {Code: "el", Label: "Ελληνικά"}}
-			options = append(options, pannier.LocalizedForms)
+			options = append(options, forms.Localized)
 		}
-		cfg.Collections = append(cfg.Collections, pannier.Forms(options...))
+		cfg.Collections = append(cfg.Collections, forms.Collection(options...))
 	}
 }
 
@@ -671,5 +672,36 @@ func TestTheSameFormTwiceOnOnePage(t *testing.T) {
 	}
 	if strings.Contains(first, "pannier-form-confirmation") || !strings.Contains(first, "<form") {
 		t.Errorf("the first copy shows the second's confirmation:\n%s", first)
+	}
+}
+
+// Package forms kept the names sites used before ADR 0054 (step 6) moved
+// the rest of it into Pannier's internal code: a site's code from 0.5 that
+// builds a forms.Definition and checks answers with forms.Check still
+// compiles and behaves the same.
+func TestFormsNamesFromBefore06StillWork(t *testing.T) {
+	d := forms.Definition{
+		Slug: "contact", Status: forms.StatusOpen, Confirmation: forms.Confirmation{Type: forms.ConfirmMessage},
+		Fields: []forms.Field{
+			{Type: forms.TypeEmail, Name: "email", Label: "Email", Required: true},
+			{Type: forms.TypeSelect, Name: "topic", Label: "Topic", Display: forms.DisplayRadio, Options: []forms.Option{{Value: "sales", Label: "Sales"}}},
+		},
+	}
+	check := forms.Check{Messages: forms.DefaultMessages, Chain: []string{"en"}}
+	var errs forms.Errors
+	_, errs = d.Validate(map[string]any{"email": "not an address", "topic": "sales"}, check)
+	if got := errs.Map()["email"]; len(got) != 1 || got[0] != forms.DefaultMessages["en"][forms.MsgEmail] {
+		t.Errorf("errors = %v", errs.Map())
+	}
+	values, errs := d.Validate(map[string]any{"email": "ada@example.com", "topic": "sales"}, check)
+	if len(errs) != 0 || values["email"] != "ada@example.com" || values["topic"] != "sales" {
+		t.Errorf("Validate = %v, %v", values, errs)
+	}
+	own := forms.Messages{"de": {forms.MsgRequired: "Pflichtfeld."}}
+	if got := forms.DefaultMessages.With(own).Text([]string{"de"}, forms.MsgRequired); got != "Pflichtfeld." {
+		t.Errorf("Text = %q", got)
+	}
+	if forms.Name != "forms" {
+		t.Errorf("Name = %q", forms.Name)
 	}
 }

@@ -3,6 +3,7 @@ package tests
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/calendars"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/redirects"
@@ -335,5 +337,87 @@ func TestDeprecatedWebhookEventsAreTheSameEvents(t *testing.T) {
 	}
 	if d, ok := heard["new disabled"][0].(pannier.WebhookDisabled); !ok || d.Webhook != w.ID || d.Reason == "" {
 		t.Errorf("disabled = %+v", heard["new disabled"][0])
+	}
+}
+
+// Step 6: forms.
+func TestDeprecatedFormsNamesStillWork(t *testing.T) {
+	if pannier.FormsCollection != forms.Name || pannier.DefaultFormsPath != "/forms" || pannier.DefaultFormMaxBody != 64<<10 {
+		t.Errorf("FormsCollection, DefaultFormsPath, DefaultFormMaxBody = %q, %q, %d", pannier.FormsCollection, pannier.DefaultFormsPath, pannier.DefaultFormMaxBody)
+	}
+	// The task keeps its name, which the scheduler's lock uses.
+	if pannier.FormsPruneTask != "pannier:forms prune" || forms.PruneTask != pannier.FormsPruneTask {
+		t.Errorf("FormsPruneTask = %q", pannier.FormsPruneTask)
+	}
+	// The providers are asked at the same addresses.
+	for old, want := range map[string]string{
+		pannier.TurnstileVerifyURL: "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+		pannier.HCaptchaVerifyURL:  "https://api.hcaptcha.com/siteverify",
+		pannier.ReCAPTCHAVerifyURL: "https://www.google.com/recaptcha/api/siteverify",
+	} {
+		if old != want {
+			t.Errorf("verify URL %q, want %q", old, want)
+		}
+	}
+
+	// An old option builds the same collection as the new one.
+	options := []pannier.FormsOption{pannier.LocalizedForms}
+	if old := pannier.Forms(options...); old.Name != forms.Name || !old.Field("fields").Localized || old.Icon != "clipboard-list" {
+		t.Errorf("Forms(LocalizedForms) = %+v", old)
+	}
+	if pannier.Forms().Field("fields").Localized {
+		t.Error("Forms() made localized forms")
+	}
+
+	// The old provider types are the new ones, behind the old interface.
+	for _, c := range []struct {
+		provider pannier.Captcha
+		name     string
+	}{{pannier.Turnstile{SiteKey: "k"}, "turnstile"}, {pannier.HCaptcha{SiteKey: "k"}, "hcaptcha"}, {pannier.ReCAPTCHA{SiteKey: "k", MinScore: 0.5}, "recaptcha-v3"}} {
+		ask := func(p forms.CaptchaProvider) (string, string) { return p.Provider(), p.PublicKey() }
+		if name, key := ask(c.provider); name != c.name || key != "k" {
+			t.Errorf("%T: %q, %q", c.provider, name, key)
+		}
+	}
+	var err error = &pannier.CaptchaError{Provider: "Turnstile", Reason: "the provider could not be reached", Err: context.DeadlineExceeded}
+	var current *forms.CaptchaError
+	if !errors.As(err, &current) || !errors.Is(err, context.DeadlineExceeded) || current.Provider != "Turnstile" {
+		t.Errorf("CaptchaError: %v", err)
+	}
+
+	// The emails render the same views, and the export writes the same JSON.
+	answers := []pannier.SubmissionAnswer{{Label: "Name", Value: "Ada"}}
+	if v := (pannier.ConfirmationEmail{Subject: "Thanks", Answers: answers}).Build().View; v != "pannier::mails.confirmation" {
+		t.Errorf("ConfirmationEmail view = %q", v)
+	}
+	if v := (pannier.SubmissionEmail{Subject: "New", Answers: answers}).Build().View; v != "pannier::mails.submission" {
+		t.Errorf("SubmissionEmail view = %q", v)
+	}
+	export := pannier.PersonExport{Email: "ada@example.com", Submissions: []pannier.PersonSubmission{{FormTitle: "Contact", FormSlug: "contact"}}}
+	if b, err := json.Marshal(export); err != nil || !strings.Contains(string(b), `"email":"ada@example.com"`) || !strings.Contains(string(b), `"form_title":"Contact","form_slug":"contact"`) {
+		t.Errorf("PersonExport JSON = %s, %v", b, err)
+	}
+
+	// A site that still lists pannier.Forms() and sets pannier.FormsConfig
+	// has its forms, and reads them as pannier.Form and pannier.FormField.
+	client, cms := newApp(t, func(cfg *pannier.Config) {
+		cfg.Collections = append(cfg.Collections, pannier.Forms())
+		cfg.Forms = pannier.FormsConfig{Path: "/send", RateLimits: pannier.FormRateLimits{PerAddressMinute: 2}}
+	}, nil)
+	publishContact(t, client.WithToken(testkit.Token(t, client, "ada@example.com", "admin")), nil)
+	ctx := context.WithoutCancel(client.Context())
+	var def *pannier.FormDefinition
+	def, err = cms.Forms().Definition(ctx, "contact", "")
+	if err != nil || def.Slug != "contact" {
+		t.Fatalf("Definition = %+v, %v", def, err)
+	}
+	var form *pannier.Form
+	form, err = cms.Forms().Get(ctx, "contact")
+	if err != nil || form.Action != "/send/contact" || form.Button() != "Send" || form.CaptchaScript() != "/send/captcha/v1.js" {
+		t.Fatalf("Get = %+v, %v", form, err)
+	}
+	field := func(fields []pannier.FormField) pannier.FormField { return fields[1] }(form.Fields)
+	if field.Name != "email" || field.InputType() != "email" || field.Text(forms.MsgSend) != "Send" || field.ID != "pannier-form-contact-email" {
+		t.Errorf("field = %+v", field)
 	}
 }

@@ -14,7 +14,7 @@ const module = "github.com/panniercms/pannier"
 // core lists the packages that hold Pannier's logic. They may use Laravel
 // Go's database and validation packages, but nothing from its HTTP layer, so
 // they can be read, tested and reused without a running web application.
-var core = []string{"schema", "access", "version", "audit", "store", "openapi", "tsgen", "i18n", "forms", "internal/redirects", "internal/sitestrings", "seo", "agents", "calendars", "webhooks", "internal/webhooks"}
+var core = []string{"schema", "access", "version", "audit", "store", "openapi", "tsgen", "i18n", "internal/forms", "internal/redirects", "internal/sitestrings", "seo", "agents", "calendars", "webhooks", "internal/webhooks"}
 
 // allowedLaravel lists the go.laravel.com packages core may depend on,
 // directly or indirectly.
@@ -68,6 +68,27 @@ func TestSEOUsesOnlyTheStandardLibrary(t *testing.T) {
 	}
 }
 
+// TestFormsSitsBelowTheHTTPLayer keeps package forms, which sites import
+// (ADR 0054, step 6), between the store and the root package: it may send
+// mail and call captcha providers with Laravel Go's mail and HTTP client,
+// but not serve requests or reach the admin and the API.
+func TestFormsSitsBelowTheHTTPLayer(t *testing.T) {
+	out, err := exec.Command("go", "list", "-deps", module+"/forms").Output()
+	if err != nil {
+		t.Fatalf("go list forms: %v", err)
+	}
+	allowed := map[string]bool{"go.laravel.com/mail": true, "go.laravel.com/httpclient": true}
+	for _, dep := range strings.Fields(string(out)) {
+		switch {
+		case strings.HasPrefix(dep, "go.laravel.com/internal/"):
+		case strings.HasPrefix(dep, "go.laravel.com") && !allowedLaravel[dep] && !allowed[dep]:
+			t.Errorf("forms depends on %s. It may use Laravel Go's mail and HTTP client, not its HTTP layer.", dep)
+		case strings.HasPrefix(dep, module+"/internal/") && !isAllowedInternal(dep):
+			t.Errorf("forms depends on %s. It must not import the HTTP edge (internal/api, internal/adminui, internal/accounts).", dep)
+		}
+	}
+}
+
 func isAllowedInternal(pkg string) bool {
 	// internal/redirects holds the redirects' rules without a database or
 	// HTTP (ADR 0033), so the generators' fixtures can use the collection.
@@ -79,7 +100,10 @@ func isAllowedInternal(pkg string) bool {
 	// store and no HTTP (ADR 0045), and package webhooks names its types
 	// (ADR 0054, step 5); it is core itself. internal/netguard, which it
 	// uses, only decides which addresses may be called.
-	return strings.HasSuffix(pkg, "/internal/brand") || strings.HasSuffix(pkg, "/internal/redirects") ||
+	// internal/forms holds what forms are made of without a database or
+	// HTTP (ADR 0034); the store imports it, and package forms names its
+	// types (ADR 0054, step 6). It is core itself.
+	return strings.HasSuffix(pkg, "/internal/brand") || strings.HasSuffix(pkg, "/internal/forms") || strings.HasSuffix(pkg, "/internal/redirects") ||
 		strings.HasSuffix(pkg, "/internal/sitestrings") || strings.HasSuffix(pkg, "/internal/background") ||
 		strings.HasSuffix(pkg, "/internal/webhooks") || strings.HasSuffix(pkg, "/internal/netguard")
 }

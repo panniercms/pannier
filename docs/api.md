@@ -1108,7 +1108,7 @@ that reads without a token.
 
 ## Forms
 
-With `pannier.Forms()` among the collections ([forms.md](forms.md),
+With `forms.Collection()` among the collections ([forms.md](forms.md),
 [ADR 0034](adr/0034-forms-and-submissions.md)), forms are records of `/api/v1/forms`
 under the forms collection's permissions, and these endpoints serve visitors and the
 people who read what they send. No collection may be called `submissions`.

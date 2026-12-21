@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/cli"
+	"github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"

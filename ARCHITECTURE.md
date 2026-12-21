@@ -34,12 +34,13 @@ store     Reads and writes records. Permission check → validation → database
 openapi   The OpenAPI 3.1 document, derived from the registry.
 tsgen     TypeScript types, derived from the registry.
 gogen     Go types for the local API (pannier:generate --go), derived from the registry.
-forms     The forms of ADR 0034 without a database or HTTP: the collection
-          pannier.Forms gives, its blocks and checks, a published form's
-          definition, compiling it to a schema and checking a submission,
-          placeholders and the visitors' messages. The store writes
-          submissions (store/submissions.go) to pannier_submissions, outside
-          the versions; the root package serves them (forms*.go).
+internal/forms The forms of ADR 0034 without a database or HTTP: the
+          collection forms.Collection gives, its blocks and checks, a
+          published form's definition, compiling it to a schema and checking
+          a submission, placeholders and the visitors' messages (package
+          forms until ADR 0054, step 6). The store writes submissions
+          (store/submissions.go) to pannier_submissions, outside the
+          versions; the root package serves them (forms*.go).
 i18n      Messages as keys with parameters, and the English of the server's
           messages (ADR 0036). Standard library only; the admin translates them.
 menus     The menus' public names (ADR 0040; moved from the root by ADR 0054,
@@ -75,6 +76,15 @@ webhooks  The senders' names (ADR 0045; moved from the root by ADR 0054,
           the root delivers (webhooks.go, local_webhooks.go, WebhookService,
           DeliverWebhooks). Receivers use package webhook instead.
           ── the core above does not import Laravel Go's HTTP layer ──
+forms     The forms' public names (ADR 0034; moved from the root by ADR 0054,
+          step 6): Collection and its options, Config, which Config.Forms
+          takes, Form and Control for the views, the captcha providers
+          (CaptchaProvider, Turnstile, HCaptcha, ReCAPTCHA), the emails' data,
+          PersonExport, and aliases of internal/forms' Definition, Check,
+          Messages and the rest that sites used. Sits above the store: it
+          uses Laravel Go's mail and HTTP client (the providers' checks), not
+          its HTTP layer. The root runs forms (forms*.go, FormsService,
+          SendSubmissionMail, PruneSubmissions).
 pannier    (root) The Laravel Go package: the public API and the glue that wires
           the implementations in internal/. Register wires migrations,
           seeders, views, assets, routes, console commands, its services

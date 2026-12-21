@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/panniercms/pannier/forms"
+	"github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/schema"
 )
 

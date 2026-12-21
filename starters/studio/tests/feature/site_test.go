@@ -163,7 +163,7 @@ func TestWhatIsNotPublishedIsNotFound(t *testing.T) {
 	client.Get("/about/nowhere").AssertNotFound()
 }
 
-// The contact form is a form of pannier.Forms() (ADR 0034): a visitor
+// The contact form is a form of forms.Collection() (ADR 0034): a visitor
 // writes from the Contact page, without JavaScript,
 // and comes back to it with the thanks. The seed sends each answer to
 // the studio's own address, the one Site settings gives.

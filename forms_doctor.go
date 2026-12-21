@@ -20,7 +20,7 @@ import (
 // that sends them rather than writing them, with their answers, to the log.
 func (g *Pannier) checkFormsDoctor(e *doctor.Env) []doctor.Result {
 	if !g.hasForms {
-		return []doctor.Result{doctor.OK("forms", "none: pannier.Forms() is not among the collections")}
+		return []doctor.Result{doctor.OK("forms", "none: forms.Collection() is not among the collections")}
 	}
 	var results []doctor.Result
 	results = append(results, captchaDoctor(g))
@@ -78,7 +78,7 @@ func confirmationsDoctor(provider bool, confirming, asking []string) []doctor.Re
 	var results []doctor.Result
 	if !provider && len(asking) > 0 {
 		results = append(results, doctor.Warn("forms captcha", "these forms ask for a captcha, but the site has no captcha provider, so they take submissions without one: "+strings.Join(asking, ", "),
-			"set Forms.Captcha, such as pannier.Turnstile{} with TURNSTILE_SITE_KEY and TURNSTILE_SECRET"))
+			"set Forms.Captcha, such as forms.Turnstile{} with TURNSTILE_SITE_KEY and TURNSTILE_SECRET"))
 	}
 	var unguarded []string
 	for _, slug := range confirming {
@@ -89,7 +89,7 @@ func confirmationsDoctor(provider bool, confirming, asking []string) []doctor.Re
 	switch {
 	case len(unguarded) > 0 && !provider:
 		results = append(results, doctor.Warn("forms confirmations", "these forms email a confirmation to whoever sends them, without a captcha: "+strings.Join(unguarded, ", "),
-			"set Forms.Captcha (pannier.Turnstile{} with TURNSTILE_SITE_KEY and TURNSTILE_SECRET) and tick Captcha on these forms, or turn the confirmation off"))
+			"set Forms.Captcha (forms.Turnstile{} with TURNSTILE_SITE_KEY and TURNSTILE_SECRET) and tick Captcha on these forms, or turn the confirmation off"))
 	case len(unguarded) > 0:
 		results = append(results, doctor.Warn("forms confirmations", "these forms email a confirmation to whoever sends them, without a captcha: "+strings.Join(unguarded, ", "),
 			"tick Captcha on these forms, or turn the confirmation off"))

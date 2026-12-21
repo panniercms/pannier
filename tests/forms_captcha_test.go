@@ -17,6 +17,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/admin"
+	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/store"
 )
@@ -25,18 +26,18 @@ import (
 // verification requests are answered by Laravel Go's HTTP fake.
 
 // captchaSite adds the forms collection and a captcha provider.
-func captchaSite(c pannier.Captcha) func(cfg *pannier.Config) {
+func captchaSite(c forms.CaptchaProvider) func(cfg *pannier.Config) {
 	return func(cfg *pannier.Config) {
 		formSite(false)(cfg)
 		cfg.Forms.Captcha = c
 	}
 }
 
-var testTurnstile = pannier.Turnstile{SiteKey: "0x4AAAAAAA-site", Secret: "0x4AAAAAAA-secret-value"}
+var testTurnstile = forms.Turnstile{SiteKey: "0x4AAAAAAA-site", Secret: "0x4AAAAAAA-secret-value"}
 
 // captchaApp is a site with provider c and the contact form published, with
 // its Captcha box ticked when asks is true.
-func captchaApp(t *testing.T, c pannier.Captcha, asks bool) (*laraveltest.Client, *httpclienttest.Fake, string) {
+func captchaApp(t *testing.T, c forms.CaptchaProvider, asks bool) (*laraveltest.Client, *httpclienttest.Fake, string) {
 	t.Helper()
 	client, _ := newApp(t, captchaSite(c), nil)
 	fake := httpclienttest.New(client).PreventStrayRequests()
@@ -103,7 +104,7 @@ func TestTurnstileVerification(t *testing.T) {
 	client.AssertDatabaseHas(store.SubmissionsTable, db.Values{"id": sub["id"], "status": "new"})
 	fake.AssertSent(func(req *httpclienttest.Request) bool {
 		d := req.Data()
-		return req.Method == "POST" && req.URL == pannier.TurnstileVerifyURL &&
+		return req.Method == "POST" && req.URL == forms.TurnstileVerifyURL &&
 			d["secret"] == testTurnstile.Secret && d["response"] == "good-token" && d["remoteip"] != nil && d["idempotency_key"] != ""
 	})
 
@@ -170,7 +171,7 @@ func TestACaptchaWithWrongSettingsKeepsSubmissions(t *testing.T) {
 }
 
 func TestHCaptchaVerification(t *testing.T) {
-	h := pannier.HCaptcha{SiteKey: "10000000-ffff-ffff-ffff-000000000001", Secret: "0x-hcaptcha-secret"}
+	h := forms.HCaptcha{SiteKey: "10000000-ffff-ffff-ffff-000000000001", Secret: "0x-hcaptcha-secret"}
 	client, fake, _ := captchaApp(t, h, true)
 	fake.Respond("api.hcaptcha.com/siteverify", httpclienttest.AnswerFunc(func(req *httpclienttest.Request) httpclienttest.Answer {
 		return httpclienttest.JSON(map[string]any{"success": req.Data()["response"] == "pass"})
@@ -179,7 +180,7 @@ func TestHCaptchaVerification(t *testing.T) {
 		AssertJSONPath("captcha.field", "h-captcha-response")
 	client.PostJSON("/api/v1/forms/contact/submissions", withToken("h-captcha-response", "pass")).AssertCreated()
 	fake.AssertSent(func(req *httpclienttest.Request) bool {
-		return req.URL == pannier.HCaptchaVerifyURL && req.Data()["sitekey"] == h.SiteKey && req.Data()["secret"] == h.Secret
+		return req.URL == forms.HCaptchaVerifyURL && req.Data()["sitekey"] == h.SiteKey && req.Data()["secret"] == h.Secret
 	})
 	client.PostJSON("/api/v1/forms/contact/submissions", withToken("h-captcha-response", "fail")).AssertUnprocessable()
 	client.AssertDatabaseCount(store.SubmissionsTable, 1)
@@ -187,7 +188,7 @@ func TestHCaptchaVerification(t *testing.T) {
 }
 
 func TestHCaptchaOutage(t *testing.T) {
-	h := pannier.HCaptcha{SiteKey: "10000000-ffff-ffff-ffff-000000000001", Secret: "0x-hcaptcha-secret"}
+	h := forms.HCaptcha{SiteKey: "10000000-ffff-ffff-ffff-000000000001", Secret: "0x-hcaptcha-secret"}
 	down, downFake, _ := captchaApp(t, h, true)
 	downFake.Respond("hcaptcha.com/*", httpclienttest.Status(500))
 	down.PostJSON("/api/v1/forms/contact/submissions", withToken("h-captcha-response", "pass")).AssertCreated()
@@ -195,7 +196,7 @@ func TestHCaptchaOutage(t *testing.T) {
 }
 
 func TestReCAPTCHAVersionTwo(t *testing.T) {
-	v2 := pannier.ReCAPTCHA{SiteKey: "6Lv2-site", Secret: "6Lv2-secret"}
+	v2 := forms.ReCAPTCHA{SiteKey: "6Lv2-site", Secret: "6Lv2-secret"}
 	client, fake, _ := captchaApp(t, v2, true)
 	fake.Respond("www.google.com/recaptcha/api/siteverify", httpclienttest.AnswerFunc(func(req *httpclienttest.Request) httpclienttest.Answer {
 		return httpclienttest.JSON(map[string]any{"success": req.Data()["response"] == "pass"})
@@ -207,7 +208,7 @@ func TestReCAPTCHAVersionTwo(t *testing.T) {
 
 func TestReCAPTCHAVersionThreeScores(t *testing.T) {
 	// Version 3: a score under MinScore is refused, at or over it passes.
-	v3 := pannier.ReCAPTCHA{SiteKey: "6Lv3-site", Secret: "6Lv3-secret", MinScore: 0.5}
+	v3 := forms.ReCAPTCHA{SiteKey: "6Lv3-site", Secret: "6Lv3-secret", MinScore: 0.5}
 	client, fake, _ := captchaApp(t, v3, true)
 	fake.Respond("www.google.com/recaptcha/api/siteverify", httpclienttest.AnswerFunc(func(req *httpclienttest.Request) httpclienttest.Answer {
 		switch req.Data()["response"] {
@@ -229,7 +230,7 @@ func TestReCAPTCHAVersionThreeScores(t *testing.T) {
 
 func TestBuiltInProvidersReadTheirKeysFromTheEnvironment(t *testing.T) {
 	// Keys in the environment: the provider works.
-	client, _ := testkit.NewAppWith(t, captchaSite(pannier.Turnstile{}), laravel.Options{}, map[string]string{
+	client, _ := testkit.NewAppWith(t, captchaSite(forms.Turnstile{}), laravel.Options{}, map[string]string{
 		"TURNSTILE_SITE_KEY": "0x4-from-env", "TURNSTILE_SECRET": "0x4-secret-from-env",
 	})
 	publishContact(t, client.WithToken(testkit.Token(t, client, "ada@example.com", "admin")), map[string]any{"captcha": true})
@@ -239,7 +240,7 @@ func TestBuiltInProvidersReadTheirKeysFromTheEnvironment(t *testing.T) {
 
 func TestABuiltInProviderWithoutKeysIsNoCaptcha(t *testing.T) {
 	// No keys: no captcha, and the doctor says why.
-	client, _ := newApp(t, captchaSite(pannier.Turnstile{}), nil)
+	client, _ := newApp(t, captchaSite(forms.Turnstile{}), nil)
 	publishContact(t, client.WithToken(testkit.Token(t, client, "ada@example.com", "admin")), map[string]any{"captcha": true})
 	if body := client.GetJSON("/api/v1/forms/contact/definition").Body; strings.Contains(body, `"captcha"`) {
 		t.Fatalf("a provider without keys names a captcha: %s", body)
