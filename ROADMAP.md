@@ -897,6 +897,33 @@ against a Stripe test account, partial refunds, and payments that were imported.
 
 ## 0.6 (planned)
 
+Chosen by the owner on 2026-12-20 and 2026-12-21:
+
+- **Finish splitting the root package** ([ADR 0054](docs/adr/0054-split-the-root-package.md)):
+  steps 4 (seo), 5 (webhooks) and 6 (forms), each with the old names kept until 0.7, and the
+  names deprecated in 0.5 removed (under Breaking).
+- **File uploads in forms** ([ADR 0034](docs/adr/0034-forms-and-submissions.md) phase 4,
+  the owner's decisions of 2026-12-20), built in `pannier/forms` after step 6.
+- **Trailing slashes as a site option, and a log of missing pages**
+  ([ADR 0033](docs/adr/0033-seo.md), note of 2026-12-20).
+- **What rebuilding a real site found** (a villa site with bookings, in English and Greek):
+  - a bug: expanding a path that only some blocks have is refused;
+  - expand three relations deep;
+  - a view's language for emails and jobs (`str`, `menu`, `form` without a request);
+  - dates written in the reader's language (a view function over the admin's locale formats);
+  - a helper for routes in a second language, and the request's locale;
+  - alt text and captions per language on media items (ADR 0029 phase 3);
+  - a seed of a site's own content (its own photographs, videos, links forward, a redirect
+    to a record by handle, a calendar import without an address yet), and a shorter
+    report of what a second seed kept;
+  - `SEO.Image` as a path, `MaxItems` on many-to-many fields, `Update` on a single's query,
+    and an `InvalidError` that names its field.
+
+  The public names among these get one ADR note first.
+
+Planned for 0.7: payment models, a second payment on one record, partial refunds and
+providers without a list ([ADR 0050](docs/adr/0050-applications.md), note of 2026-12-20).
+
 Done so far:
 
 - Step 4 of the root package split: seo

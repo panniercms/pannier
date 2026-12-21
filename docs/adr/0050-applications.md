@@ -2402,3 +2402,13 @@ needs its own review rounds, would hold everything else back, and the split's st
 `site.go`, `seo*.go` and the forms while they are built. None of this is needed before the
 villa's owner answers how they want to be paid and which gateway they have, so 0.7, as a
 payments release on its own, loses nothing.
+
+## Owner's decisions, 2026-12-21
+
+The owner accepted every recommendation of the note of 2026-12-20 on payments: the four
+payment models as site code over the package's mechanics; later parts on the same record,
+paid after their due date if need be, never cancelled by the starter on its own; a read-only
+list of a record's payments and refunds in the admin; `PartialRefunds` as an optional
+interface with every refund in one table, guarded by `Expect` and by actions that refuse a
+record changed since their dialog opened; `Recent` and `VerifyWebhook` optional, with
+`CheckoutLookup` and the return route. Planned for 0.7, the later parts first.
