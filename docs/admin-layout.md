@@ -200,6 +200,10 @@ Options show their labels from the application's language files
 value capitalised. A multi-select may be in the right column, as the reference app's
 article audience is, and may control other fields' rules.
 
+A many-to-many field with `MaxItems` or `MinItems` writes its limit under the field in
+the same words ("Choose up to 3."); once it holds that many, the search still shows the
+other documents but marks them unavailable, and the chosen ones can still be taken out.
+
 ## Reverse fields
 
 `schema.Reverse` ([ADR 0041](adr/0041-editor-rules.md), [docs/api.md](api.md#reverse-fields))

@@ -88,7 +88,7 @@ func TestAPIFiltersExpandsAndChoosesFields(t *testing.T) {
 		{"/api/v1/articles", url.Values{"filters[title][$eq]": {"x"}}, "filters[title][$eq]", "Write a filter as filter[field]=value or filter[field][operator]=value, with a field such as title or author.name."},
 		{"/api/v1/articles", url.Values{"filter[status][gt]": {"x"}}, "filter[status][gt]", "The gt operator cannot be used on status, a select field. Use one of: eq, ne, in, nin, null."},
 		{"/api/v1/articles", url.Values{"filter[author.name][contains]": {strings.Repeat("x", 256)}}, "filter[author.name][contains]", "The value must not be longer than 255 characters."},
-		{"/api/v1/articles", url.Values{"expand": {"author.avatar.url"}}, "expand", "author.avatar.url goes too deep: expand follows at most 2 fields, such as author.avatar."},
+		{"/api/v1/articles", url.Values{"expand": {"author.avatar.url.x"}}, "expand", "author.avatar.url.x goes too deep: expand follows at most 3 fields, such as author.avatar."},
 		{"/api/v1/articles", url.Values{"fields": {"author.name"}}, "fields", "author.name needs author in expand."},
 		{"/api/v1/articles/" + hello, url.Values{"fields": {"nope"}}, "fields", "There is no field nope in articles."},
 	} {

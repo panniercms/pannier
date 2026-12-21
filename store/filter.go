@@ -58,7 +58,7 @@ const (
 	// MaxExpand is the most paths a request may expand.
 	MaxExpand = 10
 	// MaxExpandDepth is the most hops an expanded path may follow.
-	MaxExpandDepth = 2
+	MaxExpandDepth = 3
 )
 
 // FilterOperators lists every filter operator. The list is public API: an

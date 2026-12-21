@@ -49,8 +49,9 @@ export function toggled(options: string[], chosen: string[], option: string): st
     return options.filter((o) => (o === option ? on : chosen.includes(o)));
 }
 
-// limitHint says how many options may be chosen, or '' for any number.
-function limitHint(field: FieldMeta): string {
+// limitHint says how many options, or documents of a many-to-many field,
+// may be chosen, or '' for any number.
+export function limitHint(field: Pick<FieldMeta, 'minItems' | 'maxItems'>): string {
     const min = field.minItems ?? 0;
     const max = field.maxItems ?? 0;
     if (min > 0 && max > 0) {

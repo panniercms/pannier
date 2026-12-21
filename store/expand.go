@@ -20,7 +20,7 @@ import (
 type ReadOptions struct {
 	// Expand lists relation, many-to-many and media fields whose IDs are
 	// replaced, in place, with the records or media items they point to.
-	// "author.avatar" follows two hops, which is the limit; a request may
+	// "room.photo.image" follows three hops, which is the limit; a request may
 	// expand at most MaxExpand paths. The principal must be allowed to read
 	// each collection expanded into. A related record that no longer exists
 	// expands to nil, or is left out of a list. A path may go through a
@@ -164,8 +164,11 @@ func (s *Store) planRead(ctx context.Context, dec *decisions, src source, fv *fi
 			// A path goes through the items of groups and blocks without
 			// counting them as a hop: sections.image expands the image of
 			// every section. The shape keys the expansion by that path.
+			// Block types may each have a sub-field of a name: the path
+			// follows all of them (ADR 0055), so sections.items.image
+			// expands the images of the blocks whose items have one.
 			key, problem := name, ""
-			top := f
+			top, candidates := f, []*schema.Field{f}
 			for problem == "" && f.IsList() {
 				if i++; i == len(segments) {
 					problem = fmt.Sprintf("%s is a list of items. Name a field inside them, such as %s.%s.", key, key, exampleItemField(f))
@@ -176,7 +179,10 @@ func (s *Store) planRead(ctx context.Context, dec *decisions, src source, fv *fi
 					problem = fmt.Sprintf("There is no field %s in the items of %s.", segments[i], key)
 					break
 				}
-				f, problem = itemField(f, key, segments[i])
+				candidates, problem = itemFields(candidates, key, segments[i])
+				if problem == "" {
+					f = candidates[0]
+				}
 				key += "." + segments[i]
 			}
 			if problem != "" {
@@ -582,35 +588,51 @@ func expandedList(found map[string]Record, hidden map[string]bool, ids []string)
 // cannot resolve count too; the path is checked properly afterwards.
 func (s *Store) expandHops(c *schema.Collection, segments []string) int {
 	hops := 0
-	var list *schema.Field
+	// lists are the list fields the path is inside: one for each block
+	// type with a sub-field of the name, as planRead follows them all.
+	var lists []*schema.Field
 	for _, name := range segments {
-		var f *schema.Field
+		var fields []*schema.Field
 		switch {
-		case list != nil:
-			if fields := list.SubFields(name); len(fields) > 0 {
-				f = fields[0]
+		case len(lists) > 0:
+			for _, l := range lists {
+				fields = append(fields, l.SubFields(name)...)
 			}
 		case c != nil:
-			f = c.Field(name)
+			if f := c.Field(name); f != nil {
+				fields = []*schema.Field{f}
+			}
 		}
-		if f != nil && f.IsList() {
-			list = f
+		lists = nil
+		for _, f := range fields {
+			if f.IsList() {
+				lists = append(lists, f)
+			}
+		}
+		if len(lists) > 0 {
 			continue
 		}
 		hops++
-		list, c = nil, nil
-		if f != nil && (f.Kind == schema.KindRelation || f.Kind == schema.KindRelations) {
-			c = s.reg.Collection(f.Target)
+		c = nil
+		for _, f := range fields {
+			if f.Kind == schema.KindRelation || f.Kind == schema.KindRelations {
+				c = s.reg.Collection(f.Target)
+				break
+			}
 		}
 	}
 	return hops
 }
 
-// itemField returns the sub-field named name inside the items of list
-// field f, whose path is at, or a problem: when no item has it, or when
-// block types give the name to fields that point at different things.
-func itemField(f *schema.Field, at, name string) (*schema.Field, string) {
-	fields := f.SubFields(name)
+// itemFields returns the sub-fields named name inside the items of the list
+// fields lists, whose path is at: every block type's that has one. The
+// problem says when no item has it, or when block types give the name to
+// fields that point at different things.
+func itemFields(lists []*schema.Field, at, name string) ([]*schema.Field, string) {
+	var fields []*schema.Field
+	for _, l := range lists {
+		fields = append(fields, l.SubFields(name)...)
+	}
 	if len(fields) == 0 {
 		return nil, fmt.Sprintf("There is no field %s in the items of %s.", name, at)
 	}
@@ -620,7 +642,7 @@ func itemField(f *schema.Field, at, name string) (*schema.Field, string) {
 			return nil, fmt.Sprintf("%s.%s means different things in different block types, so it cannot be expanded. Rename one of them.", at, name)
 		}
 	}
-	return first, ""
+	return fields, ""
 }
 
 // exampleItemField names a field inside the items of list field f that

@@ -534,6 +534,13 @@ func (f *Field) normalize(raw any) (any, *problem) {
 		if len(ids) == 0 {
 			return nil, nil
 		}
+		// Counted without duplicates, as a multi-select is (ADR 0055).
+		if f.MaxItems > 0 && len(ids) > f.MaxItems {
+			return nil, &problem{rule: "maxItems", count: f.MaxItems}
+		}
+		if f.MinItems > 0 && len(ids) < f.MinItems {
+			return nil, &problem{rule: "minItems", count: f.MinItems}
+		}
 		return ids, nil
 
 	case KindMultiSelect:

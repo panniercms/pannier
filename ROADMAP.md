@@ -944,6 +944,10 @@ Done so far:
   (`deprecated_webhooks.go`, until 0.7) and the delivery (`WebhookService`,
   `DeliverWebhooks`, `SyncDeclaredWebhooks`, `PruneWebhooks`); `Config.Webhooks` takes a
   `webhooks.Config`, and the tests and the guides use the new names.
+- The four small fixes of [ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md):
+  `expand` follows a path every block type that has it, and three relations deep;
+  `MinItems` and `MaxItems` on many-to-many fields (API, OpenAPI and the admin's picker);
+  `SingleQuery.Update`; and an `InvalidError` whose text names its first field.
 
 ## 0.5 (released 2026-12-20)
 

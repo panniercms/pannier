@@ -474,8 +474,8 @@ func (c *Collection) checkFieldIn(f *Field, where string, siblings []*Field, dep
 	if f.many && f.Kind != KindMultiSelect {
 		return fmt.Errorf("%s: Many applies to a select field, not a %s field", where, f.Kind)
 	}
-	if (f.MinItems != 0 || f.MaxItems != 0) && !f.IsList() && f.Kind != KindMultiSelect {
-		return fmt.Errorf("%s: only a group, blocks or multi-select field has a number of items", where)
+	if (f.MinItems != 0 || f.MaxItems != 0) && !f.IsList() && f.Kind != KindMultiSelect && f.Kind != KindRelations {
+		return fmt.Errorf("%s: only a group, blocks, multi-select or relations field has a number of items", where)
 	}
 	if (len(f.Fields) > 0 || len(f.Blocks) > 0) && !f.IsList() {
 		return fmt.Errorf("%s: only a group or blocks field has sub-fields", where)
@@ -565,6 +565,9 @@ func (c *Collection) checkFieldIn(f *Field, where string, siblings []*Field, dep
 		}
 		if f.Default != nil {
 			return fmt.Errorf("%s: a relations field cannot have a default", where)
+		}
+		if f.MaxItems < 0 || f.MinItems < 0 || (f.MaxItems > 0 && f.MinItems > f.MaxItems) {
+			return fmt.Errorf("%s: MinItems must be 0 to MaxItems, and MaxItems at least 0", where)
 		}
 		if depth > 0 {
 			break // Stored in its item, not in a link table.

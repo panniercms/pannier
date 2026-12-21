@@ -345,7 +345,7 @@ func TestExpandThroughItems(t *testing.T) {
 	}
 
 	// The list is not a hop, so these go too deep or name nothing.
-	_, err = s.Get(ctx, viewer, "pages", id, store.ReadOptions{Expand: []string{"sections", "sections.heading", "sections.nothing", "sections.articles.author.name"}})
+	_, err = s.Get(ctx, viewer, "pages", id, store.ReadOptions{Expand: []string{"sections", "sections.heading", "sections.nothing", "sections.articles.author.name.x"}})
 	var invalid *store.InvalidError
 	if !errors.As(err, &invalid) {
 		t.Fatalf("got %v", err)
@@ -354,7 +354,7 @@ func TestExpandThroughItems(t *testing.T) {
 		"sections is a list of items. Name a field inside them, such as sections.image.",
 		"sections.heading is a text field. Only relation, many-to-many, media and link fields can be expanded.",
 		"There is no field nothing in the items of sections.",
-		"sections.articles.author.name goes too deep: expand follows at most 2 fields, such as author.avatar.",
+		"sections.articles.author.name.x goes too deep: expand follows at most 3 fields, such as author.avatar.",
 	} {
 		if !slices.Contains(invalid.Errors.Messages("expand"), want) {
 			t.Errorf("expand errors %v lack %q", invalid.Errors.Messages("expand"), want)

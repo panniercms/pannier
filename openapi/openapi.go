@@ -373,8 +373,15 @@ func fieldSchema(reg *schema.Registry, f *schema.Field, input bool) Object {
 		s["type"] = "array"
 		s["items"] = Object{"type": "string", "format": "uuid"}
 		s["uniqueItems"] = true
-		if f.Required {
-			s["minItems"] = 1
+		minItems := f.MinItems
+		if f.Required && minItems < 1 {
+			minItems = 1
+		}
+		if minItems > 0 {
+			s["minItems"] = minItems
+		}
+		if f.MaxItems > 0 {
+			s["maxItems"] = f.MaxItems
 		}
 		s["description"] = strings.TrimSpace(fmt.Sprintf("%s The IDs of records in %s, in order.", f.Help, f.Target))
 	case schema.KindMultiSelect:
@@ -1219,7 +1226,7 @@ func readParams(c *schema.Collection) []Object {
 	params := []Object{queryParam("fields", "string", fieldsNote)}
 	if len(expandable) > 0 {
 		params = append([]Object{queryParam("expand", "string",
-			"Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): "+
+			"Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): "+
 				strings.Join(expandable, ", ")+".")}, params...)
 	}
 	return params

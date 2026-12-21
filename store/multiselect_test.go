@@ -143,7 +143,7 @@ func TestMultiSelectRegistryChecks(t *testing.T) {
 		{schema.Select("topics", []string{"a"}, schema.Many, schema.Unique), "cannot be unique"},
 		{schema.Select("topics", []string{"a"}, schema.Many, schema.Default([]string{"b"})), "default must be a list of its options"},
 		{schema.Select("topics", []string{"a", "b"}, schema.Many, schema.MinItems(3)), "MinItems"},
-		{schema.Select("topics", []string{"a"}, schema.MaxItems(2)), "only a group, blocks or multi-select field"},
+		{schema.Select("topics", []string{"a"}, schema.MaxItems(2)), "only a group, blocks, multi-select or relations field"},
 	} {
 		_, err := schema.NewRegistry(&schema.Collection{Name: "posts", Fields: []*schema.Field{schema.Text("title"), tc.field}})
 		if err == nil || !strings.Contains(err.Error(), tc.want) {

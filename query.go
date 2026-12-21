@@ -119,7 +119,7 @@ func (q *Query) Search(text string) *Query {
 
 // Expand replaces the IDs in relation, many-to-many and media fields with
 // the records or media items they point to, as the API's expand does:
-// "author", "author.avatar" (two hops at most), "sections.image" (a field
+// "author", "room.photo.image" (three hops at most), "sections.image" (a field
 // inside a group's or blocks field's items). The actor must be allowed to
 // read each collection expanded into.
 func (q *Query) Expand(paths ...string) *Query {
@@ -538,6 +538,33 @@ func (s *SingleQuery) Get(ctx context.Context) (store.Record, error) {
 		return nil, fmt.Errorf("pannier: %s is not a single collection; read it with Collection", s.q.collection)
 	}
 	return s.q.First(ctx)
+}
+
+// Update changes the fields in values of the single's record, in the locale
+// Locale chose, as Query.Update does: the same permission, validation and
+// version. Expand, Fields, Draft and Fallback do not apply. A single whose
+// record has not been made yet is store.ErrNotFound; make it with
+// Collection(name).Create.
+func (s *SingleQuery) Update(ctx context.Context, values map[string]any) (store.Record, error) {
+	c := s.q.c.registry().Collection(s.q.collection)
+	if c != nil && !c.Single {
+		return nil, fmt.Errorf("pannier: %s is not a single collection; update it with Collection", s.q.collection)
+	}
+	if err := s.q.c.canWrite(); err != nil {
+		return nil, err
+	}
+	// The record's working copy, which a single with drafts has before it
+	// is first published.
+	find := store.ListOptions{Limit: 1, Fields: []string{"id"}, Draft: c != nil && c.Drafts}
+	page, err := s.q.c.g.store.List(ctx, s.q.c.p, s.q.collection, find)
+	if err != nil {
+		return nil, err
+	}
+	if len(page.Items) == 0 {
+		return nil, store.ErrNotFound
+	}
+	id, _ := page.Items[0]["id"].(string)
+	return s.q.Update(ctx, id, values)
 }
 
 // filterTexts writes a filter's values as the text the store parses, which

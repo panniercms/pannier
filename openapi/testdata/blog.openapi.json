@@ -354,6 +354,7 @@
               "format": "uuid",
               "type": "string"
             },
+            "maxItems": 3,
             "title": "Reviewers",
             "type": "array",
             "uniqueItems": true
@@ -753,6 +754,7 @@
               "format": "uuid",
               "type": "string"
             },
+            "maxItems": 3,
             "title": "Reviewers",
             "type": "array",
             "uniqueItems": true
@@ -11870,7 +11872,7 @@
             "style": "deepObject"
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): author, reviewers, cover, related, seo_image.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): author, reviewers, cover, related, seo_image.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -12107,7 +12109,7 @@
             }
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): author, reviewers, cover, related, seo_image.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): author, reviewers, cover, related, seo_image.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -13403,7 +13405,7 @@
             "style": "deepObject"
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): articles.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): articles.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -13666,7 +13668,7 @@
             }
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): articles.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): articles.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -16795,7 +16797,7 @@
             "style": "deepObject"
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): parent.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): parent.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -17058,7 +17060,7 @@
             }
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): parent.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): parent.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -18843,7 +18845,7 @@
             "style": "deepObject"
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): redirect_record.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): redirect_record.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -19408,7 +19410,7 @@
             }
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): redirect_record.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): redirect_record.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -22070,7 +22072,7 @@
             "style": "deepObject"
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): items.link, items.children.link.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): items.link, items.children.link.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -22307,7 +22309,7 @@
             }
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): items.link, items.children.link.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): items.link, items.children.link.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -23292,7 +23294,7 @@
             "style": "deepObject"
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): sections.image, sections.images.image, sections.articles, sections.author, sections.button.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): sections.image, sections.images.image, sections.articles, sections.author, sections.button.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -23529,7 +23531,7 @@
             }
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): sections.image, sections.images.image, sections.articles, sections.author, sections.button.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): sections.image, sections.images.image, sections.articles, sections.author, sections.button.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -27431,7 +27433,7 @@
             "style": "deepObject"
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): logo, brochure, seo_image.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): logo, brochure, seo_image.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -27696,7 +27698,7 @@
             }
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): logo, brochure, seo_image.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): logo, brochure, seo_image.",
             "in": "query",
             "name": "expand",
             "schema": {

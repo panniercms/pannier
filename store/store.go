@@ -193,7 +193,34 @@ func invalidField(field string, m i18n.Message) *InvalidError {
 	return NewInvalidError(p)
 }
 
-func (e *InvalidError) Error() string { return "store: the given data was invalid" }
+// Error names the first field and its first message, and how many more
+// messages follow: "store: title: The title field is required. (and 1
+// more)". Messages name fields and rules, never the values sent, so the
+// text is safe to log. Without fields it is "store: the given data was
+// invalid".
+func (e *InvalidError) Error() string {
+	field, first, found, more := "", "", false, 0
+	for name, messages := range e.Errors.All() {
+		for _, m := range messages {
+			if !found {
+				field, first, found = name, m, true
+				continue
+			}
+			more++
+		}
+	}
+	if !found {
+		return "store: the given data was invalid"
+	}
+	text := "store: " + first
+	if field != "" {
+		text = "store: " + field + ": " + first
+	}
+	if more > 0 {
+		text += fmt.Sprintf(" (and %d more)", more)
+	}
+	return text
+}
 
 // StatusCode returns 422, Unprocessable Content.
 func (e *InvalidError) StatusCode() int { return 422 }

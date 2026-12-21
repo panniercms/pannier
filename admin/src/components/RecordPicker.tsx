@@ -55,6 +55,16 @@ function useRecordSearch(target: string, query: string, initial: RelationOption[
     return { results, loading };
 }
 
+// toggledPick returns a many-to-many field's IDs after picking id: taken
+// out when it is chosen, else added at the end unless the field holds the
+// most it takes already (max, 0 for no limit), when nothing changes.
+export function toggledPick(ids: string[], id: string, max: number): string[] {
+    if (ids.includes(id)) {
+        return ids.filter((x) => x !== id);
+    }
+    return max > 0 && ids.length >= max ? ids : [...ids, id];
+}
+
 // RecordSearch is the popover of a record picker: a search box over a list
 // of documents. Arrow keys move, Enter picks, Escape closes.
 export function RecordSearch({
@@ -67,6 +77,7 @@ export function RecordSearch({
     inline = false,
     initialLoading = false,
     exclude,
+    full = false,
 }: {
     target: string;
     label: string;
@@ -83,6 +94,9 @@ export function RecordSearch({
     // Documents that cannot be chosen, such as a page and the pages under
     // it, which cannot be its parent (ADR 0040).
     exclude?: string[];
+    // The field holds the most it takes: documents not chosen are shown
+    // but cannot be picked; chosen ones can still be taken out.
+    full?: boolean;
 }) {
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
@@ -117,7 +131,7 @@ export function RecordSearch({
         } else if (e.key === 'Enter') {
             e.preventDefault();
             const option = results[active];
-            if (option) {
+            if (option && !(full && !selected.includes(option.id))) {
                 onPick(option);
             }
         } else if (e.key === 'Escape') {
@@ -165,19 +179,21 @@ export function RecordSearch({
             >
                 {results.map((option, i) => {
                     const isSelected = selected.includes(option.id);
+                    const off = full && !isSelected;
                     return (
                         <li
                             key={option.id}
                             id={`${listId}-${option.id}`}
                             role="option"
                             aria-selected={isSelected}
+                            aria-disabled={off || undefined}
                             data-active={i === active}
                             onMouseDown={(e) => e.preventDefault()}
                             onMouseEnter={() => setActive(i)}
-                            onClick={() => onPick(option)}
-                            className={`flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-[13px] ${
+                            onClick={() => !off && onPick(option)}
+                            className={`flex h-8 items-center gap-2 rounded-md px-2 text-[13px] ${
                                 i === active ? 'bg-hover' : ''
-                            }`}
+                            } ${off ? 'cursor-not-allowed text-subtle' : 'cursor-pointer'}`}
                         >
                             <span className="min-w-0 flex-1 truncate">{option.title || t('common.untitled')}</span>
                             {isSelected && <Check className="size-4 shrink-0 text-accent" aria-hidden />}

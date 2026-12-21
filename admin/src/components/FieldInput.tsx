@@ -27,9 +27,9 @@ import { LinkInput } from './LinkInput';
 import { CannotOpen, useUnreachable } from './CannotOpen';
 import { BlocksInput, GroupInput } from './ListInput';
 import { DropZone, MediaPickerDialog, MediaThumb, UploadButton, mediaSummary, useUploader } from './Media';
-import MultiSelectInput, { optionLabel } from './MultiSelectInput';
+import MultiSelectInput, { limitHint, optionLabel } from './MultiSelectInput';
 
-import { RecordPicker, RecordSearch, usePopover } from './RecordPicker';
+import { RecordPicker, RecordSearch, toggledPick, usePopover } from './RecordPicker';
 import RichTextEditor from './RichTextEditor';
 import { Trans } from './Trans';
 import { CodeKeyActions, useCodeKey } from './CodeKey';
@@ -794,6 +794,10 @@ function RelationsInput(props: FieldInputProps) {
     const add = useRef<HTMLButtonElement>(null);
     const id = `field-${field.name}`;
     const label = field.label.toLowerCase();
+    // How many it takes (ADR 0055); at the most, the search offers no more.
+    const max = field.maxItems ?? 0;
+    const full = max > 0 && ids.length >= max;
+    const limit = limitHint(field);
 
     function titleOf(item: string): string {
         const title =
@@ -912,7 +916,10 @@ function RelationsInput(props: FieldInputProps) {
                         // says the field, not by the field's label ("Tags"):
                         // the name must contain what is shown (WCAG 2.5.3).
                         aria-labelledby={`${id}-add-text`}
-                        aria-describedby={describedBy(id, field.help, error)}
+                        aria-describedby={
+                            [describedBy(id, field.help, error), limit && `${id}-limit`].filter(Boolean).join(' ') ||
+                            undefined
+                        }
                         aria-invalid={error ? true : undefined}
                         onClick={() => setOpen(!open)}
                         className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-muted ring-1 ring-line-field hover:bg-hover hover:text-fg aria-invalid:ring-danger"
@@ -928,14 +935,20 @@ function RelationsInput(props: FieldInputProps) {
                         label={field.label}
                         initial={options}
                         selected={ids}
+                        full={full}
                         onPick={(option) => {
                             setPicked((p) => ({ ...p, [option.id]: option.title }));
-                            change(ids.includes(option.id) ? ids.filter((x) => x !== option.id) : [...ids, option.id]);
+                            change(toggledPick(ids, option.id, max));
                         }}
                         onClose={close}
                     />
                 )}
             </div>
+            {limit && !disabled && (
+                <p id={`${id}-limit`} className="text-[12px] text-muted">
+                    {limit}
+                </p>
+            )}
         </Labelled>
     );
 }

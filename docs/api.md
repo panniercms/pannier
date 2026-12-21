@@ -323,7 +323,7 @@ records in their order, a media field a media item with `id`, `url`, `mime_type`
 `width`, `height`, `alt`, `filename`, `size`, `focal_point` and `variants` (its resized
 copies; see [Image sizes](media.md#image-sizes)).
 
-`expand=author.avatar` follows two hops, which is the limit; a request may expand 10
+`expand=room.photo.image` follows three hops, which is the limit; a request may expand 10
 paths. Asking to expand is asking to read: if the caller may not read the collection a
 path goes into, the request fails with 403 and the reason
 (`{"message": "The Public role may not read authors."}` for a guest). An expanded media
@@ -368,7 +368,7 @@ like `sort`:
  "errors": {
    "filter[body]": ["Records cannot be filtered by body."],
    "filter[status][gt]": ["The gt operator cannot be used on status, a select field. Use one of: eq, ne, in, nin, null."],
-   "expand": ["author.avatar.url goes too deep: expand follows at most 2 fields, such as author.avatar."]}}
+   "expand": ["room.next.photo.image goes too deep: expand follows at most 3 fields, such as author.avatar."]}}
 ```
 
 ### TypeScript
@@ -429,6 +429,11 @@ succeed.
 Deleting it is a delete like any other: its history is kept, and it can be created
 again. Restoring the deleted record while a new one exists is refused with a 409; delete
 the new one first, or change it instead.
+
+From Go, `cms.System("Import").Single("settings").Update(ctx, values)` changes it
+without its ID, through the same checks and versions as `Collection("settings").Update`,
+in the locale `Locale` chose. Before the record exists it is `store.ErrNotFound`;
+create it with `Collection("settings").Create`.
 
 The OpenAPI document marks the record schema and the list and create operations with
 `x-pannier-single: true`, and TypeScript types say so in a comment. Turning an existing
@@ -792,8 +797,11 @@ it. `MinItems` and `MaxItems` apply to every save.
 
 - `expand` follows relation and media fields inside items by their path:
   `?expand=sections.image,sections.articles`. The list itself is not a hop, so
-  `sections.articles.author` is two hops, the limit. A path that names the list alone
-  (`expand=sections`) is refused with a hint.
+  `sections.articles.author.avatar` is three hops, the limit. A path that names the list
+  alone (`expand=sections`) is refused with a hint. A path may name a field only some
+  block types have: `sections.items.image` expands the images of the blocks whose items
+  have one and leaves the others as they are. It is refused when no block type has it,
+  or when two block types give the name to fields that point at different things.
 - `fields` chooses whole lists: `?fields=title,sections`. Choosing parts of items
   (`sections.heading`) is refused.
 - Lists can be filtered only by whether they have items:
@@ -908,6 +916,12 @@ its options ([ADR 0041](adr/0041-editor-rules.md)). The API sends and takes an a
 Option labels are not part of the API: the options are values, and their labels are
 translated in the admin's language files (`articles.topics.option.news`,
 [docs/translating.md](translating.md)).
+
+A many-to-many field takes the same limits: `schema.Relations("featured", "rooms",
+schema.MaxItems(3))` links to at most three rooms, and `schema.MinItems(2)` to at least
+two when it links to any. They count the IDs without duplicates, give the messages above
+as a 422 on the field, and appear in OpenAPI as `minItems` and `maxItems`. Without them
+there is no limit.
 
 ## Reverse fields
 

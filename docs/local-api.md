@@ -69,6 +69,7 @@ rec, err := q.Get(ctx, id) // by ID, with Expand, Fields and Draft
 for rec, err := range q.All(ctx) { … } // every match, 100 at a time: sitemaps, feeds
 
 settings, err := cms.Site().Single("settings").Get(ctx)
+settings, err = cms.System("Import").Single("settings").Locale("de").Update(ctx, values)
 ```
 
 The options are the REST API's, and go to the same store code:
@@ -86,7 +87,7 @@ The options are the REST API's, and go to the same store code:
 | `Search("engine")` | `search=engine` |
 | `Draft(true)` | `draft=true` |
 
-So the operator table, path rules, limits (20 conditions, 10 expansions, 2 hops),
+So the operator table, path rules, limits (20 conditions, 10 expansions, 3 hops),
 permission checks and error messages are the API's (ADR 0023). A mistake is the same
 `*store.InvalidError`, keyed by the parameter the API would have used, such as
 `filter[tags.name]`.

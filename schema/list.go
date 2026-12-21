@@ -87,11 +87,12 @@ func Blocks(name string, blocks []*Block, options ...Option) *Field {
 	return f
 }
 
-// MinItems makes a group or blocks field that has items hold at least n.
-// An empty list is governed by Required.
+// MinItems makes a group, blocks, multi-select or relations field that has
+// items hold at least n. An empty list is governed by Required.
 func MinItems(n int) Option { return func(f *Field) { f.MinItems = n } }
 
-// MaxItems lets a group or blocks field hold at most n items, up to 1,000.
+// MaxItems lets a group or blocks field hold at most n items, up to 1,000,
+// and a multi-select or relations field choose at most n.
 func MaxItems(n int) Option { return func(f *Field) { f.MaxItems = n } }
 
 // IsList reports whether f is a group or blocks field, whose value is a

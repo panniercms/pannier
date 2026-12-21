@@ -68,7 +68,7 @@ func Registry() *schema.Registry {
 				schema.Color("accent"),
 				schema.JSON("metadata", schema.Help("Free-form data for other systems.")),
 				schema.Relation("author", "authors"),
-				schema.Relations("reviewers", "authors"),
+				schema.Relations("reviewers", "authors", schema.MaxItems(3)),
 				schema.Media("cover", schema.Accept("image/*")),
 				schema.Link("related", schema.Targets("articles", "pages"), schema.Help("Read next.")),
 				schema.Select("topics", []string{"news", "events", "jobs"}, schema.Many, schema.MaxItems(2)),

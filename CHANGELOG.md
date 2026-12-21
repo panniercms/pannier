@@ -8,6 +8,24 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Added
+
+- `SingleQuery.Update`: `cms.System("Import").Single("settings").Update(ctx, values)` changes
+  a single's record without its ID, in the locale `Locale` chose, through the same checks and
+  versions as `Collection(name).Update`. Before the record exists it is `store.ErrNotFound`
+  ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md)).
+- `schema.MinItems` and `schema.MaxItems` on many-to-many fields, as on multi-selects: counted
+  without duplicates, a 422 on the field, `minItems` and `maxItems` in OpenAPI, and the
+  admin's picker says how many it takes and offers no more at the limit.
+
+### Changed
+
+- `expand` follows three relations deep (`room.photo.image`), not two:
+  `store.MaxExpandDepth` is 3.
+- `store.InvalidError`'s text names the first field and its message, and how many more
+  (`store: title: The title field is required. (and 1 more)`), instead of "store: the given
+  data was invalid". Its `Errors`, `Problems` and the API's 422 do not change.
+
 ### Deprecated
 
 - Nineteen search engine names moved out of the root package into `pannier/seo`, beside the
@@ -51,6 +69,9 @@ release may break the public API; a patch release never does. See
 
 - Roles: a permission's note (such as AI's "Full access does not include it.") sits level with
   its checkbox instead of below its line.
+- `expand` through blocks: a path that only some block types have, such as
+  `sections.items.image` where one block's items have no image, is expanded where it exists
+  instead of refused.
 
 ## [0.5.1] - 2026-12-21
 

@@ -129,7 +129,9 @@ type Field struct {
 	Blocks []*Block
 	// MinItems and MaxItems limit how many items a group or blocks field
 	// holds. MinItems applies to a list that has items; Required makes it
-	// have one. MaxItems defaults to 100 and may be at most 1,000.
+	// have one. MaxItems defaults to 100 and may be at most 1,000. On a
+	// multi-select or relations field they count the options or records
+	// chosen, without duplicates, and 0 means no limit.
 	MinItems int
 	MaxItems int
 	// RenamedFrom names the field's previous name. It tells the migration
@@ -514,6 +516,11 @@ func Relation(name, target string, options ...Option) *Field {
 // in the target collection, such as an article's tags. The API sends it as an
 // array, and the links are kept in their own table (see LinkTable), where
 // the database checks that every ID exists.
+//
+// MinItems and MaxItems limit how many records it links to, without
+// duplicates; there is no limit unless they say so:
+//
+//	schema.Relations("featured", "rooms", schema.MaxItems(3))
 func Relations(name, target string, options ...Option) *Field {
 	f := newField(name, KindRelations, options)
 	f.Target = target

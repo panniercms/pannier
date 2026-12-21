@@ -1062,8 +1062,8 @@ func describeFields(lb labeller, reg *schema.Registry, c *schema.Collection, lis
 			}
 			d["targets"] = targets
 		}
-		if f.Kind == schema.KindMultiSelect {
-			// 0 for no limit (ADR 0041).
+		if f.Kind == schema.KindMultiSelect || f.Kind == schema.KindRelations {
+			// 0 for no limit (ADR 0041, ADR 0055).
 			d["minItems"], d["maxItems"] = f.MinItems, f.MaxItems
 		}
 		if f.IsList() {

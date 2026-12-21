@@ -379,7 +379,8 @@ func TestExpandMistakes(t *testing.T) {
 		key     string
 		message string
 	}{
-		{store.ReadOptions{Expand: []string{"author.avatar.url"}}, "expand", "author.avatar.url goes too deep: expand follows at most 2 fields"},
+		{store.ReadOptions{Expand: []string{"author.avatar.url.x"}}, "expand", "author.avatar.url.x goes too deep: expand follows at most 3 fields"},
+		{store.ReadOptions{Expand: []string{"author.avatar.url"}}, "expand", "author.avatar.url goes through a media item, which has nothing to expand."},
 		{store.ReadOptions{Expand: paths}, "expand", "A request may expand at most 10 paths, not 11."},
 		{store.ReadOptions{Expand: []string{"title"}}, "expand", "title is a text field. Only relation, many-to-many, media and link fields can be expanded."},
 		{store.ReadOptions{Expand: []string{"nope"}}, "expand", "There is no field nope in articles."},

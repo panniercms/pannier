@@ -7946,7 +7946,7 @@
             "style": "deepObject"
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): author, editors.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): author, editors.",
             "in": "query",
             "name": "expand",
             "schema": {
@@ -8275,7 +8275,7 @@
             }
           },
           {
-            "description": "Comma-separated fields to replace with the record or media item they point to, two hops at most (such as author.avatar): author, editors.",
+            "description": "Comma-separated fields to replace with the record or media item they point to, three hops at most (such as room.photo.image): author, editors.",
             "in": "query",
             "name": "expand",
             "schema": {
