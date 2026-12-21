@@ -59,4 +59,4 @@ Format: context, decision, consequences. Copy any record as a template.
 - [0052. Versions say why they were saved](0052-why-a-version-was-saved.md) (Accepted)
 - [0053. AI in the admin](0053-ai-in-the-admin.md) (Accepted)
 - [0054. Split the root package](0054-split-the-root-package.md) (Accepted)
-- [0055. What rebuilding a real site found](0055-what-rebuilding-a-real-site-found.md) (Proposed)
+- [0055. What rebuilding a real site found](0055-what-rebuilding-a-real-site-found.md) (Accepted)

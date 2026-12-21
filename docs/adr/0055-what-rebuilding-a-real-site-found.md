@@ -1,6 +1,7 @@
 # 55. What rebuilding a real site found
 
-Status: Proposed, 2026-12-21, for the owner's agreement before anything is built. Planned for
+Status: Accepted, 2026-12-21 (proposed the same day; the owner accepted every recommendation
+in "Questions for the owner"). Planned for
 0.6 (ROADMAP.md, "What rebuilding a real site found"). Builds on content localisation
 ([ADR 0029](0029-content-localisation.md)), the local API ([ADR 0030](0030-local-api-and-hooks.md)),
 search engines ([ADR 0033](0033-seo.md), and its note of 2026-12-20 on trailing slashes),
@@ -504,3 +505,13 @@ drops a workaround when its step is released.
    migration.
 9. **Captions on media items with alt per language (section 6)?** Recommended: yes, as the
    roadmap item says. Alternative: alt only, captions staying on rich text images.
+
+## Owner's decisions, 2026-12-21
+
+The owner accepted every recommendation above: the view's language on the context
+(`pannier.WithLocale`); the date function named `localdate`; date names from Node's `Intl`
+through the script that exists, with no new dependency; the seven styles; other locales'
+route names starting with the code (`el.room`); `Own` set in Go (`pannier.Seed{Own: true}`);
+videos in every seed, starters keeping the licence rule; `SingleQuery.Update` before the
+record exists is `ErrNotFound`; and captions on media items with alt text per language.
+They are built in 0.6 in the order above, after the root package split.

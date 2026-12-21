@@ -919,8 +919,8 @@ Chosen by the owner on 2026-12-20 and 2026-12-21:
   - `SEO.Image` as a path, `MaxItems` on many-to-many fields, `Update` on a single's query,
     and an `InvalidError` that names its field.
 
-  The public names among these are proposed in
-  [ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md), for the owner's agreement first.
+  Their public names are in
+  [ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md), accepted on 2026-12-21.
 
 Planned for 0.7: payment models, a second payment on one record, partial refunds and
 providers without a list ([ADR 0050](docs/adr/0050-applications.md), note of 2026-12-20).
