@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     # Skip changes that are only documentation. Markdown under starters/ is
     # seeded content and credits their tests read, so it counts as code.
     # The DCO check is in dco.yml, which runs on every pull request.
