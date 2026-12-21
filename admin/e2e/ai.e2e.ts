@@ -129,6 +129,12 @@ test('an administrator turns AI on with a key, which the page never shows', asyn
     await context.close();
 });
 
+// savedAI waits for the AI settings' save to be answered (Inertia follows
+// its redirect, so the answer is the page again).
+function savedAI(page: Page) {
+    return page.waitForResponse((r) => r.url().endsWith('/admin/ai') && r.request().method() === 'PUT');
+}
+
 test('a limit that is not a whole number is said, and the key goes only where it was saved for', async ({
     browser,
     baseURL,
@@ -145,13 +151,19 @@ test('a limit that is not a whole number is said, and the key goes only where it
     await expect(page.getByText(/^Enter a whole number from 1 to 100,000/)).toBeVisible();
     await expectAccessible(page, 'the AI settings, a limit refused');
     await daily.fill('12000');
+    // Each save finishes before the reload, or the reload can show the
+    // value from before it.
+    let saved = savedAI(page);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await saved;
     await expect(daily).not.toHaveAttribute('aria-invalid', 'true');
     await page.reload();
     await settle(page);
     await expect(daily).toHaveValue('12000');
     await daily.fill('');
+    saved = savedAI(page);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await saved;
     await page.reload();
     await settle(page);
     await expect(daily).toHaveValue('');
