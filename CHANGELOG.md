@@ -99,6 +99,8 @@ release may break the public API; a patch release never does. See
 - `expand` through blocks: a path that only some block types have, such as
   `sections.items.image` where one block's items have no image, is expanded where it exists
   instead of refused.
+- Media: a search typed just before opening a file no longer asks "Leave without saving?"
+  once the file has changes; the list behind the dialog updates and the file stays open.
 
 ## [0.5.1] - 2026-12-21
 

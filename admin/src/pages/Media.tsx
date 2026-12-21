@@ -80,7 +80,7 @@ import { display, formatDate, opVerb, timeAgo } from '@/lib/format';
 import { aiNote, isSuggested, noSuggestions } from '@/lib/ai';
 import { formatList, formatNumber, t } from '@/lib/i18n';
 import { isTyping, modKey, useHotkey } from '@/lib/keys';
-import { formatBytes, thumbnailURL, typeFilters, typeLabel } from '@/lib/media';
+import { formatBytes, leavesFile, thumbnailURL, typeFilters, typeLabel } from '@/lib/media';
 import { announce } from '@/lib/navigation';
 import { usePaths } from '@/lib/paths';
 import { useRovingFocus } from '@/lib/roving';
@@ -1355,16 +1355,17 @@ function MediaDialog({
     // A new file starts clean; its form reports changes as they happen.
     useEffect(() => setDirty(false), [item?.id]);
 
-    // With unsaved changes, any visit to another address asks first: the
-    // previous or next file, closing, a link in the sidebar.
+    // With unsaved changes, any visit that leaves the file asks first: the
+    // previous or next file, closing, a link in the sidebar. The list
+    // behind the dialog may still reload, as a search typed just before
+    // the file opened does.
     useEffect(() => {
         if (!dirty) {
             return;
         }
         const off = router.on('before', (event) => {
             const visit = event.detail.visit;
-            const here = window.location.pathname + window.location.search;
-            if (leaveAnyway.current || visit.method !== 'get' || visit.url.pathname + visit.url.search === here) {
+            if (leaveAnyway.current || !leavesFile(visit, window.location)) {
                 return;
             }
             event.preventDefault();

@@ -61,6 +61,33 @@ test('unsaved changes ask before the dialog closes', async ({ page }) => {
     await expect(page).toHaveURL(/\/admin\/media$/);
 });
 
+// The search box waits a moment after the last key. A file opened and
+// changed in that moment keeps its changes when the search fires behind
+// the dialog: the list is reloaded, the file stays open, nothing asks.
+// The page's clock is held so the search fires only once the alt text is
+// changed, whatever the machine's speed.
+test('a search typed just before a file opens does not ask to leave it', async ({ page }) => {
+    await page.goto('/admin/media');
+    await settle(page);
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 1000);
+    await page.getByRole('searchbox', { name: 'Search files' }).fill('harbour');
+    await page.locator('[data-media-id]').filter({ hasText: 'harbour.png' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'harbour.png' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Alt text').fill('A harbour, not saved');
+    await page.clock.runFor(1000);
+    await page.clock.resume();
+    await expect(page).toHaveURL(/\/admin\/media\/[0-9a-f-]{36}\?.*search=harbour/);
+    const leave = page.getByRole('dialog', { name: 'Leave without saving?' });
+    await expect(leave).toHaveCount(0);
+    await expect(dialog.getByLabel('Alt text')).toHaveValue('A harbour, not saved');
+    // Closing the file still asks.
+    await page.getByRole('button', { name: 'Close the details' }).click();
+    await leave.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(dialog).toBeHidden();
+});
+
 test('the arrow keys move between files', async ({ page }) => {
     await page.goto('/admin/media');
     // An upload of its own, so there are two files at least.

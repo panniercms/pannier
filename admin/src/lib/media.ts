@@ -230,3 +230,26 @@ export function typeFilters() {
         { value: 'application/pdf', label: t('media.filter.pdfs') },
     ];
 }
+
+// leavesFile says whether a visit asked for while the library's file
+// dialog has unsaved changes would lose them. A GET to another address
+// does: the previous or next file, closing, a link in the sidebar. A
+// visit that stays on the file does not: one to the address on view, or
+// a partial reload of the list behind the dialog that leaves the file as
+// it is, such as the search a person typed just before opening the file,
+// which fires a moment later.
+export function leavesFile(
+    visit: { method: string; url: URL; only: string[] },
+    here: { pathname: string; search: string },
+): boolean {
+    if (visit.method !== 'get') {
+        return false;
+    }
+    if (visit.url.pathname !== here.pathname) {
+        return true;
+    }
+    if (visit.url.search === here.search) {
+        return false;
+    }
+    return visit.only.length === 0 || visit.only.includes('selected');
+}
