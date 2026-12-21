@@ -10,6 +10,13 @@ release may break the public API; a patch release never does. See
 
 ### Breaking
 
+- The twenty-seven names 0.5 deprecated are gone from the root package
+  ([ADR 0054](docs/adr/0054-split-the-root-package.md)): write them from `pannier/menus`,
+  `pannier/redirects`, `pannier/sitestrings`, `pannier/calendars` and `pannier/agents`, as
+  [0.5.0's Deprecated section](#050---2026-12-20) lists them. **From 0.4, go to v0.5.1
+  first** and run `go fix -inline ./...` there: it rewrites the names only while they exist
+  ([docs/upgrading.md](docs/upgrading.md#moved-names)). A site that did this on 0.5 has
+  nothing to do.
 - `pannier/forms` (step 6 of [ADR 0054](docs/adr/0054-split-the-root-package.md)):
   `forms.Collection` is the forms collection, as `pannier.Forms` was, and takes
   `forms.Localized` instead of a bool: write `forms.Collection(forms.Localized)` for

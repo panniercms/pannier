@@ -963,6 +963,9 @@ Done so far:
   and what runs forms (`FormsService`, `SendSubmissionMail`, `PruneSubmissions`);
   `Config.Forms` takes a `forms.Config`, and `app/`, the starters, the tests and the guides
   use the new names.
+- The names deprecated in 0.5 removed from the root: menus, redirects, site strings,
+  calendars and agents (27). A site on 0.4 goes through v0.5.1, where `go fix` rewrites
+  them ([docs/upgrading.md](docs/upgrading.md#moved-names)).
 
 ## 0.5 (released 2026-12-20)
 

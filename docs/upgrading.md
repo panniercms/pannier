@@ -74,8 +74,13 @@ in 0.5, for example. The release that moves a name keeps the old one for one rel
 marked deprecated, and the release after removes it. The CHANGELOG lists each move under
 Deprecated. Go rewrites your code for you:
 
+**Do not skip a release that moves names.** `go fix` rewrites an old name only while Pannier
+still has it. The names of 0.5 are gone in 0.6, so a site on 0.4 goes to v0.5.1 first, runs
+the commands below, and then goes to 0.6. Straight from 0.4 to 0.6, the build names each old
+name as undefined, and you rewrite them by hand from the table.
+
 ```sh
-go get github.com/panniercms/pannier@v0.5.0
+go get github.com/panniercms/pannier@v0.5.1
 go fix -inline ./...                                   # old names → new, imports too
 go run . pannier:generate --go content/types_gen.go    # generated types use the new names
 go build ./... && go test ./...
@@ -90,30 +95,30 @@ which the CHANGELOG names with what to write instead. Until you regenerate your 
 `go fix` adds the new import beside your own packages; if you format with `goimports`, run
 it once more so the import joins Pannier's group.
 
-| Old | New | Since |
+| Old | New | Moved in |
 | --- | --- | --- |
-| `pannier.Menus(…)`, `MenusOption`, `LocalizedMenus` | `menus.Collection(…)`, `menus.Option`, `menus.Localized` | 0.5 |
-| `pannier.MenusCollection`, `MenuKey`, `MenuItem`, `MenuLink` | `menus.Name`, `menus.Key`, `menus.Item`, `menus.Link` | 0.5 |
-| `pannier.Redirects()` | `redirects.Collection()` | 0.5 |
-| `pannier.RedirectsCollection` | `redirects.Name` | 0.5 |
-| `pannier.DefaultMaxRegexRedirects` | `redirects.DefaultMaxRegex` | 0.5 |
-| `pannier.WithoutAutoRedirects(ctx)` | `redirects.WithoutAuto(ctx)` | 0.5 |
-| `pannier.Strings(…)` | `sitestrings.Collection(…)` | 0.5 |
-| `pannier.String(name, value, …)` | `sitestrings.String(name, value, …)` | 0.5 |
-| `pannier.SiteString` | `sitestrings.Entry` | 0.5 |
-| `pannier.Long` (a variable) | `sitestrings.Long` | 0.5 |
-| `pannier.StringsCollection` | `sitestrings.Name` | 0.5 |
-| `pannier.CalendarBlock` | `calendars.Block` | 0.5 |
-| `pannier.CalendarFeedPath` | `calendars.FeedPath` | 0.5 |
-| `pannier.CalendarsFetchTask` | `calendars.FetchTask` | 0.5 |
-| `pannier.Agents` (`Config.Agents: &pannier.Agents{…}`) | `agents.Config` (`Config.Agents: &agents.Config{…}`) | 0.5 |
-| `pannier.DefaultAgentsPath` | `agents.DefaultPath` | 0.5 |
-| `pannier.DefaultAgentCallsPerMinute` | `agents.DefaultCallsPerMinute` | 0.5 |
-| `pannier.DefaultAgentWritesPerMinute` | `agents.DefaultWritesPerMinute` | 0.5 |
-| `pannier.DefaultAgentWritesPerDay` | `agents.DefaultWritesPerDay` | 0.5 |
-| `pannier.DefaultAgentMaxUpload` | `agents.DefaultMaxUpload` | 0.5 |
-| `pannier.DefaultAgentMaxResult` | `agents.DefaultMaxResult` | 0.5 |
-| `pannier.DefaultAgentCallTimeout` | `agents.DefaultCallTimeout` | 0.5 |
+| `pannier.Menus(…)`, `MenusOption`, `LocalizedMenus` | `menus.Collection(…)`, `menus.Option`, `menus.Localized` | 0.5, old name removed in 0.6 |
+| `pannier.MenusCollection`, `MenuKey`, `MenuItem`, `MenuLink` | `menus.Name`, `menus.Key`, `menus.Item`, `menus.Link` | 0.5, old name removed in 0.6 |
+| `pannier.Redirects()` | `redirects.Collection()` | 0.5, old name removed in 0.6 |
+| `pannier.RedirectsCollection` | `redirects.Name` | 0.5, old name removed in 0.6 |
+| `pannier.DefaultMaxRegexRedirects` | `redirects.DefaultMaxRegex` | 0.5, old name removed in 0.6 |
+| `pannier.WithoutAutoRedirects(ctx)` | `redirects.WithoutAuto(ctx)` | 0.5, old name removed in 0.6 |
+| `pannier.Strings(…)` | `sitestrings.Collection(…)` | 0.5, old name removed in 0.6 |
+| `pannier.String(name, value, …)` | `sitestrings.String(name, value, …)` | 0.5, old name removed in 0.6 |
+| `pannier.SiteString` | `sitestrings.Entry` | 0.5, old name removed in 0.6 |
+| `pannier.Long` (a variable) | `sitestrings.Long` | 0.5, old name removed in 0.6 |
+| `pannier.StringsCollection` | `sitestrings.Name` | 0.5, old name removed in 0.6 |
+| `pannier.CalendarBlock` | `calendars.Block` | 0.5, old name removed in 0.6 |
+| `pannier.CalendarFeedPath` | `calendars.FeedPath` | 0.5, old name removed in 0.6 |
+| `pannier.CalendarsFetchTask` | `calendars.FetchTask` | 0.5, old name removed in 0.6 |
+| `pannier.Agents` (`Config.Agents: &pannier.Agents{…}`) | `agents.Config` (`Config.Agents: &agents.Config{…}`) | 0.5, old name removed in 0.6 |
+| `pannier.DefaultAgentsPath` | `agents.DefaultPath` | 0.5, old name removed in 0.6 |
+| `pannier.DefaultAgentCallsPerMinute` | `agents.DefaultCallsPerMinute` | 0.5, old name removed in 0.6 |
+| `pannier.DefaultAgentWritesPerMinute` | `agents.DefaultWritesPerMinute` | 0.5, old name removed in 0.6 |
+| `pannier.DefaultAgentWritesPerDay` | `agents.DefaultWritesPerDay` | 0.5, old name removed in 0.6 |
+| `pannier.DefaultAgentMaxUpload` | `agents.DefaultMaxUpload` | 0.5, old name removed in 0.6 |
+| `pannier.DefaultAgentMaxResult` | `agents.DefaultMaxResult` | 0.5, old name removed in 0.6 |
+| `pannier.DefaultAgentCallTimeout` | `agents.DefaultCallTimeout` | 0.5, old name removed in 0.6 |
 | `pannier.SEO` | `seo.Meta` | 0.6 |
 | `pannier.SiteSEO` | `seo.SiteMeta` | 0.6 |
 | `pannier.SEOMeta` | `seo.MetaTag` | 0.6 |
@@ -139,7 +144,7 @@ it once more so the import joins Pannier's group.
 | `pannier.PersonExport`, `PersonSubmission` | `forms.PersonExport`, `forms.PersonSubmission` | 0.6 |
 | `pannier.DefaultFormsPath`, `DefaultFormMaxBody`, `FormsPruneTask` | `forms.DefaultPath`, `forms.DefaultMaxBody`, `forms.PruneTask` (same value) | 0.6 |
 
-**Site strings need `gofmt -r` first.** `go fix` cannot rewrite a call inside another call
+**Site strings need `gofmt -r` first (on 0.5).** `go fix` cannot rewrite a call inside another call
 it rewrites, as in `pannier.Strings(pannier.String(…), …)`. While a package has one, it
 writes nothing in that package, though it says it updated files, and rewriting the outer
 call would put every string on one line. Rewrite the three names with `gofmt`, which keeps

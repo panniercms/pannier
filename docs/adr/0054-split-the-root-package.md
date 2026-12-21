@@ -676,3 +676,12 @@ changed nothing. `go fix -inline` rewrote the root, `app/`, Journal, Studio and 
   `LocalizedForms` in Journal and Studio). The guides' mentions were in the five files
   counted, 20 of them in docs/forms.md; the `pannier.ConfirmationEmail` in docs/mail.md
   names the mail log's kind and stays.
+
+## Note, 2026-12-22: 0.5's names removed
+
+The names of steps 1 to 3 left the root for 0.6, as section 5 decided: `deprecated_menus.go`,
+`deprecated_redirects.go`, `deprecated_strings.go`, `deprecated_calendars.go` and
+`deprecated_agents.go`, with their tests in `tests/deprecated_test.go`. Section 5 did not say
+what this means for a site that skips a release: `go fix` rewrites a name only while it
+exists, so a site on 0.4 has to stop at v0.5.1 on its way to 0.6. docs/upgrading.md says so.
+The names of steps 4 to 6 go in 0.7 the same way.
