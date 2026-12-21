@@ -617,25 +617,28 @@ function RunRow({
                 {subject.label}
             </th>
             <td colSpan={matrixActions.length} className="px-1.5 py-2">
-                <label htmlFor={id} className="inline-flex items-center gap-2 text-[13px]">
-                    <input
-                        id={id}
-                        type="checkbox"
-                        aria-label={t('roles.cellLabel', {
-                            action: t(`roles.action.${action}`),
-                            subject: subject.label,
-                        })}
-                        title={locked ?? (inherited ? t('roles.grantedByEveryAction') : undefined)}
-                        checked={locked === null && (checked || inherited)}
-                        disabled={disabled || inherited || locked !== null}
-                        onChange={(e) => onToggle(e.target.checked)}
-                        className={`size-4 accent-[var(--accent)] ${locked !== null ? 'disabled:opacity-25' : 'disabled:opacity-60'}`}
-                    />
-                    <span aria-hidden className="text-muted">
-                        {t(`roles.action.${action}`)}
-                    </span>
-                </label>
-                {note && <span className="ms-3 text-[12px] text-subtle">{note}</span>}
+                {/* One flex row, so the note sits on the checkbox's centre line, not its baseline. */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <label htmlFor={id} className="inline-flex items-center gap-2 text-[13px]">
+                        <input
+                            id={id}
+                            type="checkbox"
+                            aria-label={t('roles.cellLabel', {
+                                action: t(`roles.action.${action}`),
+                                subject: subject.label,
+                            })}
+                            title={locked ?? (inherited ? t('roles.grantedByEveryAction') : undefined)}
+                            checked={locked === null && (checked || inherited)}
+                            disabled={disabled || inherited || locked !== null}
+                            onChange={(e) => onToggle(e.target.checked)}
+                            className={`size-4 accent-[var(--accent)] ${locked !== null ? 'disabled:opacity-25' : 'disabled:opacity-60'}`}
+                        />
+                        <span aria-hidden className="text-muted">
+                            {t(`roles.action.${action}`)}
+                        </span>
+                    </label>
+                    {note && <span className="text-[12px] text-subtle">{note}</span>}
+                </div>
             </td>
         </tr>
     );

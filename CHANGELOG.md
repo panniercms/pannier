@@ -29,6 +29,11 @@ release may break the public API; a patch release never does. See
   writes `SEO *seo.Meta`: until then `pannier:generate --go --check` fails.
   [docs/upgrading.md](docs/upgrading.md#moved-names) has the commands.
 
+### Fixed
+
+- Roles: a permission's note (such as AI's "Full access does not include it.") sits level with
+  its checkbox instead of below its line.
+
 ## [0.5.1] - 2026-12-21
 
 Starters: what changed in them since v0.5.0 is `git diff v0.5.0 v0.5.1 -- starters/`.
