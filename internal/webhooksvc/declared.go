@@ -49,7 +49,7 @@ import (
 //     command or the local API. Pause and Resume stay: they are a state,
 //     not a setting, and the failing and restore rules use them too.
 
-// Declared is pannier.DeclaredWebhook, a webhook kept in the application's
+// Declared is webhooks.Declared, a webhook kept in the application's
 // code in Config.Webhooks.Declared, with the same fields: the root package
 // converts one to the other.
 type Declared struct {
@@ -138,7 +138,7 @@ func CheckDeclared(reg *schema.Registry, list []Declared, lim Limits) error {
 		}
 		for _, e := range d.Events {
 			if !slices.Contains(known, e) {
-				return fmt.Errorf("%s has the event %q, which is not one of pannier.WebhookEvents or pannier.WebhookFamilies", where, e)
+				return fmt.Errorf("%s has the event %q, which is not one of webhooks.Events or webhooks.Families", where, e)
 			}
 		}
 		for _, c := range d.Collections {

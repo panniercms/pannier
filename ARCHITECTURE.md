@@ -67,6 +67,13 @@ seo       Search engine metadata (ADR 0033; moved from the root by ADR 0054,
           checks' names, beside the JSON-LD types. Standard library only, and
           schema imports it; the root fills it (seo*.go, Content.SEOPage,
           Pannier.SiteSEO, {{seo}}, the checks).
+webhooks  The senders' names (ADR 0045; moved from the root by ADR 0054,
+          step 5): Config, which Config.Webhooks takes, Declared, Input,
+          Header, MessageQuery, TestResult, the events Failed and Disabled,
+          Events, Families and the limits; Webhook, Message and Attempt are
+          internal/webhooks' types. Builds on access and internal/webhooks;
+          the root delivers (webhooks.go, local_webhooks.go, WebhookService,
+          DeliverWebhooks). Receivers use package webhook instead.
           ── the core above does not import Laravel Go's HTTP layer ──
 pannier    (root) The Laravel Go package: the public API and the glue that wires
           the implementations in internal/. Register wires migrations,
@@ -150,8 +157,8 @@ internal/webhooksvc The webhooks' service over internal/webhooks: the permission
                   message through the webhook's role (store.ViewForWebhook), the
                   delivery passes, the webhooks declared in code, and the admin's,
                   the API's and pannier:webhooks' adapters. The root package
-                  (webhooks.go) keeps the public types and hands it Pannier's
-                  events.
+                  (webhooks.go) converts package webhooks' types for it and
+                  hands it Pannier's events.
 internal/calendar Calendar sync (ADR 0050, phase 4): RFC 5545 written and read
                   with the standard library, the feeds' hashed tokens
                   (pannier_calendar_feeds), the imported calendars

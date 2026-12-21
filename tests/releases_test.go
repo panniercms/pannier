@@ -11,6 +11,7 @@ import (
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // These tests cover ADR 0031's releases through the REST API, the site's
@@ -128,8 +129,8 @@ func TestReleaseWebhooksAndNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	all, records := testkit.NewReceiver(t), testkit.NewReceiver(t)
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Releases", URL: all.Srv.URL, Events: []string{"release.*"}, ReadsAs: "planner"})
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Records", URL: records.Srv.URL, Events: []string{"record.published"}, ReadsAs: "planner"})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Releases", URL: all.Srv.URL, Events: []string{"release.*"}, ReadsAs: "planner"})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Records", URL: records.Srv.URL, Events: []string{"record.published"}, ReadsAs: "planner"})
 
 	// Someone else publishes Pia's release: she hears of it.
 	d, err := s.PublishRelease(ctx, ada.Principal(), rel.ID, 0)

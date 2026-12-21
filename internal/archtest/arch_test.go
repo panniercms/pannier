@@ -14,7 +14,7 @@ const module = "github.com/panniercms/pannier"
 // core lists the packages that hold Pannier's logic. They may use Laravel
 // Go's database and validation packages, but nothing from its HTTP layer, so
 // they can be read, tested and reused without a running web application.
-var core = []string{"schema", "access", "version", "audit", "store", "openapi", "tsgen", "i18n", "forms", "internal/redirects", "internal/sitestrings", "seo", "agents", "calendars"}
+var core = []string{"schema", "access", "version", "audit", "store", "openapi", "tsgen", "i18n", "forms", "internal/redirects", "internal/sitestrings", "seo", "agents", "calendars", "webhooks", "internal/webhooks"}
 
 // allowedLaravel lists the go.laravel.com packages core may depend on,
 // directly or indirectly.
@@ -75,8 +75,13 @@ func isAllowedInternal(pkg string) bool {
 	// the store and no HTTP (ADR 0046); it is core itself.
 	// internal/background imports nothing: the root package tells audit
 	// through it which job a ctx runs in (ADR 0050, section 6).
+	// internal/webhooks keeps the webhooks and their delivery log with the
+	// store and no HTTP (ADR 0045), and package webhooks names its types
+	// (ADR 0054, step 5); it is core itself. internal/netguard, which it
+	// uses, only decides which addresses may be called.
 	return strings.HasSuffix(pkg, "/internal/brand") || strings.HasSuffix(pkg, "/internal/redirects") ||
-		strings.HasSuffix(pkg, "/internal/sitestrings") || strings.HasSuffix(pkg, "/internal/background")
+		strings.HasSuffix(pkg, "/internal/sitestrings") || strings.HasSuffix(pkg, "/internal/background") ||
+		strings.HasSuffix(pkg, "/internal/webhooks") || strings.HasSuffix(pkg, "/internal/netguard")
 }
 
 // TestMailerStandsAlone keeps the mailer package free of Pannier's own

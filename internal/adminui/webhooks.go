@@ -48,7 +48,7 @@ type Webhooks interface {
 	Setup(ctx context.Context) WebhookSetup
 }
 
-// WebhookForm is the webhook's form, as the pannier package's WebhookInput.
+// WebhookForm is the webhook's form, as package webhooks' Input.
 type WebhookForm struct {
 	Name          string          `json:"name"`
 	URL           string          `json:"url"`

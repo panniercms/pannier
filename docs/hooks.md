@@ -277,7 +277,7 @@ effects.
 ### Event names
 
 Webhooks ([webhooks.md](webhooks.md), ADR 0045) use these names, from each event's
-`EventName()` method and listed in `pannier.EventNames` (and `pannier.WebhookEvents`):
+`EventName()` method and listed in `pannier.EventNames` (and `webhooks.Events`):
 
 ```
 record.created  record.updated  record.deleted  record.published  record.unpublished

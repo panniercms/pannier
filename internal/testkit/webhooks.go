@@ -13,6 +13,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // EventTypes are the types of the events rec received, in order.
@@ -131,7 +132,7 @@ func WebhookApp(t *testing.T, configure func(*pannier.Config), env ...string) (*
 }
 
 // CreateWebhook creates a webhook as the system and returns it with its secret.
-func CreateWebhook(t *testing.T, client *laraveltest.Client, cms *pannier.Pannier, in pannier.WebhookInput) (pannier.Webhook, string) {
+func CreateWebhook(t *testing.T, client *laraveltest.Client, cms *pannier.Pannier, in webhooks.Input) (webhooks.Webhook, string) {
 	t.Helper()
 	w, secret, err := cms.System("Tests").Webhooks().Create(client.Context(), in)
 	if err != nil {

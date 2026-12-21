@@ -935,6 +935,15 @@ Done so far:
   (`Content.SEOPage`, `Pannier.SiteSEO`, `SharePreset`, the head and the checks); generated
   Go types write `seo.Meta`, and `app/`, the starters, the tests and the guides use the new
   names.
+- Step 5 of the root package split: webhooks
+  ([ADR 0054](docs/adr/0054-split-the-root-package.md)). `pannier/webhooks`, beside the
+  receivers' `pannier/webhook`, holds `Config`, `Declared`, `DeclaredSync`, `Webhook`,
+  `Attempt`, `Message`, `MessageQuery`, `Input`, `Header`, `TestResult`, `PassResult`, the
+  events `Failed` and `Disabled`, `Events`, `Families`, `RotationOverlaps`, the two tasks'
+  names and the limits. The root keeps the old names for one release
+  (`deprecated_webhooks.go`, until 0.7) and the delivery (`WebhookService`,
+  `DeliverWebhooks`, `SyncDeclaredWebhooks`, `PruneWebhooks`); `Config.Webhooks` takes a
+  `webhooks.Config`, and the tests and the guides use the new names.
 
 ## 0.5 (released 2026-12-20)
 

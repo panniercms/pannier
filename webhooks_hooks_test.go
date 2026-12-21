@@ -9,8 +9,9 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/internal/webhooks"
+	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // The webhook tests that need the hooks in export_test.go: what
@@ -22,8 +23,8 @@ func TestWebhookMailFailedAndSchemaApplied(t *testing.T) {
 	client, cms, _ := testkit.WebhookApp(t, nil)
 	client.Command("pannier:role public --allow articles=read").AssertSuccessful()
 	admin, public := testkit.NewReceiver(t), testkit.NewReceiver(t)
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Ops", URL: admin.Srv.URL, Events: []string{"mail.*", "schema.*"}, ReadsAs: "admin"})
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Site", URL: public.Srv.URL, Events: []string{"mail.failed", "schema.applied"}})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Ops", URL: admin.Srv.URL, Events: []string{"mail.*", "schema.*"}, ReadsAs: "admin"})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Site", URL: public.Srv.URL, Events: []string{"mail.failed", "schema.applied"}})
 	ctx := client.Context()
 
 	// A try that will be retried, and the test email, send nothing.
@@ -72,7 +73,7 @@ func TestWebhookMailFailedAndSchemaApplied(t *testing.T) {
 func TestWebhookSizeCapAndAddressPause(t *testing.T) {
 	client, cms, api := testkit.WebhookApp(t, func(cfg *pannier.Config) { cfg.Webhooks.MaxBodySize = 900 })
 	rec := testkit.NewReceiver(t)
-	w, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Big", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin", IncludeRecord: true})
+	w, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Big", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin", IncludeRecord: true})
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "Big", "meta": map[string]any{"text": strings.Repeat("long ", 300)}}).AssertCreated()
 	testkit.Deliver(t, client, cms)
 	got := rec.Requests()
@@ -86,7 +87,7 @@ func TestWebhookSizeCapAndAddressPause(t *testing.T) {
 
 	// The database moved to another address: the webhook pauses instead of
 	// calling the old site's receiver.
-	if _, err := db.Table(webhooks.Table).WhereEq("id", w.ID).Update(client.Context(), db.Values{"site_url": "https://production.example"}); err != nil {
+	if _, err := db.Table(hooklog.Table).WhereEq("id", w.ID).Update(client.Context(), db.Values{"site_url": "https://production.example"}); err != nil {
 		t.Fatal(err)
 	}
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "Two"}).AssertCreated()
@@ -94,8 +95,8 @@ func TestWebhookSizeCapAndAddressPause(t *testing.T) {
 	if n := len(rec.Requests()); n != 1 {
 		t.Fatalf("a moved site called the receiver (%d)", n)
 	}
-	after, _ := webhooks.Find(client.Context(), w.ID)
-	if after.Status != webhooks.Paused || after.Reason != webhooks.ReasonAddressChanged || after.ReasonData["old"] != "https://production.example" {
+	after, _ := hooklog.Find(client.Context(), w.ID)
+	if after.Status != hooklog.Paused || after.Reason != hooklog.ReasonAddressChanged || after.ReasonData["old"] != "https://production.example" {
 		t.Fatalf("after the move %+v", after)
 	}
 
@@ -107,8 +108,8 @@ func TestWebhookSizeCapAndAddressPause(t *testing.T) {
 	if err != nil || paused != 1 {
 		t.Fatalf("paused %d %v", paused, err)
 	}
-	client.AssertDatabaseCount(webhooks.MessagesTable, 0)
-	if after, _ = webhooks.Find(client.Context(), w.ID); after.Reason != webhooks.ReasonRestored {
+	client.AssertDatabaseCount(hooklog.MessagesTable, 0)
+	if after, _ = hooklog.Find(client.Context(), w.ID); after.Reason != hooklog.ReasonRestored {
 		t.Fatalf("after a restore %+v", after)
 	}
 }

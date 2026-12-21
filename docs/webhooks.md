@@ -404,12 +404,14 @@ and `http://`, such as `http://localhost:3000/api/revalidate`. Never set it in p
 
 ## Configuration
 
-In Go, `pannier.Config.Webhooks` sets the delivery; the webhooks themselves are made in the
-admin, or declared in code (below):
+In Go, `pannier.Config.Webhooks` sets the delivery, with a `webhooks.Config` from package
+`github.com/panniercms/pannier/webhooks` (the senders' names; package `webhook`, without the
+s, is for receivers). The webhooks themselves are made in the admin, or declared in code
+(below):
 
 ```go
 pannier.Config{
-	Webhooks: pannier.WebhooksConfig{
+	Webhooks: webhooks.Config{
 		Concurrency:  16,                  // requests at once, site-wide
 		LogRetention: 30 * 24 * time.Hour, // the delivery log
 		Timeout:      10 * time.Second,    // per request, at most 30 s
@@ -431,8 +433,8 @@ logged the same way.
 
 ```go
 pannier.Config{
-	Webhooks: pannier.WebhooksConfig{
-		Declared: []pannier.DeclaredWebhook{{
+	Webhooks: webhooks.Config{
+		Declared: []webhooks.Declared{{
 			Name:        "CDN purge",                         // identifies it
 			URL:         "https://cdn.example.com/hooks/pannier", // or URLEnv: "CDN_WEBHOOK_URL"
 			Events:      []string{"record.published", "record.unpublished", "record.deleted"},
@@ -495,7 +497,7 @@ pannier:doctor --network                       # resolve each URL, check TLS
 or `g.As(p).Webhooks()` as someone else. The same permissions apply as in the admin.
 
 ```go
-w, secret, err := cms.System("Setup").Webhooks().Create(ctx, pannier.WebhookInput{
+w, secret, err := cms.System("Setup").Webhooks().Create(ctx, webhooks.Input{
 	Name:   "CDN purge",
 	URL:    "https://cdn.example.com/hooks/pannier",
 	Events: []string{"record.published", "record.unpublished", "record.deleted"},
@@ -504,8 +506,13 @@ w, secret, err := cms.System("Setup").Webhooks().Create(ctx, pannier.WebhookInpu
 // Messages and Attempts.
 ```
 
-Applications can listen to `pannier.WebhookFailed{Webhook, Message, Reason, Final}` and
-`pannier.WebhookDisabled{Webhook, Reason}`, which carry IDs and codes only.
+The calls take and return package `webhooks`' types: `webhooks.Input`, `webhooks.Webhook`,
+`webhooks.TestResult`, `webhooks.MessageQuery`, `webhooks.Message` and `webhooks.Attempt`.
+The allowed events, families and rotation overlaps are `webhooks.Events`,
+`webhooks.Families` and `webhooks.RotationOverlaps`.
+
+Applications can listen to `webhooks.Failed{Webhook, Message, Reason, Final}` and
+`webhooks.Disabled{Webhook, Reason}`, which carry IDs and codes only.
 
 There are no agent tools for webhooks.
 

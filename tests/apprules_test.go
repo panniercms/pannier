@@ -9,6 +9,7 @@ import (
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // Rules of an application (ADR 0043, phase 3) on every path the roles'
@@ -76,7 +77,7 @@ func TestApplicationRulesOverTheAPIAndMCP(t *testing.T) {
 func TestApplicationRulesInWebhooks(t *testing.T) {
 	client, cms, api := testkit.WebhookApp(t, withSiteRules)
 	rec := testkit.NewReceiver(t)
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{
 		Name: "Editors", URL: rec.Srv.URL + "/hook", Events: []string{"record.*"}, IncludeRecord: true, ReadsAs: "editor", Collections: []string{"articles"},
 	})
 	// Outside the rule: nothing is sent.

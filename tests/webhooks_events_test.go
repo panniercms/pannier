@@ -11,8 +11,9 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/internal/webhooks"
+	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // Webhooks' phase 3 events (ADR 0045): submission.* with values opt-in,
@@ -31,7 +32,7 @@ func tlsReceiver(t *testing.T) string {
 	return srv.URL
 }
 
-func bodyOf(t *testing.T, m webhooks.Message) map[string]any {
+func bodyOf(t *testing.T, m hooklog.Message) map[string]any {
 	t.Helper()
 	if m.Body == nil {
 		t.Fatalf("message %s has no body", m.ID)
@@ -54,10 +55,10 @@ func TestWebhookSubmissionEvents(t *testing.T) {
 	}
 
 	crm, public := testkit.NewReceiver(t), testkit.NewReceiver(t)
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "CRM", URL: crm.Srv.URL, Events: []string{"submission.*"}, ReadsAs: "admin", IncludeValues: true})
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Public", URL: public.Srv.URL, Events: []string{"submission.*"}})
-	secure, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Leads", URL: tlsReceiver(t), Events: []string{"submission.created"}, ReadsAs: "admin", IncludeValues: true})
-	thin, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Thin", URL: tlsReceiver(t), Events: []string{"submission.created"}, ReadsAs: "admin"})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "CRM", URL: crm.Srv.URL, Events: []string{"submission.*"}, ReadsAs: "admin", IncludeValues: true})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Public", URL: public.Srv.URL, Events: []string{"submission.*"}})
+	secure, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Leads", URL: tlsReceiver(t), Events: []string{"submission.created"}, ReadsAs: "admin", IncludeValues: true})
+	thin, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Thin", URL: tlsReceiver(t), Events: []string{"submission.created"}, ReadsAs: "admin"})
 
 	answers := validAnswers()
 	answers["id_number"] = "AB-123456"
@@ -90,7 +91,7 @@ func TestWebhookSubmissionEvents(t *testing.T) {
 	// To https://, with the opt-in: the values, never the sensitive one,
 	// marked personal so the body goes once delivered.
 	rows := messages(t, client, secure.ID)
-	if len(rows) != 1 || !rows[0].Personal || rows[0].Status != webhooks.Pending {
+	if len(rows) != 1 || !rows[0].Personal || rows[0].Status != hooklog.Pending {
 		t.Fatalf("the https webhook's log %+v", rows)
 	}
 	values, _ := bodyOf(t, rows[0])["values"].(map[string]any)
@@ -173,7 +174,7 @@ func TestWebhookSubmissionValuesNeedTheRole(t *testing.T) {
 	// A role that reads every collection but no submissions.
 	client.Command("pannier:role editor --label Editor --allow articles=read").AssertSuccessful()
 	rec := testkit.NewReceiver(t)
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Editors", URL: rec.Srv.URL, Events: []string{"submission.*"}, ReadsAs: "editor", IncludeValues: true})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Editors", URL: rec.Srv.URL, Events: []string{"submission.*"}, ReadsAs: "editor", IncludeValues: true})
 	client.PostJSON("/api/v1/forms/contact/submissions", validAnswers()).AssertCreated()
 	testkit.Deliver(t, client, cms)
 	if n := len(rec.Requests()); n != 0 {
@@ -217,9 +218,9 @@ func TestWebhookReviewAndCommentEvents(t *testing.T) {
 
 	full, thin, public := testkit.NewReceiver(t), testkit.NewReceiver(t), testkit.NewReceiver(t)
 	events := []string{"review.*", "comment.*"}
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Team chat", URL: full.Srv.URL, Events: events, ReadsAs: "reviewer", IncludeRecord: true})
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Thin", URL: thin.Srv.URL, Events: events, ReadsAs: "reviewer"})
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Public", URL: public.Srv.URL, Events: events})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Team chat", URL: full.Srv.URL, Events: events, ReadsAs: "reviewer", IncludeRecord: true})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Thin", URL: thin.Srv.URL, Events: events, ReadsAs: "reviewer"})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Public", URL: public.Srv.URL, Events: events})
 
 	if _, err := s.MoveStage(ctx, author, "articles", id, store.MoveInput{Stage: "in_review"}); err != nil {
 		t.Fatal(err)
@@ -288,12 +289,12 @@ func TestWebhookReviewAndCommentEvents(t *testing.T) {
 
 func TestWebhookPhase3EventsAreOffered(t *testing.T) {
 	for _, name := range []string{"submission.*", "review.*", "comment.*", "mail.*", "schema.*"} {
-		if !slices.Contains(pannier.WebhookFamilies, name) {
+		if !slices.Contains(webhooks.Families, name) {
 			t.Fatalf("%s is not offered", name)
 		}
 	}
 	for _, name := range []string{"submission.created", "review.changes_requested", "comment.reopened", "mail.failed", "schema.applied"} {
-		if !slices.Contains(pannier.WebhookEvents, name) || !slices.Contains(pannier.EventNames, name) {
+		if !slices.Contains(webhooks.Events, name) || !slices.Contains(pannier.EventNames, name) {
 			t.Fatalf("%s is not listed", name)
 		}
 	}

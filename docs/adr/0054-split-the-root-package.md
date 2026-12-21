@@ -569,3 +569,44 @@ the checks' ids and messages do not change. Where the code differed from this re
   variable, as counted; the ten `Check…` names are constants, not functions.
 - **One message changed:** `{{seo}}` given the wrong type now says it needs "a record's
   _seo or a *seo.Meta" instead of "a *pannier.SEO". The checks' messages do not change.
+
+## Note, 2026-12-21: step 5 (webhooks) built
+
+`pannier/webhooks`, beside the receivers' `pannier/webhook` (which does not change), holds
+the twenty-one names of section 4: `Config`, `Declared`, `DeclaredSync`, `Webhook`,
+`Attempt`, `Message`, `MessageQuery`, `Input`, `Header`, `TestResult`, `PassResult`, the
+events `Failed` and `Disabled`, `Events`, `Families`, `RotationOverlaps`, `DeliverTask`,
+`PruneTask`, `MaxHeaders`, `MaxConcurrency` and `DefaultRotationOverlap`. The root keeps
+the old names in `deprecated_webhooks.go` until 0.7, and `WebhookService`,
+`DeliverWebhooks`, `SyncDeclaredWebhooks`, `PruneWebhooks` and the `Webhooks()` methods;
+`Config.Webhooks` is a `webhooks.Config`. The tasks keep their values, so the scheduler's
+locks do not change. Nothing generated changed, and `make update-golden` changed nothing.
+`go fix -inline` rewrote `internal/testkit`, one root test and the tests; only the three
+variables in one test were moved by hand. Where the code differed from this record:
+
+- **The clash was an import, not a variable.** No variable was called `webhooks`, but the
+  root (`pannier.go`, `local_webhooks.go`) and six test files imported `internal/webhooks`
+  under its own name. They import it as `hooklog` now, before `go fix` ran, so it did not
+  add a `webhooks0`.
+- **Section 3's row is the direct imports.** `internal/webhooks` brings `internal/netguard`
+  and the store's packages (`schema`, `audit`, `version`, `go.laravel.com/db`), none of which
+  imports the root or the HTTP layer. The architecture test's core list gains `webhooks` and
+  `internal/webhooks`, and its allowed internal packages `internal/webhooks` and
+  `internal/netguard`.
+- **The events are the same events.** Laravel Go keys listeners by the event's type, and an
+  alias is the same type, so a listener of `pannier.WebhookFailed` hears `webhooks.Failed`
+  (`tests/deprecated_test.go` checks both events). Queued listeners turn the event into the
+  site's own job before it is queued, so nothing stored names the event's type. Only Laravel
+  Go's listing of listeners shows the new path (`…/pannier/webhooks.Failed`).
+- **`PassResult` had no use.** The service returns its own; the public type moved as listed.
+  Three unexported limits in `webhooks.go` (`maxWebhookName`, `maxWebhookURL`,
+  `maxHeaderValue`) were unused copies of `internal/webhooksvc`'s and are gone.
+- **`Webhook`, `Message` and `Attempt` stay aliases of `internal/webhooks`' types**, as they
+  were in the root, so their fields are documented there, not on the package's page.
+- **One message changed:** a declared webhook with an unknown event now says it is "not one
+  of webhooks.Events or webhooks.Families" instead of naming the root's variables.
+- **The tests package.** As in step 4, `tests/deprecated_test.go` was set aside for the run;
+  with it back, `go fix -inline -diff ./...` prints only "1 of 83 fixes skipped" for `tests`.
+  The measuring programs show the twenty-one names declared only in `deprecated_webhooks.go`
+  and used only by that test. Section 6's counts held: 68 call sites (63 in `tests/`, 3 in a
+  root test, 2 in `internal/testkit`) and 7 mentions in the guides.

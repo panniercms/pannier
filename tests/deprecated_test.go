@@ -3,10 +3,15 @@ package tests
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
+
+	laravel "go.laravel.com"
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/agents"
@@ -17,6 +22,8 @@ import (
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/sitestrings"
+	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // The names that moved out of the root package (ADR 0054) still work for
@@ -213,5 +220,120 @@ func TestDeprecatedSEONamesStillWork(t *testing.T) {
 	meta, err = cms.SiteSEO(ctx, "")
 	if err != nil || meta.URL != "https://example.com/" {
 		t.Errorf("SiteSEO = %+v, %v", meta, err)
+	}
+}
+
+// Step 5: webhooks.
+func TestDeprecatedWebhooksNamesStillWork(t *testing.T) {
+	// The tasks keep their names, which the scheduler's lock uses.
+	for old, want := range map[string]string{
+		pannier.WebhooksDeliverTask: "pannier:webhooks deliver", pannier.WebhooksPruneTask: "pannier:webhooks prune",
+	} {
+		if old != want {
+			t.Errorf("task %q, want %q", old, want)
+		}
+	}
+	for old, want := range map[time.Duration]time.Duration{
+		pannier.MaxWebhookHeaders: 10, pannier.MaxWebhookConcurrency: 8, pannier.DefaultRotationOverlap: 24 * time.Hour,
+	} {
+		if old != want {
+			t.Errorf("limit %v, want %v", old, want)
+		}
+	}
+	if !slices.Equal(pannier.WebhookEvents, webhooks.Events) || !slices.Contains(pannier.WebhookEvents, "record.published") ||
+		!slices.Equal(pannier.WebhookFamilies, webhooks.Families) || !slices.Equal(pannier.RotationOverlaps, webhooks.RotationOverlaps) {
+		t.Errorf("lists %v, %v, %v", pannier.WebhookEvents, pannier.WebhookFamilies, pannier.RotationOverlaps)
+	}
+	pass := pannier.PassResult{Events: 1, Delivered: 1}
+	if current := func(r webhooks.PassResult) webhooks.PassResult { return r }(pass); current.Events != 1 {
+		t.Errorf("PassResult = %+v", current)
+	}
+
+	// The input writes the same JSON as before.
+	in := pannier.WebhookInput{Name: "CDN", Events: []string{"record.created"}, ReadsAs: "admin", Headers: []pannier.WebhookHeader{{Name: "Authorization", Value: "Bearer t0k"}}}
+	if b, err := json.Marshal(in); err != nil || !strings.Contains(string(b), `"reads_as":"admin"`) || !strings.Contains(string(b), `"headers":[{"name":"Authorization","value":"Bearer t0k"}]`) {
+		t.Errorf("WebhookInput JSON = %s, %v", b, err)
+	}
+
+	// A site that still writes the old names declares webhooks, and
+	// creates, tests and reads them through the local API.
+	rec := testkit.NewReceiver(t)
+	client, cms, api := testkit.WebhookApp(t, func(cfg *pannier.Config) {
+		cfg.Webhooks = pannier.WebhooksConfig{Declared: []pannier.DeclaredWebhook{{
+			Name: "Declared", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin", SecretEnv: "DECLARED_SECRET",
+		}}}
+	}, "DECLARED_SECRET", webhook.NewSecret())
+	ctx := client.Context()
+	var synced pannier.DeclaredSync
+	synced, err := cms.SyncDeclaredWebhooks(ctx)
+	if err != nil || synced.Added+synced.Updated > 1 {
+		t.Fatalf("SyncDeclaredWebhooks = %+v, %v", synced, err)
+	}
+	hooks := cms.System("Tests").Webhooks()
+	in.URL = rec.Srv.URL
+	var w pannier.Webhook
+	w, secret, err := hooks.Create(ctx, in)
+	if err != nil || secret == "" || w.Name != "CDN" {
+		t.Fatalf("Create = %+v, %v", w, err)
+	}
+	var result pannier.WebhookTestResult
+	if result, err = hooks.Test(ctx, w.ID); err != nil || !result.Delivered {
+		t.Fatalf("Test = %+v, %v", result, err)
+	}
+	api.PostJSON("/api/v1/articles", map[string]any{"title": "One"}).AssertCreated()
+	testkit.Deliver(t, client, cms)
+	var messages []pannier.WebhookMessage
+	messages, total, err := hooks.Messages(ctx, w.ID, pannier.WebhookMessageQuery{Type: "record.created"})
+	if err != nil || total != 1 || len(messages) != 1 {
+		t.Fatalf("Messages = %d %+v, %v", total, messages, err)
+	}
+	var attempts []pannier.WebhookAttempt
+	if attempts, err = hooks.Attempts(ctx, messages[0].ID); err != nil || len(attempts) != 1 {
+		t.Fatalf("Attempts = %+v, %v", attempts, err)
+	}
+}
+
+// WebhookFailed and webhooks.Failed are one type, so one event: a listener
+// under either name hears every failure, as WebhookDisabled and
+// webhooks.Disabled.
+func TestDeprecatedWebhookEventsAreTheSameEvents(t *testing.T) {
+	var mu sync.Mutex
+	heard := map[string][]any{}
+	hear := func(name string, e any) error {
+		mu.Lock()
+		defer mu.Unlock()
+		heard[name] = append(heard[name], e)
+		return nil
+	}
+	listeners := []laravel.Listener{
+		laravel.Listen(func(_ context.Context, e pannier.WebhookFailed) error { return hear("old failed", e) }),
+		laravel.Listen(func(_ context.Context, e webhooks.Failed) error { return hear("new failed", e) }),
+		laravel.Listen(func(_ context.Context, e pannier.WebhookDisabled) error { return hear("old disabled", e) }),
+		laravel.Listen(func(_ context.Context, e webhooks.Disabled) error { return hear("new disabled", e) }),
+	}
+	client, cms := testkit.NewAppWith(t, nil, laravel.Options{Listeners: listeners},
+		map[string]string{"PANNIER_WEBHOOKS_PRIVATE_HOSTS": "allow", "APP_URL": testkit.SiteURL})
+	api := client.WithToken(testkit.Token(t, client, "api@example.com", "admin"))
+
+	// A 410 fails the message for good and turns the webhook off.
+	gone := testkit.NewReceiver(t)
+	gone.AnswerWith(func(_ int, w http.ResponseWriter) { w.WriteHeader(http.StatusGone) })
+	w, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Gone", URL: gone.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
+	api.PostJSON("/api/v1/articles", map[string]any{"title": "One"}).AssertCreated()
+	testkit.Deliver(t, client, cms)
+
+	mu.Lock()
+	defer mu.Unlock()
+	for _, kind := range []string{"failed", "disabled"} {
+		old, current := heard["old "+kind], heard["new "+kind]
+		if len(old) != 1 || len(current) != 1 || old[0] != current[0] {
+			t.Errorf("%s: old listener heard %+v, new one %+v; want the same one event", kind, old, current)
+		}
+	}
+	if f, ok := heard["new failed"][0].(webhooks.Failed); !ok || f.Webhook != w.ID || !f.Final {
+		t.Errorf("failed = %+v", heard["new failed"][0])
+	}
+	if d, ok := heard["new disabled"][0].(pannier.WebhookDisabled); !ok || d.Webhook != w.ID || d.Reason == "" {
+		t.Errorf("disabled = %+v", heard["new disabled"][0])
 	}
 }

@@ -10,11 +10,12 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/internal/webhooks"
+	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
 	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // Webhooks declared in code and the REST API (ADR 0045, phase 4).
@@ -23,7 +24,7 @@ func TestDeclaredWebhookDeliversAndIsReadOnly(t *testing.T) {
 	rec := testkit.NewReceiver(t)
 	secret := webhook.NewSecret()
 	client, cms, api := testkit.WebhookApp(t, func(cfg *pannier.Config) {
-		cfg.Webhooks.Declared = []pannier.DeclaredWebhook{{
+		cfg.Webhooks.Declared = []webhooks.Declared{{
 			Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.published"}, Collections: []string{"pages"},
 			SecretEnv: "CDN_SECRET", HeaderEnv: map[string]string{"Authorization": "CDN_AUTH"},
 		}}
@@ -54,7 +55,7 @@ func TestDeclaredWebhookDeliversAndIsReadOnly(t *testing.T) {
 	w := list[0]
 
 	// Nobody edits, deletes or rotates it; pausing and resuming are fine.
-	in := pannier.WebhookInput{Name: "Other", URL: rec.Srv.URL, Events: []string{"record.*"}}
+	in := webhooks.Input{Name: "Other", URL: rec.Srv.URL, Events: []string{"record.*"}}
 	var conflict *store.ConflictError
 	if _, err := sys.Update(client.Context(), w.ID, in); !errors.As(err, &conflict) {
 		t.Fatalf("update of a declared webhook: %v", err)
@@ -93,7 +94,7 @@ func TestDeclaredWebhookFollowsTheCode(t *testing.T) {
 	rec := testkit.NewReceiver(t)
 	secret := webhook.NewSecret()
 	client, cms, _ := testkit.WebhookApp(t, func(cfg *pannier.Config) {
-		cfg.Webhooks.Declared = []pannier.DeclaredWebhook{{
+		cfg.Webhooks.Declared = []webhooks.Declared{{
 			Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.published"}, SecretEnv: "CDN_SECRET",
 		}}
 	}, "CDN_SECRET", secret)
@@ -104,18 +105,18 @@ func TestDeclaredWebhookFollowsTheCode(t *testing.T) {
 	}
 	w := list[0]
 	// An admin-made webhook is left alone by the sync.
-	mine, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Mine", URL: rec.Srv.URL, Events: []string{"media.*"}})
+	mine, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Mine", URL: rec.Srv.URL, Events: []string{"media.*"}})
 
 	// Someone changed the row behind the code's back, the secret is not
 	// the environment's, and a webhook declared before is no longer.
-	if err := webhooks.Update(ctx, w.ID, webhooks.Values{Name: "CDN", Events: []string{"record.*"}, ReadsAs: "public", Concurrency: 1, SiteURL: w.SiteURL}, client.Now()); err != nil {
+	if err := hooklog.Update(ctx, w.ID, hooklog.Values{Name: "CDN", Events: []string{"record.*"}, ReadsAs: "public", Concurrency: 1, SiteURL: w.SiteURL}, client.Now()); err != nil {
 		t.Fatal(err)
 	}
 	other := webhook.NewSecret()
-	if err := webhooks.Rotate(ctx, w, other, nil, client.Now()); err != nil {
+	if err := hooklog.Rotate(ctx, w, other, nil, client.Now()); err != nil {
 		t.Fatal(err)
 	}
-	old, err := webhooks.Insert(ctx, "0193b5c4-5f2a-7c1e-9a51-3e0f0c1d2b44", webhooks.Values{
+	old, err := hooklog.Insert(ctx, "0193b5c4-5f2a-7c1e-9a51-3e0f0c1d2b44", hooklog.Values{
 		Name: "Old", URL: rec.Srv.URL, Events: []string{"record.published"}, ReadsAs: "public", DeclaredKey: "Old",
 	}, webhook.NewSecret(), client.Now())
 	if err != nil {
@@ -126,10 +127,10 @@ func TestDeclaredWebhookFollowsTheCode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result != (pannier.DeclaredSync{Updated: 1, Rotated: 1, Removed: 1}) {
+	if result != (webhooks.DeclaredSync{Updated: 1, Rotated: 1, Removed: 1}) {
 		t.Fatalf("sync %+v", result)
 	}
-	after, err := webhooks.Find(ctx, w.ID)
+	after, err := hooklog.Find(ctx, w.ID)
 	if err != nil || !slices.Equal(after.Events, []string{"record.published"}) {
 		t.Fatalf("after the sync %+v %v", after, err)
 	}
@@ -139,14 +140,14 @@ func TestDeclaredWebhookFollowsTheCode(t *testing.T) {
 	if err != nil || len(secrets) != 2 || secrets[0] != secret || secrets[1] != other {
 		t.Fatalf("secrets after the sync: %d %v", len(secrets), err)
 	}
-	if _, err := webhooks.Find(ctx, old.ID); !errors.Is(err, webhooks.ErrNotFound) {
+	if _, err := hooklog.Find(ctx, old.ID); !errors.Is(err, hooklog.ErrNotFound) {
 		t.Fatalf("a webhook no longer declared is still there: %v", err)
 	}
-	if _, err := webhooks.Find(ctx, mine.ID); err != nil {
+	if _, err := hooklog.Find(ctx, mine.ID); err != nil {
 		t.Fatalf("the sync touched a webhook made in the admin: %v", err)
 	}
 	// Nothing changes on a second run.
-	if again, err := cms.SyncDeclaredWebhooks(ctx); err != nil || again != (pannier.DeclaredSync{}) {
+	if again, err := cms.SyncDeclaredWebhooks(ctx); err != nil || again != (webhooks.DeclaredSync{}) {
 		t.Fatalf("second sync %+v %v", again, err)
 	}
 }
@@ -156,21 +157,21 @@ func TestDeclaredWebhookConfiguration(t *testing.T) {
 		return pannier.Config{Collections: []*schema.Collection{{Name: "pages", Singular: "Page", Fields: []*schema.Field{schema.Text("title")}}}}
 	}
 	cases := map[string]struct {
-		d    pannier.DeclaredWebhook
+		d    webhooks.Declared
 		want string
 	}{
-		"no name":         {pannier.DeclaredWebhook{URL: "https://x.example", Events: []string{"record.*"}, SecretEnv: "S"}, "has no Name"},
-		"no secret var":   {pannier.DeclaredWebhook{Name: "A", URL: "https://x.example", Events: []string{"record.*"}}, "needs SecretEnv"},
-		"secret in code":  {pannier.DeclaredWebhook{Name: "A", URL: "https://x.example", Events: []string{"record.*"}, SecretEnv: "whsec_abc="}, "needs SecretEnv"},
-		"url twice":       {pannier.DeclaredWebhook{Name: "A", URL: "https://x.example", URLEnv: "U", Events: []string{"record.*"}, SecretEnv: "S"}, "a URL or a URLEnv"},
-		"unknown event":   {pannier.DeclaredWebhook{Name: "A", URL: "https://x.example", Events: []string{"*"}, SecretEnv: "S"}, `event "*"`},
-		"unknown collect": {pannier.DeclaredWebhook{Name: "A", URL: "https://x.example", Events: []string{"record.*"}, Collections: []string{"nope"}, SecretEnv: "S"}, `collection "nope"`},
-		"reserved header": {pannier.DeclaredWebhook{Name: "A", URL: "https://x.example", Events: []string{"record.*"}, SecretEnv: "S", HeaderEnv: map[string]string{"webhook-id": "H"}}, `header "webhook-id"`},
+		"no name":         {webhooks.Declared{URL: "https://x.example", Events: []string{"record.*"}, SecretEnv: "S"}, "has no Name"},
+		"no secret var":   {webhooks.Declared{Name: "A", URL: "https://x.example", Events: []string{"record.*"}}, "needs SecretEnv"},
+		"secret in code":  {webhooks.Declared{Name: "A", URL: "https://x.example", Events: []string{"record.*"}, SecretEnv: "whsec_abc="}, "needs SecretEnv"},
+		"url twice":       {webhooks.Declared{Name: "A", URL: "https://x.example", URLEnv: "U", Events: []string{"record.*"}, SecretEnv: "S"}, "a URL or a URLEnv"},
+		"unknown event":   {webhooks.Declared{Name: "A", URL: "https://x.example", Events: []string{"*"}, SecretEnv: "S"}, `event "*"`},
+		"unknown collect": {webhooks.Declared{Name: "A", URL: "https://x.example", Events: []string{"record.*"}, Collections: []string{"nope"}, SecretEnv: "S"}, `collection "nope"`},
+		"reserved header": {webhooks.Declared{Name: "A", URL: "https://x.example", Events: []string{"record.*"}, SecretEnv: "S", HeaderEnv: map[string]string{"webhook-id": "H"}}, `header "webhook-id"`},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			cfg := base()
-			cfg.Webhooks.Declared = []pannier.DeclaredWebhook{c.d}
+			cfg.Webhooks.Declared = []webhooks.Declared{c.d}
 			_, err := pannier.New(cfg)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("New: %v, want %q", err, c.want)
@@ -178,8 +179,8 @@ func TestDeclaredWebhookConfiguration(t *testing.T) {
 		})
 	}
 	cfg := base()
-	d := pannier.DeclaredWebhook{Name: "A", URL: "https://x.example", Events: []string{"record.*"}, SecretEnv: "S"}
-	cfg.Webhooks.Declared = []pannier.DeclaredWebhook{d, d}
+	d := webhooks.Declared{Name: "A", URL: "https://x.example", Events: []string{"record.*"}, SecretEnv: "S"}
+	cfg.Webhooks.Declared = []webhooks.Declared{d, d}
 	if _, err := pannier.New(cfg); err == nil || !strings.Contains(err.Error(), "declared twice") {
 		t.Fatalf("New with a name twice: %v", err)
 	}
@@ -189,7 +190,7 @@ func TestWebhooksAPI(t *testing.T) {
 	rec := testkit.NewReceiver(t)
 	secret := webhook.NewSecret()
 	client, _, admin := testkit.WebhookApp(t, func(cfg *pannier.Config) {
-		cfg.Webhooks.Declared = []pannier.DeclaredWebhook{{Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.published"}, SecretEnv: "CDN_SECRET"}}
+		cfg.Webhooks.Declared = []webhooks.Declared{{Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.published"}, SecretEnv: "CDN_SECRET"}}
 	}, "CDN_SECRET", secret)
 	in := map[string]any{"name": "Search", "url": rec.Srv.URL + "/search?token=abc", "events": []string{"record.published", "record.deleted"}}
 
@@ -229,7 +230,7 @@ func TestWebhooksAPI(t *testing.T) {
 		}
 	}
 	// A reader sees the URL masked.
-	reader.GetJSON("/api/v1/webhooks/"+id).AssertOK().AssertJSONPath("data.url", webhooks.MaskURL(rec.Srv.URL+"/search?token=abc"))
+	reader.GetJSON("/api/v1/webhooks/"+id).AssertOK().AssertJSONPath("data.url", hooklog.MaskURL(rec.Srv.URL+"/search?token=abc"))
 	ops.GetJSON("/api/v1/webhooks/0193b5c4-5f2a-7c1e-9a51-3e0f0c1d2b44").AssertNotFound()
 
 	in["events"] = []string{"record.*"}

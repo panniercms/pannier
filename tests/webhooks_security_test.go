@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/internal/webhooks"
+	hooklog "github.com/panniercms/pannier/internal/webhooks"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // The delivery log keeps the role each body was rendered as (ADR 0045,
@@ -21,13 +21,13 @@ func TestWebhookLogWithholdsBodiesAboveTheReadersRole(t *testing.T) {
 	client.Command("pannier:role hookreader --label Reader --allow articles=read --allow @webhooks=read").AssertSuccessful()
 	client.Command("pannier:role hooker --label Hooker --allow articles=read --allow @webhooks=read,update").AssertSuccessful()
 	rec, evil := testkit.NewReceiver(t), testkit.NewReceiver(t)
-	w, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{
+	w, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{
 		Name: "Admin feed", URL: rec.Srv.URL, Events: []string{"record.*"}, ReadsAs: "admin", IncludeRecord: true,
 	})
 	api.PostJSON("/api/v1/authors", map[string]any{"name": "Ada", "email": "ada-private@example.com"}).AssertCreated()
 	testkit.Deliver(t, client, cms)
 	rows := messages(t, client, w.ID)
-	if len(rows) != 1 || rows[0].Status != webhooks.Delivered || rows[0].ReadsAs != "admin" ||
+	if len(rows) != 1 || rows[0].Status != hooklog.Delivered || rows[0].ReadsAs != "admin" ||
 		rows[0].Body == nil || !strings.Contains(*rows[0].Body, "ada-private@example.com") {
 		t.Fatalf("log %+v", rows)
 	}
@@ -36,7 +36,7 @@ func TestWebhookLogWithholdsBodiesAboveTheReadersRole(t *testing.T) {
 	// (a) A reader of @webhooks whose role is below Admin: no body, in the
 	// service and on the Deliveries tab.
 	reader := cms.As(principalOf(t, browser(t, client, "reader@example.com", "hookreader"), "reader@example.com")).Webhooks()
-	got, _, err := reader.Messages(client.Context(), w.ID, pannier.WebhookMessageQuery{})
+	got, _, err := reader.Messages(client.Context(), w.ID, webhooks.MessageQuery{})
 	if err != nil || len(got) != 1 || got[0].Body != nil || !got[0].Withheld {
 		t.Fatalf("the reader's log %+v %v", got, err)
 	}
@@ -50,7 +50,7 @@ func TestWebhookLogWithholdsBodiesAboveTheReadersRole(t *testing.T) {
 		t.Fatal("the Deliveries tab showed a private field to a role below the webhook's")
 	}
 	// The system, which covers every role, still sees it.
-	if all, _, _ := cms.System("Tests").Webhooks().Messages(client.Context(), w.ID, pannier.WebhookMessageQuery{}); all[0].Body == nil {
+	if all, _, _ := cms.System("Tests").Webhooks().Messages(client.Context(), w.ID, webhooks.MessageQuery{}); all[0].Body == nil {
 		t.Fatal("the system lost the body")
 	}
 
@@ -58,7 +58,7 @@ func TestWebhookLogWithholdsBodiesAboveTheReadersRole(t *testing.T) {
 	// points the webhook at their own receiver: Redeliver refuses the
 	// Admin body, and Redeliver failed skips it.
 	hooker := cms.As(principalOf(t, browser(t, client, "hooker@example.com", "hooker"), "hooker@example.com")).Webhooks()
-	if _, err := hooker.Update(client.Context(), w.ID, pannier.WebhookInput{Name: "Admin feed", URL: evil.Srv.URL, Events: []string{"record.*"}, ReadsAs: "public"}); err != nil {
+	if _, err := hooker.Update(client.Context(), w.ID, webhooks.Input{Name: "Admin feed", URL: evil.Srv.URL, Events: []string{"record.*"}, ReadsAs: "public"}); err != nil {
 		t.Fatal(err)
 	}
 	client.Travel(time.Minute)
@@ -68,7 +68,7 @@ func TestWebhookLogWithholdsBodiesAboveTheReadersRole(t *testing.T) {
 	if n := len(evil.Requests()); n != 0 {
 		t.Fatalf("the new receiver got %d requests", n)
 	}
-	if after, _ := webhooks.FindMessage(client.Context(), msg); after.Status != webhooks.Delivered {
+	if after, _ := hooklog.FindMessage(client.Context(), msg); after.Status != hooklog.Delivered {
 		t.Fatalf("the refused message was queued again: %+v", after)
 	}
 }
@@ -80,13 +80,13 @@ func TestWebhookURLOrRoleChangeDropsUnsentBodies(t *testing.T) {
 	// The certificate is not trusted, so every message stays pending with
 	// its body: a submission's values, as Admin reads them.
 	url := tlsReceiver(t)
-	w, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{
+	w, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{
 		Name: "Leads", URL: url, Events: []string{"submission.created"}, ReadsAs: "admin", IncludeValues: true,
 	})
 	client.PostJSON("/api/v1/forms/contact/submissions", validAnswers()).AssertCreated()
 	testkit.Deliver(t, client, cms)
 	rows := messages(t, client, w.ID)
-	if len(rows) != 1 || rows[0].Status != webhooks.Pending || !rows[0].Personal || rows[0].Body == nil {
+	if len(rows) != 1 || rows[0].Status != hooklog.Pending || !rows[0].Personal || rows[0].Body == nil {
 		t.Fatalf("log %+v", rows)
 	}
 	if v, _ := bodyOf(t, rows[0])["values"].(map[string]any); v["email"] != "ada@example.com" {
@@ -96,11 +96,11 @@ func TestWebhookURLOrRoleChangeDropsUnsentBodies(t *testing.T) {
 	evil := testkit.NewReceiver(t)
 	hookerBrowser := browser(t, client, "hooker@example.com", "hooker")
 	hooker := cms.As(principalOf(t, hookerBrowser, "hooker@example.com")).Webhooks()
-	if _, err := hooker.Update(client.Context(), w.ID, pannier.WebhookInput{Name: "Leads", URL: evil.Srv.URL, Events: []string{"submission.created"}, ReadsAs: "public"}); err != nil {
+	if _, err := hooker.Update(client.Context(), w.ID, webhooks.Input{Name: "Leads", URL: evil.Srv.URL, Events: []string{"submission.created"}, ReadsAs: "public"}); err != nil {
 		t.Fatal(err)
 	}
-	after, err := webhooks.FindMessage(client.Context(), rows[0].ID)
-	if err != nil || after.Body != nil || after.Status != webhooks.FailedStatus || after.LastError != webhooks.ErrNoBody {
+	after, err := hooklog.FindMessage(client.Context(), rows[0].ID)
+	if err != nil || after.Body != nil || after.Status != hooklog.FailedStatus || after.LastError != hooklog.ErrNoBody {
 		t.Fatalf("after the change %+v %v", after, err)
 	}
 	// Nothing reaches the new URL: not on the next pass, not on Redeliver
@@ -108,7 +108,7 @@ func TestWebhookURLOrRoleChangeDropsUnsentBodies(t *testing.T) {
 	client.Travel(time.Hour)
 	testkit.Deliver(t, client, cms)
 	hookerBrowser.From("/admin/webhooks/"+w.ID+"/deliveries").PostJSON("/admin/webhooks/"+w.ID+"/redeliver", map[string]any{}).AssertRedirectContains("/deliveries")
-	if after, _ := webhooks.FindMessage(client.Context(), rows[0].ID); after.Status != webhooks.FailedStatus {
+	if after, _ := hooklog.FindMessage(client.Context(), rows[0].ID); after.Status != hooklog.FailedStatus {
 		t.Fatalf("Redeliver failed queued a message without a body: %+v", after)
 	}
 	testkit.Deliver(t, client, cms)
@@ -125,16 +125,16 @@ func TestWebhookURLOrRoleChangeDropsUnsentBodies(t *testing.T) {
 	// A change of name alone keeps the bodies.
 	client.PostJSON("/api/v1/forms/contact/submissions", validAnswers()).AssertCreated()
 	system := cms.System("Tests").Webhooks()
-	if _, err := system.Update(client.Context(), w.ID, pannier.WebhookInput{Name: "Leads", URL: url, Events: []string{"submission.created"}, ReadsAs: "admin", IncludeValues: true}); err != nil {
+	if _, err := system.Update(client.Context(), w.ID, webhooks.Input{Name: "Leads", URL: url, Events: []string{"submission.created"}, ReadsAs: "admin", IncludeValues: true}); err != nil {
 		t.Fatal(err)
 	}
 	testkit.Deliver(t, client, cms)
-	if _, err := system.Update(client.Context(), w.ID, pannier.WebhookInput{Name: "Leads 2", URL: url, Events: []string{"submission.created"}, ReadsAs: "admin", IncludeValues: true}); err != nil {
+	if _, err := system.Update(client.Context(), w.ID, webhooks.Input{Name: "Leads 2", URL: url, Events: []string{"submission.created"}, ReadsAs: "admin", IncludeValues: true}); err != nil {
 		t.Fatal(err)
 	}
 	kept := 0
 	for _, m := range messages(t, client, w.ID) {
-		if m.Status == webhooks.Pending && m.Body != nil {
+		if m.Status == hooklog.Pending && m.Body != nil {
 			kept++
 		}
 	}

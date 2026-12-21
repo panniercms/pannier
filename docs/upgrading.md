@@ -121,6 +121,14 @@ it once more so the import joins Pannier's group.
 | `pannier.SEOImage`, `SEOAlternate`, `SEOOpenGraph`, `SEOTwitter` | `seo.Image`, `seo.Alternate`, `seo.OpenGraph`, `seo.Twitter` | 0.6 |
 | `pannier.SEOChecks` (a variable) | `seo.Checks` | 0.6 |
 | `pannier.CheckTitle`, `CheckDuplicateTitle`, `CheckDuplicateDescription`, `CheckDescription`, `CheckShareImage`, `CheckAltText`, `CheckHidden`, `CheckCanonical`, `CheckURLChange`, `CheckSameURL` | the same names in `seo` (`seo.CheckTitle` …) | 0.6 |
+| `pannier.WebhooksConfig` (`Config.Webhooks: pannier.WebhooksConfig{…}`) | `webhooks.Config` (`Config.Webhooks: webhooks.Config{…}`) | 0.6 |
+| `pannier.DeclaredWebhook`, `DeclaredSync` | `webhooks.Declared`, `webhooks.DeclaredSync` | 0.6 |
+| `pannier.Webhook`, `WebhookAttempt`, `WebhookMessage`, `WebhookMessageQuery` | `webhooks.Webhook`, `webhooks.Attempt`, `webhooks.Message`, `webhooks.MessageQuery` | 0.6 |
+| `pannier.WebhookInput`, `WebhookHeader`, `WebhookTestResult`, `PassResult` | `webhooks.Input`, `webhooks.Header`, `webhooks.TestResult`, `webhooks.PassResult` | 0.6 |
+| `pannier.WebhookFailed`, `WebhookDisabled` (events) | `webhooks.Failed`, `webhooks.Disabled` (the same events: a listener under either name hears them) | 0.6 |
+| `pannier.WebhookEvents`, `WebhookFamilies`, `RotationOverlaps` (variables) | `webhooks.Events`, `webhooks.Families`, `webhooks.RotationOverlaps` | 0.6 |
+| `pannier.WebhooksDeliverTask`, `WebhooksPruneTask` | `webhooks.DeliverTask`, `webhooks.PruneTask` (same values) | 0.6 |
+| `pannier.MaxWebhookHeaders`, `MaxWebhookConcurrency`, `DefaultRotationOverlap` | `webhooks.MaxHeaders`, `webhooks.MaxConcurrency`, `webhooks.DefaultRotationOverlap` | 0.6 |
 
 **Site strings need `gofmt -r` first.** `go fix` cannot rewrite a call inside another call
 it rewrites, as in `pannier.Strings(pannier.String(…), …)`. While a package has one, it
@@ -144,6 +152,18 @@ as in `seo, err := cms.Site().SEOPage(r, pannier.SEOPage{…})`, hides package `
 Where that matters, `go fix` imports the package a second time as `seo0`. Rename the
 variable (to `meta`, say) and drop the `seo0` import. `pannier.SEOChecks` is a variable,
 so `go fix` leaves it alone: `gofmt -w -r 'pannier.SEOChecks -> seo.Checks' .`.
+
+**Webhooks.** The senders' names are in `pannier/webhooks`; package `pannier/webhook`, for
+receivers, does not change. `go fix` leaves the three variables alone:
+
+```sh
+gofmt -w -r 'pannier.WebhookEvents -> webhooks.Events' .
+gofmt -w -r 'pannier.WebhookFamilies -> webhooks.Families' .
+gofmt -w -r 'pannier.RotationOverlaps -> webhooks.RotationOverlaps' .
+goimports -w .        # or add "github.com/panniercms/pannier/webhooks" by hand
+```
+
+A variable named `webhooks` hides the package, as one named `seo` does; rename it first.
 
 ## Rolling back
 

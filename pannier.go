@@ -79,13 +79,14 @@ import (
 	"github.com/panniercms/pannier/internal/presence"
 	"github.com/panniercms/pannier/internal/preview"
 	"github.com/panniercms/pannier/internal/sitestrings"
-	"github.com/panniercms/pannier/internal/webhooks"
+	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/internal/webhooksvc"
 	"github.com/panniercms/pannier/openapi"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/tsgen"
 	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // Name is the product name.
@@ -290,7 +291,7 @@ type Config struct {
 	// delivery log's retention, the timeout and the body's size (ADR
 	// 0045). The defaults suit production; the webhooks themselves are
 	// set up in the admin. See docs/webhooks.md.
-	Webhooks WebhooksConfig
+	Webhooks webhooks.Config
 
 	// AI sets what AI in the editor may send (ADR 0053): the collections
 	// whose private fields it may send, none by default. AI itself is
@@ -898,8 +899,8 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		// Webhooks (ADR 0045): the delivery pass every minute, which makes
 		// the retries and is the only sender on the sync connection, and
 		// the delivery log's retention.
-		s.Call(WebhooksDeliverTask, g.DeliverWebhooks).EveryMinute().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
-		s.Call(WebhooksPruneTask, g.PruneWebhooks).DailyAt("03:45").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(webhooks.DeliverTask, g.DeliverWebhooks).EveryMinute().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
+		s.Call(webhooks.PruneTask, g.PruneWebhooks).DailyAt("03:45").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// Idempotency keys of creates (ADR 0050), a day after they were sent.
 		s.Call(IdempotencyPruneTask, g.PruneIdempotency).DailyAt("03:50").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// Imported calendars (ADR 0050, calendar sync), each at most every
@@ -945,7 +946,7 @@ func (g *Pannier) commands() *commands.Install {
 // them with the application's migrations; pannier:migrate runs them too, so
 // an application without migrations of its own needs only pannier:migrate.
 func systemMigrations() []db.Migration {
-	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, webhooks.Migration, webhooks.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, webhooks.ReadsAsMigration, webhooks.URLMigration, sitestrings.Migration, dashboard.Migration, webhooks.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration, ai.TuningMigration, calendar.Migration, store.BlocksMigration, calendar.StateMigration, calendar.UpgradeMigration, audit.JobMigration, queueTablesMigration, jobs.ClaimsMigration, mailDeliveriesMigration, mailClaimsMigration)
+	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, hooklog.Migration, hooklog.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, hooklog.ReadsAsMigration, hooklog.URLMigration, sitestrings.Migration, dashboard.Migration, hooklog.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration, ai.TuningMigration, calendar.Migration, store.BlocksMigration, calendar.StateMigration, calendar.UpgradeMigration, audit.JobMigration, queueTablesMigration, jobs.ClaimsMigration, mailDeliveriesMigration, mailClaimsMigration)
 }
 
 // seedDevAdmin creates an admin account when db:seed runs in a local

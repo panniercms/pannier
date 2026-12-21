@@ -5,7 +5,8 @@ import (
 	"time"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/internal/webhooks"
+	hooklog "github.com/panniercms/pannier/internal/webhooks"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // Webhooks through the local API (ADR 0045, section 7), for an
@@ -43,7 +44,7 @@ func (s *WebhookService) principal(ctx context.Context) (access.Principal, error
 }
 
 // List returns every webhook, by name.
-func (s *WebhookService) List(ctx context.Context) ([]Webhook, error) {
+func (s *WebhookService) List(ctx context.Context) ([]webhooks.Webhook, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
 		return nil, err
@@ -52,29 +53,29 @@ func (s *WebhookService) List(ctx context.Context) ([]Webhook, error) {
 }
 
 // Get returns one webhook.
-func (s *WebhookService) Get(ctx context.Context, id string) (Webhook, error) {
+func (s *WebhookService) Get(ctx context.Context, id string) (webhooks.Webhook, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
-		return Webhook{}, err
+		return webhooks.Webhook{}, err
 	}
 	return s.g.hooks.Get(ctx, p, id)
 }
 
 // Create adds a webhook, enabled, and returns it with its secret
 // ("whsec_…"), which is never shown again: hand it to the receiver now.
-func (s *WebhookService) Create(ctx context.Context, in WebhookInput) (Webhook, string, error) {
+func (s *WebhookService) Create(ctx context.Context, in webhooks.Input) (webhooks.Webhook, string, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
-		return Webhook{}, "", err
+		return webhooks.Webhook{}, "", err
 	}
 	return s.g.hooks.Create(s.origin(ctx), p, webhookInput(in))
 }
 
 // Update replaces a webhook's settings.
-func (s *WebhookService) Update(ctx context.Context, id string, in WebhookInput) (Webhook, error) {
+func (s *WebhookService) Update(ctx context.Context, id string, in webhooks.Input) (webhooks.Webhook, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
-		return Webhook{}, err
+		return webhooks.Webhook{}, err
 	}
 	return s.g.hooks.Update(s.origin(ctx), p, id, webhookInput(in))
 }
@@ -89,27 +90,27 @@ func (s *WebhookService) Delete(ctx context.Context, id string) error {
 }
 
 // Pause pauses a webhook: its messages wait.
-func (s *WebhookService) Pause(ctx context.Context, id string) (Webhook, error) {
+func (s *WebhookService) Pause(ctx context.Context, id string) (webhooks.Webhook, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
-		return Webhook{}, err
+		return webhooks.Webhook{}, err
 	}
 	return s.g.hooks.Pause(s.origin(ctx), p, id)
 }
 
 // Resume turns a paused or disabled webhook on again; discard deletes the
 // messages that waited instead of sending them.
-func (s *WebhookService) Resume(ctx context.Context, id string, discard bool) (Webhook, error) {
+func (s *WebhookService) Resume(ctx context.Context, id string, discard bool) (webhooks.Webhook, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
-		return Webhook{}, err
+		return webhooks.Webhook{}, err
 	}
 	w, _, err := s.g.hooks.Resume(s.origin(ctx), p, id, discard)
 	return w, err
 }
 
 // RotateSecret makes a new secret and returns it, shown this once; the old
-// one keeps signing for overlap, one of RotationOverlaps.
+// one keeps signing for overlap, one of webhooks.RotationOverlaps.
 func (s *WebhookService) RotateSecret(ctx context.Context, id string, overlap time.Duration) (string, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
@@ -119,45 +120,34 @@ func (s *WebhookService) RotateSecret(ctx context.Context, id string, overlap ti
 }
 
 // Test sends a webhook.test event now and returns how it went.
-func (s *WebhookService) Test(ctx context.Context, id string) (WebhookTestResult, error) {
+func (s *WebhookService) Test(ctx context.Context, id string) (webhooks.TestResult, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
-		return WebhookTestResult{}, err
+		return webhooks.TestResult{}, err
 	}
 	r, err := s.g.hooks.Test(s.origin(ctx), p, id)
-	return WebhookTestResult(r), err
+	return webhooks.TestResult(r), err
 }
 
 // Redeliver sends a delivered or failed message again, with the same
 // webhook-id and a fresh signature.
-func (s *WebhookService) Redeliver(ctx context.Context, messageID string) (WebhookTestResult, error) {
+func (s *WebhookService) Redeliver(ctx context.Context, messageID string) (webhooks.TestResult, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
-		return WebhookTestResult{}, err
+		return webhooks.TestResult{}, err
 	}
 	r, err := s.g.hooks.Redeliver(s.origin(ctx), p, messageID)
-	return WebhookTestResult(r), err
-}
-
-// WebhookMessageQuery selects a webhook's messages.
-type WebhookMessageQuery struct {
-	// Status is pending, delivered or failed; empty for every one.
-	Status string
-	// Type is an event's name, such as record.published.
-	Type         string
-	Since, Until time.Time
-	Limit        int
-	Offset       int
+	return webhooks.TestResult(r), err
 }
 
 // Messages reads a webhook's delivery log, newest first, and how many
 // messages the query selects.
-func (s *WebhookService) Messages(ctx context.Context, webhookID string, q WebhookMessageQuery) ([]WebhookMessage, int, error) {
+func (s *WebhookService) Messages(ctx context.Context, webhookID string, q webhooks.MessageQuery) ([]webhooks.Message, int, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
-	query := webhooks.Query{WebhookID: webhookID, Type: q.Type, Since: q.Since, Until: q.Until, Limit: q.Limit, Offset: q.Offset}
+	query := hooklog.Query{WebhookID: webhookID, Type: q.Type, Since: q.Since, Until: q.Until, Limit: q.Limit, Offset: q.Offset}
 	if q.Status != "" {
 		query.Status = []string{q.Status}
 	}
@@ -169,7 +159,7 @@ func (s *WebhookService) Messages(ctx context.Context, webhookID string, q Webho
 }
 
 // Attempts returns a message's attempts, oldest first.
-func (s *WebhookService) Attempts(ctx context.Context, messageID string) ([]WebhookAttempt, error) {
+func (s *WebhookService) Attempts(ctx context.Context, messageID string) ([]webhooks.Attempt, error) {
 	p, err := s.principal(ctx)
 	if err != nil {
 		return nil, err

@@ -33,7 +33,7 @@ import (
 // transaction. A webhook's secret is shown once, when it is created or
 // rotated; versions hold it as {"set": true}.
 
-// Input is pannier.WebhookInput: a webhook's settings, as the admin's
+// Input is webhooks.Input: a webhook's settings, as the admin's
 // form, the command and the local API send them.
 type Input struct {
 	Name string `json:"name"`

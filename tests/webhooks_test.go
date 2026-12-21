@@ -18,10 +18,11 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/internal/webhooks"
+	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
 	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // Webhooks (ADR 0045, phase 1): the outbox in the write's transaction, the
@@ -31,9 +32,9 @@ import (
 // httptest server on loopback, which PANNIER_WEBHOOKS_PRIVATE_HOSTS=allow
 // lets the tests call; nothing reaches the internet.
 
-func messages(t *testing.T, client *laraveltest.Client, webhookID string) []webhooks.Message {
+func messages(t *testing.T, client *laraveltest.Client, webhookID string) []hooklog.Message {
 	t.Helper()
-	page, err := webhooks.Messages(client.Context(), webhooks.Query{WebhookID: webhookID})
+	page, err := hooklog.Messages(client.Context(), hooklog.Query{WebhookID: webhookID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,10 +45,10 @@ func TestWebhookDeliversASignedEventThroughTheRole(t *testing.T) {
 	client, cms, api := testkit.WebhookApp(t, nil)
 	client.Command("pannier:role public --allow articles=read --allow authors=read").AssertSuccessful()
 	rec := testkit.NewReceiver(t)
-	w, secret := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{
+	w, secret := testkit.CreateWebhook(t, client, cms, webhooks.Input{
 		Name: "Rebuild", URL: rec.Srv.URL + "/hook", Events: []string{"record.*"}, IncludeRecord: true,
 	})
-	if !strings.HasPrefix(secret, "whsec_") || w.ReadsAs != "public" || w.Status != webhooks.Enabled {
+	if !strings.HasPrefix(secret, "whsec_") || w.ReadsAs != "public" || w.Status != hooklog.Enabled {
 		t.Fatalf("created %+v with %q", w, secret)
 	}
 
@@ -106,11 +107,11 @@ func TestWebhookDeliversASignedEventThroughTheRole(t *testing.T) {
 	if n := len(rec.Requests()); n != 1 {
 		t.Fatalf("%d requests about an unreadable collection, want still 1", n)
 	}
-	if rows := messages(t, client, w.ID); len(rows) != 1 || rows[0].Status != webhooks.Delivered {
+	if rows := messages(t, client, w.ID); len(rows) != 1 || rows[0].Status != hooklog.Delivered {
 		t.Fatalf("log %+v", rows)
 	}
 	// The outbox is empty in steady state.
-	client.AssertDatabaseCount(webhooks.EventsTable, 0)
+	client.AssertDatabaseCount(hooklog.EventsTable, 0)
 }
 
 func TestWebhookDraftsNeedTheOptInAndPreview(t *testing.T) {
@@ -118,8 +119,8 @@ func TestWebhookDraftsNeedTheOptInAndPreview(t *testing.T) {
 	client.Command("pannier:role public --allow pages=read").AssertSuccessful()
 	client.Command("pannier:role previewer --label Previewer --allow pages=read,preview").AssertSuccessful()
 	public, editors := testkit.NewReceiver(t), testkit.NewReceiver(t)
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Site", URL: public.Srv.URL, Events: []string{"record.*"}, IncludeRecord: true})
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Drafts", URL: editors.Srv.URL, Events: []string{"record.*"}, ReadsAs: "previewer", IncludeDrafts: true, IncludeRecord: true})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Site", URL: public.Srv.URL, Events: []string{"record.*"}, IncludeRecord: true})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Drafts", URL: editors.Srv.URL, Events: []string{"record.*"}, ReadsAs: "previewer", IncludeDrafts: true, IncludeRecord: true})
 
 	page := api.PostJSON("/api/v1/pages", map[string]any{"title": "Secret plan", "notes": "internal"}).AssertCreated().JSON[map[string]any]()["id"].(string)
 	testkit.Deliver(t, client, cms)
@@ -148,7 +149,7 @@ func TestWebhookDraftsNeedTheOptInAndPreview(t *testing.T) {
 	// owns nothing. (Public may not read articles here.)
 	client.Command("pannier:role own --label Own --allow articles=read:own").AssertSuccessful()
 	own := testkit.NewReceiver(t)
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Own", URL: own.Srv.URL, Events: []string{"record.*"}, ReadsAs: "own"})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Own", URL: own.Srv.URL, Events: []string{"record.*"}, ReadsAs: "own"})
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "Mine"}).AssertCreated()
 	api.PostJSON("/api/v1/pages/"+page+"/unpublish", map[string]any{}).AssertOK()
 	testkit.Deliver(t, client, cms)
@@ -174,32 +175,32 @@ func TestWebhookOutboxFollowsTheTransaction(t *testing.T) {
 		}}}
 	})
 	rec := testkit.NewReceiver(t)
-	testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "All", URL: rec.Srv.URL, Events: []string{"record.*"}, ReadsAs: "admin"})
+	testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "All", URL: rec.Srv.URL, Events: []string{"record.*"}, ReadsAs: "admin"})
 	refuse = true
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "Rolled back"}).AssertStatus(http.StatusInternalServerError)
-	client.AssertDatabaseCount(webhooks.EventsTable, 0)
+	client.AssertDatabaseCount(hooklog.EventsTable, 0)
 
 	// Muted writes (seeders, imports) write no outbox row either.
 	refuse = false
 	if _, err := cms.System("Seeder").Collection("articles").Create(event.Muted(client.Context()), map[string]any{"title": "Seeded"}); err != nil {
 		t.Fatal(err)
 	}
-	client.AssertDatabaseCount(webhooks.EventsTable, 0)
+	client.AssertDatabaseCount(hooklog.EventsTable, 0)
 	// An unmuted one does.
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "Kept"}).AssertCreated()
-	client.AssertDatabaseCount(webhooks.EventsTable, 1)
+	client.AssertDatabaseCount(hooklog.EventsTable, 1)
 }
 
 func TestWebhookRetriesAndDisables(t *testing.T) {
 	client, cms, api := testkit.WebhookApp(t, nil)
 	rec := testkit.NewReceiver(t)
 	rec.AnswerWith(func(_ int, w http.ResponseWriter) { w.WriteHeader(http.StatusInternalServerError) })
-	w, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Down", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
+	w, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Down", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
 	client.Command("pannier:user manager@example.com --role admin --password long-enough-password").AssertSuccessful()
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "One"}).AssertCreated()
 	testkit.Deliver(t, client, cms)
 	rows := messages(t, client, w.ID)
-	if len(rows) != 1 || rows[0].Status != webhooks.Pending || rows[0].Attempts != 1 || rows[0].LastError != webhooks.Err5xx || rows[0].NextAttemptAt == nil {
+	if len(rows) != 1 || rows[0].Status != hooklog.Pending || rows[0].Attempts != 1 || rows[0].LastError != hooklog.Err5xx || rows[0].NextAttemptAt == nil {
 		t.Fatalf("after the first attempt %+v", rows)
 	}
 	// Nothing is due before the next attempt's time.
@@ -209,13 +210,13 @@ func TestWebhookRetriesAndDisables(t *testing.T) {
 	}
 	// Every retry keeps the webhook-id; after nine attempts it fails for
 	// good, and the first such failure tells the managers.
-	for i := 0; i < 12 && messages(t, client, w.ID)[0].Status == webhooks.Pending; i++ {
+	for i := 0; i < 12 && messages(t, client, w.ID)[0].Status == hooklog.Pending; i++ {
 		client.Travel(25 * time.Hour)
 		testkit.Deliver(t, client, cms)
 	}
 	got := rec.Requests()
-	if len(got) != webhooks.MaxAttempts {
-		t.Fatalf("%d attempts, want %d", len(got), webhooks.MaxAttempts)
+	if len(got) != hooklog.MaxAttempts {
+		t.Fatalf("%d attempts, want %d", len(got), hooklog.MaxAttempts)
 	}
 	for _, r := range got {
 		if r.Header.Get("webhook-id") != got[0].Header.Get("webhook-id") {
@@ -225,17 +226,17 @@ func TestWebhookRetriesAndDisables(t *testing.T) {
 	if got[8].Header.Get("Pannier-Attempt") != "9" {
 		t.Fatalf("last attempt header %q", got[8].Header.Get("Pannier-Attempt"))
 	}
-	if rows = messages(t, client, w.ID); rows[0].Status != webhooks.FailedStatus {
+	if rows = messages(t, client, w.ID); rows[0].Status != hooklog.FailedStatus {
 		t.Fatalf("after nine attempts %+v", rows[0])
 	}
-	attempts, _ := webhooks.Attempts(client.Context(), rows[0].ID)
-	if len(attempts) != webhooks.MaxAttempts || attempts[0].StatusCode == nil || *attempts[0].StatusCode != 500 {
+	attempts, _ := hooklog.Attempts(client.Context(), rows[0].ID)
+	if len(attempts) != hooklog.MaxAttempts || attempts[0].StatusCode == nil || *attempts[0].StatusCode != 500 {
 		t.Fatalf("attempts %+v", attempts)
 	}
 	// Over 72 hours without a success, the webhook is off, with a
 	// notification.
 	after, _ := cms.System("Tests").Webhooks().Get(client.Context(), w.ID)
-	if after.Status != webhooks.Disabled || after.Reason != webhooks.ReasonFailing {
+	if after.Status != hooklog.Disabled || after.Reason != hooklog.ReasonFailing {
 		t.Fatalf("status %s (%s), want disabled for failing", after.Status, after.Reason)
 	}
 	client.AssertDatabaseHas(notifications.Table, db.Values{"kind": notifications.WebhookDisabled})
@@ -245,7 +246,7 @@ func TestWebhookRetriesAndDisables(t *testing.T) {
 	// what waited.
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "Two"}).AssertCreated()
 	testkit.Deliver(t, client, cms)
-	if n := len(rec.Requests()); n != webhooks.MaxAttempts {
+	if n := len(rec.Requests()); n != hooklog.MaxAttempts {
 		t.Fatalf("a disabled webhook was called (%d)", n)
 	}
 	if _, err := cms.System("Tests").Webhooks().Resume(client.Context(), w.ID, true); err != nil {
@@ -267,12 +268,12 @@ func TestWebhookGoneAndRetryAfter(t *testing.T) {
 	})
 	gone := testkit.NewReceiver(t)
 	gone.AnswerWith(func(_ int, w http.ResponseWriter) { w.WriteHeader(http.StatusGone) })
-	wb, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Busy", URL: busy.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
-	wg, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Gone", URL: gone.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
+	wb, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Busy", URL: busy.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
+	wg, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Gone", URL: gone.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "One"}).AssertCreated()
 	testkit.Deliver(t, client, cms)
 
-	if g, _ := cms.System("Tests").Webhooks().Get(client.Context(), wg.ID); g.Status != webhooks.Disabled || g.Reason != webhooks.ReasonGone {
+	if g, _ := cms.System("Tests").Webhooks().Get(client.Context(), wg.ID); g.Status != hooklog.Disabled || g.Reason != hooklog.ReasonGone {
 		t.Fatalf("after a 410: %s (%s)", g.Status, g.Reason)
 	}
 	rows := messages(t, client, wb.ID)
@@ -286,7 +287,7 @@ func TestWebhookGoneAndRetryAfter(t *testing.T) {
 	}
 	client.Travel(31 * time.Minute)
 	testkit.Deliver(t, client, cms)
-	if rows = messages(t, client, wb.ID); rows[0].Status != webhooks.Delivered {
+	if rows = messages(t, client, wb.ID); rows[0].Status != hooklog.Delivered {
 		t.Fatalf("after Retry-After %+v", rows[0])
 	}
 }
@@ -295,7 +296,7 @@ func TestWebhookTestRedeliverAndRotate(t *testing.T) {
 	client, cms, api := testkit.WebhookApp(t, nil)
 	rec := testkit.NewReceiver(t)
 	hooks := cms.System("Tests").Webhooks()
-	w, secret := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
+	w, secret := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
 	result, err := hooks.Test(client.Context(), w.ID)
 	if err != nil || !result.Delivered || result.Status != http.StatusNoContent {
 		t.Fatalf("test %+v %v", result, err)
@@ -308,13 +309,13 @@ func TestWebhookTestRedeliverAndRotate(t *testing.T) {
 
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "One"}).AssertCreated()
 	testkit.Deliver(t, client, cms)
-	var delivered webhooks.Message
+	var delivered hooklog.Message
 	for _, m := range messages(t, client, w.ID) {
 		if m.Type == "record.created" {
 			delivered = m
 		}
 	}
-	if delivered.Status != webhooks.Delivered {
+	if delivered.Status != hooklog.Delivered {
 		t.Fatalf("message %+v", delivered)
 	}
 	// Redeliver: the same id and body, signed afresh.
@@ -376,21 +377,21 @@ func TestWebhookPermissionsAndValidation(t *testing.T) {
 	}
 	editor := principalOf(t, client, "editor@example.com")
 	// * does not cover @webhooks.
-	if _, _, err := cms.As(editor).Webhooks().Create(client.Context(), pannier.WebhookInput{Name: "X", URL: "https://example.com", Events: []string{"record.*"}}); !isDenied(err) {
+	if _, _, err := cms.As(editor).Webhooks().Create(client.Context(), webhooks.Input{Name: "X", URL: "https://example.com", Events: []string{"record.*"}}); !isDenied(err) {
 		t.Fatalf("an editor created a webhook: %v", err)
 	}
 	hooks := cms.As(principalOf(t, client, "hooks@example.com")).Webhooks()
 	// The role ceiling: no role stronger than one's own.
-	_, _, err = hooks.Create(client.Context(), pannier.WebhookInput{Name: "X", URL: "https://example.com", Events: []string{"record.*"}, ReadsAs: "admin"})
+	_, _, err = hooks.Create(client.Context(), webhooks.Input{Name: "X", URL: "https://example.com", Events: []string{"record.*"}, ReadsAs: "admin"})
 	var invalid *store.InvalidError
 	if !errors.As(err, &invalid) || len(invalid.Errors.Messages("reads_as")) == 0 {
 		t.Fatalf("an admin role was chosen: %v", err)
 	}
-	for name, in := range map[string]pannier.WebhookInput{
+	for name, in := range map[string]webhooks.Input{
 		"*":           {Name: "X", URL: "https://example.com", Events: []string{"*"}},
 		"no events":   {Name: "X", URL: "https://example.com"},
 		"credentials": {Name: "X", URL: "https://user:pw@example.com", Events: []string{"record.*"}},
-		"reserved":    {Name: "X", URL: "https://example.com", Events: []string{"record.*"}, Headers: []pannier.WebhookHeader{{Name: "webhook-signature", Value: "x"}}},
+		"reserved":    {Name: "X", URL: "https://example.com", Events: []string{"record.*"}, Headers: []webhooks.Header{{Name: "webhook-signature", Value: "x"}}},
 		"concurrency": {Name: "X", URL: "https://example.com", Events: []string{"record.*"}, Concurrency: 9},
 		"metadata":    {Name: "X", URL: "http://169.254.169.254/", Events: []string{"record.*"}},
 	} {
@@ -398,8 +399,8 @@ func TestWebhookPermissionsAndValidation(t *testing.T) {
 			t.Errorf("%s: %v, want a validation error", name, err)
 		}
 	}
-	w, _, err := hooks.Create(client.Context(), pannier.WebhookInput{Name: "Ok", URL: "https://example.com/h", Events: []string{"record.published", "media.*"},
-		Headers: []pannier.WebhookHeader{{Name: "Authorization", Value: "Bearer token"}}})
+	w, _, err := hooks.Create(client.Context(), webhooks.Input{Name: "Ok", URL: "https://example.com/h", Events: []string{"record.published", "media.*"},
+		Headers: []webhooks.Header{{Name: "Authorization", Value: "Bearer token"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -407,12 +408,12 @@ func TestWebhookPermissionsAndValidation(t *testing.T) {
 		t.Fatalf("headers %v", w.Headers)
 	}
 	// An empty value keeps the saved one.
-	w, err = hooks.Update(client.Context(), w.ID, pannier.WebhookInput{Name: "Ok", URL: "https://example.com/h", Events: []string{"record.published"},
-		Headers: []pannier.WebhookHeader{{Name: "Authorization"}}})
+	w, err = hooks.Update(client.Context(), w.ID, webhooks.Input{Name: "Ok", URL: "https://example.com/h", Events: []string{"record.published"},
+		Headers: []webhooks.Header{{Name: "Authorization"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	full, _ := webhooks.Find(client.Context(), w.ID)
+	full, _ := hooklog.Find(client.Context(), w.ID)
 	if values, _ := full.HeaderValues(client.Context()); values["Authorization"] != "Bearer token" {
 		t.Fatalf("header values %v", values)
 	}
@@ -421,7 +422,7 @@ func TestWebhookPermissionsAndValidation(t *testing.T) {
 func TestWebhookLogPrune(t *testing.T) {
 	client, cms, api := testkit.WebhookApp(t, nil)
 	rec := testkit.NewReceiver(t)
-	w, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "Log", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
+	w, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "Log", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
 	api.PostJSON("/api/v1/articles", map[string]any{"title": "One"}).AssertCreated()
 	testkit.Deliver(t, client, cms)
 	client.Travel(31 * 24 * time.Hour)

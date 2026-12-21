@@ -7,12 +7,12 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/webhooks"
 )
 
 // These tests cover what an audit of every action against Activity found
@@ -89,7 +89,7 @@ func TestAWebhookChangeShowsOnceAndItsEventsToTheAuditLog(t *testing.T) {
 	client, cms, _ := testkit.WebhookApp(t, nil)
 	rec := testkit.NewReceiver(t)
 	hooks := cms.System("Tests").Webhooks()
-	w, _ := testkit.CreateWebhook(t, client, cms, pannier.WebhookInput{Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
+	w, _ := testkit.CreateWebhook(t, client, cms, webhooks.Input{Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.created"}, ReadsAs: "admin"})
 	if _, err := hooks.RotateSecret(client.Context(), w.ID, time.Hour); err != nil {
 		t.Fatal(err)
 	}

@@ -11,7 +11,8 @@ release may break the public API; a patch release never does. See
 ### Deprecated
 
 - Nineteen search engine names moved out of the root package into `pannier/seo`, beside the
-  JSON-LD types, step 4 of splitting it ([ADR 0054](docs/adr/0054-split-the-root-package.md)).
+  JSON-LD types, and twenty-one webhook names into `pannier/webhooks`, steps 4 and 5 of
+  splitting it ([ADR 0054](docs/adr/0054-split-the-root-package.md)).
   The old names still work in this release, as deprecated aliases, and go in 0.7. Nothing a
   visitor, an editor or the REST API sees changes: `_seo` and `GET /api/v1/seo/site` write
   the same JSON, and `{{seo}}`, `{{jsonld}}` and the checks' names and messages stay as they
@@ -22,9 +23,26 @@ release may break the public API; a patch release never does. See
     `SEOChecks` → `seo.Checks`, and the ten `Check…` names → the same names in `seo`
     (`seo.CheckTitle` …). `Content.SEOPage` and `Pannier.SiteSEO` keep their names and take
     and return the new types; `SharePreset` stays in the root.
+  - **`pannier/webhooks`** (step 5; the receivers' `pannier/webhook` does not change):
+    `pannier.WebhooksConfig` → `webhooks.Config` (so `Config.Webhooks: webhooks.Config{…}`),
+    `DeclaredWebhook` → `webhooks.Declared`, `DeclaredSync`, `Webhook`, `PassResult` → the
+    same names in `webhooks`, `WebhookAttempt` → `webhooks.Attempt`, `WebhookMessage` →
+    `webhooks.Message`, `WebhookMessageQuery` → `webhooks.MessageQuery`, `WebhookInput` →
+    `webhooks.Input`, `WebhookHeader` → `webhooks.Header`, `WebhookTestResult` →
+    `webhooks.TestResult`, the events `WebhookFailed` and `WebhookDisabled` →
+    `webhooks.Failed` and `webhooks.Disabled` (the same events under either name),
+    `WebhookEvents` → `webhooks.Events`, `WebhookFamilies` → `webhooks.Families`,
+    `RotationOverlaps`, `DefaultRotationOverlap` → the same names in `webhooks`,
+    `WebhooksDeliverTask` → `webhooks.DeliverTask`, `WebhooksPruneTask` →
+    `webhooks.PruneTask`, `MaxWebhookHeaders` → `webhooks.MaxHeaders` and
+    `MaxWebhookConcurrency` → `webhooks.MaxConcurrency`. `WebhookService`,
+    `DeliverWebhooks`, `SyncDeclaredWebhooks`, `PruneWebhooks` and the `Webhooks()` methods
+    stay in the root. Webhook payloads, signatures, event and task names do not change.
 
-  To upgrade, run `go fix -inline ./...`, write `seo.Checks` for the variable if it remains,
-  rename a variable called `seo` where `go fix` imported the package as `seo0`, and
+  To upgrade, run `go fix -inline ./...`, write `seo.Checks`, `webhooks.Events`,
+  `webhooks.Families` and `webhooks.RotationOverlaps` for the variables if they remain,
+  rename a variable called `seo` or `webhooks` where `go fix` imported the package as `seo0`
+  or `webhooks0`, and
   regenerate Go types with `go run . pannier:generate --go content/types_gen.go`, which now
   writes `SEO *seo.Meta`: until then `pannier:generate --go --check` fails.
   [docs/upgrading.md](docs/upgrading.md#moved-names) has the commands.

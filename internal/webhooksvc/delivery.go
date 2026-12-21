@@ -45,7 +45,7 @@ import (
 // runs one every minute, which also makes the retries, and is the only
 // sender on the sync connection.
 
-// Config sets the delivery of webhooks: pannier.WebhooksConfig with its
+// Config sets the delivery of webhooks: webhooks.Config with its
 // defaults applied.
 type Config struct {
 	Concurrency  int
@@ -76,7 +76,7 @@ func (c Config) WithDefaults() Config {
 	return c
 }
 
-// Limits are the public API's lists and limits (pannier.WebhookEvents and
+// Limits are the public API's lists and limits (webhooks.Events and
 // the others), which the root package gives the service.
 type Limits struct {
 	Events, Families           []string
