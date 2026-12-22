@@ -64,7 +64,8 @@ admin. `--starter` chooses which site you begin from:
 | `fernhallow` | The guesthouse above, where guests book a room, with a deposit (through a pretend payment provider until you connect yours) |
 
 If port 8000 is taken, set `SERVER_PORT` and `APP_URL` in `.env`. If something does not
-start, `go run . pannier:doctor` names the problem and the fix. More in
+start, `go run . pannier:doctor` names the problem and the fix. New to Go? Follow
+[Your first site in 15 minutes](docs/first-site.md). More in
 [docs/starters.md](docs/starters.md), or put Pannier in [an application of your
 own](docs/application.md).
 
@@ -164,6 +165,7 @@ The project:
 
 Building a site or an application:
 
+- [docs/first-site.md](docs/first-site.md): your first site in 15 minutes, for someone who has never written Go.
 - [docs/collections.md](docs/collections.md): your content in Go: field kinds, drafts, single documents, blocks, laying out the editor, and roles.
 - [docs/application.md](docs/application.md): Pannier in an application of your own, rendering pages, and extending it.
 - [docs/starters.md](docs/starters.md): the three starter sites, `pannier-new`, and seeding demo content with `pannier:seed`.

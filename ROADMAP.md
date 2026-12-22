@@ -1104,8 +1104,21 @@ waits for Laravel Go's (ADR 0017). In this order:
 5. **Deployment**: a published Docker image and guides tried on a few hosts.
 6. **Telling people**: a launch post, for the owner to publish.
 
+**What building panniercms.com found** in 0.6.0, to fix first (a 0.6.1 where nothing breaks):
+
+- `make dev` on a busy port fails after seeding, with the admin's password already shown and
+  gone, under a log line of 4,500 characters; the port checked first, the password last.
+- An application's own `/llms.txt` or `/sitemap.xml` as a bare route stops the start; one route
+  under `/sitemaps/` silently turns off every collection's sitemap.
+- Every visitor gets a session cookie, with no way for a site to turn it off.
+- Pages that are not records cannot be in the sitemap or `llms.txt`.
+- A menu entry to a path comes out as a full address, and is never active for pages under it.
+- The media library's files have no `Cache-Control`; nothing is compressed.
+- Content icons without names on screen; icon names that are nearly right (`calendar`).
+
 Done so far:
 
+- A tutorial, `docs/first-site.md`, followed step by step from an empty directory.
 - First impression: the README rewritten and checked by doing what it says, with
   screenshots (`docs/images/`), its long guides moved to `docs/collections.md` and
   `docs/application.md`, and the GitHub page's topics.

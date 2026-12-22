@@ -10,7 +10,8 @@ release may break the public API; a patch release never does. See
 
 Documentation: a new README, with the guides it held as [docs/collections.md](docs/collections.md)
 (content in Go, field kinds, blocks, the editor's layout, roles) and
-[docs/application.md](docs/application.md) (Pannier in an application of your own).
+[docs/application.md](docs/application.md) (Pannier in an application of your own), and a
+tutorial, [docs/first-site.md](docs/first-site.md).
 
 ## [0.6.0] - 2026-12-22
 
