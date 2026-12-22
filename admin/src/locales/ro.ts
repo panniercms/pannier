@@ -359,7 +359,7 @@ const ro: Catalogue = {
         'O casetă de consimțământ nu este niciodată bifată de la început: vizitatorii trebuie să o bifeze singuri.',
     'server.forms.tooManyFileFields': 'Un formular poate avea cel mult {count} câmpuri de fișier.',
     'server.forms.accept': 'Alegeți cel puțin un tip de fișier.',
-    'server.forms.maxSize': 'Alegeți o dimensiune între 1 și {bytes} de octeți ({max}).',
+    'server.forms.maxSize': 'Alegeți o dimensiune între 1 și {max} MB.',
     'server.forms.maxFiles': 'Alegeți între 1 și {max} fișiere.',
     'server.forms.fileDefault':
         'Un câmp de fișier nu poate avea o valoare implicită: vizitatorii își aleg singuri fișierele.',
@@ -2637,6 +2637,16 @@ const ro: Catalogue = {
     'submissions.masked': 'Răspuns sensibil, ascuns. Deschideți trimiterea pentru a-l citi.',
     'submissions.exportCsvSensitive': 'Exportă ca CSV, cu răspunsurile sensibile',
     'submissions.exportJsonSensitive': 'Exportă ca JSON, cu răspunsurile sensibile',
+    'submissions.fileCount': {
+        one: '{n} fișier',
+        few: '{n} fișiere',
+        other: '{n} de fișiere',
+    },
+    'submissions.filesWarning':
+        'Aceste fișiere provin de la persoane din afara organizației dumneavoastră. Deschideți-le doar dacă le așteptați, cu programe actualizate.',
+    'submissions.download': 'Descarcă',
+    'submissions.downloadFile': 'Descarcă {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Toate trimiterile ({n} noi)',
         few: 'Toate trimiterile ({n} noi)',
@@ -2701,6 +2711,8 @@ const ro: Catalogue = {
     },
     'privacy.eraseCannot':
         'E-mailurile deja trimise și webhookurile deja livrate nu pot fi recuperate de la destinatari; webhookurile încă în așteptare sunt șterse. Jurnalul de activitate păstrează cine a șters, când și nota dvs., niciodată adresa.',
+    'privacy.eraseFiles':
+        'Se șterg și fișierele trimise împreună cu ele. Copiile pe care cineva le-a descărcat deja nu pot fi atinse de aici.',
     'privacy.note': 'Motiv',
     'privacy.noteHelp': 'Un număr de tichet sau „cerere prin e-mail din 2026-12-09”.',
     'privacy.eraseConfirm': 'Șterge',

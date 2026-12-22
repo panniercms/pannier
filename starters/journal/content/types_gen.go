@@ -1071,8 +1071,9 @@ type FormFileBlock struct {
 	Sensitive *bool `json:"sensitive"`
 	// The kinds of file visitors may send, judged from each file's content.
 	Accept []string `json:"accept"`
-	// Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty.
-	MaxSize *int64 `json:"max_size"`
+	// 5 MB when empty; at most the site's own limit, 20 MB unless it sets
+	// another.
+	MaxSizeMb *int64 `json:"max_size_mb"`
 	// From 1 to 5; 1 when empty.
 	MaxFiles *int64 `json:"max_files"`
 }

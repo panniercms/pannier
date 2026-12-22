@@ -36,6 +36,11 @@ type View struct {
 	Messages Messages
 	Chain    []string
 	Script   string
+	// FilesScript is the address of the script that checks files before a
+	// form is sent; MaxFileSize and MaxUpload are the site's limits on one
+	// file and on a submission's files (forms.Config).
+	FilesScript            string
+	MaxFileSize, MaxUpload int64
 }
 
 // Attach gives form, a *Form of pannier/forms that the root built, its

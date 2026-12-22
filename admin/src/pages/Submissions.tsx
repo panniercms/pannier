@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { FormTabs } from '@/components/FormTabs';
 import Studio from '@/components/Studio';
+import { FilesWarning, SubmissionFiles, type SubmissionFile } from '@/components/SubmissionFiles';
 import { formatDate } from '@/lib/format';
 import { formatNumber, t } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
@@ -45,6 +46,9 @@ interface Row {
     values: Record<string, string>;
     // Sensitive answers the table does not show (ADR 0034, section 7).
     masked: string[];
+    // File columns: how many files, and the name of one that is not
+    // sensitive (ADR 0034, phase 4).
+    files: Record<string, { count: number; name?: string }>;
 }
 
 interface Mail {
@@ -65,6 +69,7 @@ interface Answer {
     value: string;
     sensitive?: boolean;
     consent?: { given: boolean; text?: string; at?: string };
+    files?: SubmissionFile[];
 }
 
 interface Opened {
@@ -79,7 +84,7 @@ interface Opened {
     deleteAfter: string | null;
     formVersion: number;
     answers: Answer[];
-    removed: { name: string; value: string }[];
+    removed: { name: string; value: string; files?: SubmissionFile[] }[];
     mails: Mail[];
 }
 
@@ -505,7 +510,11 @@ export default function Submissions(props: Props) {
                                             <Badge tone={statusTones[row.status]}>{statusLabel(row.status)}</Badge>
                                         </td>
                                         {shown.map((c) =>
-                                            c.sensitive ? (
+                                            c.type === 'file' ? (
+                                                <td key={c.name} className="max-w-[16rem] truncate px-3 py-2">
+                                                    {fileCell(row.files[c.name])}
+                                                </td>
+                                            ) : c.sensitive ? (
                                                 <td key={c.name} className="px-3 py-2 text-muted">
                                                     {row.masked.includes(c.name) && (
                                                         <>
@@ -607,6 +616,14 @@ export default function Submissions(props: Props) {
     );
 }
 
+// fileCell is a file column's cell: the file's name, or how many files.
+function fileCell(cell: { count: number; name?: string } | undefined): string {
+    if (!cell) {
+        return '';
+    }
+    return cell.name ?? t('submissions.fileCount', { count: cell.count, n: formatNumber(cell.count) });
+}
+
 function ChoiceFilter({ choices, field, value }: { choices: Column[]; field: string; value: string }) {
     const [chosen, setChosen] = useState(field);
     const column = choices.find((c) => c.name === chosen);
@@ -656,6 +673,9 @@ function SubmissionPane({
 }) {
     const { pannier } = usePage<SharedProps>().props;
     const [sending, setSending] = useState<string | null>(null);
+    const hasFiles =
+        opened.answers.some((a) => (a.files?.length ?? 0) > 0) ||
+        opened.removed.some((r) => (r.files?.length ?? 0) > 0);
     function resend(id: string) {
         setSending(id);
         router.post(`${pannier.path}/submissions/mail/${id}/resend`, undefined, {
@@ -696,6 +716,11 @@ function SubmissionPane({
                     </Button>
                 )}
             </div>
+            {hasFiles && (
+                <div className="px-5 pt-4">
+                    <FilesWarning />
+                </div>
+            )}
             <dl className="space-y-3 px-5 py-4">
                 {opened.answers.map((a) => (
                     <div key={a.name}>
@@ -704,7 +729,11 @@ function SubmissionPane({
                             {a.sensitive && <Badge tone="neutral">{t('submissions.sensitive')}</Badge>}
                         </dt>
                         <dd className="text-[14px] break-words whitespace-pre-wrap">
-                            {a.value === '' ? (
+                            {a.files && a.files.length > 0 ? (
+                                <div className="mt-1 whitespace-normal">
+                                    <SubmissionFiles files={a.files} />
+                                </div>
+                            ) : a.value === '' ? (
                                 <span className="text-subtle">{t('submissions.noAnswer')}</span>
                             ) : (
                                 a.value
@@ -730,7 +759,15 @@ function SubmissionPane({
                         {opened.removed.map((r) => (
                             <div key={r.name}>
                                 <dt className="font-mono text-[12px] text-muted">{r.name}</dt>
-                                <dd className="text-[14px] break-words whitespace-pre-wrap">{r.value}</dd>
+                                <dd className="text-[14px] break-words whitespace-pre-wrap">
+                                    {r.files && r.files.length > 0 ? (
+                                        <div className="mt-1 whitespace-normal">
+                                            <SubmissionFiles files={r.files} />
+                                        </div>
+                                    ) : (
+                                        r.value
+                                    )}
+                                </dd>
                             </div>
                         ))}
                     </dl>

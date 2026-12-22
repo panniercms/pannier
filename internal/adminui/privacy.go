@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"time"
 
 	"go.laravel.com/inertia"
@@ -98,6 +99,9 @@ type personMatch struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Href      string    `json:"href"`
 	CanErase  bool      `json:"canErase"`
+	// Files are the files sent with it, each with its download, so they
+	// can be handed over one by one (ADR 0034, phase 4).
+	Files []paneFile `json:"files"`
 }
 
 // findPerson answers Find a person with the submissions found.
@@ -114,6 +118,14 @@ func (h *Handlers) findPerson(r *web.Request) *web.Response {
 		return h.personFail(r, err)
 	}
 	p := principal(r)
+	var ids []string
+	for _, m := range append(slices.Clone(found.Result.Exact), found.Result.Text...) {
+		ids = append(ids, m.ID)
+	}
+	files, err := store.SubmissionFilesOf(r, ids)
+	if err != nil {
+		return h.personFail(r, err)
+	}
 	erasable := map[string]bool{}
 	list := func(ms []store.PersonMatch) []personMatch {
 		out := make([]personMatch, 0, len(ms))
@@ -126,8 +138,11 @@ func (h *Handlers) findPerson(r *web.Request) *web.Response {
 			out = append(out, personMatch{
 				ID: m.ID, Form: m.FormID, FormTitle: found.Forms[m.FormID].Title, Status: m.Status, Locale: m.Locale, CreatedAt: m.CreatedAt,
 				Href:     h.Path + "/forms/" + url.PathEscape(m.FormID) + "/submissions?status=all&open=" + url.QueryEscape(m.ID),
-				CanErase: del,
+				CanErase: del, Files: []paneFile{},
 			})
+			for _, f := range files[m.ID] {
+				out[len(out)-1].Files = append(out[len(out)-1].Files, h.paneFile(m.ID, f))
+			}
 		}
 		return out
 	}

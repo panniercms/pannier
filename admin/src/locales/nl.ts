@@ -346,7 +346,7 @@ const nl: Catalogue = {
         'Een toestemmingsvakje is nooit vooraf aangevinkt: bezoekers moeten het zelf aanvinken.',
     'server.forms.tooManyFileFields': 'Een formulier mag maximaal {count} bestandsvelden hebben.',
     'server.forms.accept': 'Kies ten minste één bestandstype.',
-    'server.forms.maxSize': 'Kies een grootte van 1 tot en met {bytes} bytes ({max}).',
+    'server.forms.maxSize': 'Kies een grootte van 1 tot en met {max} MB.',
     'server.forms.maxFiles': 'Kies van 1 tot en met {max} bestanden.',
     'server.forms.fileDefault':
         'Een bestandsveld kan geen standaardwaarde hebben: bezoekers kiezen hun eigen bestanden.',
@@ -2503,6 +2503,15 @@ const nl: Catalogue = {
     'submissions.masked': 'Gevoelig antwoord, verborgen. Open de inzending om het te lezen.',
     'submissions.exportCsvSensitive': 'Exporteren als CSV, met gevoelige antwoorden',
     'submissions.exportJsonSensitive': 'Exporteren als JSON, met gevoelige antwoorden',
+    'submissions.fileCount': {
+        one: '{n} bestand',
+        other: '{n} bestanden',
+    },
+    'submissions.filesWarning':
+        'Deze bestanden komen van mensen buiten uw organisatie. Open ze alleen als u ze verwacht, met bijgewerkte software.',
+    'submissions.download': 'Downloaden',
+    'submissions.downloadFile': '{name} downloaden',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Alle inzendingen ({n} nieuw)',
         other: 'Alle inzendingen ({n} nieuw)',
@@ -2560,6 +2569,8 @@ const nl: Catalogue = {
     },
     'privacy.eraseCannot':
         'Al verstuurde e-mails en al afgeleverde webhooks kunnen niet worden teruggehaald bij de ontvangers; webhooks die nog wachten worden verwijderd. Het activiteitenlogboek bewaart wie heeft gewist, wanneer en je notitie, nooit het adres.',
+    'privacy.eraseFiles':
+        'De bestanden die ermee zijn verstuurd, worden ook verwijderd. Kopieën die iemand al heeft gedownload, zijn van hieruit niet te bereiken.',
     'privacy.note': 'Waarom',
     'privacy.noteHelp': 'Een ticketnummer, of “verzoek per e-mail van 2026-12-09”.',
     'privacy.eraseConfirm': 'Wissen',

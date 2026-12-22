@@ -202,6 +202,9 @@ type FormRef struct {
 	ID      string
 	Slug    string
 	Version int64
+	// Locale is the language the visitor sent the form in, for a create:
+	// a hook's message to the visitor can be in it.
+	Locale string
 }
 
 // MarkSpam returns an error that a BeforeWrite hook of access.Submissions
@@ -330,7 +333,7 @@ func (s *Store) Submit(ctx context.Context, p access.Principal, in SubmitInput) 
 	}
 	compiled := d.Compile()
 	compiled.Name = access.Submissions
-	form := &FormRef{ID: d.ID, Slug: d.Slug, Version: d.Version}
+	form := &FormRef{ID: d.ID, Slug: d.Slug, Version: d.Version, Locale: in.Locale}
 	event := Event{Op: version.Created, Collection: compiled, Principal: p, Values: maps.Clone(values), Form: form, Files: submittedFiles(pending)}
 	if len(pending) > 0 && !s.hasBefore(&event) {
 		// No hook looks at the files first, so they are written before the

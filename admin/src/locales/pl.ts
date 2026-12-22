@@ -360,7 +360,7 @@ const pl: Catalogue = {
         'Pole zgody nigdy nie jest zaznaczone na starcie: odwiedzający muszą zaznaczyć je sami.',
     'server.forms.tooManyFileFields': 'Formularz może mieć najwyżej {count} pól plików.',
     'server.forms.accept': 'Wybierz co najmniej jeden typ pliku.',
-    'server.forms.maxSize': 'Wybierz rozmiar od 1 do {bytes} bajtów ({max}).',
+    'server.forms.maxSize': 'Wybierz rozmiar od 1 do {max} MB.',
     'server.forms.maxFiles': 'Wybierz od 1 do {max} plików.',
     'server.forms.fileDefault': 'Pole pliku nie może mieć wartości domyślnej: odwiedzający wybierają własne pliki.',
     'server.forms.fileMissing':
@@ -2748,6 +2748,17 @@ const pl: Catalogue = {
     'submissions.masked': 'Poufna odpowiedź, ukryta. Otwórz zgłoszenie, aby ją przeczytać.',
     'submissions.exportCsvSensitive': 'Eksportuj jako CSV, z poufnymi odpowiedziami',
     'submissions.exportJsonSensitive': 'Eksportuj jako JSON, z poufnymi odpowiedziami',
+    'submissions.fileCount': {
+        one: '{n} plik',
+        few: '{n} pliki',
+        many: '{n} plików',
+        other: '{n} pliku',
+    },
+    'submissions.filesWarning':
+        'Te pliki pochodzą od osób spoza Twojej organizacji. Otwieraj je tylko wtedy, gdy się ich spodziewasz, i w aktualnym oprogramowaniu.',
+    'submissions.download': 'Pobierz',
+    'submissions.downloadFile': 'Pobierz {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Wszystkie zgłoszenia (nowe: {n})',
         few: 'Wszystkie zgłoszenia (nowe: {n})',
@@ -2819,6 +2830,8 @@ const pl: Catalogue = {
     },
     'privacy.eraseCannot':
         'Wysłanych już wiadomości i dostarczonych webhooków nie można odebrać odbiorcom; oczekujące webhooki zostaną usunięte. Dziennik aktywności zachowuje, kto usunął dane, kiedy i Twoją notatkę, nigdy adres.',
+    'privacy.eraseFiles':
+        'Pliki wysłane razem z nimi też zostaną usunięte. Kopii, które ktoś już pobrał, nie da się stąd usunąć.',
     'privacy.note': 'Powód',
     'privacy.noteHelp': 'Numer zgłoszenia lub „prośba e-mailem z 2026-12-09”.',
     'privacy.eraseConfirm': 'Usuń dane',

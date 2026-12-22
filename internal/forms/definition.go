@@ -398,7 +398,7 @@ func parseField(item map[string]any) Field {
 		f.AcceptTypes = AcceptAttribute(f.Accept)
 		f.MaxSize = DefaultFileSize
 		if n, ok := toInt(item[SubMaxSize]); ok && n > 0 {
-			f.MaxSize = int64(n)
+			f.MaxSize = int64(n) << 20 // The form holds megabytes.
 		}
 		f.MaxFiles = 1
 		if n, ok := toInt(item[SubMaxFiles]); ok && n > 0 {

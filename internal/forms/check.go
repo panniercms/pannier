@@ -103,8 +103,8 @@ func CheckForm(values map[string]any, publish bool, maxFileSize ...int64) i18n.P
 				errs.Add(at(SubAccept), i18n.M("server.forms.accept"))
 			}
 			if v, present := item[SubMaxSize]; present && v != nil {
-				if n, ok := toInt(v); !ok || n < 1 || int64(n) > maxFile {
-					errs.Add(at(SubMaxSize), i18n.M("server.forms.maxSize", "max", FormatSize(maxFile), "bytes", maxFile))
+				if n, ok := toInt(v); !ok || n < 1 || n > maxMegabytes(maxFile) {
+					errs.Add(at(SubMaxSize), i18n.M("server.forms.maxSize", "max", maxMegabytes(maxFile)))
 				}
 			}
 			if v, present := item[SubMaxFiles]; present && v != nil {
@@ -297,3 +297,11 @@ func ValidName(name string) bool { return namePattern.MatchString(name) }
 
 // Items reads a group or blocks value.
 func Items(v any) []map[string]any { return items(v) }
+
+// maxMegabytes is the largest whole number of megabytes a file field may
+// name on a site whose files are at most maxFile bytes, at least 1. A site
+// whose limit is not a whole number rounds up: the site's limit still
+// applies to each file.
+func maxMegabytes(maxFile int64) int {
+	return int(max(1, (maxFile+(1<<20)-1)>>20))
+}

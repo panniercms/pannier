@@ -117,3 +117,65 @@ func TestBackupNames(t *testing.T) {
 		}
 	}
 }
+
+// A form's file is restored only to submissions/<form id>/<file id>: an
+// archive that names anything else under submissions/ is refused,
+// whatever it holds (ADR 0034, phase 4).
+func TestArchiveRefusesFormFilesOutsideTheirPlace(t *testing.T) {
+	const form, file = "0193f2a0-0000-7000-8000-000000000102", "0193f2a0-0000-7000-8000-000000000103"
+	manifest := &tar.Header{Typeflag: tar.TypeReg, Name: ManifestName, Size: 0}
+	for _, name := range []string{
+		"submissions/../../etc/passwd",
+		"submissions/" + form + "/../" + file,
+		"submissions/" + form + "/" + file + "/x",
+		"submissions/" + form + "/" + file + ".php",
+		"submissions/" + form,
+		"submissions/abc/def",
+		"submissions/" + strings.ToUpper(form) + "/" + file,
+		"submissions/" + form + "/" + strings.ReplaceAll(file, "-", "x"),
+		"/submissions/" + form + "/" + file,
+		`submissions\` + form + `\` + file,
+		"./submissions/" + form + "/" + file,
+		"submissions//" + form + "/" + file,
+		"media/../submissions/" + form + "/" + file,
+	} {
+		if IsFormFile(name) {
+			t.Errorf("IsFormFile(%q)", name)
+		}
+		if _, err := Verify(rawArchive(t, manifest, &tar.Header{Typeflag: tar.TypeReg, Name: name, Size: 1})); err == nil {
+			t.Errorf("Verify accepted %s", name)
+		}
+	}
+	for _, h := range []*tar.Header{
+		{Typeflag: tar.TypeSymlink, Name: "submissions/" + form + "/" + file, Linkname: "/etc/passwd"},
+		{Typeflag: tar.TypeLink, Name: "submissions/" + form + "/" + file, Linkname: ManifestName},
+		{Typeflag: tar.TypeDir, Name: "submissions/" + form + "/" + file},
+	} {
+		if _, err := Verify(rawArchive(t, manifest, h)); err == nil {
+			t.Errorf("Verify accepted a %c entry at %s", h.Typeflag, h.Name)
+		}
+	}
+	good := "submissions/" + form + "/" + file
+	if !IsFormFile(good) {
+		t.Fatalf("IsFormFile(%q) is false", good)
+	}
+	p := writeArchive(t, map[string]string{SQLiteName: "db", good: "%PDF-"}, []string{SQLiteName, good})
+	c, err := Verify(p)
+	if err != nil || c.FormFiles != 1 || c.FormBytes != 5 || c.MediaFiles != 0 {
+		t.Errorf("contents %+v, %v", c, err)
+	}
+}
+
+// An older build, which reads format 1 only, refuses a format 2 archive by
+// its number, from the manifest alone, before it meets a file it does not
+// know.
+func TestOlderBuildRefusesFormatTwoByNumber(t *testing.T) {
+	good := "submissions/0193f2a0-0000-7000-8000-000000000102/0193f2a0-0000-7000-8000-000000000103"
+	p := writeArchive(t, map[string]string{SQLiteName: "db", good: "%PDF-"}, []string{SQLiteName, good})
+	readsUpTo = 1
+	t.Cleanup(func() { readsUpTo = Format })
+	m, err := ReadManifest(p)
+	if !errors.Is(err, ErrNewerFormat) || m.Format != 2 || !strings.Contains(err.Error(), "format 2, and this build reads up to 1") {
+		t.Fatalf("an older build read a format 2 archive: %+v, %v", m, err)
+	}
+}

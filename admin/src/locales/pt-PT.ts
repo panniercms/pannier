@@ -355,7 +355,7 @@ const pt: Catalogue = {
         'Uma caixa de consentimento nunca vem assinalada: os visitantes têm de a assinalar eles próprios.',
     'server.forms.tooManyFileFields': 'Um formulário pode ter no máximo {count} campos de ficheiro.',
     'server.forms.accept': 'Escolha pelo menos um tipo de ficheiro.',
-    'server.forms.maxSize': 'Escolha um tamanho de 1 a {bytes} bytes ({max}).',
+    'server.forms.maxSize': 'Escolha um tamanho de 1 a {max} MB.',
     'server.forms.maxFiles': 'Escolha de 1 a {max} ficheiros.',
     'server.forms.fileDefault':
         'Um campo de ficheiro não pode ter um valor predefinido: os visitantes escolhem os seus próprios ficheiros.',
@@ -2629,6 +2629,16 @@ const pt: Catalogue = {
     'submissions.masked': 'Resposta sensível, oculta. Abra a submissão para a ler.',
     'submissions.exportCsvSensitive': 'Exportar como CSV, com respostas sensíveis',
     'submissions.exportJsonSensitive': 'Exportar como JSON, com respostas sensíveis',
+    'submissions.fileCount': {
+        one: '{n} ficheiro',
+        many: '{n} de ficheiros',
+        other: '{n} ficheiros',
+    },
+    'submissions.filesWarning':
+        'Estes ficheiros vêm de pessoas externas à sua organização. Abra-os apenas se os espera, com software atualizado.',
+    'submissions.download': 'Transferir',
+    'submissions.downloadFile': 'Transferir {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Todas as submissões ({n} nova)',
         many: 'Todas as submissões ({n} novas)',
@@ -2693,6 +2703,8 @@ const pt: Catalogue = {
     },
     'privacy.eraseCannot':
         'Os e-mails já enviados e os webhooks já entregues não podem ser retirados aos destinatários; os webhooks ainda em espera são eliminados. O registo de atividade guarda quem apagou, quando e a sua nota, nunca o endereço.',
+    'privacy.eraseFiles':
+        'Os ficheiros enviados com elas também são eliminados. As cópias que alguém já transferiu não podem ser alcançadas a partir daqui.',
     'privacy.note': 'Motivo',
     'privacy.noteHelp': 'Um número de pedido, ou «pedido por e-mail de 2026-12-09».',
     'privacy.eraseConfirm': 'Apagar',

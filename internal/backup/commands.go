@@ -36,10 +36,11 @@ import (
 	"github.com/panniercms/pannier/version"
 )
 
-// Backup and restore (ADR 0027): pannier:backup writes the database and the
-// media files to one archive, pannier:restore checks an archive against this
-// build and the running processes, then puts it back. The archive format and
-// the database copies are in internal/
+// Backup and restore (ADR 0027): pannier:backup writes the database, the
+// media files and the files visitors sent with forms to one archive,
+// pannier:restore checks an archive against this build and the running
+// processes, then puts it back. The archive format and the database copies
+// are in archive.go and the database files.
 
 // HeartbeatTicks keep a row in pannier_processes for each server, queue
 // worker and long-running command, so a restore can see them. The second
@@ -86,20 +87,20 @@ type BackupCommand struct {
 	MediaDisk  string
 	Registry   *schema.Registry
 	Migrations []db.Migration
-	// FormFiles counts the files visitors sent with forms that the forms
-	// disk keeps, or is nil without forms. The archive does not hold them
-	// yet (ADR 0034, phase 4), so the backup says so.
-	FormFiles func(ctx context.Context) (disk string, files int, err error)
+	// FormsDisk is the disk that keeps the files visitors send with forms
+	// (ADR 0034, phase 4), or "" on a site without the forms collection.
+	FormsDisk string
 
-	output  string
-	disk    string
-	keep    int
-	noMedia bool
+	output      string
+	disk        string
+	keep        int
+	noMedia     bool
+	noFormFiles bool
 }
 
 func (*BackupCommand) Name() string { return brand.Slug + ":backup" }
 func (*BackupCommand) Description() string {
-	return "Write the database and the media files to one archive, which " + brand.Slug + ":restore reads"
+	return "Write the database, the media files and the files sent with forms to one archive, which " + brand.Slug + ":restore reads"
 }
 
 func (b *BackupCommand) Flags(flags *flag.FlagSet) {
@@ -107,9 +108,10 @@ func (b *BackupCommand) Flags(flags *flag.FlagSet) {
 	flags.StringVar(&b.disk, "disk", "", "Write to the Laravel Go storage disk with this `name`, such as an off-site bucket")
 	flags.IntVar(&b.keep, "keep", 0, "After a successful backup, delete all but the newest `n` backups in the same place")
 	flags.BoolVar(&b.noMedia, "no-media", false, "Leave the media files out, for a bucket that keeps versions of its own")
+	flags.BoolVar(&b.noFormFiles, "no-form-files", false, "Leave out the files visitors sent with forms, for a forms disk backed up on its own")
 }
 
-// backupFile is a media file to copy.
+// backupFile is a file of a disk to copy.
 type backupFile struct {
 	path string
 	size int64
@@ -180,11 +182,10 @@ func (b *BackupCommand) Run(ctx context.Context, c *console.Console) error {
 		}
 	}
 
-	manifest, media, err := b.manifest(ctx, conn, driver, dbName, created)
+	manifest, media, formFiles, err := b.manifest(ctx, conn, driver, dbName, created)
 	if err != nil {
 		return err
 	}
-	disk := storage.Use(b.MediaDisk)
 	write := func(w io.Writer) error {
 		aw := NewWriter(w, created)
 		if err := aw.AddManifest(manifest); err != nil {
@@ -194,7 +195,12 @@ func (b *BackupCommand) Run(ctx context.Context, c *console.Console) error {
 			return err
 		}
 		for _, f := range media {
-			if err := addMedia(ctx, aw, disk, f); err != nil {
+			if err := addFile(ctx, aw, storage.Use(b.MediaDisk), f); err != nil {
+				return err
+			}
+		}
+		for _, f := range formFiles {
+			if err := addFile(ctx, aw, storage.Use(b.FormsDisk), f); err != nil {
 				return err
 			}
 		}
@@ -234,19 +240,27 @@ func (b *BackupCommand) Run(ctx context.Context, c *console.Console) error {
 	if !manifest.Media.Included {
 		mediaNote = "no media files (--no-media)"
 	}
-	c.Successf("Wrote %s: %s in %s, %s.", where, cli.Counted(records, "record", "records"), cli.Counted(len(manifest.Schema.Collections), "collection", "collections"), mediaNote)
-	if b.FormFiles != nil {
-		if disk, n, err := b.FormFiles(ctx); err == nil && n > 0 {
-			c.Warnf("The backup leaves out %s visitors sent with forms, kept on the %q disk under submissions/; back that directory up as well.", cli.Counted(n, "file", "files"), disk)
+	if ff := manifest.FormFiles; ff != nil {
+		if ff.Included {
+			mediaNote += fmt.Sprintf(", %s sent with forms, %s", cli.Counted(ff.Files, "file", "files"), humanBytes(ff.Bytes))
+		} else {
+			mediaNote += ", no files sent with forms (--no-form-files)"
 		}
 	}
+	c.Successf("Wrote %s: %s in %s, %s.", where, cli.Counted(records, "record", "records"), cli.Counted(len(manifest.Schema.Collections), "collection", "collections"), mediaNote)
+	if ff := manifest.FormFiles; ff != nil && ff.Included && ff.Files > 0 {
+		c.Warn("The archive holds files that people outside your organisation sent with forms: keep it encrypted, and only as long as you need it.")
+	}
+	data := map[string]any{
+		"title": name, "where": where, "disk": b.disk, "records": records,
+		"collections": len(manifest.Schema.Collections), "media_included": manifest.Media.Included,
+		"media_files": manifest.Media.Files, "media_bytes": manifest.Media.Bytes,
+	}
+	if ff := manifest.FormFiles; ff != nil {
+		data["form_files_included"], data["form_files"], data["form_files_bytes"] = ff.Included, ff.Files, ff.Bytes
+	}
 	if _, err := audit.Record(ctx, audit.Event{
-		Event: audit.BackupCreated, Subject: "backup", SubjectID: name,
-		Data: map[string]any{
-			"title": name, "where": where, "disk": b.disk, "records": records,
-			"collections": len(manifest.Schema.Collections), "media_included": manifest.Media.Included,
-			"media_files": manifest.Media.Files, "media_bytes": manifest.Media.Bytes,
-		},
+		Event: audit.BackupCreated, Subject: "backup", SubjectID: name, Data: data,
 	}.Actor(cli.SystemActor(cli.CommandLine))); err != nil {
 		return err
 	}
@@ -263,8 +277,9 @@ func (b *BackupCommand) Run(ctx context.Context, c *console.Console) error {
 	return nil
 }
 
-// manifest describes the backup, and lists the media files to copy.
-func (b *BackupCommand) manifest(ctx context.Context, conn *db.DB, driver, dbName string, created time.Time) (Manifest, []backupFile, error) {
+// manifest describes the backup, and lists the media files and the forms'
+// files to copy.
+func (b *BackupCommand) manifest(ctx context.Context, conn *db.DB, driver, dbName string, created time.Time) (Manifest, []backupFile, []backupFile, error) {
 	m := Manifest{
 		Format: Format, CreatedAt: created, PannierVersion: manifestVersion(BinaryVersion()),
 		Database: Database{Driver: driver, File: dbName},
@@ -272,7 +287,7 @@ func (b *BackupCommand) manifest(ctx context.Context, conn *db.DB, driver, dbNam
 	}
 	statuses, err := (db.Migrator{DB: conn, Migrations: b.Migrations}).Status(ctx)
 	if err != nil {
-		return m, nil, err
+		return m, nil, nil, err
 	}
 	m.Migrations = []string{}
 	for _, st := range statuses {
@@ -281,33 +296,51 @@ func (b *BackupCommand) manifest(ctx context.Context, conn *db.DB, driver, dbNam
 		}
 	}
 	if m.Schema, err = Describe(ctx, b.Registry); err != nil {
-		return m, nil, err
+		return m, nil, nil, err
 	}
-	if b.noMedia {
-		return m, nil, nil
-	}
-	var files []backupFile
-	disk := storage.Use(b.MediaDisk)
-	for p, err := range disk.AllFiles(ctx, MediaDir) {
-		if err != nil {
-			return m, nil, fmt.Errorf("list the media files: %w", err)
+	var media, formFiles []backupFile
+	if !b.noMedia {
+		if media, err = listFiles(ctx, b.MediaDisk, MediaDir, IsMedia, &m.Media); err != nil {
+			return m, nil, nil, fmt.Errorf("list the media files: %w", err)
 		}
-		if !IsMedia(p) {
+	}
+	if b.FormsDisk != "" {
+		m.FormFiles = &Media{Disk: b.FormsDisk, Included: !b.noFormFiles}
+		if !b.noFormFiles {
+			if formFiles, err = listFiles(ctx, b.FormsDisk, FormFilesDir, IsFormFile, m.FormFiles); err != nil {
+				return m, nil, nil, fmt.Errorf("list the files sent with forms: %w", err)
+			}
+		}
+	}
+	return m, media, formFiles, nil
+}
+
+// listFiles lists the files under dir on the disk name that keep says a
+// backup holds, sorted by path, and counts them in into. A form's file is
+// named by its path, two UUIDs, never by the name its visitor gave it.
+func listFiles(ctx context.Context, name, dir string, keep func(string) bool, into *Media) ([]backupFile, error) {
+	var files []backupFile
+	disk := storage.Use(name)
+	for p, err := range disk.AllFiles(ctx, dir) {
+		if err != nil {
+			return nil, err
+		}
+		if !keep(p) {
 			continue
 		}
 		meta, err := disk.Stat(ctx, p)
 		if err != nil {
-			return m, nil, fmt.Errorf("read %s: %w", p, err)
+			return nil, fmt.Errorf("read %s: %w", p, err)
 		}
 		files = append(files, backupFile{p, meta.Size})
-		m.Media.Files++
-		m.Media.Bytes += meta.Size
+		into.Files++
+		into.Bytes += meta.Size
 	}
 	slices.SortFunc(files, func(x, y backupFile) int { return strings.Compare(x.path, y.path) })
-	return m, files, nil
+	return files, nil
 }
 
-func addMedia(ctx context.Context, aw *Writer, disk *storage.Disk, f backupFile) error {
+func addFile(ctx context.Context, aw *Writer, disk *storage.Disk, f backupFile) error {
 	r, err := disk.ReadStream(ctx, f.path)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", f.path, err)
@@ -409,11 +442,11 @@ func (b *BackupCommand) prune(ctx context.Context, dir, diskDir string) ([]strin
 	return old, nil
 }
 
-// restoreCommand puts a backup back.
 // RestoreCommand puts a backup archive back.
 type RestoreCommand struct {
-	// MediaDisk, Registry and Migrations are as BackupCommand's.
+	// MediaDisk, FormsDisk, Registry and Migrations are as BackupCommand's.
 	MediaDisk  string
+	FormsDisk  string
 	Registry   *schema.Registry
 	Migrations []db.Migration
 	// PauseWebhooks pauses every webhook after the restore, and Reapply
@@ -427,7 +460,7 @@ type RestoreCommand struct {
 
 func (*RestoreCommand) Name() string { return brand.Slug + ":restore" }
 func (*RestoreCommand) Description() string {
-	return "Replace the database and the media files with a backup from " + brand.Slug + ":backup, after checking it"
+	return "Replace the database, the media files and the files sent with forms with a backup from " + brand.Slug + ":backup, after checking it"
 }
 
 func (*RestoreCommand) Arguments() []laravel.Argument {
@@ -539,6 +572,14 @@ func (r *RestoreCommand) Run(ctx context.Context, c *console.Console) error {
 	if contents.Database != m.Database.File {
 		return refuse("the archive does not hold the database its manifest names (%s).", m.Database.File)
 	}
+	if contents.FormFiles > 0 {
+		switch {
+		case m.FormFiles == nil || !m.FormFiles.Included:
+			return refuse("the archive holds files sent with forms that its manifest does not list.")
+		case r.FormsDisk == "":
+			return refuse("the backup holds %s sent with forms, and this site has no forms collection to restore them to.", cli.Counted(contents.FormFiles, "file", "files"))
+		}
+	}
 
 	r.summarise(ctx, c, m, contents)
 	if !r.yes {
@@ -567,6 +608,14 @@ func (r *RestoreCommand) summarise(ctx context.Context, c *console.Console, m Ma
 	} else {
 		c.Linef("  %-24s not in the backup (made with --no-media); the files on the disk stay as they are", "media")
 	}
+	switch ff := m.FormFiles; {
+	case ff != nil && ff.Included:
+		c.Linef("  %-24s %s, %s", "files sent with forms", cli.Counted(contents.FormFiles, "file", "files"), humanBytes(contents.FormBytes))
+	case ff != nil:
+		c.Linef("  %-24s not in the backup (made with --no-form-files); the files on the disk stay as they are", "files sent with forms")
+	case r.FormsDisk != "":
+		c.Linef("  %-24s not in the backup (made before backups held them); the files on the disk stay as they are", "files sent with forms")
+	}
 	if current, err := Describe(ctx, r.Registry); err == nil && current.Fingerprint != m.Schema.Fingerprint {
 		c.Warn("The backup's collection tables differ from this database's; after the restore they are compared with the models.")
 	}
@@ -588,7 +637,7 @@ func (r *RestoreCommand) apply(ctx context.Context, c *console.Console, cfg *con
 	defer func() { _ = os.Remove(dbFile) }()
 
 	disk := storage.Use(r.MediaDisk)
-	written := 0
+	written, formsWritten := 0, 0
 	err := Walk(file, func(name string, _ int64, rd io.Reader) error {
 		switch {
 		case name == contents.Database:
@@ -598,6 +647,14 @@ func (r *RestoreCommand) apply(ctx context.Context, c *console.Console, cfg *con
 				return fmt.Errorf("write %s: %w", name, err)
 			}
 			written++
+		case IsFormFile(name):
+			// Run checked that this site has a forms disk. The archive's
+			// reader lets a form's file through only as two UUIDs under
+			// submissions/, so it is written nowhere else.
+			if err := storage.Use(r.FormsDisk).WriteStream(ctx, name, rd); err != nil {
+				return fmt.Errorf("write %s: %w", name, err)
+			}
+			formsWritten++
 		}
 		return nil
 	})
@@ -606,10 +663,16 @@ func (r *RestoreCommand) apply(ctx context.Context, c *console.Console, cfg *con
 		if written > 0 {
 			c.Warnf("%s %s written; files no record names are harmless.", cli.Counted(written, "media file", "media files"), cli.Plural(written, "was", "were"))
 		}
+		if formsWritten > 0 {
+			c.Warnf("%s sent with forms %s written; %s:forms prune deletes those no submission names a day later.", cli.Counted(formsWritten, "file", "files"), cli.Plural(formsWritten, "was", "were"), brand.Slug)
+		}
 		return console.Exit(1)
 	}
 	if m.Media.Included {
 		c.Successf("Restored %s. Files on the disk that the backup lacks were left alone.", cli.Counted(written, "media file", "media files"))
+	}
+	if m.FormFiles != nil && m.FormFiles.Included && r.FormsDisk != "" {
+		c.Successf("Restored %s sent with forms. Files on the disk that the backup lacks were left alone; %s:forms prune deletes them once no submission names them.", cli.Counted(formsWritten, "file", "files"), brand.Slug)
 	}
 
 	var safety string

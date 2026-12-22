@@ -3636,7 +3636,7 @@ const el: Catalogue = {
     'server.forms.maxLength': 'Επιλέξτε αριθμό από 1 έως {max}.',
     'server.forms.tooManyFileFields': 'Μια φόρμα μπορεί να έχει το πολύ {count} πεδία αρχείων.',
     'server.forms.accept': 'Επιλέξτε τουλάχιστον έναν τύπο αρχείου.',
-    'server.forms.maxSize': 'Επιλέξτε μέγεθος από 1 έως {bytes} byte ({max}).',
+    'server.forms.maxSize': 'Επιλέξτε μέγεθος από 1 έως {max} MB.',
     'server.forms.maxFiles': 'Επιλέξτε από 1 έως {max} αρχεία.',
     'server.forms.fileDefault':
         'Ένα πεδίο αρχείου δεν μπορεί να έχει προεπιλογή: οι επισκέπτες επιλέγουν τα δικά τους αρχεία.',
@@ -3816,6 +3816,15 @@ const el: Catalogue = {
     'submissions.masked': 'Ευαίσθητη απάντηση, κρυμμένη. Ανοίξτε την υποβολή για να τη διαβάσετε.',
     'submissions.exportCsvSensitive': 'Εξαγωγή σε CSV, με τις ευαίσθητες απαντήσεις',
     'submissions.exportJsonSensitive': 'Εξαγωγή σε JSON, με τις ευαίσθητες απαντήσεις',
+    'submissions.fileCount': {
+        one: '{n} αρχείο',
+        other: '{n} αρχεία',
+    },
+    'submissions.filesWarning':
+        'Αυτά τα αρχεία προέρχονται από άτομα εκτός του οργανισμού σας. Ανοίξτε τα μόνο αν τα περιμένετε, με ενημερωμένο λογισμικό.',
+    'submissions.download': 'Λήψη',
+    'submissions.downloadFile': 'Λήψη του {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': { one: 'Όλες οι υποβολές ({n} νέα)', other: 'Όλες οι υποβολές ({n} νέες)' },
     'nav.submissions': 'Υποβολές',
     'privacy.title': 'Υποβολές',
@@ -3865,6 +3874,8 @@ const el: Catalogue = {
     },
     'privacy.eraseCannot':
         'Τα email που έχουν ήδη σταλεί και τα webhooks που έχουν ήδη παραδοθεί δεν μπορούν να ανακληθούν από τους παραλήπτες· τα webhooks που περιμένουν ακόμη διαγράφονται. Το αρχείο δραστηριότητας κρατά ποιος διέγραψε, πότε και τη σημείωσή σας, ποτέ τη διεύθυνση.',
+    'privacy.eraseFiles':
+        'Διαγράφονται και τα αρχεία που στάλθηκαν μαζί τους. Αντίγραφα που έχει ήδη κατεβάσει κάποιος δεν μπορούν να διαγραφούν από εδώ.',
     'privacy.note': 'Λόγος',
     'privacy.noteHelp': 'Ένας αριθμός αιτήματος, ή «αίτημα με email της 2026-12-09».',
     'privacy.eraseConfirm': 'Διαγραφή',

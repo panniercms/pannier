@@ -361,7 +361,7 @@ const es: Catalogue = {
         'Una casilla de consentimiento nunca está marcada de entrada: los visitantes deben marcarla ellos mismos.',
     'server.forms.tooManyFileFields': 'Un formulario puede tener como máximo {count} campos de archivo.',
     'server.forms.accept': 'Elige al menos un tipo de archivo.',
-    'server.forms.maxSize': 'Elige un tamaño de 1 a {bytes} bytes ({max}).',
+    'server.forms.maxSize': 'Elige un tamaño de 1 a {max} MB.',
     'server.forms.maxFiles': 'Elige de 1 a {max} archivos.',
     'server.forms.fileDefault':
         'Un campo de archivo no puede tener un valor predeterminado: los visitantes eligen sus propios archivos.',
@@ -2640,6 +2640,16 @@ const es: Catalogue = {
     'submissions.masked': 'Respuesta confidencial, oculta. Abre el envío para leerla.',
     'submissions.exportCsvSensitive': 'Exportar como CSV, con respuestas confidenciales',
     'submissions.exportJsonSensitive': 'Exportar como JSON, con respuestas confidenciales',
+    'submissions.fileCount': {
+        one: '{n} archivo',
+        many: '{n} de archivos',
+        other: '{n} archivos',
+    },
+    'submissions.filesWarning':
+        'Estos archivos proceden de personas ajenas a su organización. Ábralos solo si los espera, con software actualizado.',
+    'submissions.download': 'Descargar',
+    'submissions.downloadFile': 'Descargar {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Todos los envíos ({n} nuevo)',
         other: 'Todos los envíos ({n} nuevos)',
@@ -2704,6 +2714,8 @@ const es: Catalogue = {
     },
     'privacy.eraseCannot':
         'Los correos ya enviados y los webhooks ya entregados no se pueden recuperar de sus destinatarios; los webhooks aún pendientes se eliminan. El registro de actividad conserva quién borró, cuándo y tu nota, nunca la dirección.',
+    'privacy.eraseFiles':
+        'También se eliminan los archivos enviados con ellos. Las copias que alguien ya haya descargado no se pueden alcanzar desde aquí.',
     'privacy.note': 'Motivo',
     'privacy.noteHelp': 'Un número de ticket, o «solicitud por correo del 2026-12-09».',
     'privacy.eraseConfirm': 'Borrar',

@@ -7,6 +7,8 @@
 //	manifest.json            first, so a restore can refuse before reading the rest
 //	database/pannier.sqlite   or database/pannier.pgdump (pg_dump's custom format)
 //	media/…                  the media disk's files, without media/variants/
+//	submissions/<form>/<file> the files visitors sent with forms (format 2),
+//	                         from the forms disk, under the same paths
 //	SHA256SUMS               last: a SHA-256 of every file above
 //
 // The commands that use it, pannier:backup and pannier:restore, are in
@@ -32,8 +34,10 @@ import (
 )
 
 // Format is the newest archive format this build reads and the one it
-// writes. A restore refuses an archive with a newer format.
-const Format = 1
+// writes. A restore refuses an archive with a newer format by its number,
+// before it reads anything else. Format 2 added the files visitors send
+// with forms (ADR 0034, phase 4); this build still restores format 1.
+const Format = 2
 
 // The names of the files inside an archive.
 const (
@@ -47,6 +51,10 @@ const (
 	// VariantsDir holds resized images (ADR 0026). They are made again on
 	// demand, so backups leave them out.
 	VariantsDir = "media/variants"
+	// FormFilesDir is the directory of the files visitors send with forms
+	// on the forms disk: submissions/<form id>/<file id>, both UUIDs.
+	// Their files keep their paths inside the archive.
+	FormFilesDir = "submissions"
 )
 
 // The database drivers a manifest names.
@@ -66,6 +74,9 @@ type Manifest struct {
 	Migrations []string `json:"migrations"`
 	Schema     Schema   `json:"schema"`
 	Media      Media    `json:"media"`
+	// FormFiles describes the files visitors sent with forms (format 2), on
+	// a site with the forms collection; nil otherwise and in format 1.
+	FormFiles *Media `json:"form_files,omitempty"`
 }
 
 // Database names the driver and the archive's database file.
@@ -81,7 +92,8 @@ type Schema struct {
 	Collections map[string]int `json:"collections"`
 }
 
-// Media says whether the media files are in the archive, and how many.
+// Media says whether the files of a disk are in the archive, and how
+// many: the media library's, or the forms' files.
 type Media struct {
 	Disk     string `json:"disk"`
 	Included bool   `json:"included"`
@@ -93,6 +105,39 @@ type Media struct {
 // and not a variant.
 func IsMedia(name string) bool {
 	return strings.HasPrefix(name, MediaDir+"/") && !strings.HasPrefix(name, VariantsDir+"/")
+}
+
+// IsFormFile reports whether name is a file visitors sent with a form, as
+// a backup holds it: submissions/<form id>/<file id>, two UUIDs and
+// nothing else, so a restore never writes one anywhere else, whatever an
+// archive names.
+func IsFormFile(name string) bool {
+	rest, ok := strings.CutPrefix(name, FormFilesDir+"/")
+	if !ok {
+		return false
+	}
+	form, file, ok := strings.Cut(rest, "/")
+	return ok && isUUID(form) && isUUID(file)
+}
+
+// isUUID reports whether s is a UUID in its canonical form: 36 characters,
+// lower-case hexadecimal digits and hyphens at 8, 13, 18 and 23.
+func isUUID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i, c := range s {
+		switch {
+		case i == 8 || i == 13 || i == 18 || i == 23:
+			if c != '-' {
+				return false
+			}
+		case c >= '0' && c <= '9', c >= 'a' && c <= 'f':
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // FileName returns the name of a backup made at t, such as
@@ -115,8 +160,8 @@ func IsBackupName(name string) bool {
 	return err == nil
 }
 
-// Writer writes an archive. Add the manifest first, then the database and
-// the media files; Close adds SHA256SUMS.
+// Writer writes an archive. Add the manifest first, then the database, the
+// media files and the forms' files; Close adds SHA256SUMS.
 type Writer struct {
 	gz       *gzip.Writer
 	tw       *tar.Writer
@@ -244,7 +289,8 @@ func (r *reader) next() (*tar.Header, error) {
 }
 
 // validName reports whether name is a file a backup may hold: the manifest,
-// the sums, a database file or a media file, as a clean relative path.
+// the sums, a database file, a media file or a form's file, as a clean
+// relative path.
 func validName(name string) bool {
 	if name == "" || path.Clean(name) != name || path.IsAbs(name) || strings.Contains(name, `\`) {
 		return false
@@ -258,7 +304,7 @@ func validName(name string) bool {
 	case ManifestName, SumsName, SQLiteName, PostgresName:
 		return true
 	}
-	return IsMedia(name)
+	return IsMedia(name) || IsFormFile(name)
 }
 
 // ReadManifest reads the manifest, the archive's first file. It refuses a
@@ -280,6 +326,9 @@ func ReadManifest(file string) (Manifest, error) {
 	return parseManifest(data)
 }
 
+// readsUpTo is Format; the tests lower it to play an older build.
+var readsUpTo = Format
+
 // ErrNewerFormat is returned for a manifest whose format this build does not
 // know.
 var ErrNewerFormat = errors.New("the backup's format is newer than this build reads")
@@ -291,8 +340,8 @@ func parseManifest(data []byte) (Manifest, error) {
 	if err := json.Unmarshal(data, &head); err != nil || head.Format < 1 {
 		return Manifest{}, fmt.Errorf("%w (its manifest cannot be read)", ErrNotBackup)
 	}
-	if head.Format > Format {
-		return Manifest{Format: head.Format}, fmt.Errorf("%w: format %d, and this build reads up to %d; upgrade %s first", ErrNewerFormat, head.Format, Format, brand.Name)
+	if head.Format > readsUpTo {
+		return Manifest{Format: head.Format}, fmt.Errorf("%w: format %d, and this build reads up to %d; upgrade %s first", ErrNewerFormat, head.Format, readsUpTo, brand.Name)
 	}
 	var m Manifest
 	if err := json.Unmarshal(data, &m); err != nil {
@@ -306,6 +355,9 @@ type Contents struct {
 	Database   string // the database file's name, "" when there is none
 	MediaFiles int
 	MediaBytes int64
+	// FormFiles and FormBytes count the files visitors sent with forms.
+	FormFiles int
+	FormBytes int64
 }
 
 // ErrChecksum is returned when a file does not match SHA256SUMS.
@@ -364,6 +416,9 @@ func Verify(file string) (Contents, error) {
 		case IsMedia(hdr.Name):
 			c.MediaFiles++
 			c.MediaBytes += n
+		case IsFormFile(hdr.Name):
+			c.FormFiles++
+			c.FormBytes += n
 		}
 	}
 	if sums == nil {
@@ -393,8 +448,8 @@ func Verify(file string) (Contents, error) {
 	return c, nil
 }
 
-// Walk reads the archive again and calls fn for the database file and each
-// media file, in archive order. Call it after Verify.
+// Walk reads the archive again and calls fn for the database file, each
+// media file and each form's file, in archive order. Call it after Verify.
 func Walk(file string, fn func(name string, size int64, r io.Reader) error) error {
 	r, err := open(file)
 	if err != nil {

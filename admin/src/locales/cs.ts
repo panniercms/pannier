@@ -356,7 +356,7 @@ const cs: Catalogue = {
         'Políčko souhlasu nikdy není předem zaškrtnuté: návštěvníci ho musí zaškrtnout sami.',
     'server.forms.tooManyFileFields': 'Formulář může mít nejvýše {count} polí pro soubory.',
     'server.forms.accept': 'Zvolte alespoň jeden typ souboru.',
-    'server.forms.maxSize': 'Zvolte velikost od 1 do {bytes} bajtů ({max}).',
+    'server.forms.maxSize': 'Zvolte velikost od 1 do {max} MB.',
     'server.forms.maxFiles': 'Zvolte 1 až {max} souborů.',
     'server.forms.fileDefault': 'Pole pro soubor nemůže mít výchozí hodnotu: návštěvníci si soubory volí sami.',
     'server.forms.fileMissing':
@@ -2711,6 +2711,17 @@ const cs: Catalogue = {
     'submissions.masked': 'Citlivá odpověď, skrytá. Otevřete odpověď, abyste si ji přečetli.',
     'submissions.exportCsvSensitive': 'Exportovat jako CSV, s citlivými odpověďmi',
     'submissions.exportJsonSensitive': 'Exportovat jako JSON, s citlivými odpověďmi',
+    'submissions.fileCount': {
+        one: '{n} soubor',
+        few: '{n} soubory',
+        many: '{n} souboru',
+        other: '{n} souborů',
+    },
+    'submissions.filesWarning':
+        'Tyto soubory pocházejí od lidí mimo vaši organizaci. Otevírejte je jen tehdy, když je očekáváte, a s aktuálním softwarem.',
+    'submissions.download': 'Stáhnout',
+    'submissions.downloadFile': 'Stáhnout {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Všechny odpovědi (nových: {n})',
         few: 'Všechny odpovědi (nových: {n})',
@@ -2782,6 +2793,7 @@ const cs: Catalogue = {
     },
     'privacy.eraseCannot':
         'Už odeslané e-maily a doručené webhooky nelze příjemcům vzít zpět; webhooky, které ještě čekají, se smažou. Protokol aktivity uchová, kdo data vymazal, kdy a vaši poznámku, nikdy adresu.',
+    'privacy.eraseFiles': 'Smažou se i soubory s nimi odeslané. Kopie, které si už někdo stáhl, odtud smazat nelze.',
     'privacy.note': 'Důvod',
     'privacy.noteHelp': 'Číslo požadavku, nebo „žádost e-mailem z 2026-12-09“.',
     'privacy.eraseConfirm': 'Vymazat',

@@ -40,11 +40,11 @@ func fileSiteIn(localized bool, change func(*forms.Config)) func(cfg *pannier.Co
 }
 
 // jobFields are a job application: a name, a required CV (PDF or DOCX, at
-// most 1,000 bytes here) and up to two photos.
+// most 1 MB) and up to two photos.
 func jobFields() []any {
 	return []any{
 		map[string]any{"_type": "form_text", "_key": "k-name", "name": "name", "label": "Name", "required": true},
-		map[string]any{"_type": "form_file", "_key": "k-cv", "name": "cv", "label": "CV", "required": true, "accept": []any{"pdf", "docx"}, "max_size": 1000},
+		map[string]any{"_type": "form_file", "_key": "k-cv", "name": "cv", "label": "CV", "required": true, "accept": []any{"pdf", "docx"}, "max_size_mb": 1},
 		map[string]any{"_type": "form_file", "_key": "k-photos", "name": "photos", "label": "Photos", "accept": []any{"jpeg", "png"}, "max_files": 2},
 	}
 }
@@ -86,7 +86,7 @@ func TestFormFilesAreStoredOnThePrivateDisk(t *testing.T) {
 		AssertJSONPath("fields.1.type", "file").
 		AssertJSONPath("fields.1.accept.1", "docx").
 		AssertJSONPath("fields.1.accept_types", "application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx").
-		AssertJSONPath("fields.1.max_size", float64(1000)).
+		AssertJSONPath("fields.1.max_size", float64(1<<20)).
 		AssertJSONPath("fields.2.max_files", float64(2))
 
 	// Risk: a path in a file name. The file is at submissions/<form>/<uuid>,
@@ -176,10 +176,10 @@ func TestFileLimitsPerFieldSubmissionAndDay(t *testing.T) {
 	}), nil)
 	publishJobs(t, client.WithToken(testkit.Token(t, client, "ada@example.com", "admin")))
 
-	// One byte over max_size, max_files + 1, a JSON body to a required
+	// One byte over the field's megabyte, max_files + 1, a JSON body to a required
 	// file field.
-	submitFiles(client, cvFile("cv.pdf", append(bytes.Clone(pdf), bytes.Repeat([]byte(" "), 1001-len(pdf))...))).
-		AssertUnprocessable().AssertJSONPath("errors.cv.0", "Choose a file of at most 1000 B.")
+	submitFiles(client, cvFile("cv.pdf", append(bytes.Clone(pdf), bytes.Repeat([]byte(" "), 1<<20+1-len(pdf))...))).
+		AssertUnprocessable().AssertJSONPath("errors.cv.0", "Choose a file of at most 1 MB.")
 	jpeg := func(name string) webtest.File {
 		return webtest.File{Field: "photos", Name: name, Content: samples.JPEG()}
 	}

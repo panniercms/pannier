@@ -358,7 +358,7 @@ const it: Catalogue = {
         'Una casella di consenso non è mai spuntata in partenza: i visitatori devono spuntarla da sé.',
     'server.forms.tooManyFileFields': 'Un modulo può avere al massimo {count} campi file.',
     'server.forms.accept': 'Scegli almeno un tipo di file.',
-    'server.forms.maxSize': 'Scegli una dimensione da 1 a {bytes} byte ({max}).',
+    'server.forms.maxSize': 'Scegli una dimensione da 1 a {max} MB.',
     'server.forms.maxFiles': 'Scegli da 1 a {max} file.',
     'server.forms.fileDefault':
         'Un campo file non può avere un valore predefinito: i visitatori scelgono i propri file.',
@@ -2637,6 +2637,16 @@ const it: Catalogue = {
     'submissions.masked': 'Risposta riservata, nascosta. Apri l’invio per leggerla.',
     'submissions.exportCsvSensitive': 'Esporta come CSV, con le risposte riservate',
     'submissions.exportJsonSensitive': 'Esporta come JSON, con le risposte riservate',
+    'submissions.fileCount': {
+        one: '{n} file',
+        many: '{n} di file',
+        other: '{n} file',
+    },
+    'submissions.filesWarning':
+        'Questi file provengono da persone esterne alla vostra organizzazione. Apriteli solo se li aspettate, con software aggiornato.',
+    'submissions.download': 'Scarica',
+    'submissions.downloadFile': 'Scarica {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Tutti gli invii ({n} nuovo)',
         other: 'Tutti gli invii ({n} nuovi)',
@@ -2701,6 +2711,8 @@ const it: Catalogue = {
     },
     'privacy.eraseCannot':
         'Le email già inviate e i webhook già consegnati non si possono riprendere dai destinatari; i webhook ancora in attesa vengono eliminati. Il registro attività conserva chi ha cancellato, quando e la tua nota, mai l’indirizzo.',
+    'privacy.eraseFiles':
+        'Vengono eliminati anche i file inviati con essi. Le copie già scaricate da qualcuno non si possono raggiungere da qui.',
     'privacy.note': 'Motivo',
     'privacy.noteHelp': 'Un numero di ticket, oppure «richiesta via email del 2026-12-09».',
     'privacy.eraseConfirm': 'Cancella',

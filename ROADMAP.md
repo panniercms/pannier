@@ -978,9 +978,14 @@ Done so far:
   directory alone; written to the private forms disk only once they pass, and deleted with
   their submission; the routes' per-form limits and rate limits before the body is read;
   the daily budget; the two download routes with `submission.file_downloaded`;
-  `Event.Files`, `Forms().OpenFile`, the sweep in `pannier:forms prune`, and doctor. Part 2
-  (the admin's screens, `pannier::form`, backups, the ClamAV recipe, the reference app's
-  form) comes next; until then `pannier:backup` warns that it leaves the files out.
+  `Event.Files`, `Forms().OpenFile`, the sweep in `pannier:forms prune`, and doctor.
+- File uploads in forms, part 2 of 2 (phase 4, steps 5–8). The admin's pane lists a
+  submission's files with Download links under a warning, the table's column, exports and
+  Find a person give names and sizes; `pannier::form` draws the file input, asks for a
+  file again after an error, and checks sizes with a small script; emails and webhooks
+  carry names, types and sizes; backups are format 2 with the forms' files and
+  `--no-form-files`; the ClamAV recipe and its hook, and a Job application form, in the
+  reference app.
 
 ## 0.5 (released 2026-12-20)
 

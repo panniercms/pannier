@@ -30,6 +30,7 @@ var All = []laravel.Seeder{
 	{Name: "translated-strings", Run: translatedStrings},
 	{Name: "contact-form", Run: contactForm},
 	{Name: "newsletter-form", Run: newsletterForm},
+	{Name: "job-application-form", Run: jobApplicationForm},
 }
 
 // contactForm adds a contact form, a Contact page that shows it, and two
@@ -139,6 +140,56 @@ func newsletterForm(ctx context.Context) error {
 		"title": "Newsletter", "slug": "newsletter", "_publish": true,
 		"sections": []any{
 			map[string]any{"_type": "text", "body": "The Gazette's best articles, once a month."},
+			map[string]any{"_type": "form", "form": form["id"]},
+		},
+	})
+	return err
+}
+
+// jobApplicationForm adds a job application, whose visitors attach a CV
+// and, if they like, up to three samples of their work, and a Careers page
+// that shows it, in a local environment, once (ADR 0034, phase 4). The
+// files go to the private forms disk; the tests and the browser tests
+// send them.
+func jobApplicationForm(ctx context.Context) error {
+	if config.From(ctx).App.Env != config.Local {
+		return nil
+	}
+	s := content.Pannier.Store()
+	seeder := access.SystemPrincipal("Sample content")
+	existing, err := s.List(ctx, seeder, forms.Name, store.ListOptions{Limit: 1, Draft: true, Filters: []store.Filter{{Path: "slug", Values: []string{"jobs"}}}})
+	if err != nil || existing.Total > 0 {
+		return err
+	}
+	text := func(s string) map[string]any {
+		return map[string]any{"type": "doc", "content": []any{map[string]any{"type": "paragraph", "content": []any{map[string]any{"type": "text", "text": s}}}}}
+	}
+	form, err := s.Create(ctx, seeder, forms.Name, map[string]any{
+		"title": "Job application", "slug": "jobs", "submit_label": "Apply", "_publish": true,
+		"confirmation_message": text("Thank you for applying. We read every application and reply within two weeks."),
+		"notifications":        []any{map[string]any{"to": "jobs@example.com", "subject": "{form}: {name}"}},
+		"fields": []any{
+			map[string]any{"_type": "form_text", "name": "name", "label": "Your name", "required": true, "autocomplete": "name"},
+			map[string]any{"_type": "form_email", "name": "email", "label": "Email", "required": true},
+			map[string]any{"_type": "form_select", "name": "role", "label": "Role", "required": true,
+				"options": []any{map[string]any{"value": "writer", "label": "Staff writer"}, map[string]any{"value": "editor", "label": "Sub-editor"}}},
+			map[string]any{"_type": "form_file", "name": "cv", "label": "CV", "required": true, "accept": []any{"pdf", "docx", "odt"},
+				"help": "Your CV as a document."},
+			map[string]any{"_type": "form_file", "name": "samples", "label": "Samples of your work", "accept": []any{"pdf", "png", "jpeg"},
+				"max_files": 3},
+			map[string]any{"_type": "form_textarea", "name": "message", "label": "Why the Gazette?"},
+			map[string]any{"_type": "form_consent", "name": "privacy", "label": "I agree", "required": true,
+				"text": text("We keep your application and its files for six months, then delete them.")},
+		},
+		"retention_days": 183,
+	})
+	if err != nil {
+		return err
+	}
+	_, err = s.Create(ctx, seeder, content.Pages.Name, map[string]any{
+		"title": "Careers", "slug": "careers", "_publish": true,
+		"sections": []any{
+			map[string]any{"_type": "text", "body": "The Gazette is looking for a staff writer and a sub-editor."},
 			map[string]any{"_type": "form", "form": form["id"]},
 		},
 	})

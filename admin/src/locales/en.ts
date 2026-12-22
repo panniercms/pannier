@@ -1038,6 +1038,15 @@ export const en = {
     'submissions.masked': 'Sensitive answer, hidden. Open the submission to read it.',
     'submissions.exportCsvSensitive': 'Export as CSV, with sensitive answers',
     'submissions.exportJsonSensitive': 'Export as JSON, with sensitive answers',
+    'submissions.fileCount': {
+        one: '{n} file',
+        other: '{n} files',
+    },
+    'submissions.filesWarning':
+        'These files come from people outside your organisation. Open them only if you expect them, with up-to-date software.',
+    'submissions.download': 'Download',
+    'submissions.downloadFile': 'Download {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': { one: 'All submissions ({n} new)', other: 'All submissions ({n} new)' },
     'nav.submissions': 'Submissions',
     'privacy.title': 'Submissions',
@@ -1086,6 +1095,8 @@ export const en = {
     },
     'privacy.eraseCannot':
         'Emails already sent and webhooks already delivered cannot be taken back from their recipients; webhooks still waiting are deleted. The activity log keeps who erased, when and your note, never the address.',
+    'privacy.eraseFiles':
+        'The files sent with them are deleted too. Copies someone already downloaded cannot be reached from here.',
     'privacy.note': 'Why',
     'privacy.noteHelp': 'A ticket number, or “request by email of 2026-12-09”.',
     'privacy.eraseConfirm': 'Erase',

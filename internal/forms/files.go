@@ -84,6 +84,17 @@ func FileTypeNamed(name string) (FileType, bool) {
 	return FileType{}, false
 }
 
+// FileTypeLabel names the allow-list's type of the MIME type mime for a
+// person, such as "PDF", or "" for a type not on it.
+func FileTypeLabel(mime string) string {
+	for _, t := range allowList {
+		if t.MIME == mime {
+			return t.Label
+		}
+	}
+	return ""
+}
+
 // AcceptAttribute is the HTML accept attribute of a file input that takes
 // the types accept names: each MIME type and its extensions, such as
 // "application/pdf,.pdf,image/jpeg,.jpg,.jpeg".

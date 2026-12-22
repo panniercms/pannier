@@ -1044,7 +1044,7 @@ var english = map[string]Forms{
 	"server.forms.consentDefault":      s("A consent box is never ticked to start with: visitors must tick it themselves."),
 	"server.forms.tooManyFileFields":   s("A form may have at most {count} file fields."),
 	"server.forms.accept":              s("Choose at least one type of file."),
-	"server.forms.maxSize":             s("Choose a size from 1 to {bytes} bytes ({max})."),
+	"server.forms.maxSize":             s("Choose a size from 1 to {max} MB."),
 	"server.forms.maxFiles":            s("Choose from 1 to {max} files."),
 	"server.forms.fileDefault":         s("A file field cannot have a default: visitors choose their own files."),
 	"server.forms.fileMissing":         s("This file is not kept: the spam trap caught its submission, or a restore left it out."),

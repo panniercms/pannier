@@ -136,7 +136,7 @@ const (
 	// The file block's: the kinds of file it takes (names of FileTypes),
 	// the largest file in bytes, and how many files.
 	SubAccept   = "accept"
-	SubMaxSize  = "max_size"
+	SubMaxSize  = "max_size_mb"
 	SubMaxFiles = "max_files"
 )
 
@@ -339,8 +339,8 @@ func Blocks() []*schema.Block {
 		{Name: BlockPrefix + TypeFile, Label: "File", Help: "A file to attach, such as a CV. Files come from strangers: they are kept on a private disk and only downloaded, never opened on the server.", Fields: common(
 			schema.Select(SubAccept, FileTypes, schema.Many, schema.Default(slices.Clone(FileTypes)), schema.Label("Types"),
 				schema.Help("The kinds of file visitors may send, judged from each file's content.")),
-			schema.Integer(SubMaxSize, schema.Label("Largest file, in bytes"), schema.Half,
-				schema.Help("Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty.")),
+			schema.Integer(SubMaxSize, schema.Label("Largest file (MB)"), schema.Half,
+				schema.Help("5 MB when empty; at most the site's own limit, 20 MB unless it sets another.")),
 			schema.Integer(SubMaxFiles, schema.Label("Most files"), schema.Half, schema.Help("From 1 to 5; 1 when empty.")),
 		)},
 		{Name: BlockPrefix + TypeMessage, Label: "Text between questions", Help: "A paragraph between questions, with no answer.", Fields: []*schema.Field{

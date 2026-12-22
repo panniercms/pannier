@@ -4078,9 +4078,9 @@
               "null"
             ]
           },
-          "max_size": {
-            "description": "Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty.",
-            "title": "Largest file, in bytes",
+          "max_size_mb": {
+            "description": "5 MB when empty; at most the site's own limit, 20 MB unless it sets another.",
+            "title": "Largest file (MB)",
             "type": [
               "integer",
               "null"
@@ -4118,7 +4118,7 @@
           "error_message",
           "sensitive",
           "accept",
-          "max_size",
+          "max_size_mb",
           "max_files"
         ],
         "title": "File",
@@ -4185,9 +4185,9 @@
               "null"
             ]
           },
-          "max_size": {
-            "description": "Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty.",
-            "title": "Largest file, in bytes",
+          "max_size_mb": {
+            "description": "5 MB when empty; at most the site's own limit, 20 MB unless it sets another.",
+            "title": "Largest file (MB)",
             "type": [
               "integer",
               "null"

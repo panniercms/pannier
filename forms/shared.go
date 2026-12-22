@@ -156,5 +156,7 @@ const (
 	MsgFileCount          = internalforms.MsgFileCount
 	MsgFilesTotal         = internalforms.MsgFilesTotal
 	MsgFileBudget         = internalforms.MsgFileBudget
+	MsgFileHelp           = internalforms.MsgFileHelp
+	MsgFileHelpMany       = internalforms.MsgFileHelpMany
 	MsgFileAgain          = internalforms.MsgFileAgain
 )

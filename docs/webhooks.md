@@ -165,6 +165,10 @@ The OpenAPI document (`/api/v1/openapi.json`) describes every event under `webho
   values**, only when the role may read the form's submissions, and only to an `https://`
   URL. Answers marked **sensitive** in the form are never sent. A body over the size limit
   is sent without them, with `"values_omitted": "too_large"`.
+- A file field's value is its files, each as `{"id", "name", "type", "size", "sha256"}`:
+  never the file, never a link. A receiver that needs the bytes downloads one from
+  `GET /api/v1/submissions/{id}/files/{file}` with a token that may read the form's
+  submissions ([forms.md](forms.md#files)).
 - A message with values is **personal data**: its body is dropped from the delivery log as
   soon as it is delivered (so it cannot be redelivered), and **Find a person → Erase**
   deletes the messages about the erased submissions that are still waiting, and the bodies

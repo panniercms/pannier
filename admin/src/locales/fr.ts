@@ -373,7 +373,7 @@ const fr: Catalogue = {
         'Une case de consentement n’est jamais cochée au départ : les visiteurs doivent la cocher eux-mêmes.',
     'server.forms.tooManyFileFields': 'Un formulaire peut avoir au plus {count} champs de fichier.',
     'server.forms.accept': 'Choisissez au moins un type de fichier.',
-    'server.forms.maxSize': 'Choisissez une taille de 1 à {bytes} octets ({max}).',
+    'server.forms.maxSize': 'Choisissez une taille de 1 à {max} Mo.',
     'server.forms.maxFiles': 'Choisissez de 1 à {max} fichiers.',
     'server.forms.fileDefault':
         'Un champ de fichier ne peut pas avoir de valeur par défaut : les visiteurs choisissent leurs propres fichiers.',
@@ -2687,6 +2687,16 @@ const fr: Catalogue = {
     'submissions.masked': 'Réponse sensible, masquée. Ouvrez la soumission pour la lire.',
     'submissions.exportCsvSensitive': 'Exporter en CSV, avec les réponses sensibles',
     'submissions.exportJsonSensitive': 'Exporter en JSON, avec les réponses sensibles',
+    'submissions.fileCount': {
+        one: '{n} fichier',
+        many: '{n} de fichiers',
+        other: '{n} fichiers',
+    },
+    'submissions.filesWarning':
+        'Ces fichiers viennent de personnes extérieures à votre organisation. Ne les ouvrez que si vous les attendez, avec des logiciels à jour.',
+    'submissions.download': 'Télécharger',
+    'submissions.downloadFile': 'Télécharger {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Toutes les soumissions ({n} nouvelle(s))',
         many: 'Toutes les soumissions ({n} nouvelle(s))',
@@ -2753,6 +2763,8 @@ const fr: Catalogue = {
     },
     'privacy.eraseCannot':
         'Les e-mails déjà envoyés et les webhooks déjà livrés ne peuvent pas être repris à leurs destinataires ; les webhooks encore en attente sont supprimés. Le journal d’activité conserve qui a effacé, quand et votre note, jamais l’adresse.',
+    'privacy.eraseFiles':
+        'Les fichiers envoyés avec elles sont supprimés aussi. Les copies déjà téléchargées ne peuvent pas être atteintes d’ici.',
     'privacy.note': 'Pourquoi',
     'privacy.noteHelp': 'Un numéro de ticket, ou « demande par e-mail du 2026-12-09 ».',
     'privacy.eraseConfirm': 'Effacer',

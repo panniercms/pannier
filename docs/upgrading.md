@@ -231,6 +231,13 @@ Forms: forms.Config{Disk: "private"}, // a disk in config.Filesystems.Disks
 
 Do not share the disk between sites, or between staging and production.
 
+A site that copied `pannier::form` or `pannier::field` into
+`resources/views/vendor/pannier/` keeps its copies, which have no file input: copy them
+again (`laravel vendor:publish pannier form` and `field`) before an editor adds a file
+field, or add the `enctype`, the file input and the files script from Pannier's own.
+Backups are format 2 from 0.6 and hold the forms' files; keep a 0.5 binary's backups,
+which 0.6 restores, but a 0.5 binary cannot restore a backup made by 0.6.
+
 ## Rolling back
 
 Keep the previous binary until you are sure. To go back, stop the site, put the previous

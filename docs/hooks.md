@@ -109,6 +109,8 @@ and operations.
 | `Locale` | for a collection with localized fields, the locale written: the default's code unless the write named another; empty for `?locale=*`, a publish, a delete and a schedule ([localisation.md](localisation.md)). `Changed` then names localized fields with their locale (`title.de`) |
 | `Schedule` | the schedule set or cancelled, for `schedule` and `unschedule` |
 | `File` | the uploaded file of a media `create`, in `BeforeWrite` and `BeforeCommit` |
+| `Form`, `Submission`, `Reason` | for a write to `access.Submissions`: the form (ID, slug, version and, for a create, the visitor's `Locale`), the submission written, and why submissions were deleted ([forms.md](forms.md#hooks-and-events)) |
+| `Files` | the files of a submission being made, in `BeforeWrite` and `BeforeCommit` of a create to `access.Submissions`: each one's field, cleaned name, type, extension, size, SHA-256 and `Open` on its temporary file; nil in `AfterWrite` |
 
 ## Which writes run hooks
 
@@ -400,6 +402,12 @@ pannier.Hook{
 
 The scan holds the transaction; on SQLite, keep scans short or scan in a queued job
 after the upload and delete what fails.
+
+The files visitors send with forms come in `Event.Files`, on `access.Submissions`, before
+any of them reaches the forms disk. [forms.md](forms.md#scanning-files-with-clamav) has
+a complete recipe for ClamAV, which the reference app runs against a fake `clamd` in its
+tests: an infected file is refused on its field, and a scanner that cannot answer keeps
+the submission as spam.
 
 ### A cache purge after publishing
 

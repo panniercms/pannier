@@ -1,8 +1,9 @@
 # Backups
 
-Pannier's data lives in two places: the database (SQLite in the data directory, or
-PostgreSQL) and the media disk (`storage/app/public/media/` by default, or a bucket).
-`pannier:backup` copies both into one archive while Pannier keeps running, and
+Pannier's data lives in the database (SQLite in the data directory, or PostgreSQL), the
+media disk (`storage/app/public/media/` by default, or a bucket) and, on a site with forms,
+the forms disk that keeps the files visitors send (`storage/app/private/submissions/` by
+default). `pannier:backup` copies all three into one archive while Pannier keeps running, and
 `pannier:restore` puts an archive back after checking that this build can read it and
 that nothing is running. The design is in
 [ADR 0027](adr/0027-backup-and-restore.md).
@@ -21,15 +22,28 @@ Wrote storage/backups/pannier-backup-20261208T101500Z.tar.gz: 412 record(s) in 5
 ```
 
 The archive is a gzipped tar file, written with mode 0600: it holds password and token
-hashes, drafts and every version, so treat it like the database itself.
+hashes, drafts and every version, so treat it like the database itself. On a site with
+forms it also holds **personal data from people outside your organisation**: their answers
+and the files they sent, such as CVs and ID documents. Keep archives encrypted at rest
+(`--output=- | gpg …`, or a bucket with encryption), only as long as you need them, and
+where only the people who may read submissions can reach them. The backup says so when it
+holds such files. An erasure made after a backup is applied again when it is restored
+(below), but the archive itself still holds the data until it is deleted.
 
 ```
 pannier-backup-20261208T101500Z.tar.gz
   manifest.json            what made the backup and what it holds
   database/pannier.sqlite   or database/pannier.pgdump (pg_dump's custom format)
   media/0193….jpg …        the media disk's files, without media/variants/
+  submissions/<form>/<file> the files visitors sent with forms, from the forms disk
   SHA256SUMS               a SHA-256 of every file above
 ```
+
+The archive's format is 2 since the forms' files were added; this Pannier still restores
+format 1 archives, and an older Pannier refuses a format 2 archive by its number, before it
+reads anything else. A form's file is written to the archive under its path,
+`submissions/<form id>/<file id>`, two UUIDs; the name the visitor gave it is in the
+database only, and never in what the backup prints.
 
 | Flag | What it does |
 | --- | --- |
@@ -38,6 +52,7 @@ pannier-backup-20261208T101500Z.tar.gz
 | `--disk <name>` | Write to a Laravel Go storage disk instead, such as an off-site bucket. `--output` is then a path on that disk. |
 | `--keep <n>` | After a successful backup, delete all but the newest `n` backups in the same directory or disk path. Only files named `pannier-backup-<time>.tar.gz` are counted. |
 | `--no-media` | Leave the media files out, for a bucket that keeps versions of its own. The manifest says so, and a restore of it leaves the files on the disk alone. |
+| `--no-form-files` | Leave out the files visitors sent with forms, for a forms disk backed up on its own. The manifest says so; after a restore of it, a download of a file the disk lacks says the file is not kept. |
 
 On SQLite the database is copied with `VACUUM INTO`, which writes a consistent,
 compacted copy while the server keeps reading and writing, then checked with
@@ -137,6 +152,9 @@ file, not standard input. Before it changes anything, it refuses, with the reaso
   Pannier or application, and there is no override; upgrade first;
 - the backup was made with a newer Pannier (a development build's version is not
   compared; it warns instead);
+- the archive holds files sent with forms that its manifest does not list, or a file
+  anywhere but `submissions/<form id>/<file id>` (two UUIDs: nothing an archive names can
+  write elsewhere), or this site has no forms collection to restore them to;
 - a Pannier process is running, on this host or another:
   `Pannier is running on web-1 (serve, PID 412, seen 12 s ago). Stop it first.`;
 - a file does not match `SHA256SUMS`, or the archive is not a Pannier backup.
@@ -145,9 +163,10 @@ Then it shows the backup's date, version, record counts and media files and asks
 confirmation; `--yes` skips the question (without it, a run with no terminal changes
 nothing).
 
-It writes the media files first and the database last, so a failure part-way leaves the
-old database with a few extra files at worst. Files on the disk that the backup lacks
-are left alone.
+It writes the media files and the forms' files first and the database last, so a failure
+part-way leaves the old database with a few extra files at worst. Files on the disks that
+the backup lacks are left alone; `pannier:forms prune` deletes a form's file that no
+submission names once it is a day old.
 
 - **SQLite** is swapped atomically. The restored file is written next to the live one
   and checked; the live database is checkpointed so its `-wal` is folded in, moved to
@@ -160,7 +179,7 @@ are left alone.
 Finally it:
 
 - deletes again the form submissions that were erased, deleted or pruned after the
-  backup was made, with their emails and email log rows, from the audit events it saved,
+  backup was made, with their files, emails and email log rows, from the audit events it saved,
   and says how many ([forms.md](forms.md#after-a-restore)): a restore must not bring
   back a person's data that was erased on request. Email log rows found only by address
   cannot be found again and go with the log's 30-day retention;

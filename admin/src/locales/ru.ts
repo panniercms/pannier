@@ -355,7 +355,7 @@ const ru: Catalogue = {
     'server.forms.consentDefault': 'Флажок согласия никогда не отмечен заранее: посетители должны отметить его сами.',
     'server.forms.tooManyFileFields': 'В форме может быть не больше {count} полей для файлов.',
     'server.forms.accept': 'Выберите хотя бы один тип файлов.',
-    'server.forms.maxSize': 'Выберите размер от 1 до {bytes} байт ({max}).',
+    'server.forms.maxSize': 'Выберите размер от 1 до {max} МБ.',
     'server.forms.maxFiles': 'Выберите от 1 до {max} файлов.',
     'server.forms.fileDefault': 'У поля для файла не может быть значения по умолчанию: посетители выбирают файлы сами.',
     'server.forms.fileMissing':
@@ -2751,6 +2751,17 @@ const ru: Catalogue = {
     'submissions.masked': 'Конфиденциальный ответ скрыт. Откройте заявку, чтобы прочитать его.',
     'submissions.exportCsvSensitive': 'Экспортировать в CSV с конфиденциальными ответами',
     'submissions.exportJsonSensitive': 'Экспортировать в JSON с конфиденциальными ответами',
+    'submissions.fileCount': {
+        one: '{n} файл',
+        few: '{n} файла',
+        many: '{n} файлов',
+        other: '{n} файла',
+    },
+    'submissions.filesWarning':
+        'Эти файлы прислали люди не из вашей организации. Открывайте их, только если вы их ждёте, и в обновлённых программах.',
+    'submissions.download': 'Скачать',
+    'submissions.downloadFile': 'Скачать {name}',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Все заявки (новых: {n})',
         few: 'Все заявки (новых: {n})',
@@ -2822,6 +2833,8 @@ const ru: Catalogue = {
     },
     'privacy.eraseCannot':
         'Уже отправленные письма и уже доставленные вебхуки нельзя забрать у получателей; ожидающие вебхуки удаляются. В журнале активности остаётся, кто стёр, когда и ваша заметка, но никогда — адрес.',
+    'privacy.eraseFiles':
+        'Файлы, отправленные с ними, тоже удаляются. Копии, которые кто-то уже скачал, отсюда удалить нельзя.',
     'privacy.note': 'Причина',
     'privacy.noteHelp': 'Номер заявки или «запрос по почте от 2026-12-09».',
     'privacy.eraseConfirm': 'Стереть',

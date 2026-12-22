@@ -270,23 +270,54 @@ func withFiles(ctx context.Context, subs []Submission) error {
 	if len(subs) == 0 {
 		return nil
 	}
-	at := make(map[string]int, len(subs))
 	ids := make([]string, 0, len(subs))
 	for i := range subs {
-		at[subs[i].ID] = i
 		ids = append(ids, subs[i].ID)
+	}
+	files, err := SubmissionFilesOf(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for i := range subs {
+		subs[i].Files = files[subs[i].ID]
+	}
+	return nil
+}
+
+// SubmissionFilesOf reads the files of the submissions ids, by submission,
+// in the order they were sent. It checks no permission: the caller has
+// read the submissions themselves.
+func SubmissionFilesOf(ctx context.Context, ids []string) (map[string][]SubmissionFile, error) {
+	out := map[string][]SubmissionFile{}
+	if len(ids) == 0 || !audit.Ready(ctx, SubmissionFilesTable) {
+		return out, nil
 	}
 	for chunk := range slices.Chunk(ids, 500) {
 		var rows []fileRow
 		if err := db.Table(SubmissionFilesTable).WhereIn("submission_id", chunk).Select(fileColumns...).OrderBy("id").GetInto(ctx, &rows); err != nil {
-			return err
+			return nil, err
 		}
 		for _, r := range rows {
-			i := at[r.SubmissionID]
-			subs[i].Files = append(subs[i].Files, r.file())
+			out[r.SubmissionID] = append(out[r.SubmissionID], r.file())
 		}
 	}
-	return nil
+	return out, nil
+}
+
+// FilesOf returns the files sent under the field name, in the order its
+// answer lists them.
+func (s Submission) FilesOf(name string) []SubmissionFile {
+	ids, _ := s.Data[name].([]any)
+	var out []SubmissionFile
+	for _, v := range ids {
+		id, _ := v.(string)
+		for _, f := range s.Files {
+			if f.ID == id && f.Field == name {
+				out = append(out, f)
+			}
+		}
+	}
+	return out
 }
 
 // SubmissionFileFor returns a file of a submission, for p, who needs read
@@ -494,4 +525,15 @@ func (s *Store) SweepSubmissionFiles(ctx context.Context, now time.Time) (int, e
 		return deleted, err
 	}
 	return deleted, nil
+}
+
+// FilesText writes files as text for an email, an export or a table:
+// each one's name and size, such as "cv.pdf (120 KB), photo.jpg (2 MB)".
+// It never holds a file's bytes or a link to it.
+func FilesText(files []SubmissionFile) string {
+	parts := make([]string, 0, len(files))
+	for _, f := range files {
+		parts = append(parts, f.Name+" ("+forms.FormatSize(f.Size)+")")
+	}
+	return strings.Join(parts, ", ")
 }

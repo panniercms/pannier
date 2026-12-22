@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"html/template"
+	"slices"
 	"strings"
 
 	"go.laravel.com/validation"
@@ -54,6 +55,24 @@ func (f *Form) CaptchaID() string { return f.FieldID(internalforms.CaptchaKey) }
 // CaptchaScript is the address of Pannier's captcha script, which draws a
 // built-in provider's widget.
 func (f *Form) CaptchaScript() string { return f.view.Script }
+
+// FilesScript is the address of Pannier's script that checks the size and
+// number of files before a form with a file field is sent (ADR 0034,
+// phase 4). The form works without it: the server checks them again.
+func (f *Form) FilesScript() string { return f.view.FilesScript }
+
+// MaxUpload is how many bytes of files the form takes in all: its file
+// fields' limits together, capped at forms.Config.MaxUpload.
+func (f *Form) MaxUpload() int64 {
+	n, _ := f.UploadLimit(f.view.MaxFileSize, f.view.MaxUpload)
+	return n
+}
+
+// FilesTooLarge is the message the files script shows when the files
+// chosen are larger than MaxUpload together.
+func (f *Form) FilesTooLarge() string {
+	return f.Text(MsgFilesTotal, "size", internalforms.FormatSize(f.MaxUpload()))
+}
 
 // CaptchaInvisible says the captcha draws no box (reCAPTCHA v3): the view
 // says the form checks when it is sent.
@@ -176,7 +195,7 @@ func (f Control) Limit() string {
 // error when there is one.
 func (f Control) Describedby(hasError bool) string {
 	var ids []string
-	if f.Help != "" || f.Limit() != "" {
+	if f.Help != "" || f.Limit() != "" || f.IsFile() {
 		ids = append(ids, f.HelpID)
 	}
 	if hasError {
@@ -185,14 +204,55 @@ func (f Control) Describedby(hasError bool) string {
 	return strings.Join(ids, " ")
 }
 
-// IsChoice, IsBox, IsLong, IsText and IsMessage pick the markup of a field.
+// FileMaxSize is the largest file a file field takes: its own limit, at
+// most forms.Config.MaxFileSize.
+func (f Control) FileMaxSize() int64 {
+	if m := f.form.view.MaxFileSize; m > 0 && m < f.MaxSize {
+		return m
+	}
+	return f.MaxSize
+}
+
+// FileHelp is the sentence under a file input that names the types it
+// takes and their size, such as "PDF, DOCX, at most 5 MB.", or for more
+// than one file "Up to 3 files: JPEG, PNG, at most 5 MB each."
+func (f Control) FileHelp() string {
+	types, size := internalforms.FileLabels(f.Accept), internalforms.FormatSize(f.FileMaxSize())
+	if f.MaxFiles > 1 {
+		return f.Text(MsgFileHelpMany, "count", f.MaxFiles, "types", types, "size", size)
+	}
+	return f.Text(MsgFileHelp, "types", types, "size", size)
+}
+
+// FileTooLarge and FileTooMany are the messages the files script shows for
+// a file over FileMaxSize and for more files than the field takes.
+func (f Control) FileTooLarge() string {
+	return f.Text(MsgFileSize, "size", internalforms.FormatSize(f.FileMaxSize()))
+}
+
+// FileTooMany: see FileTooLarge.
+func (f Control) FileTooMany() string { return f.Text(MsgFileCount, "count", f.MaxFiles) }
+
+// ChosenBefore reports whether the visitor had chosen a file for this field
+// in a submit that came back with errors, which flash names: the ids of
+// the file inputs that held files, as pannier::form reads them from the
+// session's "pannier_form_files". A browser cannot put a file back in an
+// input, so the view asks for it again.
+func (f Control) ChosenBefore(flash string) bool {
+	return f.IsFile() && f.ID != "" && slices.Contains(strings.Fields(flash), f.ID)
+}
+
+// IsChoice, IsBox, IsLong, IsText and IsMessage pick the markup of a field,
+// with IsFile, which Field gives.
 func (f Control) IsChoice() bool { return f.Type == TypeSelect }
 func (f Control) IsBox() bool {
 	return f.Type == TypeCheckbox || f.Type == TypeConsent
 }
 func (f Control) IsLong() bool    { return f.Type == TypeTextarea }
 func (f Control) IsMessage() bool { return f.Type == TypeMessage }
-func (f Control) IsText() bool    { return !f.IsChoice() && !f.IsBox() && !f.IsLong() && !f.IsMessage() }
+func (f Control) IsText() bool {
+	return !f.IsChoice() && !f.IsBox() && !f.IsLong() && !f.IsMessage() && !f.IsFile()
+}
 
 // Shown is a choice's display: dropdown, radio or checkboxes.
 func (f Control) Shown() string { return f.Display }

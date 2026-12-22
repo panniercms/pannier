@@ -101,6 +101,10 @@
         .pannier-captcha-widget { min-height: 65px; }
         .pannier-captcha-status { color: #b3261e; font-weight: 600; margin: 0.375rem 0 0; }
         .pannier-captcha-status:empty { margin: 0; }
+        /* Files (ADR 0034, phase 4): the files script's status line takes no room until it has something to say, and stays in the accessibility tree. */
+        .pannier-files-status { color: #b3261e; font-weight: 600; margin: 0; }
+        .pannier-files-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .pannier-field-file input[type="file"] { font: inherit; }
     </style>
 </head>
 <body{{with .Settings.brand_colour}} style="--accent: {{.}}"{{end}}>

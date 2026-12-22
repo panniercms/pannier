@@ -4,7 +4,9 @@
      the input with for, aria-describedby and aria-invalid. What the
      visitor typed comes back only into the form they sent, the one whose
      error bag holds the errors, not into another form, or another copy of
-     the same form, with a field of the same name. */ -}}
+     the same form, with a field of the same name. A browser cannot put a
+     file back in a file input, so after an error a file field that held
+     files asks for them again. */ -}}
 {{- $f := .Field -}}
 {{- if $f.IsMessage}}
 <div class="pannier-form-message">{{$f.TextHTML}}</div>
@@ -27,6 +29,13 @@
     </div>
     {{- end}}
   </fieldset>
+{{- else if $f.IsFile}}
+  {{- $again := and (not $err) ($f.ChosenBefore (print (session "pannier_form_files"))) -}}
+  <label for="{{$f.ID}}">{{$f.Label}}{{if $f.Required}} <span class="pannier-required">({{$req}})</span>{{end}}</label>
+  <p class="pannier-help" id="{{$f.HelpID}}">{{with $f.Help}}{{.}} {{end}}{{$f.FileHelp}}</p>
+  {{- with $err}}<p class="pannier-error" id="{{$f.ErrorID}}">{{.}}</p>{{end}}
+  {{- if $again}}<p class="pannier-error pannier-again" id="{{$f.ID}}-again">{{$f.Text "fileAgain"}}</p>{{end}}
+  <input type="file" id="{{$f.ID}}" name="{{$f.Name}}" accept="{{$f.AcceptTypes}}"{{if gt $f.MaxFiles 1}} multiple{{end}} data-max-size="{{$f.FileMaxSize}}" data-max-files="{{$f.MaxFiles}}" data-too-large="{{$f.FileTooLarge}}" data-too-many="{{$f.FileTooMany}}"{{if $f.Required}} required{{end}} aria-describedby="{{$described}}{{if $again}} {{$f.ID}}-again{{end}}"{{if $err}} aria-invalid="true"{{end}}{{if .First}} autofocus{{end}}>
 {{- else if $f.IsBox}}
   {{- with $f.TextHTML}}<div class="pannier-help" id="{{$f.HelpID}}">{{.}}</div>{{end}}
   {{- with $err}}<p class="pannier-error" id="{{$f.ErrorID}}">{{.}}</p>{{end}}

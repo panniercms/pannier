@@ -87,9 +87,16 @@ func firstOf(s []string) string {
 // page with one copy reads as before copies were counted.
 func (g *Pannier) viewForm(d *forms.Definition, instance int) *forms.Form {
 	key := formKey(d.Slug, instance)
+	action := g.formsCfg.Path + "/" + url.PathEscape(d.Slug)
+	if d.Locale != "" && d.Locale != g.Registry().DefaultLocale() {
+		// The language is in the address too, for the messages given
+		// before the body (and its _locale) is read: the rate limit's and
+		// the files' total.
+		action += "?locale=" + url.QueryEscape(d.Locale)
+	}
 	f := &forms.Form{
 		Definition:  *d,
-		Action:      g.formsCfg.Path + "/" + url.PathEscape(d.Slug),
+		Action:      action,
 		Bag:         formBagPrefix + key,
 		Anchor:      formBagPrefix + key,
 		Instance:    instance,
@@ -108,6 +115,10 @@ func (g *Pannier) viewForm(d *forms.Definition, instance int) *forms.Form {
 		Messages: g.formMessages(),
 		Chain:    g.Registry().Chain(d.Locale, true),
 		Script:   g.captchaScriptPath(),
+
+		FilesScript: g.filesScriptPath(),
+		MaxFileSize: g.formsCfg.MaxFileSize,
+		MaxUpload:   g.formsCfg.MaxUpload,
 	})
 	return f
 }
@@ -441,7 +452,12 @@ func (g *Pannier) submitWeb(r *web.Request) *web.Response {
 		}
 		// No fragment: a browser skips autofocus when the address names
 		// an element, and the first field with an error has it.
-		return web.Redirect(back).WithErrors(&web.InputError{Fields: fields, Bag: bag}).WithInput()
+		res := web.Redirect(back).WithErrors(&web.InputError{Fields: fields, Bag: bag}).WithInput()
+		if chosen := chosenFiles(bag, input); chosen != "" {
+			// The old input cannot hold files: the form asks for them again.
+			res = res.With(formFilesKey, chosen)
+		}
+		return res
 	}
 	if c := out.form.Confirmation; c.Type == internalforms.ConfirmRedirect && c.URL != "" {
 		return web.Redirect(c.URL)
@@ -451,6 +467,24 @@ func (g *Pannier) submitWeb(r *web.Request) *web.Response {
 		instance = postedKey(out.form.Slug, input)
 	}
 	return web.Redirect(back).With(formSentKey, instance)
+}
+
+// formFilesKey is the session's flash of the file inputs that held files
+// in a submit that came back with errors: their ids, separated by spaces,
+// which pannier::form reads with Control.ChosenBefore.
+const formFilesKey = "pannier_form_files"
+
+// chosenFiles is the flash of formFilesKey for a submit of the copy of a
+// form whose error bag is bag: the ids of the inputs that sent files.
+func chosenFiles(bag string, input map[string]any) string {
+	_, files := uploadsOf(input)
+	var ids []string
+	for _, f := range files {
+		if id := bag + "-" + f.Field; !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	return strings.Join(ids, " ")
 }
 
 // formSentKey is the session's flash of a form just sent, by its Key (its

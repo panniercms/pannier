@@ -236,8 +236,21 @@ func (h *Handlers) submissionsPage(r *web.Request) *web.Response {
 		}
 		values := map[string]string{}
 		masked := []string{}
+		files := map[string]fileCell{}
 		for _, c := range cols {
 			if v, ok := sub.Data[c.Name]; ok {
+				if c.Type == forms.TypeFile {
+					// A file column shows the file's name, or how many; a
+					// sensitive one only how many.
+					if list := sub.FilesOf(c.Name); len(list) > 0 {
+						cell := fileCell{Count: len(list)}
+						if len(list) == 1 && !c.Sensitive {
+							cell.Name = list[0].Name
+						}
+						files[c.Name] = cell
+					}
+					continue
+				}
 				if c.Sensitive {
 					// Never sent to the table: shown only when opened.
 					if !forms.Empty(v) {
@@ -250,6 +263,7 @@ func (h *Handlers) submissionsPage(r *web.Request) *web.Response {
 		}
 		rows = append(rows, map[string]any{
 			"id": sub.ID, "status": sub.Status, "locale": sub.Locale, "createdAt": sub.CreatedAt, "values": values, "masked": masked,
+			"files": files,
 		})
 	}
 	counts, err := h.Store.CountSubmissions(r, []string{formID})
@@ -285,6 +299,41 @@ func (h *Handlers) submissionsPage(r *web.Request) *web.Response {
 	return inertia.Render("Submissions", props)
 }
 
+// fileCell is a file column's cell in the table: how many files, and the
+// name when there is one and the field is not sensitive.
+type fileCell struct {
+	Count int    `json:"count"`
+	Name  string `json:"name,omitempty"`
+}
+
+// paneFile is a file in the pane: what it is, and the address of its
+// download, an attachment (ADR 0034, phase 4). The admin never shows it.
+type paneFile struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Type     string `json:"type"`
+	TypeName string `json:"typeName"`
+	Size     int64  `json:"size"`
+	Href     string `json:"href"`
+}
+
+// paneFiles lists the files of sub sent under the field name.
+func (h *Handlers) paneFiles(sub store.Submission, name string) []paneFile {
+	list := sub.FilesOf(name)
+	out := make([]paneFile, 0, len(list))
+	for _, f := range list {
+		out = append(out, h.paneFile(sub.ID, f))
+	}
+	return out
+}
+
+func (h *Handlers) paneFile(submission string, f store.SubmissionFile) paneFile {
+	return paneFile{
+		ID: f.ID, Name: f.Name, Type: f.Type, TypeName: forms.FileTypeLabel(f.Type), Size: f.Size,
+		Href: h.Path + "/submissions/" + url.PathEscape(submission) + "/files/" + url.PathEscape(f.ID),
+	}
+}
+
 // submissionDetail is one submission for the pane: each answer under the
 // label it was asked with, the answers to fields since removed, its
 // details and its emails.
@@ -310,7 +359,10 @@ func (h *Handlers) submissionDetail(r *web.Request, formID, id string, current *
 		asked[f.Name] = true
 		v, ok := sub.Data[f.Name]
 		item := map[string]any{"name": f.Name, "label": cmp.Or(f.Label, f.Name), "type": f.Type, "value": "", "sensitive": f.Sensitive}
-		if ok {
+		switch {
+		case f.IsFile():
+			item["files"] = h.paneFiles(sub, f.Name)
+		case ok:
 			item["value"] = answer(d, f.Name, v, yes, no)
 		}
 		if f.Type == forms.TypeConsent {
@@ -322,9 +374,14 @@ func (h *Handlers) submissionDetail(r *web.Request, formID, id string, current *
 	}
 	removed := []map[string]any{}
 	for _, name := range slices.Sorted(mapsKeys(sub.Data)) {
-		if !asked[name] {
-			removed = append(removed, map[string]any{"name": name, "value": forms.Display(sub.Data[name], yes, no)})
+		if asked[name] {
+			continue
 		}
+		if files := h.paneFiles(sub, name); len(files) > 0 {
+			removed = append(removed, map[string]any{"name": name, "value": "", "files": files})
+			continue
+		}
+		removed = append(removed, map[string]any{"name": name, "value": forms.Display(sub.Data[name], yes, no)})
 	}
 	mails, err := h.Store.SubmissionMails(r, sub.ID)
 	if err != nil {
@@ -521,6 +578,8 @@ func (h *Handlers) exportSubmissions(r *web.Request) *web.Response {
 						}
 					}
 					s.Data = data
+					// A sensitive file field's files go with its answer.
+					s.Files = slices.DeleteFunc(slices.Clone(s.Files), func(f store.SubmissionFile) bool { return hidden[f.Field] })
 				}
 				b, err := json.Marshal(s)
 				if err != nil {
@@ -547,7 +606,13 @@ func (h *Handlers) exportSubmissions(r *web.Request) *web.Response {
 				for _, c := range cols {
 					text := ""
 					if v, ok := s.Data[c.Name]; ok {
-						text = answer(d, c.Name, v, yes, no)
+						if c.Type == forms.TypeFile {
+							// Names and sizes, never the files; a name may
+							// start with =, which Cell defuses.
+							text = store.FilesText(s.FilesOf(c.Name))
+						} else {
+							text = answer(d, c.Name, v, yes, no)
+						}
 					}
 					row = append(row, forms.Cell(text))
 				}

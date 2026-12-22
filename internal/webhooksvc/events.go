@@ -323,6 +323,12 @@ func (svc *Service) renderSubmission(ctx context.Context, w webhooks.Webhook, e 
 				if f.Sensitive {
 					continue
 				}
+				if f.IsFile() {
+					if _, ok := sub.Data[f.Name]; ok {
+						values[f.Name] = webhookFiles(sub.FilesOf(f.Name))
+					}
+					continue
+				}
 				if v, ok := sub.Data[f.Name]; ok {
 					values[f.Name] = v
 				}
@@ -530,4 +536,24 @@ func (svc *Service) renderRelease(ctx context.Context, w webhooks.Webhook, e web
 	env.Data = &rd
 	body, err := json.Marshal(env)
 	return body, err == nil, err
+}
+
+// webhookFile is a file a visitor sent, as submission.created's values
+// give it (ADR 0034, phase 4): what it is, never its bytes or a link. A
+// receiver that needs the bytes downloads it from the REST API with a
+// token.
+type webhookFile struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+func webhookFiles(files []store.SubmissionFile) []webhookFile {
+	out := make([]webhookFile, 0, len(files))
+	for _, f := range files {
+		out = append(out, webhookFile{ID: f.ID, Name: f.Name, Type: f.Type, Size: f.Size, SHA256: f.SHA256})
+	}
+	return out
 }

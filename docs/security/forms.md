@@ -15,6 +15,37 @@ protects them, and what an operator must set up.
   validation: kinds, limits, options, required; unknown keys are refused; the body is at
   most 64 KiB.
 
+## Files
+
+A file field ([forms.md](../forms.md#files), ADR 0034 phase 4) is the one place a stranger
+puts bytes on the server's disk.
+
+- **Judged from the bytes** against an allow-list (PDF, PNG, JPEG, WebP, plain text,
+  DOCX, ODT); the name's extension must agree, and Unicode format characters are removed
+  from it, so a renamed executable or `cv\u202Efdp.exe` is refused. DOCX and ODT are judged
+  by their ZIP directory alone: nothing is unpacked, a ZIP bomb is refused by its declared
+  sizes, macros and ActiveX are refused.
+- **Nothing is opened on the server**: no image decoder, no document parser, no thumbnail.
+  Core does not scan for malware; the ClamAV recipe in forms.md does, in a `BeforeWrite`
+  hook, before a file reaches the disk.
+- **Limits before the body is read**: each form's own byte and file limits, the rate
+  limits, and a daily byte budget per form; a form without a file field takes no file.
+- **A private disk**, refused at start-up when it could be public. Paths are
+  `submissions/<form id>/<file id>`, without the visitor's name or an extension. Each site
+  and environment needs its own disk: the daily sweep removes files its database does not
+  name.
+- **Downloads only**, as attachments with the type judged on arrival, `nosniff`, a sandbox
+  CSP, `no-store` and same-origin CORP, after a check of `read` on the form's submissions,
+  and recorded. The admin never shows a visitor's file: no preview, no `<img>`, no object
+  URL. The submission's pane warns that the files come from outside the organisation.
+- **Never copied elsewhere**: emails and webhooks carry a file's name, type and size (and
+  a webhook its ID and SHA-256) where answers are allowed, never the file or a link;
+  sensitive file fields are left out of both, and their names out of the table.
+- **They go with their submission**: deleted by hand, with the form, by retention, as
+  spam, by an erasure and when a restore deletes again what was deleted after the backup.
+- **Backups hold them** (format 2), under their paths only: an archive that names a file
+  anywhere else under `submissions/` is refused. `--no-form-files` leaves them out.
+
 ## Floods and spam
 
 - Rate limits per IP address and form (5 a minute, 30 an hour), per form (300 an hour) and
@@ -64,7 +95,8 @@ protects them, and what an operator must set up.
   list, view and export is recorded.
 - The admin shows answers as text and never makes their links clickable; the CSV export
   defuses formulas.
-- Backups hold submissions like any table: encrypt them at rest ([backups.md](../backups.md)).
+- Backups hold submissions like any table, and the files sent with them: encrypt them at
+  rest ([backups.md](../backups.md)).
 - Sensitive fields are masked in the table (the page never receives the value) and left
   out of exports unless chosen.
 - **Find a person** looks an address up only in the forms the reader may read; the

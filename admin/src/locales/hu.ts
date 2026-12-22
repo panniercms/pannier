@@ -362,7 +362,7 @@ const hu: Catalogue = {
         'A hozzájárulási jelölőnégyzet sosincs előre bejelölve: a látogatóknak maguknak kell bejelölniük.',
     'server.forms.tooManyFileFields': 'Egy űrlapnak legfeljebb {count} fájlmezője lehet.',
     'server.forms.accept': 'Válasszon legalább egy fájltípust.',
-    'server.forms.maxSize': 'Válasszon 1 és {bytes} bájt közötti méretet ({max}).',
+    'server.forms.maxSize': 'Válasszon 1 és {max} MB közötti méretet.',
     'server.forms.maxFiles': 'Válasszon 1 és {max} közötti fájlszámot.',
     'server.forms.fileDefault': 'Egy fájlmezőnek nem lehet alapértéke: a látogatók maguk választják ki a fájljaikat.',
     'server.forms.fileMissing':
@@ -2532,6 +2532,15 @@ const hu: Catalogue = {
     'submissions.masked': 'Bizalmas válasz, elrejtve. Az elolvasásához nyissa meg a beküldést.',
     'submissions.exportCsvSensitive': 'Exportálás CSV-be, a bizalmas válaszokkal',
     'submissions.exportJsonSensitive': 'Exportálás JSON-ba, a bizalmas válaszokkal',
+    'submissions.fileCount': {
+        one: '{n} fájl',
+        other: '{n} fájl',
+    },
+    'submissions.filesWarning':
+        'Ezek a fájlok a szervezetén kívüli személyektől származnak. Csak akkor nyissa meg őket, ha várja őket, és naprakész szoftverrel.',
+    'submissions.download': 'Letöltés',
+    'submissions.downloadFile': '{name} letöltése',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Összes beküldés ({n} új)',
         other: 'Összes beküldés ({n} új)',
@@ -2590,6 +2599,7 @@ const hu: Catalogue = {
     },
     'privacy.eraseCannot':
         'A már elküldött e-maileket és a már kézbesített webhookokat nem lehet visszavenni a címzettektől; a még várakozó webhookok törlődnek. A tevékenységnapló megőrzi, ki és mikor törölt, valamint az Ön megjegyzését, de a címet soha.',
+    'privacy.eraseFiles': 'A velük küldött fájlok is törlődnek. A már letöltött másolatok innen nem érhetők el.',
     'privacy.note': 'Indoklás',
     'privacy.noteHelp': 'Egy jegyszám, vagy „e-mailes kérés, 2026-12-09”.',
     'privacy.eraseConfirm': 'Törlés',

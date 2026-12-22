@@ -213,7 +213,7 @@ func (g *Pannier) submissionEmail(ctx context.Context, d *internalforms.Definiti
 			values[f.Name] = "" // Sensitive answers are never emailed.
 			continue
 		}
-		values[f.Name] = internalforms.Line(answerText(f, sub.Data[f.Name], yes, no, w))
+		values[f.Name] = internalforms.Line(submissionAnswer(f, sub, yes, no, w))
 	}
 	subject := w("server.email.submission.subject", "form", d.Title)
 	if rule.Subject != "" {
@@ -247,10 +247,21 @@ func emailAnswers(d *internalforms.Definition, sub store.Submission, w func(stri
 		if f.Sensitive {
 			continue
 		}
-		v := answerText(f, sub.Data[f.Name], yes, no, w)
+		v := submissionAnswer(f, sub, yes, no, w)
 		out = append(out, forms.Answer{Label: cmp.Or(f.Label, f.Name), Value: cmp.Or(v, empty)})
 	}
 	return out
+}
+
+// submissionAnswer writes a submission's answer to f as text: a file
+// field's files by name and size (ADR 0034, phase 4), never the files
+// themselves, which the admin's link in the email reaches; any other
+// field as answerText does.
+func submissionAnswer(f internalforms.Field, sub store.Submission, yes, no string, w func(string, ...any) string) string {
+	if f.IsFile() {
+		return store.FilesText(sub.FilesOf(f.Name))
+	}
+	return answerText(f, sub.Data[f.Name], yes, no, w)
 }
 
 // answerText writes a stored answer as text: an option's label, yes or

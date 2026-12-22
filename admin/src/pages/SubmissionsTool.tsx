@@ -3,6 +3,7 @@ import { ChevronRight, Download, Inbox, Search, Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 
 import Studio from '@/components/Studio';
+import { FilesWarning, SubmissionFiles, type SubmissionFile } from '@/components/SubmissionFiles';
 import { formatDate } from '@/lib/format';
 import { formatNumber, t } from '@/lib/i18n';
 import { xsrfToken } from '@/lib/media';
@@ -41,6 +42,7 @@ interface Match {
     createdAt: string;
     href: string;
     canErase: boolean;
+    files: SubmissionFile[];
 }
 
 interface Found {
@@ -196,6 +198,7 @@ export default function SubmissionsTool({ forms, can }: Props) {
     const toggle = (id: string, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
     const chosenMatches = found ? [...found.exact, ...found.text].filter((m) => chosen.includes(m.id)) : [];
     const blocked = chosenMatches.filter((m) => !m.canErase);
+    const chosenHaveFiles = chosenMatches.some((m) => m.files.length > 0);
     const nothing = chosen.length === 0 && (found?.mailLog ?? 0) === 0;
 
     return (
@@ -314,6 +317,7 @@ export default function SubmissionsTool({ forms, can }: Props) {
                             <h3 ref={results} tabIndex={-1} className="text-[13px] font-semibold outline-none">
                                 {t('privacy.results', { email: found.email })}
                             </h3>
+                            {[...found.exact, ...found.text].some((m) => m.files.length > 0) && <FilesWarning />}
                             <MatchList
                                 title={t('privacy.exact', { count: found.exact.length })}
                                 empty={t('privacy.exactNone')}
@@ -373,6 +377,7 @@ export default function SubmissionsTool({ forms, can }: Props) {
                                 log: formatNumber(found?.mailLog ?? 0),
                             })}
                         </p>
+                        {chosenHaveFiles && <p className="text-[13px] text-muted">{t('privacy.eraseFiles')}</p>}
                         <p className="text-[13px] text-muted">{t('privacy.eraseCannot')}</p>
                         <Field
                             id={`${ids}-note`}
@@ -447,6 +452,11 @@ function MatchList({
                             <Link href={m.href} className="text-accent-text hover:underline">
                                 {t('privacy.open')}
                             </Link>
+                            {m.files.length > 0 && (
+                                <div className="w-full ps-7">
+                                    <SubmissionFiles files={m.files} />
+                                </div>
+                            )}
                         </li>
                     ))}
                 </ul>

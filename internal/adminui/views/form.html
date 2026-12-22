@@ -7,7 +7,9 @@
      errors and confirmation are its own (see .Key and .Instance).
      A form that asks for a captcha draws it with pannier::captcha, which
      needs JavaScript; the provider's script loads only here, while the
-     form is shown.
+     form is shown. A form with a file field posts multipart/form-data, and
+     loads Pannier's files script, which checks the files' number and size
+     before the form is sent; without it the server's message arrives.
      It uses no CSS framework, only pannier-form class names. Copy it to
      resources/views/vendor/pannier/form.html to change the markup. */ -}}
 {{- $f := . -}}
@@ -24,7 +26,7 @@
 {{- else}}
   {{- $errs := errors .Bag}}
   {{- $first := $f.FirstError $errs}}
-  <form class="pannier-form-body" method="post" action="{{.Action}}" novalidate>
+  <form class="pannier-form-body" method="post" action="{{.Action}}"{{if .HasFiles}} enctype="multipart/form-data" data-pannier-files data-max-upload="{{.MaxUpload}}" data-too-large="{{.FilesTooLarge}}"{{end}} novalidate>
     {{csrfField}}
     <input type="hidden" name="_form" value="{{.Bag}}">
     <input type="hidden" name="_locale" value="{{.Locale}}">
@@ -52,6 +54,10 @@
     {{- end}}
     {{- if .Captcha}}
     {{template "pannier::captcha" (dict "Form" $f "First" (eq $first "_captcha"))}}
+    {{- end}}
+    {{- if .HasFiles}}
+    <p class="pannier-files-status" role="status"></p>
+    <script src="{{.FilesScript}}" defer></script>
     {{- end}}
     <button type="submit" class="pannier-form-submit">{{.Button}}</button>
   </form>

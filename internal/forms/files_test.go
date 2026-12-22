@@ -288,7 +288,7 @@ func fileForm(fields ...map[string]any) *forms.Definition {
 
 func TestValidateWithFilesChecksRequiredCountSizeAndType(t *testing.T) {
 	d := fileForm(
-		map[string]any{"_type": "form_file", "name": "cv", "label": "CV", "required": true, "accept": []any{"pdf", "docx"}, "max_size": 1000},
+		map[string]any{"_type": "form_file", "name": "cv", "label": "CV", "required": true, "accept": []any{"pdf", "docx"}, "max_size_mb": 1},
 		map[string]any{"_type": "form_file", "name": "photos", "label": "Photos", "accept": []any{"jpeg", "png"}, "max_files": 2},
 	)
 	c := forms.Check{Messages: forms.DefaultMessages, Chain: []string{"en"}, Now: time.Now()}
@@ -307,9 +307,9 @@ func TestValidateWithFilesChecksRequiredCountSizeAndType(t *testing.T) {
 	want(errorsOf(map[string]any{"name": "Ada"}), "cv", "Choose a file.")
 	want(errorsOf(map[string]any{"name": "Ada", "cv": "cv.pdf"}), "cv", "Choose a file.")
 	pdf := uploadOf(t, "cv", "cv.pdf", samples.PDF())
-	// One byte over max_size.
-	big := uploadOf(t, "cv", "cv.pdf", append(samples.PDF(), bytes.Repeat([]byte(" "), 1001-len(samples.PDF()))...))
-	want(errorsOf(nil, big), "cv", "Choose a file of at most 1000 B.")
+	// One byte over the field's megabyte.
+	big := uploadOf(t, "cv", "cv.pdf", append(samples.PDF(), bytes.Repeat([]byte(" "), 1<<20+1-len(samples.PDF()))...))
+	want(errorsOf(nil, big), "cv", "Choose a file of at most 1 MB.")
 	// max_files + 1.
 	jpeg := samples.JPEG()
 	want(errorsOf(nil, pdf, uploadOf(t, "photos", "a.jpg", jpeg), uploadOf(t, "photos", "b.jpg", jpeg), uploadOf(t, "photos", "c.jpg", jpeg)),
@@ -350,7 +350,7 @@ func TestValidateWithFilesKeepsTheReasonOverAFieldsOwnMessage(t *testing.T) {
 }
 
 func TestFileFieldInTheDefinition(t *testing.T) {
-	d := fileForm(map[string]any{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"docx", "pdf"}, "max_size": 2 << 20, "max_files": 3})
+	d := fileForm(map[string]any{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"docx", "pdf"}, "max_size_mb": 2, "max_files": 3})
 	f := d.Field("cv")
 	if f == nil || !f.IsFile() || !d.HasFiles() {
 		t.Fatalf("field: %+v", f)
@@ -398,8 +398,8 @@ func TestCheckFormRefusesFileFieldsOutOfRange(t *testing.T) {
 		want string
 	}{
 		{file(map[string]any{"accept": []any{}}), "fields.0.accept server.forms.accept"},
-		{file(map[string]any{"max_size": 0}), "fields.0.max_size server.forms.maxSize"},
-		{file(map[string]any{"max_size": 10<<20 + 1}), "fields.0.max_size server.forms.maxSize"},
+		{file(map[string]any{"max_size_mb": 0}), "fields.0.max_size_mb server.forms.maxSize"},
+		{file(map[string]any{"max_size_mb": 11}), "fields.0.max_size_mb server.forms.maxSize"},
 		{file(map[string]any{"max_files": 0}), "fields.0.max_files server.forms.maxFiles"},
 		{file(map[string]any{"max_files": 6}), "fields.0.max_files server.forms.maxFiles"},
 		{file(map[string]any{"default": "cv.pdf"}), "fields.0.default server.forms.fileDefault"},
@@ -408,7 +408,7 @@ func TestCheckFormRefusesFileFieldsOutOfRange(t *testing.T) {
 			t.Errorf("%v: got %v, want %s", c.item, got, c.want)
 		}
 	}
-	if got := problems(file(map[string]any{"accept": []any{"pdf"}, "max_size": 10 << 20, "max_files": 5})); len(got) > 0 {
+	if got := problems(file(map[string]any{"accept": []any{"pdf"}, "max_size_mb": 10, "max_files": 5})); len(got) > 0 {
 		t.Fatalf("a valid file field: %v", got)
 	}
 	var six []map[string]any
@@ -421,15 +421,15 @@ func TestCheckFormRefusesFileFieldsOutOfRange(t *testing.T) {
 }
 
 func TestFileFieldLimitsAreStructureAcrossLocales(t *testing.T) {
-	en := []map[string]any{{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"pdf"}, "max_size": 1 << 20}}
-	same := []map[string]any{{"_type": "form_file", "name": "cv", "label": "Lebenslauf", "help": "PDF", "accept": []any{"pdf"}, "max_size": 1 << 20}}
+	en := []map[string]any{{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"pdf"}, "max_size_mb": 1}}
+	same := []map[string]any{{"_type": "form_file", "name": "cv", "label": "Lebenslauf", "help": "PDF", "accept": []any{"pdf"}, "max_size_mb": 1}}
 	if m := forms.CheckLocale(en, same, "English", "Deutsch"); !m.IsZero() {
 		t.Fatalf("labels may differ: %v", m)
 	}
 	for _, other := range []map[string]any{
-		{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"pdf", "docx"}, "max_size": 1 << 20},
-		{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"pdf"}, "max_size": 2 << 20},
-		{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"pdf"}, "max_size": 1 << 20, "max_files": 2},
+		{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"pdf", "docx"}, "max_size_mb": 1},
+		{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"pdf"}, "max_size_mb": 2},
+		{"_type": "form_file", "name": "cv", "label": "CV", "accept": []any{"pdf"}, "max_size_mb": 1, "max_files": 2},
 	} {
 		if m := forms.CheckLocale(en, []map[string]any{other}, "English", "Deutsch"); m.Key != "server.forms.localeDiffers" {
 			t.Errorf("%v: %v", other, m)
@@ -460,5 +460,31 @@ func TestCleanFilenameIsQuickOnALongName(t *testing.T) {
 	}
 	if n := utf8.RuneCountInString(got); n != 255 || !strings.HasSuffix(got, "ä.pdf") {
 		t.Errorf("cleaned to %d characters ending %q", n, got[len(got)-8:])
+	}
+}
+
+// An editor gives a field's largest file in whole megabytes. A site whose
+// own limit is not one rounds up, and never leaves an editor without a
+// number to give; the site's limit still applies to each file.
+func TestAFileFieldsSizeIsInMegabytes(t *testing.T) {
+	refused := func(size any, maxFile int64) bool {
+		list := []any{map[string]any{"_type": "form_file", "name": "cv", "label": "CV", "max_size_mb": size}}
+		return len(forms.CheckForm(map[string]any{forms.FieldFields: list}, false, maxFile)) > 0
+	}
+	for _, c := range []struct {
+		size    any
+		maxFile int64
+		want    bool
+	}{
+		{20, 20 << 20, false}, {21, 20 << 20, true}, {5 << 20, 20 << 20, true},
+		{3, 5 << 19, false}, {4, 5 << 19, true}, {1, 500 << 10, false}, {2, 500 << 10, true},
+	} {
+		if got := refused(c.size, c.maxFile); got != c.want {
+			t.Errorf("%v MB on a site that takes %d bytes: refused %v, want %v", c.size, c.maxFile, got, c.want)
+		}
+	}
+	d := fileForm(map[string]any{"_type": "form_file", "name": "cv", "label": "CV", "max_size_mb": 3})
+	if got := d.Field("cv").MaxSize; got != 3<<20 {
+		t.Errorf("the definition gives %d bytes, want 3 MiB", got)
 	}
 }

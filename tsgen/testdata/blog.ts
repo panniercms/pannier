@@ -1244,8 +1244,8 @@ export interface FormFileBlock {
     sensitive: boolean | null;
     /** The kinds of file visitors may send, judged from each file's content. Some of the options, in their order. */
     accept: ("pdf" | "png" | "jpeg" | "webp" | "text" | "docx" | "odt")[];
-    /** Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty. */
-    max_size: number | null;
+    /** 5 MB when empty; at most the site's own limit, 20 MB unless it sets another. */
+    max_size_mb: number | null;
     /** From 1 to 5; 1 when empty. */
     max_files: number | null;
 }
@@ -1261,7 +1261,7 @@ export interface FormFileBlockInput {
     error_message?: string | null;
     sensitive?: boolean | null;
     accept?: ("pdf" | "png" | "jpeg" | "webp" | "text" | "docx" | "odt")[];
-    max_size?: number | null;
+    max_size_mb?: number | null;
     max_files?: number | null;
 }
 

@@ -3,6 +3,8 @@
 package content
 
 import (
+	"slices"
+
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/agents"
@@ -351,9 +353,11 @@ var Pannier = pannier.MustNew(pannier.Config{
 	Authorization: func(roles access.Authorizer) access.Authorizer { return SiteRules{roles} },
 	// The application's own Home dashboard widgets (widgets.go, ADR 0047).
 	Widgets: Widgets,
-	// Record actions on reservations (bookings.go, ADR 0050).
+	// Record actions on reservations (bookings.go, ADR 0050), and the hooks
+	// that fill in a reservation's nights and scan the files visitors send
+	// with forms when CLAMD_ADDRESS names a ClamAV daemon (clamav.go).
 	Actions: ReservationActions,
-	Hooks:   ReservationHooks,
+	Hooks:   append(slices.Clone(ReservationHooks), ClamAVHook),
 	// A workflow (background.go, ADR 0050 section 6): Pannier creates
 	// Laravel Go's workflow tables for it.
 	Workflows: Workflows,

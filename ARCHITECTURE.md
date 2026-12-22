@@ -484,6 +484,15 @@ See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
   person) and `pannier_submission_mail` (one row per notification or confirmation and its
   delivery: queued, sent, failed or skipped). Erasing deletes them in one transaction and
   records `submission.erased` with IDs and counts only (`store/privacy.go`).
+- The files visitors send with forms (ADR 0034, phase 4) are rows of
+  `pannier_submission_files` (submission, form, field, disk, path, cleaned name, type
+  judged from the bytes, size, SHA-256) and files on the private forms disk at
+  `submissions/<form id>/<file id>`. `internal/forms/files.go` judges a file
+  (`CheckFile`), `store/submission_files.go` writes, reads, deletes and sweeps them,
+  and the root sets each submit route's limits before the body is read, serves the
+  downloads as attachments (`forms_files.go`) and the files script
+  (`assets/files.js`). The admin shows names, types, sizes and download links, never a
+  file. Backups hold them under the same paths (format 2, `internal/backup`).
 - The email log (ADR 0035) is `pannier_mail_log`, one row per email with its recipients
   as JSON, status, attempts, last error, provider ID and job ID, and
   `pannier_mail_log_recipients` (`log_id`, `email`) for finding a person's rows. A Pannier

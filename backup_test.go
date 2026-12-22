@@ -207,8 +207,9 @@ func entries(t *testing.T, archive string) ([]string, map[string][]byte) {
 	}
 }
 
-// rewrite copies an archive, letting change replace a file's contents, and
-// writes SHA256SUMS again unless keepSums is set.
+// rewrite copies an archive, letting change replace a file's contents, or
+// leave the file out by returning nil, and writes SHA256SUMS again unless
+// keepSums is set.
 func rewrite(t *testing.T, src, dst string, keepSums bool, change func(name string, data []byte) []byte) {
 	t.Helper()
 	names, files := entries(t, src)
@@ -221,7 +222,9 @@ func rewrite(t *testing.T, src, dst string, keepSums bool, change func(name stri
 		if name == backup.SumsName && !keepSums {
 			data = []byte(sums.String())
 		} else if name != backup.SumsName {
-			data = change(name, data)
+			if data = change(name, data); data == nil {
+				continue
+			}
 			h := sha256.Sum256(data)
 			fmt.Fprintf(&sums, "%s  %s\n", hex.EncodeToString(h[:]), name)
 		}
@@ -293,7 +296,7 @@ func TestBackupAndRestoreRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(files[backup.ManifestName], &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.Format != 1 || m.Database.Driver != e.driver || m.Schema.Collections["authors"] != 1 ||
+	if m.Format != backup.Format || m.Database.Driver != e.driver || m.Schema.Collections["authors"] != 1 ||
 		!m.Media.Included || m.Media.Files != 1 || m.Media.Bytes != int64(len("a picture")) ||
 		!strings.HasPrefix(m.Schema.Fingerprint, "sha256:") || m.PannierVersion != "(devel)" ||
 		!slices.Contains(m.Migrations, backup.ProcessMigration.Name) {
@@ -414,8 +417,8 @@ func TestRestoreRefuses(t *testing.T) {
 			},
 		},
 		{
-			name: "newer format", want: "format 2",
-			change: changeManifest(t, func(m map[string]any) { m["format"] = 2 }),
+			name: "newer format", want: "format 3",
+			change: changeManifest(t, func(m map[string]any) { m["format"] = 3 }),
 		},
 		{
 			name: "other driver", want: "is not a restore",

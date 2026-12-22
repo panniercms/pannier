@@ -435,7 +435,7 @@ export const server = {
     'server.forms.mailSpam': 'Submissions kept as spam send no email. Mark it as not spam first.',
     'server.forms.maxFiles': 'Choose from 1 to {max} files.',
     'server.forms.maxLength': 'Choose a number from 1 to {max}.',
-    'server.forms.maxSize': 'Choose a size from 1 to {bytes} bytes ({max}).',
+    'server.forms.maxSize': 'Choose a size from 1 to {max} MB.',
     'server.forms.minAboveMax': 'The largest value is below the smallest.',
     'server.forms.name':
         'Use lower-case letters, digits and underscores, starting with a letter, such as email or company_name.',

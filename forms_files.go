@@ -13,14 +13,12 @@ import (
 	"strings"
 
 	"go.laravel.com/config"
-	"go.laravel.com/db"
 	"go.laravel.com/rate"
 	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/clock"
@@ -387,17 +385,11 @@ func (g *Pannier) formsDiskStore() store.Option {
 	return store.WithSubmissionFiles(mediaDisk{storage.Use(g.formsCfg.Disk)}, g.formsCfg.Disk)
 }
 
-// formFilesCount counts the files the forms disk keeps, for pannier:backup,
-// or is nil without forms.
-func (g *Pannier) formFilesCount() func(ctx context.Context) (string, int, error) {
+// backupFormsDisk is the forms disk for pannier:backup and pannier:restore,
+// or "" without forms.
+func (g *Pannier) backupFormsDisk() string {
 	if !g.hasForms {
-		return nil
+		return ""
 	}
-	return func(ctx context.Context) (string, int, error) {
-		if !audit.Ready(ctx, store.SubmissionFilesTable) {
-			return g.formsCfg.Disk, 0, nil
-		}
-		n, err := db.Table(store.SubmissionFilesTable).WhereNotNull("path").Count(ctx)
-		return g.formsCfg.Disk, n, err
-	}
+	return g.formsCfg.Disk
 }

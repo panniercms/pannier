@@ -360,7 +360,7 @@ const de: Catalogue = {
         'Ein Zustimmungsfeld ist anfangs nie angekreuzt: Besucher müssen es selbst ankreuzen.',
     'server.forms.tooManyFileFields': 'Ein Formular darf höchstens {count} Dateifelder haben.',
     'server.forms.accept': 'Wähle mindestens einen Dateityp.',
-    'server.forms.maxSize': 'Wähle eine Größe von 1 bis {bytes} Byte ({max}).',
+    'server.forms.maxSize': 'Wähle eine Größe von 1 bis {max} MB.',
     'server.forms.maxFiles': 'Wähle 1 bis {max} Dateien.',
     'server.forms.fileDefault': 'Ein Dateifeld kann keinen Standardwert haben: Besucher wählen ihre Dateien selbst.',
     'server.forms.fileMissing':
@@ -2556,6 +2556,15 @@ const de: Catalogue = {
     'submissions.masked': 'Vertrauliche Antwort, ausgeblendet. Öffne die Einsendung, um sie zu lesen.',
     'submissions.exportCsvSensitive': 'Als CSV exportieren, mit vertraulichen Antworten',
     'submissions.exportJsonSensitive': 'Als JSON exportieren, mit vertraulichen Antworten',
+    'submissions.fileCount': {
+        one: '{n} Datei',
+        other: '{n} Dateien',
+    },
+    'submissions.filesWarning':
+        'Diese Dateien stammen von Personen außerhalb Ihrer Organisation. Öffnen Sie sie nur, wenn Sie sie erwarten, und mit aktueller Software.',
+    'submissions.download': 'Herunterladen',
+    'submissions.downloadFile': '{name} herunterladen',
+    'submissions.fileMeta': '{type}, {size}',
     'home.submissions.all': {
         one: 'Alle Einsendungen ({n} neu)',
         other: 'Alle Einsendungen ({n} neu)',
@@ -2614,6 +2623,8 @@ const de: Catalogue = {
     },
     'privacy.eraseCannot':
         'Bereits gesendete E-Mails und bereits zugestellte Webhooks lassen sich nicht von ihren Empfängern zurückholen; noch wartende Webhooks werden gelöscht. Das Aktivitätsprotokoll hält fest, wer wann gelöscht hat, und deine Notiz, aber nie die Adresse.',
+    'privacy.eraseFiles':
+        'Die mit ihnen gesendeten Dateien werden ebenfalls gelöscht. Bereits heruntergeladene Kopien sind von hier aus nicht erreichbar.',
     'privacy.note': 'Warum',
     'privacy.noteHelp': 'Eine Ticketnummer oder „Anfrage per E-Mail vom 2026-12-09“.',
     'privacy.eraseConfirm': 'Löschen',

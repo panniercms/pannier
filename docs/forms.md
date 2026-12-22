@@ -55,7 +55,7 @@ that replaces the default one.
 | `form_checkbox` | `checkbox` | ticked to start with | true or false; required means ticked |
 | `form_date` | `date` | earliest, latest, not in the past | `2026-03-01` |
 | `form_consent` | `consent` | text (rich text) | `{"given": true, "text": "…as shown…", "at": "…"}` |
-| `form_file` | `file` | types, largest file (bytes), most files | the files' IDs, in the order sent ([Files](#files)) |
+| `form_file` | `file` | types, largest file (whole MB), most files | the files' IDs, in the order sent ([Files](#files)) |
 | `form_message` | `message` | text (rich text) | none: text between questions |
 
 The blocks are called `form_…` because block names are shared by every collection of a
@@ -117,6 +117,8 @@ the form and gets the focus. It uses no CSS framework, only class names:
 | `pannier-form-confirmation`, `pannier-form-closed` | What replaces the form |
 | `pannier-form-hp` | The honeypot: hide it (it is hidden inline too, where a Content Security Policy allows inline styles) |
 | `pannier-captcha` and its parts | The captcha, see [Captcha](#captcha) |
+| `pannier-again` | A file field's "Choose the file again." after an error (with `pannier-error`) |
+| `pannier-files-status` | The files script's message for the whole form; empty until it has one, so hide it then without taking it out of the accessibility tree |
 
 The Journal starter's `public/themes/base.css` and the reference app's layout style them. To
 change the markup, copy the view: `laravel vendor:publish pannier form` (and `field`)
@@ -132,12 +134,15 @@ the first copy of the form on the page, 2 for the second, …), `Key` (the slug,
 `newsletter--2` for a second copy; the `pannier_form_sent` flash holds it), `Idempotency`,
 `Closed`, `Captcha` (nil, or the provider, site key and field), and the methods `Text "key"` (a
 visitor message, see below), `Button`, `FieldID`, `FieldLabel`, `FirstError`,
-`ProblemCount`, `CaptchaID`, `CaptchaScript` and `CaptchaInvisible`. `pannier::field` receives `(dict "Field" f "First" bool)`; a
+`ProblemCount`, `CaptchaID`, `CaptchaScript` and `CaptchaInvisible`, and for a form with a
+file field `HasFiles`, `FilesScript`, `MaxUpload` and `FilesTooLarge`. `pannier::field` receives `(dict "Field" f "First" bool)`; a
 `forms.Control` has the field's definition (`Type`, `Name`, `Label`, `Help`,
 `Required`, `Placeholder`, `MaxLength`, `Options`, `Display`, …), its `ID`, `HelpID`,
 `ErrorID` and `Bag`, and `InputType`, `InputMode`, `AutoComplete`, `DateMin`, `DateMax`,
 `Limit`, `Describedby`, `IsChoice`, `IsBox`, `IsLong`, `IsText`, `IsMessage`, `Shown`,
-`Checked`, `OptionID` and `TextHTML`.
+`Checked`, `OptionID` and `TextHTML`; a file field also `IsFile`, `AcceptTypes`,
+`MaxFiles`, `FileMaxSize`, `FileHelp`, `FileTooLarge`, `FileTooMany` and
+`ChosenBefore` (with the `pannier_form_files` flash).
 
 ## A front end elsewhere
 
@@ -179,12 +184,9 @@ are `forms.Definition`, `forms.Form` and `forms.Control`.
 
 ## Files
 
-A `file` field takes files a visitor attaches, such as a CV (ADR 0034, phase 4). This is
-the server's part: the admin's screens (a submission's files, the table's column, exports)
-and a file input in `pannier::form` come in the next release's second part. Until then a
-form with a file field is for a front end or the API, the admin shows a file field's
-answer as its files' IDs, and `pannier:backup` warns that it leaves the files out: back up
-the forms disk's `submissions/` directory yourself.
+A `file` field takes files a visitor attaches, such as a CV (ADR 0034, phase 4). The
+reference app's Job application form, on its Careers page, takes a CV and up to three
+samples of work.
 
 - **Types, from the bytes.** A field takes some of PDF, PNG, JPEG, WebP, plain text, DOCX
   and ODT (`accept`, all of them by default), judged from each file's content, never from
@@ -236,6 +238,39 @@ download that starts at the first byte is recorded as `submission.file_downloade
 ID and size, never its name). In Go, `pannier.From(ctx).Forms().OpenFile(ctx,
 submissionID, fileID)` opens a stored file for your own code, with no permission check.
 
+**In `pannier::form`** a form with a file field posts `multipart/form-data`. Each file
+field is an `<input type="file">` with `accept` (the types and their extensions) and
+`multiple` when it takes more than one file, and its help names the types and the size,
+such as "PDF, DOCX, at most 5 MB." or "Up to 3 files: PDF, PNG, JPEG, at most 5 MB each.",
+in the visitor's language. A browser cannot put a file back in an input, so after a
+submit that came back with errors a field that held files says "Choose the file again."
+(`Control.ChosenBefore`, from the session's `pannier_form_files`). The form loads
+Pannier's files script, `{Forms.Path}/files/v1.js`, like the captcha's: it checks the
+number and size of the files chosen, and the form's total, before the form is sent, and
+writes the message under the input and in the form's status line
+(`.pannier-files-status`), so a visitor with a 30 MB file learns it before the upload.
+The form works without it; the server checks the same limits, and the types, again. A
+form in another language than the site's default posts to `{Forms.Path}/{slug}?locale=…`,
+so even the message about files too large in all, given before the body is read, is in
+the visitor's language.
+
+**In the admin**, a submission's pane lists each file under its question, with its type,
+size and **Download**, under a warning that the files come from people outside your
+organisation. Nothing of a file is shown in the admin: no preview, no thumbnail. The
+table's column gives the file's name, or "3 files"; a sensitive file field gives only how
+many. The CSV export gives each file's name and size (a name that starts with `=` is
+defused like any answer), the JSON export each file's metadata, and both leave a
+sensitive file field out unless chosen. **Find a person** lists each submission's files
+with their downloads, its export holds their metadata, and erasing says the files go too
+(copies someone already downloaded cannot be reached from Pannier). The text search does
+not search file names.
+
+**Emails and webhooks** carry a file field as its files' names and sizes, where answers
+are allowed: a notification's answers ("cv.pdf (120 KB)", escaped) with its link to the
+submission, and `submission.created`'s `values` as a list of `{id, name, type, size,
+sha256}`. Never the file itself, or a link to it: a receiver that needs the bytes
+downloads them from the REST API with a token. A sensitive file field is in neither.
+
 Files go with their submission, after the commit: by hand, with the form, by retention or
 as spam, by an erasure, and when deletions are re-applied after a restore. The deletion
 events count them (`files`). If a delete fails, or a crash leaves a file with no
@@ -244,6 +279,60 @@ they are a day old, and logs how many. It looks only at paths of the form
 `submissions/<form id>/<file id>`, so your application's own files on that disk are safe.
 **Give each site and each environment its own disk or bucket:** staging that shares
 production's would find files its database does not name, and remove them.
+
+### Scanning files with ClamAV
+
+Core does not scan files: a scanner is a daemon with its own updates and outages, which
+belong to your site. A `BeforeWrite` hook on `access.Submissions` reads each file of
+`Event.Files` before it reaches the forms disk. This one sends it to
+[ClamAV](https://www.clamav.net)'s `clamd` with its `INSTREAM` command; the reference app
+runs the same code (`app/content/clamav.go`), and its tests run it against a fake `clamd`
+that finds the EICAR test file, so the recipe is checked on every change.
+
+```go
+var ClamAVHook = pannier.Hook{
+	Name: "virus scan", Collection: access.Submissions, Ops: []version.Op{version.Created},
+	BeforeWrite: func(ctx context.Context, e *store.Event) error {
+		address := os.Getenv("CLAMD_ADDRESS") // unix:/run/clamav/clamd.ctl or tcp:127.0.0.1:3310
+		if address == "" {
+			return nil
+		}
+		for _, f := range e.Files {
+			found, err := scanFile(ctx, address, f) // INSTREAM, with a 10-second timeout
+			if err != nil {
+				return store.MarkSpam("scanner unavailable")
+			}
+			if found {
+				locale := cmp.Or(e.Form.Locale, "en")
+				return store.Invalid(f.Field, forms.DefaultMessages.Text([]string{locale, "en"}, forms.MsgFileRefused))
+			}
+		}
+		return nil
+	},
+}
+```
+
+`scanFile` dials the address, writes `zINSTREAM\0`, then the file from `f.Open()` in
+chunks, each after its length as four big-endian bytes, then four zero bytes, and reads
+the answer: `stream: OK` or `stream: <name> FOUND` (the whole function is in the
+reference app). Add the hook to `Config.Hooks`. Then:
+
+- **An infected file** is refused on its field with "This file cannot be accepted…", in
+  the visitor's language (`Event.Form.Locale`); nothing is stored.
+- **When clamd cannot answer** in 10 seconds, or cannot be reached, the submission is kept
+  as spam with the reason "scanner unavailable": it sends no email, its files wait on the
+  private disk, and an editor sees why. The hook runs inside the submission's
+  transaction, so on SQLite it holds the write lock while it waits: keep the timeout
+  short.
+- Set clamd's `StreamMaxLength` to at least `Forms.MaxFileSize` (20 MiB by default); a
+  larger file is an error, so a spam submission, not a pass.
+- On a Unix socket, the user Pannier runs as must be able to write to it (in Docker,
+  mount the socket's directory and run clamd as the same user, or use TCP on a private
+  network).
+- Test it with the [EICAR test file](https://www.eicar.org/download-anti-malware-testfile/)
+  saved inside a PDF: the form must refuse it.
+
+A scan after the submission, with files held until they pass, is [ideas #43](ideas.md).
 
 ## Captcha
 
@@ -425,14 +514,15 @@ pannier.Hook{
 ```
 
 `Event.Collection` is the form compiled to a collection named `@submissions`,
-`Event.Form` its ID, slug and version, `Event.Values` the answers. `BeforeWrite` may change
+`Event.Form` its ID, slug and version (and, for a create, the visitor's `Locale`, for a
+message in their language), `Event.Values` the answers. `BeforeWrite` may change
 them (checked again), refuse with `store.Invalid(field, message)` (a 422 on that field, as
 written) or return `store.MarkSpam`. `Event.Files` are the files sent, for `BeforeWrite`
 and `BeforeCommit` of a create: each one's field, cleaned name, type, extension, size,
 SHA-256 and `Open` on its temporary file, so a hook can scan it or compare its hash; it is
 nil in `AfterWrite`, where `Forms().OpenFile` reads a stored file. A scan in `BeforeWrite`
 runs inside the transaction: on SQLite it holds the write lock, so give the scanner a short
-timeout and `MarkSpam` when it cannot answer. `Event.Submission` is set for `BeforeCommit` and
+timeout and `MarkSpam` when it cannot answer, as [the ClamAV recipe](#scanning-files-with-clamav) does. `Event.Submission` is set for `BeforeCommit` and
 `AfterWrite`. An editor's change of status runs the `AfterWrite` hooks with
 `version.Updated`, `Event.Submission` after the change and `Event.Previous["status"]`
 before it. Deletes (by a person, with the form, by retention, by an erasure) run them with

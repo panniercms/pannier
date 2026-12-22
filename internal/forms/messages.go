@@ -67,6 +67,8 @@ const (
 	MsgFilesTotal   = "filesTotal" // {size}
 	MsgFileBudget   = "fileBudget"
 	MsgFileAgain    = "fileAgain"
+	MsgFileHelp     = "fileHelp"     // {types} {size}
+	MsgFileHelpMany = "fileHelpMany" // plural, {count} {types} {size}
 )
 
 // Messages holds visitor messages by locale code and key.

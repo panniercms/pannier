@@ -204,8 +204,23 @@ func (g *Pannier) captchaScriptPath() string { return g.formsCfg.Path + "/captch
 // script that draws a built-in provider's widget in each form that asks
 // for one, loads the provider's script once per page, and says so in the
 // form when it cannot load.
-func serveCaptchaScript(r *web.Request) *web.Response {
-	return web.Text(string(captchaScript)).
+func serveCaptchaScript(r *web.Request) *web.Response { return serveScript(captchaScript) }
+
+//go:embed assets/files.js
+var filesScript []byte
+
+// filesScriptPath is where the site's pages load Pannier's files script,
+// under Forms.Path.
+func (g *Pannier) filesScriptPath() string { return g.formsCfg.Path + "/files/v1.js" }
+
+// serveFilesScript answers GET {Forms.Path}/files/v1.js: the small script
+// that checks the number and size of the files a visitor chooses before a
+// form with a file field is sent (ADR 0034, phase 4).
+func serveFilesScript(r *web.Request) *web.Response { return serveScript(filesScript) }
+
+// serveScript answers a request for one of the forms' scripts.
+func serveScript(script []byte) *web.Response {
+	return web.Text(string(script)).
 		WithHeader("Content-Type", "text/javascript; charset=utf-8").
 		WithHeader("Cache-Control", "public, max-age=86400").
 		WithHeader("X-Content-Type-Options", "nosniff")

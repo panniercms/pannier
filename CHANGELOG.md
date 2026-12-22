@@ -52,8 +52,7 @@ release may break the public API; a patch release never does. See
   templates' `route` and `url` while it is on. Turning it on changes every `_url` and the
   ETags of API answers and sitemaps, and adds no redirect
   ([docs/seo.md](docs/seo.md#trailing-slashes), [ADR 0033](docs/adr/0033-seo.md)).
-- File uploads in forms, the server's part ([ADR 0034](docs/adr/0034-forms-and-submissions.md),
-  phase 4; the admin's screens and the `pannier::form` input come in the next part). A form
+- File uploads in forms ([ADR 0034](docs/adr/0034-forms-and-submissions.md), phase 4). A form
   field of type `file` takes PDF, PNG, JPEG, WebP, plain text, DOCX or ODT, judged from the
   bytes, with a name that must agree, at most 5 MiB a file and one file by default. Files
   are kept on a private disk (`forms.Config.Disk`, `local` by default; Pannier refuses to
@@ -66,6 +65,20 @@ release may break the public API; a patch release never does. See
   `submission.file_downloaded`. Hooks get `Event.Files` before the write;
   `Forms().OpenFile` reads a stored file. `pannier:forms prune` removes files no submission
   names after a day. Run `pannier:migrate` for the new table.
+  `pannier::form` draws a file input with its types and size, posts `multipart/form-data`,
+  asks for a file again after an error, and loads a small script that checks sizes before
+  sending (`{Forms.Path}/files/v1.js`); a form in another language posts with `?locale=`,
+  so every message is in the visitor's. The admin lists a submission's files with Download
+  links under a warning, never a preview; the table's column, the CSV and JSON exports and
+  Find a person give names and sizes; emails and webhooks carry each file's name, type and
+  size, never the file. `store.FormRef.Locale` is the visitor's language for a hook's
+  message. The reference app has a Job application form and a ClamAV hook, the recipe in
+  [docs/forms.md](docs/forms.md#scanning-files-with-clamav).
+- Backups hold the files visitors sent with forms ([docs/backups.md](docs/backups.md)): the
+  archive's format is 2, an older Pannier refuses it by that number, and this one still
+  restores format 1. `pannier:backup --no-form-files` leaves them out. A restore writes them
+  back only to `submissions/<form id>/<file id>`, and deletes again those of submissions
+  erased or deleted since the backup.
 
 ### Changed
 

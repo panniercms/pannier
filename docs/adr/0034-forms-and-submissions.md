@@ -1718,3 +1718,67 @@ What differs from the note of 2026-12-20:
   environments. Cutting a file name to 255 characters counted it again for each character
   dropped, so a long name cost its length squared (about 40 ms for the longest Laravel Go
   lets through, 16 KiB); it is counted once.
+
+## Note, 2026-12-22: phase 4, part 2 built
+
+Steps 5 to 8 of the phase 4 build plan are built: the admin's screens, `pannier::form`'s
+file input and script, backups with the forms' files, and the ClamAV recipe with its hook
+and the Job application form in the reference app. Phase 4 is complete.
+
+The risks the note of 2026-12-20 left to part 2, and their tests:
+
+| Risk | Test |
+| --- | --- |
+| Malware the allow-list lets through | `app/tests/feature/clamav_test.go`: the recipe's hook against a fake `clamd` refuses the EICAR file on its field (in English and French) with nothing stored, scans a clean file once, and keeps the submission as spam, with its file, when `clamd` cannot be reached |
+| Personal data leaking through files | `TestEmailsNameFilesAndTheirSizes` (names and sizes, no ID, the sensitive field left out); `TestWebhookValuesGiveFilesAsMetadata` (five keys, no link, no bytes, the sensitive field left out); `TestTheAdminShowsFilesAsNamesAndDownloadLinks` (the table, the pane, CSV with a formula defused, JSON and Find a person, sensitive files out of the exports unless chosen); `TestBackupHoldsAndRestoresFormFiles` (no visitor's file name in what the backup prints) |
+| A path in a backup | `TestArchiveRefusesFormFilesOutsideTheirPlace`: 13 hostile names under `submissions/`, a symlink, a hard link and a directory are refused before anything is written |
+| A public disk, in a real application | `TestAnApplicationWithAPublicFormsDiskDoesNotStart`: `laravel.New` fails naming `Forms.Disk` and `"public"`, and starts with the default |
+
+The note's other tests for these steps: `TestBackupWithoutFormFiles`,
+`TestRestoreDeletesAgainTheFilesOfDeletedSubmissions` (a deletion re-applied after a restore
+removes the file the restore wrote back), `TestFormatOneArchiveStillRestores`,
+`TestOlderBuildRefusesFormatTwoByNumber`, `TestRestoreRefusesFormFilesItCannotPlace`; the
+view's `TestTheFormViewDrawsAFileInput`, `TestAFileFieldAsksForTheFileAgainAfterAnError`
+and `TestTheWebRoutesTooLargeIsInTheVisitorsLanguage`; and `admin/e2e/form-files.e2e.ts`
+(upload, the pane with its warning and no `<img>`, the download's name, Find a person and
+erasure, the files script refusing a 5 MB + 1 byte CV, axe on each screen).
+
+What differs from the note of 2026-12-20:
+
+- **The warning is shown once**, above a submission's answers when any of them holds a
+  file, not above each list, and above Find a person's results when they hold files.
+  The erasure dialog says the files go too, and that copies already downloaded cannot be
+  reached, only when the submissions chosen have files.
+- **The table's file column** follows the table's rule for every column: the first three
+  questions are shown, so a file field further down shows in the pane only.
+- **`store.FormRef.Locale`** is new: the language a visitor sent a form in, for a create,
+  so a hook's refusal (the ClamAV recipe's) is in their language.
+- **The form's address carries its language** (`{Forms.Path}/{slug}?locale=el`) when it
+  is not the site's default, for every form: the files' 413 and the rate limit's 429, both
+  given before the body and its `_locale` are read, are now in the visitor's language on
+  the web route too.
+- **"Choose the file again"** comes from a flash, `pannier_form_files`, holding the ids of
+  the file inputs that held files in the submit that failed
+  (`forms.Control.ChosenBefore`). It shows only on those fields, and not on a field whose
+  own error already says why (which tells the visitor to choose again).
+- **The files script** reads its limits and messages from `data-` attributes, which the
+  view fills in the visitor's language; it checks on change and before sending, in the
+  capture phase so a captcha's own submit handler does not run for a form that is not
+  sent, writes under the input and in `.pannier-files-status`, and focuses the input.
+  Two visitor messages are new: `fileHelp` and `fileHelpMany`, the help under the input.
+- **Backups**: the forms' files are listed from the forms disk, as media's are, keeping
+  only paths of the form `submissions/<uuid>/<uuid>` (lower-case canonical UUIDs); a
+  restore refuses an archive whose form files its manifest does not list, or that a site
+  without forms cannot place, before anything is changed. `form_files` is left out of the
+  manifest of a site without forms. `backup.created` gains `form_files_included`,
+  `form_files` and `form_files_bytes`. The backup prints that the archive holds strangers'
+  files and should be encrypted. Part 1's warning line is gone.
+- **The ClamAV hook** reads `CLAMD_ADDRESS` when it runs and does nothing without it, so
+  the reference app needs no scanner to start. Any error, an `ERROR` reply included (a file
+  over clamd's `StreamMaxLength`), keeps the submission as spam.
+- **A file field's size is in megabytes.** The note stored bytes and edited MiB, which would
+  need a field that converts on save. The form holds a whole number of megabytes instead,
+  `max_size_mb` (1 MB is 2²⁰ bytes, as everywhere in forms), so an editor never types bytes;
+  the definition still gives a front end `max_size` in bytes. A site whose
+  `Forms.MaxFileSize` is not a whole number of megabytes rounds up in the form's check, and
+  its own limit still applies to each file.

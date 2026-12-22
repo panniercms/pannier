@@ -780,10 +780,12 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		}))
 	}
 	if g.hasForms {
-		// The script that draws a form's captcha (ADR 0034, phase 3):
-		// bare, so loading it starts no session.
+		// The scripts that draw a form's captcha (ADR 0034, phase 3) and
+		// check its files before it is sent (phase 4): bare, so loading
+		// them starts no session.
 		app.Bare(bare(func(route *routing.Router, _ *config.Config) {
 			route.Get(g.captchaScriptPath(), serveCaptchaScript).Name("pannier.forms.captcha")
+			route.Get(g.filesScriptPath(), serveFilesScript).Name("pannier.forms.files")
 		}))
 	}
 	if g.payments.Routes != nil {
@@ -859,8 +861,8 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	app.Commands(g.commands().Commands()...)
 	app.Commands(
 		&doctor.Command{Env: g.doctorEnv, Checks: g.doctorChecks},
-		&backup.BackupCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: g.migrations(), FormFiles: g.formFilesCount()},
-		&backup.RestoreCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: g.migrations(), PauseWebhooks: webhooksvc.PauseAfterRestore, Reapply: g.reapplyDeletions},
+		&backup.BackupCommand{MediaDisk: g.cfg.MediaDisk, FormsDisk: g.backupFormsDisk(), Registry: g.Registry(), Migrations: g.migrations()},
+		&backup.RestoreCommand{MediaDisk: g.cfg.MediaDisk, FormsDisk: g.backupFormsDisk(), Registry: g.Registry(), Migrations: g.migrations(), PauseWebhooks: webhooksvc.PauseAfterRestore, Reapply: g.reapplyDeletions},
 		&seedCommand{g: g},
 		&mailsvc.Command{Tester: g.mailTester},
 		&mailsvc.Reencrypt{},
