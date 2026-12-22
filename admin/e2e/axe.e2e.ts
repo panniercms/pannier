@@ -52,6 +52,9 @@ const screens: [name: string, path: string][] = [
     ['a collection table', '/admin/collections/articles'],
     ['a page tree', '/admin/collections/pages'],
     ['a new redirect', '/admin/collections/redirects/new'],
+    // The redirects' log of missing pages (ADR 0033), which global-setup.ts
+    // seeds, hostile paths included.
+    ['missing pages', '/admin/collections/redirects/missing'],
     // A data collection (ADR 0050): its table, and a new record with the
     // reference Pannier fills shown read-only.
     ['a data collection table', '/admin/collections/reservations'],

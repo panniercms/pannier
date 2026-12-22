@@ -442,6 +442,8 @@ func (m serveRedirects) Handle(r *web.Request, next web.Next) *web.Response {
 	if answered := g.redirectResponse(r, false, res); answered != nil {
 		return answered
 	}
+	// No rule: a missing page, counted for the log (missing_pages.go).
+	g.noteMissing(r)
 	return res
 }
 

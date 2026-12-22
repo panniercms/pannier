@@ -59,6 +59,7 @@ var LogGroups = map[string][]string{
 	"schema": {
 		"schema.*", "backup.*", "audit.*", "mail.*", "accounts.*", "notifications.*", "webhook.*", "webhooks.*",
 		"dashboard.*", "ai.*", "calendar_feed.*", "calendar_import.*", "job.*", "workflow_run.*",
+		"missing_pages.*",
 	},
 	// Reviews and releases (ADR 0031): comments, workflows, stage moves,
 	// reviews and releases.

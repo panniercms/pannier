@@ -52,6 +52,7 @@ three merged, newest first.
 | `mail.test_sent` | A test email from the Mail tool or `pannier:mail test` ([mail.md](mail.md)) | The outcome, the connection's kind and host and the reply code; never the recipient |
 | `mail.log_pruned` | Retention deleted rows of the email log ([mail.md](mail.md#the-email-log)) | The count |
 | `mail.log_deleted` | Someone deleted rows of the email log (Mail → Log) | The count and the IDs |
+| `missing_pages.removed` | Someone removed rows of the log of missing pages (Redirects → Missing pages, [seo.md](seo.md#missing-pages)) | The count, never the paths; the subject is the redirects collection |
 | `mail.resent` | **Send again** on a row of the email log | The row as subject, its mailable and its source (`submission` or `test`); outcome `failed` when sending failed. A submission's email sent again from the log is this event only |
 | `webhook.secret_rotated` | A webhook's secret was rotated, or its previous secret ended early (`ended_previous`) ([webhooks.md](webhooks.md)) | The name and the overlap; `declared` for a webhook declared in code |
 | `webhook.test_sent` | A test sent to a webhook | The name, the status and the error |

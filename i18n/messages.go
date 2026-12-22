@@ -926,6 +926,11 @@ var english = map[string]Forms{
 	"server.mail.nameInvalid":       s("The name may not contain line breaks or control characters."),
 	"server.mail.tooLong":           plural("This may be {count} character at most.", "This may be {count} characters at most."),
 
+	// The log of missing pages beside the redirects (ADR 0033).
+	"server.missingPages.ignored":    plural("Ignored {count} missing page. It stays out of the list.", "Ignored {count} missing pages. They stay out of the list."),
+	"server.missingPages.shownAgain": plural("{count} missing page is in the list again.", "{count} missing pages are in the list again."),
+	"server.missingPages.removed":    plural("Removed {count} missing page from the log.", "Removed {count} missing pages from the log."),
+
 	// The backup connection, alerts and the Domain check (ADR 0035, phase 3).
 	"server.mail.backupSaved":               s("The backup connection was saved."),
 	"server.mail.alertsSaved":               s("The alert settings were saved."),

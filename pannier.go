@@ -39,6 +39,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	laravel "go.laravel.com"
@@ -76,6 +77,7 @@ import (
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
 	"github.com/panniercms/pannier/internal/mailsvc"
+	"github.com/panniercms/pannier/internal/missingpages"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/presence"
 	"github.com/panniercms/pannier/internal/preview"
@@ -368,6 +370,10 @@ type Pannier struct {
 	// redirects.go).
 	redirectsName string
 	redirectRules redirectState
+	// missing counts the missing pages beside the redirects until a tick
+	// writes them, or is nil when the site keeps no log (missing_pages.go).
+	missing      *missingpages.Counter
+	missingReady atomic.Bool
 	// menusName is the name of the collection menus.Collection gave, or ""
 	// without one (ADR 0040, menus.go).
 	menusName string
@@ -698,6 +704,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	if g.redirectsName != "" {
 		g.admin.Redirects = adminRedirects{g}
 	}
+	g.registerMissingPages(app)
 	g.admin.Webhooks = g.hooks.Admin()
 	// Calendar sync (ADR 0050): feeds and imported calendars. A feed's
 	// token is its credential: it leaves every request's path before

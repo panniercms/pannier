@@ -15,6 +15,7 @@ package redirects
 import (
 	"context"
 
+	"github.com/panniercms/pannier/internal/missingpages"
 	internalredirects "github.com/panniercms/pannier/internal/redirects"
 	"github.com/panniercms/pannier/schema"
 )
@@ -26,6 +27,25 @@ const Name = "redirects"
 // DefaultMaxRegex is how many redirects may match by regular expression
 // unless Site.MaxRegexRedirects says otherwise.
 const DefaultMaxRegex = 200
+
+// The limits of the log of missing pages (ADR 0033), which Pannier keeps
+// beside the redirects while the site is indexed, unless Site.NoMissingPages
+// turns it off. See docs/seo.md#missing-pages.
+const (
+	// MissingPagesMaxRows is how many paths the log holds; past it, new
+	// paths are dropped and pannier:doctor says the log is full.
+	MissingPagesMaxRows = missingpages.MaxRows
+	// MissingPagesRetention is how long a path is kept after it was last
+	// asked for. The daily prune also deletes the paths asked for once and
+	// not in the last week while the log holds more than 4,000, and the
+	// paths a redirect now matches.
+	MissingPagesRetention = missingpages.Retention
+	// MissingPagesPerMinute is how many new paths the site logs a minute,
+	// and MissingPagesPerAddress how many one client address may add.
+	// Paths already in the log always count.
+	MissingPagesPerMinute  = missingpages.NewPerMinute
+	MissingPagesPerAddress = missingpages.NewPerAddress
+)
 
 // Collection returns the redirects collection (ADR 0033): add it to
 // Config.Collections to give the site redirects that editors manage, and

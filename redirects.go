@@ -78,7 +78,7 @@ func (g *Pannier) redirectHooks() []store.Option {
 			BeforeCommit: g.autoRedirect,
 		}))
 	}
-	return options
+	return append(options, g.missingPagesHooks()...)
 }
 
 // --- Checks on save ---------------------------------------------------------

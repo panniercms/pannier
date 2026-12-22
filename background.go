@@ -14,6 +14,7 @@ import (
 
 	"github.com/panniercms/pannier/internal/background"
 	"github.com/panniercms/pannier/internal/jobs"
+	"github.com/panniercms/pannier/internal/missingpages"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -294,6 +295,10 @@ func (g *Pannier) migrations() []db.Migration {
 	m := systemMigrations()
 	if len(g.workflows()) > 0 {
 		m = append(m, workflowTablesMigration)
+	}
+	if g.redirectsName != "" {
+		// The log of missing pages beside the redirects (ADR 0033).
+		m = append(m, missingpages.Migration)
 	}
 	return append(m, g.payments.Migrations...)
 }

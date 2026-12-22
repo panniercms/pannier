@@ -702,6 +702,81 @@ redirects collection's `record.*` events. Both need read permission on the redir
 collection, which the Public role does not have unless you give it. See
 [api.md](api.md#search-engines).
 
+## Missing pages
+
+After a move, the old addresses people and search engines still ask for are what needs
+redirects. Pannier keeps a log of them beside the redirects: each path of the site that
+answered **404 with no redirect**, how often, when it was first and last asked for, and where
+from. Open it from the **Missing pages** button of the redirects' table, which shows how
+many were asked for in the last seven days. **Create redirect** opens a new redirect with
+the address and its language filled in; **Ignore** keeps a path out of the list (so it is
+not listed again), and **Remove** deletes it, one at a time or for the rows you choose.
+A row a prefix or regex rule now matches says **Redirected**, with a link to the rule.
+
+```go
+Site: pannier.Site{
+	URL: os.Getenv("SITE_URL"),
+	// NoMissingPages turns the log off.
+	NoMissingPages: true,
+}
+```
+
+It is kept **while the site is indexed** (production, or `Site.Index`), as `llms.txt` is, so
+development and staging log nothing; the page says so. It needs `redirects.Collection()`,
+whose table it stands beside: `pannier_missing_pages`, created by `pannier:migrate`.
+
+**What is logged.** `GET` and `HEAD` requests the application answered 404 when no rule
+matched, outside the admin, `/api`, `/storage`, Pannier's own routes (preview, form posts,
+the agents' endpoint) and the Vite build directory (`/build`). A rule whose page is not
+published still answers 404 and is logged; a 410 is not. Files are logged
+(`/wp-content/uploads/2024/05/pool.jpg` is what a moved WordPress site most needs to find),
+except the probes bots send every site: a `.php` file other than `/index.php`,
+`/wp-admin/…`, `/wp-includes/…`, `/.env`, `/.git/…` and `/cgi-bin/…`. A path is stored as
+redirects store `from`: without the trailing slash, percent-encoded, at most 512 bytes; a
+longer one is not logged. The language is the request's, as redirects work it out.
+
+**What is never stored.** No query string (it can hold an email address or a token), no IP
+address, user agent, cookie or time of each hit. Of the referrer, only another site's host
+(`www.google.com`) or the path of a page of this site ("Your page /our-rooms", a broken
+link to fix), without its query. A path that looks like it holds something personal is not
+logged at all: one with an `@` (an email address, a handle), or with a run of 20 or more
+letters and digits that has both, as a token or a hash has (`/reset/3f9a0c…`), or with a
+UUID, as a guest's own link to a booking has. Slugs and dates are logged. The table is left out of backups, since traffic fills it
+again.
+
+**What it costs.** A 404 writes nothing: each server adds hits up in memory and writes them
+once a minute in one transaction, and once more when it stops, so a flood on one path is
+one write a minute. Paths already in the log always count; new ones are limited, so a scan
+cannot fill the database:
+
+| Limit | Value (`pannier/redirects`) |
+| --- | --- |
+| New paths a minute, for the site | 60 (`MissingPagesPerMinute`) |
+| New paths a minute, from one client address | 10 (`MissingPagesPerAddress`) |
+| Rows | 5,000 (`MissingPagesMaxRows`); past it new paths are dropped and `pannier:doctor` says the log is full |
+| Kept after a path was last asked for | 90 days (`MissingPagesRetention`) |
+
+Each server applies the per-minute limits in memory as requests come, and the writes ask
+the rate-limit store the forms use, shared by every server, before adding a path: the
+client address's key holds a hash of it, never the address. The memory a server uses is
+bounded too: the log's paths, a minute's new ones and a minute's addresses. With several
+servers, two that count the same path add both counts. While a scan lasts, a real missing
+page can be dropped for that minute; it is logged on its next hit. A cache or CDN in front
+of the site answers repeated 404s itself, so counts are lower than the traffic, and a
+headless site's 404s happen in its front end, which Pannier does not see.
+
+**Pruning.** `pannier:missing-pages prune` (`pannier.MissingPagesPruneTask`), which the
+scheduler runs daily at 03:55, deletes the rows not asked for in 90 days; while the log
+holds more than 4,000 rows, those asked for once and not in the last week; and the rows a
+redirect now matches. A row goes at once, in the same transaction, when a redirect is saved
+for its exact path (by hand, through **Create redirect**, or by an automatic redirect or
+`RecordMoved`), and when a page is published at it.
+
+**Who may see it.** The redirects collection's permissions: read opens the page, create is
+needed for **Create redirect** (the editor checks it again), delete for **Ignore** and
+**Remove**. Removing rows records `missing_pages.removed`, with the count, in the audit log.
+There is no API for it.
+
 ## In the admin
 
 - The **Search engines** card sits at the end of the editor's main column. At its top, two

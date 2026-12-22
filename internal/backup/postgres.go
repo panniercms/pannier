@@ -74,8 +74,13 @@ func CheckTool(ctx context.Context, tool string, server int) (int, error) {
 
 // Dump writes the database at databaseURL to dest in pg_dump's custom
 // format, without owners or privileges, so it restores under another user.
+// The tables traffic fills again (Traffic) are created empty.
 func Dump(ctx context.Context, databaseURL, dest string) error {
-	if err := runTool(ctx, "pg_dump", databaseURL, []string{"--format=custom", "--no-owner", "--no-privileges", "--file=" + dest}); err != nil {
+	args := []string{"--format=custom", "--no-owner", "--no-privileges", "--file=" + dest}
+	for _, table := range Traffic {
+		args = append(args, "--exclude-table-data="+table)
+	}
+	if err := runTool(ctx, "pg_dump", databaseURL, args); err != nil {
 		return err
 	}
 	return os.Chmod(dest, 0o600)

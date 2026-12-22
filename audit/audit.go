@@ -138,6 +138,11 @@ const (
 	MailLogDeleted = "mail.log_deleted"
 	MailResent     = "mail.resent"
 
+	// MissingPagesRemoved is rows of the log of missing pages removed by
+	// hand (ADR 0033): data has the count, never the paths. The subject is
+	// the redirects collection.
+	MissingPagesRemoved = "missing_pages.removed"
+
 	// StringsConfirmed is a translator confirming that translations of
 	// site strings are still current after their source changed (ADR
 	// 0046): the subject is the strings' collection and record; data has
@@ -178,7 +183,7 @@ var Events = []string{
 	WebhookSecretRotated, WebhookTestSent, WebhookRedelivered, WebhookDisabled, WebhookEnabled, WebhooksPruned,
 	SubmissionListed, SubmissionViewed, SubmissionExported, SubmissionUpdated, SubmissionDeleted, SubmissionErased,
 	SubmissionPruned, SubmissionMailResent, SubmissionFileDownloaded,
-	MailLogPruned, MailLogDeleted, MailResent, StringsConfirmed,
+	MailLogPruned, MailLogDeleted, MailResent, MissingPagesRemoved, StringsConfirmed,
 	AISettingsChanged, AIRefused,
 	JobRetried, JobDismissed, JobCancelled, WorkflowRunRetried, WorkflowRunCancelled,
 }

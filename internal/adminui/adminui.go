@@ -123,6 +123,9 @@ type Handlers struct {
 	// Redirects is the site's redirects (ADR 0033), or nil without the
 	// redirects collection.
 	Redirects Redirects
+	// Missing is the log of missing pages beside the redirects (ADR 0033),
+	// or nil when the site keeps none.
+	Missing MissingPages
 	// Passkeys is Config.Passkeys (ADR 0038, phase 2a): the relying party
 	// ID and origins, when they are not APP_URL's.
 	Passkeys PasskeySettings
@@ -422,6 +425,12 @@ func (h *Handlers) Routes(route *routing.Router) {
 	signedIn.Post("/collections/{collection}/calendar-sync/imports", h.storeCalendarImport).Name("calendars.imports.store")
 	signedIn.Post("/collections/{collection}/calendar-sync/imports/{id}/fetch", h.fetchCalendarImport).Name("calendars.imports.fetch")
 	signedIn.Delete("/collections/{collection}/calendar-sync/imports/{id}", h.destroyCalendarImport).Name("calendars.imports.destroy")
+
+	// Missing pages (ADR 0033): the redirects' log of paths that answered
+	// 404, with Create redirect, Ignore and Remove.
+	signedIn.Get("/collections/{collection}/missing", h.missingPage).Name("missing")
+	signedIn.Post("/collections/{collection}/missing/ignore", h.ignoreMissing).Name("missing.ignore")
+	signedIn.Delete("/collections/{collection}/missing", h.removeMissing).Name("missing.destroy")
 
 	// Webhooks (ADR 0045, phase 2).
 	signedIn.Get("/webhooks", h.webhooksPage).Name("webhooks")

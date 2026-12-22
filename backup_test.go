@@ -31,6 +31,7 @@ import (
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/backup"
 	"github.com/panniercms/pannier/internal/buildinfo"
+	"github.com/panniercms/pannier/internal/missingpages"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 )
@@ -628,5 +629,29 @@ func TestRestoreKeepsTheHistoryRecordedAfterTheBackup(t *testing.T) {
 	restored, err := audit.List(ctx, audit.Query{Events: []string{audit.BackupRestored}})
 	if err != nil || len(restored) != 1 || restored[0].Data["trail"] != trails[0] || restored[0].Data["trail_entries"] == float64(0) {
 		t.Fatalf("the restore was recorded as %+v (%v)", restored, err)
+	}
+}
+
+// The log of missing pages is left out of backups: traffic fills it again
+// (ADR 0033). Its table is in the backup, empty.
+func TestBackupLeavesTheMissingPagesOut(t *testing.T) {
+	e := newBackupEnv(t)
+	ctx := e.client.Context()
+	if err := missingpages.Migration.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	if err := db.Table(missingpages.Table).Insert(ctx, db.Values{"id": "m1", "path": "/old-page", "locale": "", "hits": 3, "first_seen_at": now, "last_seen_at": now}); err != nil {
+		t.Fatal(err)
+	}
+	e.addAuthor("Ada")
+	archive := e.backup()
+	e.client.Command("pannier:restore --yes " + archive).AssertSuccessful()
+	if got := e.authors(); !slices.Equal(got, []string{"Ada"}) {
+		t.Errorf("authors after the restore: %v", got)
+	}
+	n, err := db.Table(missingpages.Table).Count(e.client.Context())
+	if err != nil || n != 0 {
+		t.Errorf("the restored log holds %d rows (%v), want an empty table", n, err)
 	}
 }

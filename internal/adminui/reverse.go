@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"go.laravel.com/web"
 
@@ -129,7 +131,11 @@ func prefillValue(c *schema.Collection, via *schema.Field, id string) string {
 // instant (RFC 3339, written back in UTC), each only when it has that
 // shape. Anything else is ignored, and the save validates what is sent as
 // always. The timeline fills a lane and two dates in this way.
-func prefill(r *web.Request, c *schema.Collection) map[string]any {
+//
+// A text field is filled only when text names it: the redirects' from and
+// language, which Create redirect on Missing pages fills (ADR 0033). Other
+// text is ignored, so a link cannot put words in an editor's form.
+func prefill(r *web.Request, c *schema.Collection, text ...string) map[string]any {
 	out := map[string]any{}
 	for key, values := range r.URL.Query() {
 		name, prefixed := strings.CutPrefix(key, "prefill[")
@@ -164,9 +170,33 @@ func prefill(r *web.Request, c *schema.Collection) map[string]any {
 			if at, err := time.Parse(time.RFC3339, value); err == nil {
 				out[f.Name] = at.UTC().Format(time.RFC3339)
 			}
+		case schema.KindText:
+			// One line of text, as the input shows it: Create redirect on
+			// Missing pages fills a redirect's from and language (ADR 0033).
+			if slices.Contains(text, f.Name) && plainLine(value, f.MaxLength) {
+				out[f.Name] = value
+			}
 		}
 	}
 	return out
+}
+
+// plainLine reports whether s is one line of text a text input may start
+// with: valid UTF-8, not empty, at most max characters (when max is set)
+// and 1,000 bytes, without control or bidirectional formatting characters.
+func plainLine(s string, max int) bool {
+	if s == "" || len(s) > 1000 || !utf8.ValidString(s) {
+		return false
+	}
+	if max > 0 && utf8.RuneCountInString(s) > max {
+		return false
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
+			return false
+		}
+	}
+	return true
 }
 
 // looksLikeID reports whether s has the shape of a record's ID (a UUID).

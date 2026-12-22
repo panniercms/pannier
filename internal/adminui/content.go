@@ -70,9 +70,14 @@ func (h *Handlers) index(r *web.Request) *web.Response {
 	if err != nil {
 		return h.fail(r, err)
 	}
-	return inertia.Render("Collection", inertia.Props{
+	props := inertia.Props{
 		"collection": h.describe(r, c), "list": list, "collections": h.collections(r),
-	})
+	}
+	if button := h.missingButton(r, c); button != nil {
+		// The redirects' Missing pages, in the table's header (ADR 0033).
+		props["missingPages"] = button
+	}
+	return inertia.Render("Collection", props)
 }
 
 // openSingle opens a single collection: its record when it has one, else
@@ -360,7 +365,7 @@ func (h *Handlers) document(r *web.Request, c *schema.Collection, id string, vie
 			// The application's actions that apply to it (ADR 0050).
 			doc["actions"] = h.documentActions(r, c, record)
 		}
-	} else if values := prefill(r, c); len(values) > 0 {
+	} else if values := prefill(r, c, h.prefilledText(c)...); len(values) > 0 {
 		// "New article with this author" (ADR 0041): the new record starts
 		// pointing at the record it came from, whose title the input shows.
 		doc["prefill"] = values

@@ -79,6 +79,14 @@ release may break the public API; a patch release never does. See
   restores format 1. `pannier:backup --no-form-files` leaves them out. A restore writes them
   back only to `submissions/<form id>/<file id>`, and deletes again those of submissions
   erased or deleted since the backup.
+- A log of missing pages beside the redirects: the paths of the site that answered 404 with
+  no redirect, how often, when and where from (another site's host, or a page of this one),
+  on a **Missing pages** page of the redirects with **Create redirect**, **Ignore** and
+  **Remove**. Kept while the site is indexed and has `redirects.Collection()`, off with
+  `Site.NoMissingPages`; counted in memory and written once a minute, with limits on new
+  paths, at most 5,000 rows, a daily prune (`pannier:missing-pages prune`) and no query
+  string, address or user agent. A new table, `pannier_missing_pages`: run `pannier:migrate`
+  ([docs/seo.md](docs/seo.md#missing-pages), [ADR 0033](docs/adr/0033-seo.md)).
 
 ### Changed
 

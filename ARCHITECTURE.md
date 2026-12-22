@@ -48,9 +48,11 @@ menus     The menus' public names (ADR 0040; moved from the root by ADR 0054,
           Builds on schema and internal/menus; the root imports it, reads
           _menu and gives templates the menu view function (menus.go).
 redirects The redirects' public names (ADR 0033; moved from the root by
-          ADR 0054, step 2): Collection, Name, DefaultMaxRegex and WithoutAuto.
-          Builds on schema and internal/redirects; the root checks and serves
-          the rules and adds automatic ones (redirects*.go, RecordMoved).
+          ADR 0054, step 2): Collection, Name, DefaultMaxRegex and WithoutAuto,
+          and the limits of the log of missing pages. Builds on schema,
+          internal/redirects and internal/missingpages; the root checks and
+          serves the rules and adds automatic ones (redirects*.go,
+          RecordMoved).
 sitestrings The site strings' public names (ADR 0040; moved from the root by
           ADR 0054, step 2): Collection, String, Entry, Long and Name. Builds
           on schema and internal/sitestrings; the root reads them
@@ -154,6 +156,11 @@ internal/maillog  The email log (ADR 0035, phase 2): pannier_mail_log and
                   dispatches MailSent and MailFailed and wires Find a person.
 internal/mailsvc  pannier:mail (test, status, prune), pannier:reencrypt and
                   pannier:doctor's look at mail, over the two packages above.
+internal/missingpages The log of missing pages (ADR 0033): pannier_missing_pages,
+                  what is logged (probes and private paths left out), the
+                  in-memory counter with its limits and bounds, the flush, the
+                  prune. The redirects middleware counts; a tick flushes
+                  (missing_pages.go); internal/adminui shows it.
 internal/webhooks Webhooks (ADR 0045): pannier_webhooks (secrets and headers
                   encrypted with APP_KEY), the outbox pannier_webhook_events, the
                   delivery log pannier_webhook_messages and pannier_webhook_attempts,

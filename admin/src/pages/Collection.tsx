@@ -4,6 +4,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Copy,
+    FileQuestion,
     FileText,
     ListTree,
     Plus,
@@ -22,6 +23,7 @@ import Timeline from '@/components/Timeline';
 import TreeView from '@/components/TreeView';
 import { useToast } from '@/components/Toasts';
 import {
+    Badge,
     Button,
     ConfirmDialog,
     Dialog,
@@ -52,7 +54,22 @@ import type { ActionMeta, CollectionMeta, PannierRecord, ListProps, SharedProps,
 // A single collection has no table: it opens its document, or the editor
 // that creates it, so this page only shows when it does not exist yet and
 // the user may not create it.
-export default function Collection({ collection, list }: { collection: CollectionMeta; list?: ListProps }) {
+// MissingPagesButton is what the redirects' table header shows (ADR 0033):
+// the log of missing pages, with the paths asked for in the last week.
+interface MissingPagesButton {
+    href: string;
+    count: number;
+}
+
+export default function Collection({
+    collection,
+    list,
+    missingPages,
+}: {
+    collection: CollectionMeta;
+    list?: ListProps;
+    missingPages?: MissingPagesButton;
+}) {
     const { pannier } = usePage<SharedProps>().props;
     if (!list) {
         return (
@@ -74,7 +91,7 @@ export default function Collection({ collection, list }: { collection: Collectio
     return (
         <>
             <Head title={t('app.pageTitle', { title: collection.label, site: pannier.name })} />
-            <Table key={collection.name} collection={collection} list={list} />
+            <Table key={collection.name} collection={collection} list={list} missingPages={missingPages} />
         </>
     );
 }
@@ -90,7 +107,15 @@ interface BulkResult {
     refused: { id: string; title: Value; reason: string }[];
 }
 
-function Table({ collection, list }: { collection: CollectionMeta; list: ListProps }) {
+function Table({
+    collection,
+    list,
+    missingPages,
+}: {
+    collection: CollectionMeta;
+    list: ListProps;
+    missingPages?: MissingPagesButton;
+}) {
     const paths = usePaths();
     const viewOnly = useViewOnly();
     const toast = useToast();
@@ -301,11 +326,32 @@ function Table({ collection, list }: { collection: CollectionMeta; list: ListPro
             title={collection.label}
             count={formatNumber(page.total)}
             actions={
-                canCreate && (
-                    <Link href={paths.create(collection.name)} className={buttonClass('primary')}>
-                        <Plus className="size-4" aria-hidden />
-                        {t('collection.new', { singular })}
-                    </Link>
+                (missingPages || canCreate) && (
+                    <>
+                        {missingPages && (
+                            <Link href={missingPages.href} className={buttonClass('secondary')}>
+                                <FileQuestion className="size-4" aria-hidden />
+                                {t('missingPages.title')}
+                                {missingPages.count > 0 && (
+                                    <span aria-hidden>
+                                        <Badge tone="neutral">{formatNumber(missingPages.count)}</Badge>
+                                    </span>
+                                )}
+                                <span className="sr-only">
+                                    {t('missingPages.recent', {
+                                        count: missingPages.count,
+                                        n: formatNumber(missingPages.count),
+                                    })}
+                                </span>
+                            </Link>
+                        )}
+                        {canCreate && (
+                            <Link href={paths.create(collection.name)} className={buttonClass('primary')}>
+                                <Plus className="size-4" aria-hidden />
+                                {t('collection.new', { singular })}
+                            </Link>
+                        )}
+                    </>
                 )
             }
         >

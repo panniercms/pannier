@@ -4,9 +4,12 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+// node:sqlite is Node's own (22.13+), so seeding needs no driver.
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 import { admin } from './account';
+import { missingPages } from './missing';
 import { startFakeAI } from './fake-ai';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -48,6 +51,45 @@ function samplePNG(): Buffer {
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
         'base64',
     );
+}
+
+// seedMissingPages fills the redirects' log of missing pages (ADR 0033)
+// for missing-pages.e2e.ts and axe.e2e.ts. The site under test is not
+// indexed, so it logs none itself; the Go tests cover the counting. Paths
+// are stored percent-encoded, as Pannier writes them: one with a
+// right-to-left override and a very long one, which the page must show
+// safely.
+function seedMissingPages(file: string) {
+    const db = new DatabaseSync(file);
+    const now = Date.now();
+    // As Pannier's SQLite driver writes a time.
+    const at = (hours: number) =>
+        new Date(now - hours * 3_600_000).toISOString().replace('T', ' ').slice(0, 19) + '+00:00';
+    const rows: [
+        id: string,
+        path: string,
+        locale: string,
+        hits: number,
+        last: number,
+        host: string | null,
+        from: string | null,
+        ignored: boolean,
+    ][] = [
+        ['e2e-missing-1', missingPages.upload, 'en', 42, 2, 'www.google.com', null, false],
+        ['e2e-missing-2', missingPages.room, 'en', 17, 5, null, '/our-rooms', false],
+        ['e2e-missing-3', missingPages.cafe, 'fr', 5, 30, null, null, false],
+        ['e2e-missing-4', missingPages.hostile, 'en', 2, 50, 'bing.com', null, false],
+        ['e2e-missing-5', missingPages.long, 'en', 1, 100, null, null, false],
+        ['e2e-missing-6', missingPages.spanish, 'es', 3, 10, 'duckduckgo.com', null, false],
+        ['e2e-missing-7', missingPages.ignored, 'en', 9, 1, null, null, true],
+    ];
+    const insert = db.prepare(
+        'INSERT INTO pannier_missing_pages (id, path, locale, hits, first_seen_at, last_seen_at, referrer_host, referrer_path, ignored_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    for (const [id, p, locale, hits, last, host, from, ignored] of rows) {
+        insert.run(id, p, locale, hits, at(last + 24 * 20), at(last), host, from, ignored ? at(0) : null);
+    }
+    db.close();
 }
 
 // globalSetup builds the reference app, migrates and seeds a new SQLite
@@ -416,6 +458,8 @@ export default async function globalSetup(_config: FullConfig) {
         '--password',
         admin.password,
     );
+
+    seedMissingPages(path.join(work, 'pannier.sqlite'));
 
     let output = '';
     const server = spawn(binary, [], { cwd: work, env, stdio: ['ignore', 'pipe', 'pipe'] });

@@ -971,7 +971,7 @@ Done so far:
   address Pannier writes for a page, a `301` from the other form in both modes for HTML
   pages that answer `200`, redirect targets in the site's form, Pannier's own `route` and
   `url` view functions while it is on, a route `Path` ending in `/` refused, and a
-  `pannier:doctor` line. The log of missing pages (section 2) is next.
+  `pannier:doctor` line.
 - File uploads in forms, part 1 of 2: the server
   ([ADR 0034](docs/adr/0034-forms-and-submissions.md), phase 4, steps 1–4). The `file`
   block; files judged from their bytes against the allow-list, DOCX and ODT by their ZIP
@@ -986,6 +986,13 @@ Done so far:
   carry names, types and sizes; backups are format 2 with the forms' files and
   `--no-form-files`; the ClamAV recipe and its hook, and a Job application form, in the
   reference app.
+- The log of missing pages ([ADR 0033](docs/adr/0033-seo.md), note of 2026-12-20,
+  section 2): `pannier_missing_pages`, counted in memory by the redirects middleware and
+  written by a tick once a minute (and on shutdown), the limits on new paths, the cap and the
+  daily prune (`MissingPagesPruneTask`), the deletes when a rule, a move or a publish takes a
+  path, the **Missing pages** page of the redirects with **Create redirect**, **Ignore** and
+  **Remove**, `missing_pages.removed` in the audit log, `Site.NoMissingPages` and a
+  `pannier:doctor` line. Left out of backups.
 
 ## 0.5 (released 2026-12-20)
 

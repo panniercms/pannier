@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"go.laravel.com/db"
+
+	"github.com/panniercms/pannier/internal/missingpages"
 )
 
 // CopySQLite writes a consistent, compacted copy of the database to dest
@@ -16,6 +18,9 @@ import (
 func CopySQLite(ctx context.Context, conn *db.DB, dest string) error {
 	if _, err := conn.Pool().ExecContext(ctx, "VACUUM INTO ?", dest); err != nil {
 		return fmt.Errorf("backup: copy the SQLite database: %w", err)
+	}
+	if err := emptyTraffic(ctx, conn, dest); err != nil {
+		return err
 	}
 	if err := CheckSQLite(ctx, conn, dest); err != nil {
 		return err
@@ -105,6 +110,44 @@ func SwapSQLite(ctx context.Context, conn *db.DB, live, restored, safety string)
 	if err := os.Rename(restored, live); err != nil {
 		_ = os.Rename(safety, live)
 		return fmt.Errorf("backup: put the restored database in place: %w", err)
+	}
+	return nil
+}
+
+// Traffic are the tables a backup leaves empty, since the site's traffic
+// fills them again: the log of missing pages (ADR 0033).
+var Traffic = []string{missingpages.Table}
+
+// emptyTraffic empties the Traffic tables of the SQLite copy at file, and
+// compacts it so their rows are not left in its free pages.
+func emptyTraffic(ctx context.Context, conn *db.DB, file string) error {
+	c, err := conn.Pool().Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = c.Close() }()
+	if _, err := c.ExecContext(ctx, "ATTACH DATABASE ? AS pannier_copy", file); err != nil {
+		return fmt.Errorf("backup: open %s: %w", file, err)
+	}
+	defer func() { _, _ = c.ExecContext(context.WithoutCancel(ctx), "DETACH DATABASE pannier_copy") }()
+	emptied := false
+	for _, table := range Traffic {
+		var n int
+		if err := c.QueryRowContext(ctx, "SELECT count(*) FROM pannier_copy.sqlite_master WHERE type = 'table' AND name = ?", table).Scan(&n); err != nil {
+			return fmt.Errorf("backup: read %s: %w", file, err)
+		}
+		if n == 0 {
+			continue
+		}
+		if _, err := c.ExecContext(ctx, `DELETE FROM pannier_copy."`+table+`"`); err != nil {
+			return fmt.Errorf("backup: empty %s in the copy: %w", table, err)
+		}
+		emptied = true
+	}
+	if emptied {
+		if _, err := c.ExecContext(ctx, "VACUUM pannier_copy"); err != nil {
+			return fmt.Errorf("backup: compact the copy: %w", err)
+		}
 	}
 	return nil
 }

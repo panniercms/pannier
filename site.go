@@ -88,6 +88,12 @@ type Site struct {
 	// expression. Each is tried on every request that would be a 404, so
 	// it defaults to 200.
 	MaxRegexRedirects int
+	// NoMissingPages turns off the log of missing pages: the paths that
+	// answered 404, shown beside the redirects with Create redirect. Pannier
+	// keeps it while the site is indexed and has redirects.Collection(),
+	// with no query string, address or user agent. See
+	// docs/seo.md#missing-pages.
+	NoMissingPages bool
 
 	// Checks turns the editor's search engine checks off by name: set a
 	// name to false, such as {"duplicate_description": false}. Every check

@@ -45,6 +45,10 @@ reads anything else. A form's file is written to the archive under its path,
 `submissions/<form id>/<file id>`, two UUIDs; the name the visitor gave it is in the
 database only, and never in what the backup prints.
 
+The database is copied whole, except the rows of the log of missing pages
+(`pannier_missing_pages`, [seo.md](seo.md#missing-pages)): its table is in the backup,
+empty, since the site's traffic fills it again.
+
 | Flag | What it does |
 | --- | --- |
 | `--output <path>` | A file (a path ending in `.tar.gz`), or a directory that receives a file named by the time. The default is `storage/backups/` under the base path (`/data/storage/backups` in Docker). |

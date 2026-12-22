@@ -45,6 +45,7 @@ func (g *Pannier) doctorChecks() []doctor.Check {
 		{Title: "search engines", Run: g.checkSearchEngines},
 		{Title: "live preview", Run: g.checkPreviewDoctor},
 		{Title: "redirects", Run: g.checkRedirects},
+		{Title: "missing pages", Run: g.checkMissingPages},
 		{Title: "forms", Run: g.checkFormsDoctor},
 		{Title: "page trees", Run: doctor.Trees},
 		{Title: "rules", Run: doctor.Rules},

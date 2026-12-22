@@ -757,6 +757,18 @@ export const server = {
         other: 'Folders nest at most {count} levels deep.',
     },
     'server.mediaFolders.unknownField': 'A folder has a name and a parent only; {field} is not one of them.',
+    'server.missingPages.ignored': {
+        one: 'Ignored {count} missing page. It stays out of the list.',
+        other: 'Ignored {count} missing pages. They stay out of the list.',
+    },
+    'server.missingPages.removed': {
+        one: 'Removed {count} missing page from the log.',
+        other: 'Removed {count} missing pages from the log.',
+    },
+    'server.missingPages.shownAgain': {
+        one: '{count} missing page is in the list again.',
+        other: '{count} missing pages are in the list again.',
+    },
     'server.month.april': 'April',
     'server.month.august': 'August',
     'server.month.december': 'December',
