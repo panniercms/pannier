@@ -25,6 +25,21 @@ make dev-admin      # the same, with the admin on a Vite dev server (hot reload)
 make dev-reference  # run the reference app in app/ that the tests use
 ```
 
+`make dev` builds the admin, makes `starters/journal/.env` with a new key, and seeds the
+Journal; it prints the email and password of a development admin, once. `make help` lists
+every target. Without make, run the same steps yourself:
+
+```sh
+cd admin && npm ci && npm run build && cd ..
+cd starters/journal
+cp .env.example .env
+go run . key:generate      # fills in APP_KEY
+go run . migrate
+go run . pannier:migrate -n # Pannier's own tables, then the collections' tables
+go run . db:seed           # the Journal's content (local only)
+go run .                   # serves http://localhost:8000
+```
+
 ## Before you open a pull request
 
 ```sh

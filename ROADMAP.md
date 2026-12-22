@@ -1091,8 +1091,24 @@ public API's shape happens before it, a little at a time, each step under Breaki
   every application uses (`Config`, `Content`, the hooks). Each move needs an ADR note
   listing the names it changes, and the starters and `app/` move with it.
 
+**Getting ready for 1.0**, chosen by the owner on 2026-12-22 as what comes next. 1.0 itself
+waits for Laravel Go's (ADR 0017). In this order:
+
+1. **First impression**: the README brought up to date, with screenshots; the GitHub page.
+2. **panniercms.com**, built with Pannier: a home page, the guides with search, read from this
+   repository, and a first site in 15 minutes. Mock-ups first.
+3. **A live demo**: Fernhallow House with an admin anyone may click through, set back to its
+   seed every hour.
+4. **A stable base**: every exported name, the REST API, commands and tables reviewed for what
+   1.0 promises; what should not be is hidden or renamed in 0.7, under Breaking.
+5. **Deployment**: a published Docker image and guides tried on a few hosts.
+6. **Telling people**: a launch post, for the owner to publish.
+
 Done so far:
 
+- First impression: the README rewritten and checked by doing what it says, with
+  screenshots (`docs/images/`), its long guides moved to `docs/collections.md` and
+  `docs/application.md`, and the GitHub page's topics.
 - An upgrading guide ([docs/upgrading.md](docs/upgrading.md)): what `go get` changes and
   what it never touches, the steps from build to deploy, rolling back, a starter's copy,
   v2's import path, and patching Pannier with `replace`.

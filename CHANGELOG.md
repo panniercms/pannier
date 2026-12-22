@@ -8,6 +8,10 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+Documentation: a new README, with the guides it held as [docs/collections.md](docs/collections.md)
+(content in Go, field kinds, blocks, the editor's layout, roles) and
+[docs/application.md](docs/application.md) (Pannier in an application of your own).
+
 ## [0.6.0] - 2026-12-22
 
 Starters: what changed in them since v0.5.1 is `git diff v0.5.1 v0.6.0 -- starters/`.
