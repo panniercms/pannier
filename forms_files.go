@@ -79,7 +79,7 @@ func checkFormsDisk(cfg *config.Config, name, media string) error {
 		return ""
 	}
 	if why := check(name, 0); why != "" {
-		return fmt.Errorf("pannier: Forms.Disk %s; the files visitors send with forms need a private disk, such as %q (see docs/forms.md)", why, forms.DefaultDisk)
+		return fmt.Errorf("pannier: Forms.Disk %s; the files visitors send with forms need a private disk, such as %q (see https://github.com/panniercms/pannier/blob/main/docs/upgrading.md#a-private-disk-for-forms-06)", why, forms.DefaultDisk)
 	}
 	return nil
 }

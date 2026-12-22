@@ -33,7 +33,7 @@ two versions, for anyone who wants to copy an improvement by hand.
 2. **Update the dependency** on your machine:
 
    ```sh
-   go get github.com/panniercms/pannier@v0.4.0
+   go get github.com/panniercms/pannier@v0.6.0   # the release you are going to
    go mod tidy
    ```
 
@@ -44,7 +44,9 @@ two versions, for anyone who wants to copy an improvement by hand.
    ```
 
    A renamed or changed function, field or type fails the build at the exact line, before
-   anything is deployed.
+   anything is deployed. The compiler stops after ten; `go build -gcflags=-e ./...` lists
+   them all. Commit the upgrade on its own (`go.mod`, `go.sum` and the code it changed), so
+   that you can go back in one step.
 4. **Try it on a copy of your data.** Restore a recent backup into a local database
    ([backups.md](backups.md)), then run the new build against it:
 
@@ -66,6 +68,13 @@ two versions, for anyone who wants to copy an improvement by hand.
       stopped needs `queue:restart` so it loads the new code.
    5. Run `pannier:doctor`, and open the admin.
 
+   **Migrate before the new version takes visitors.** From 0.6, a server whose database lacks
+   its migrations answers every page with `503` ("Back in a moment"), and its log says what
+   to run; it serves as soon as they have run, without a restart. When you replace servers
+   one by one, run the new build's `migrate` and `pannier:migrate` first: 0.5.1 keeps serving
+   a database migrated for 0.6. A balancer should check a real page, since the health
+   address (`Routes.Health`, such as `/up`) is answered before Pannier and stays `200`.
+
 ## Moved names
 
 Before 1.0, some of Pannier's names move from the root package into packages of their own
@@ -77,7 +86,8 @@ Deprecated. Go rewrites your code for you:
 **Do not skip a release that moves names.** `go fix` rewrites an old name only while Pannier
 still has it. The names of 0.5 are gone in 0.6, so a site on 0.4 goes to v0.5.1 first, runs
 the commands below, and then goes to 0.6. Straight from 0.4 to 0.6, the build names each old
-name as undefined, and you rewrite them by hand from the table.
+name as undefined, and you rewrite them by hand from the table. On 0.5.1, finish there
+first too: while `go fix -inline -diff ./...` exits with 1, old names are left.
 
 ```sh
 go get github.com/panniercms/pannier@v0.5.1
@@ -90,7 +100,7 @@ go build ./... && go test ./...
 `go fix ./...` also modernises other code). It leaves two things alone: generated files,
 which `pannier:generate --go` writes again, and variables such as `pannier.LocalizedMenus`,
 which the CHANGELOG names with what to write instead. Until you regenerate your Go types,
-`pannier:generate --go --check` fails, though the old file still compiles.
+`pannier:generate --go content/types_gen.go --check` fails, though the old file still compiles.
 `go fix -inline -diff ./...` prints nothing once no old name is left.
 `go fix` adds the new import beside your own packages; if you format with `goimports`, run
 it once more so the import joins Pannier's group.
@@ -165,7 +175,12 @@ no diff.
 as in `seo, err := cms.Site().SEOPage(r, pannier.SEOPage{…})`, hides package `seo`.
 Where that matters, `go fix` imports the package a second time as `seo0`. Rename the
 variable (to `meta`, say) and drop the `seo0` import. `pannier.SEOChecks` is a variable,
-so `go fix` leaves it alone: `gofmt -w -r 'pannier.SEOChecks -> seo.Checks' .`.
+so `go fix` leaves it alone: `gofmt -w -r 'pannier.SEOChecks -> seo.Checks' .`, then
+`goimports -w .`.
+
+**After any `gofmt -r`** the imports are yours to put right, since it rewrites names only:
+`goimports -w .` (`go install golang.org/x/tools/cmd/goimports@latest`), or add the new
+package and remove `github.com/panniercms/pannier` where nothing uses it any more.
 
 **Webhooks.** The senders' names are in `pannier/webhooks`; package `pannier/webhook`, for
 receivers, does not change. `go fix` leaves the three variables alone:
@@ -205,11 +220,18 @@ redirects to `/our-story`. Most sites have nothing to do. Check three things:
 
 - **Links your templates write by hand** with a trailing slash (`href="/rooms/"`) still
   work, at the cost of a hop; write them without it, or build them with `route`, `url`, a
-  record's `_url` or `Site().PagePath`. Run your tests: a test that asks for `/x/` and expects `200` now gets
-  `301`.
+  record's `_url` or `Site().PagePath`. A site made from a starter before 0.6 has a few such
+  links in its handlers (the language switcher's, for one), which matter only with
+  `Site.TrailingSlash`; the starters' own now use `PagePath`. The test client follows
+  redirects, so a test that asks for `/x/` still passes, on `/x`; `WithoutRedirects()`
+  shows the `301`.
 - **A route `Path` that ends with `/`** (other than `/`) stops the site at start-up with a
   message; write it without the slash, and set `Site.TrailingSlash` if your site's
-  addresses end with one.
+  addresses end with one. The option is for the whole site, so if only some routes ended
+  with `/`, choose which addresses change: without it, those routes' pages lose the slash;
+  with it, every other page gains one. The ones that change do so everywhere at once
+  (`_url`, canonical, `hreflang`, sitemap, menus), and their old form answers with a `301`,
+  so links and search results keep working either way. Fewer changed addresses is better.
 - **A site moved from WordPress**, whose old addresses end with `/`: set
   `Site.TrailingSlash: true` to keep them. Every `_url`, canonical and sitemap entry then
   ends with a slash, with no write and no redirect to add.
@@ -259,8 +281,8 @@ unique index.
 Keep the previous binary until you are sure. To go back, stop the site, put the previous
 binary back, and restore the backup taken in step 5 with `pannier:restore`. A newer
 Pannier's migrations are not undone by the older binary: the backup is how you go back.
-In your repository, reverting `go.mod` and `go.sum` returns the code to the old version,
-which is still in Go's module cache.
+In your repository, revert the upgrade's whole commit: `go.mod` and `go.sum` with the code
+that changed with them, since that code does not build against the old version.
 
 ## Versions
 

@@ -855,9 +855,11 @@ func (r *RestoreCommand) afterRestore(ctx context.Context, c *console.Console, m
 	for _, name := range m.Migrations {
 		inBackup[name] = true
 	}
+	// Only this build's: one the replaced database had from a newer build
+	// is gone with it, as it should be when going back a version.
 	var pending []string
 	for _, st := range before {
-		if !inBackup[st.Name] && (st.Registered || st.Batch > 0) {
+		if !inBackup[st.Name] && st.Registered {
 			pending = append(pending, st.Name)
 		}
 	}

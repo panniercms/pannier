@@ -174,8 +174,8 @@ func hostName(host string) string {
 
 // flushMissingPages writes the counts held in memory (the tick).
 func (g *Pannier) flushMissingPages(ctx context.Context) error {
-	if g.missing == nil {
-		return nil
+	if g.missing == nil || !g.missingTable(ctx) {
+		return nil // no table yet: migrated.go says what to run
 	}
 	done, err := g.missing.Flush(ctx, admitMissing)
 	if err != nil {

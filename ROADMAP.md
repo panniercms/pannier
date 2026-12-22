@@ -1021,6 +1021,9 @@ Done so far:
   seeds follow. The starters' seeds load the same records and checksums.
 - Laravel Go v0.5.0 ([ADR 0001](docs/adr/0001-laravel-go-at-the-edges.md), note of 2026-12-22):
   emails take the context, and per-address limits count an IPv6 network as one client.
+- Two independent reviews of what is new since 0.5.1 (2026-12-22): security (a download that
+  left no record, a scanner's timeout, a slow list check) and the upgrade itself, on four
+  real sites (a server now waits for its migrations, `migrated.go`; the guide corrected).
 
 ## 0.5 (released 2026-12-20)
 

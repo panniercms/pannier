@@ -41,12 +41,12 @@ release may break the public API; a patch release never does. See
   `pannier.Form`'s embedded definition is the field `Definition`, not `FormDefinition`;
   the promoted fields (`form.Slug` …) do not change. Neither `app/` nor the starters used
   these.
-- On a site with locales, a media item's versions hold `alt` and `caption` as objects keyed
+- On a site that lists `Locales`, even one (the starters do), a media item's versions hold `alt` and `caption` as objects keyed
   by locale, as a localized field's are, and name what changed `alt.en` or `caption.de`
   rather than `alt` (`GET /api/v1/media/{id}/versions`, Activity). Older versions read as
   before. A read of every language (`?locale=*`, `schema.AllLocales`) gives an expanded
   media item's `alt` by language too, so `MediaOf` finds no single one there: read in the
-  language you render. A site without locales is unchanged.
+  language you render. A site with no `Locales` is unchanged.
 
 ### Added
 
@@ -132,6 +132,10 @@ release may break the public API; a patch release never does. See
 
 ### Changed
 
+- A server whose database lacks Pannier's migrations answers `503` and says in its log which
+  commands to run, instead of starting and failing on most pages; it serves once they have
+  run, without a restart. `pannier:doctor` reports it as a failure. Migrate before the new
+  version takes visitors ([docs/upgrading.md](docs/upgrading.md#steps)).
 - Pannier's limits per client address (sign-in, passkeys, "Forgot password?", form
   submissions, new missing pages) count an IPv6 `/64` network as one client, as Laravel Go's
   own do since v0.5.0. IPv4 is still per address. What is recorded (the audit log's and
@@ -210,11 +214,13 @@ release may break the public API; a patch release never does. See
   if they remain, rename a variable called `seo`, `webhooks` or `forms` where `go fix`
   imported the package as `seo0`, `webhooks0` or `forms0`, and
   regenerate Go types with `go run . pannier:generate --go content/types_gen.go`, which now
-  writes `SEO *seo.Meta`: until then `pannier:generate --go --check` fails.
+  writes `SEO *seo.Meta`: until then `pannier:generate --go content/types_gen.go --check` fails.
   [docs/upgrading.md](docs/upgrading.md#moved-names) has the commands.
 
 ### Fixed
 
+- `pannier:restore` no longer asks for migrations this build does not have, when going back
+  from a newer version.
 - A many-to-many field given a very long list of IDs is checked in time that grows with the
   list, not with its square.
 - Roles: a permission's note (such as AI's "Full access does not include it.") sits level with
@@ -296,7 +302,7 @@ Starters: what changed in them since v0.4.0 is `git diff v0.4.0 v0.5.0 -- starte
   nested `pannier.Strings(pannier.String(…))` alone), then run `go fix -inline ./...` for the
   rest, write `menus.Localized` and `sitestrings.Long` for the two variables if any remain,
   and regenerate Go types with `go run . pannier:generate --go content/types_gen.go`: until
-  then `pannier:generate --go --check` fails. [docs/upgrading.md](docs/upgrading.md#moved-names)
+  then `pannier:generate --go content/types_gen.go --check` fails. [docs/upgrading.md](docs/upgrading.md#moved-names)
   has the commands.
 
 ### Fixed

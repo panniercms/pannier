@@ -388,8 +388,8 @@ func Migrations(e *Env) []Result {
 		}
 	}
 	if pending > 0 {
-		results = append(results, Warn("migrations", fmt.Sprintf("%d of %s's own migrations %s not run", pending, brand.Name, cli.Plural(pending, "has", "have")),
-			"run `"+brand.Slug+":migrate` (or `migrate`) to create them"))
+		results = append(results, Fail("migrations", fmt.Sprintf("%d of %s's own migrations %s not run, so the site answers 503", pending, brand.Name, cli.Plural(pending, "has", "have")),
+			"run `migrate`, then `"+brand.Slug+":migrate`"))
 	} else {
 		results = append(results, OK("migrations", "%s's own tables are up to date", brand.Name))
 	}

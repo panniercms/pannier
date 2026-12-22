@@ -714,6 +714,8 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	if g.hasCalendars() {
 		g.admin.Calendars = g.calendars
 	}
+	// Before everything but feedPaths, which keeps tokens out of the logs.
+	g.registerMigrated(app)
 	app.Middleware(func(m *laravel.Middleware) { m.Global.Prepend(feedPaths{}) })
 	// Pannier's routes take no files but the media uploads, refused before
 	// Laravel Go would copy them to the temporary directory (uploads.go).
