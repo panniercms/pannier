@@ -175,7 +175,7 @@ func (s *Store) resolveLinks(ctx context.Context, dec *decisions, sh *shape, rec
 			err  error
 		)
 		if target == access.Media {
-			ends, err = s.mediaEnds(ctx, dec, byTarget[target])
+			ends, err = s.mediaEnds(ctx, dec, byTarget[target], sh.src.view)
 		} else {
 			ends, err = s.recordEnds(ctx, dec, target, byTarget[target])
 		}
@@ -348,9 +348,9 @@ func titleText(v any) string {
 }
 
 // mediaEnds resolves links to media items: the file's URL, and its alt
-// text or filename as the title. A file that is gone is "missing" for a
-// reader who may change the library.
-func (s *Store) mediaEnds(ctx context.Context, dec *decisions, ids []string) (map[string]linkEnd, error) {
+// text in the read's locale, or its filename, as the title. A file that is
+// gone is "missing" for a reader who may change the library.
+func (s *Store) mediaEnds(ctx context.Context, dec *decisions, ids []string, view *localeView) (map[string]linkEnd, error) {
 	out := map[string]linkEnd{}
 	var rows []mediaRow
 	for chunk := range slices.Chunk(ids, 500) {
@@ -360,12 +360,17 @@ func (s *Store) mediaEnds(ctx context.Context, dec *decisions, ids []string) (ma
 		}
 		rows = append(rows, some...)
 	}
+	texts, err := s.textsOf(ctx, rows, view)
+	if err != nil {
+		return nil, err
+	}
 	for _, r := range rows {
 		item := s.mediaBase(ctx, r)
+		s.localizeMedia(item, r, texts, view)
 		end := linkEnd{ok: true, title: r.Filename}
 		end.url, _ = item["url"].(string)
-		if r.Alt != nil && strings.TrimSpace(*r.Alt) != "" {
-			end.title = strings.TrimSpace(*r.Alt)
+		if alt, _ := item["alt"].(string); strings.TrimSpace(alt) != "" {
+			end.title = strings.TrimSpace(alt)
 		}
 		out[r.ID] = end
 	}
@@ -413,7 +418,7 @@ func (s *Store) expandLinks(ctx context.Context, child *shape, links []map[strin
 	found := map[string]map[string]Record{}
 	for _, target := range slices.Sorted(maps.Keys(byTarget)) {
 		if target == access.Media {
-			items, err := s.mediaSummaries(ctx, byTarget[target], child.fields)
+			items, err := s.mediaSummaries(ctx, byTarget[target], child.fields, child.src.view)
 			if err != nil {
 				return err
 			}

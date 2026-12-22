@@ -35,7 +35,7 @@ var systemKeys = append(slices.Clone(schema.SystemFields),
 
 // mediaKeys lead a media item. An expanded item holds some of them.
 var mediaKeys = []string{
-	"id", schema.VersionKey, "filename", "mime_type", "size", "width", "height", "alt", "focal_point", "folder", "url",
+	"id", schema.VersionKey, "filename", "mime_type", "size", "width", "height", "alt", "caption", "focal_point", "folder", "url",
 	"variants", schema.CreatedAtKey, schema.UpdatedAtKey, schema.CreatedByKey, schema.UpdatedByKey,
 }
 

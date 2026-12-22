@@ -319,6 +319,8 @@ var english = map[string]Forms{
 	"server.media.focalFormat":      s(`The focal point must be {"x": …, "y": …} with numbers from 0 to 1, or null for the centre.`),
 	"server.media.altText":          s("The alt text must be text."),
 	"server.media.altTooLong":       s("The alt text must not be longer than 500 characters."),
+	"server.media.captionText":      s("The caption must be text."),
+	"server.media.captionTooLong":   s("The caption must not be longer than 500 characters."),
 	"server.media.filenameRequired": s("The file name is required."),
 	"server.media.filenameTooLong":  s("The file name must not be longer than 255 characters."),
 	"server.media.filenameChars":    s("The file name may not contain slashes or control characters."),

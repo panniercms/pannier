@@ -637,6 +637,8 @@ const fr: Catalogue = {
         'Cette adresse est privée ou se trouve sur ce serveur. Les alertes ne partent que vers des adresses publiques.',
     'server.media.altText': 'Le texte alternatif doit être du texte.',
     'server.media.altTooLong': 'Le texte alternatif ne doit pas dépasser 500 caractères.',
+    'server.media.captionText': 'La légende doit être du texte.',
+    'server.media.captionTooLong': 'La légende ne doit pas dépasser 500 caractères.',
     'server.media.chooseFile': 'Choisissez un fichier à envoyer.',
     'server.media.deleted': 'Fichier supprimé.',
     'server.media.filenameChars': 'Le nom du fichier ne peut contenir ni barres obliques ni caractères de contrôle.',
@@ -2836,6 +2838,11 @@ const fr: Catalogue = {
     'media.copyAddress': 'Copier l’adresse',
     'media.open': 'Ouvrir',
     'media.altText': 'Texte alternatif',
+    'media.altHelpLocale':
+        'Décrit l’image pour les personnes qui ne peuvent pas la voir. Laissé vide, la page affiche le texte alternatif de la langue de repli.',
+    'media.caption': 'Légende',
+    'media.captionHelp':
+        'Affichée avec le fichier là où le site montre une légende. Une image dans un texte mis en forme garde la sienne.',
     'media.altHelp':
         'Décrit l’image pour les personnes qui ne peuvent pas la voir. Laissez vide pour une image décorative.',
     'media.fileName': 'Nom du fichier',

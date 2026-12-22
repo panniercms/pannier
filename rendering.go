@@ -26,12 +26,15 @@ import (
 // Media is a media library item as a read returns it: an expanded media
 // field, or an image's "file" in rich text. MediaOf makes one from a record.
 type Media struct {
-	ID         string            `json:"id"`
-	URL        string            `json:"url"`
-	MimeType   string            `json:"mime_type"`
-	Width      int               `json:"width"`
-	Height     int               `json:"height"`
-	Alt        string            `json:"alt"`
+	ID       string `json:"id"`
+	URL      string `json:"url"`
+	MimeType string `json:"mime_type"`
+	Width    int    `json:"width"`
+	Height   int    `json:"height"`
+	Alt      string `json:"alt"`
+	// Caption is the library item's caption, in the read's locale. A rich
+	// text image keeps its own caption; this is the item's.
+	Caption    string            `json:"caption"`
 	Filename   string            `json:"filename"`
 	Size       int64             `json:"size"`
 	FocalPoint *store.FocalPoint `json:"focal_point"`
@@ -76,7 +79,7 @@ func MediaOf(v any) (Media, bool) {
 func mediaFromMap(r map[string]any) Media {
 	m := Media{
 		ID: text(r["id"]), URL: text(r["url"]), MimeType: text(r["mime_type"]),
-		Width: number(r["width"]), Height: number(r["height"]), Alt: text(r["alt"]),
+		Width: number(r["width"]), Height: number(r["height"]), Alt: text(r["alt"]), Caption: text(r["caption"]),
 		Filename: text(r["filename"]), Size: int64(number(r["size"])),
 	}
 	if f, ok := r["focal_point"].(map[string]any); ok {

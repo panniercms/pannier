@@ -55,7 +55,7 @@ func setupWith(t *testing.T, cs []*schema.Collection, options []store.Option) (c
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration, store.PathsMigration, store.SequencesMigration, store.IdempotencyMigration)
+	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.MediaLocalesMigration, store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration, store.PathsMigration, store.SequencesMigration, store.IdempotencyMigration)
 	plan, err := store.PlanMigration(ctx, reg)
 	if err != nil {
 		t.Fatal(err)

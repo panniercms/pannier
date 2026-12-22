@@ -205,6 +205,7 @@ type mediaRow struct {
 	Width       *int64
 	Height      *int64
 	Alt         *string
+	Caption     *string
 	FocalX      *float64
 	FocalY      *float64
 	Transparent *bool
@@ -257,6 +258,7 @@ func (s *Store) mediaBase(ctx context.Context, r mediaRow) Record {
 		"width":                    plainInt(r.Width),
 		"height":                   plainInt(r.Height),
 		"alt":                      plain(r.Alt),
+		"caption":                  plain(r.Caption),
 		"focal_point":              nil,
 		"url":                      nil,
 		"variants":                 s.variantsRecord(ctx, r),
@@ -279,14 +281,20 @@ func (s *Store) mediaBase(ctx context.Context, r mediaRow) Record {
 // mediaSnapshot is what a version of an item holds: its record without
 // the variants, which are derived from the rest, with the system fields
 // under their column names, as a record's snapshot has them (clean).
-func (s *Store) mediaSnapshot(ctx context.Context, r mediaRow) Record {
+func (s *Store) mediaSnapshot(ctx context.Context, r mediaRow) (Record, error) {
 	return s.mediaSnapshotIn(ctx, r, nil)
 }
 
-func (s *Store) mediaSnapshotIn(ctx context.Context, r mediaRow, folders folderIndex) Record {
+// mediaSnapshotIn is mediaSnapshot with the folders read already. With
+// locales, the alt text and caption are objects keyed by every locale, as
+// a localized field's are in a record's snapshot (ADR 0029).
+func (s *Store) mediaSnapshotIn(ctx context.Context, r mediaRow, folders folderIndex) (Record, error) {
 	rec := s.mediaRecordIn(ctx, r, folders)
 	delete(rec, "variants")
-	return clean(rec)
+	if err := s.mediaSnapshotTexts(ctx, rec, r); err != nil {
+		return nil, err
+	}
+	return clean(rec), nil
 }
 
 // mediaRecordFor is mediaRecord without the system fields that name who
@@ -336,6 +344,12 @@ type MediaQuery struct {
 	Deep   bool
 	Limit  int
 	Offset int
+	// Locale and NoFallback give the alt text and caption in a locale, as
+	// ReadOptions does for a record's localized fields: along the
+	// locale's chain, or only its own with NoFallback, or every locale's
+	// with schema.AllLocales. Empty is the default locale.
+	Locale     string
+	NoFallback bool
 }
 
 // MediaSorts are the orders ListMedia takes, by the key MediaQuery.Sort
@@ -372,9 +386,14 @@ func (s *Store) ListMedia(ctx context.Context, p access.Principal, q MediaQuery)
 		q.Limit = 40
 	}
 	q.Offset = max(q.Offset, 0)
+	view, err := s.viewOf(q.Locale, !q.NoFallback)
+	if err != nil {
+		return Page{}, err
+	}
 	query := db.Table(MediaTable)
 	if q.Search != "" {
-		query = whereLike(query, "%"+escapeLike(q.Search)+"%", "filename", "alt")
+		// File names, and alt text and captions in every locale.
+		query = s.whereMediaText(query, "%"+escapeLike(q.Search)+"%")
 	}
 	if q.Type != "" {
 		// MIME types are stored in lower case, and compared ignoring case.
@@ -396,16 +415,27 @@ func (s *Store) ListMedia(ctx context.Context, p access.Principal, q MediaQuery)
 	if err != nil {
 		return Page{}, err
 	}
+	texts, err := s.textsOf(ctx, rows, view)
+	if err != nil {
+		return Page{}, err
+	}
 	items := make([]Record, len(rows))
 	for i, r := range rows {
 		items[i] = s.mediaRecordFor(ctx, r, hide, folders)
+		s.localizeMedia(items[i], r, texts, view)
 	}
 	return Page{Items: items, Total: total, Limit: q.Limit, Offset: q.Offset}, nil
 }
 
-// GetMedia returns one item of the media library.
-func (s *Store) GetMedia(ctx context.Context, p access.Principal, id string) (Record, error) {
+// GetMedia returns one item of the media library. Options, when given,
+// choose the locale of its alt text and caption (Locale and NoFallback);
+// the default locale's without.
+func (s *Store) GetMedia(ctx context.Context, p access.Principal, id string, opts ...ReadOptions) (Record, error) {
 	hide, err := s.readMedia(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	view, err := s.mediaView(opts)
 	if err != nil {
 		return nil, err
 	}
@@ -413,13 +443,33 @@ func (s *Store) GetMedia(ctx context.Context, p access.Principal, id string) (Re
 	if err != nil {
 		return nil, err
 	}
-	return s.mediaRecordFor(ctx, r, hide, nil), nil
+	texts, err := s.textsOf(ctx, []mediaRow{r}, view)
+	if err != nil {
+		return nil, err
+	}
+	rec := s.mediaRecordFor(ctx, r, hide, nil)
+	s.localizeMedia(rec, r, texts, view)
+	return rec, nil
+}
+
+// mediaView returns the locale view read options ask for, nil for the
+// default locale.
+func (s *Store) mediaView(opts []ReadOptions) (*localeView, error) {
+	if len(opts) == 0 {
+		return nil, nil
+	}
+	return s.viewOf(opts[0].Locale, !opts[0].NoFallback)
 }
 
 // GetMediaItems returns the items with these IDs, by ID. Missing IDs are
-// left out.
-func (s *Store) GetMediaItems(ctx context.Context, p access.Principal, ids []string) (map[string]Record, error) {
+// left out. Options choose the locale of their texts, as for GetMedia; the
+// other locales' texts cost one more query, whatever the number of items.
+func (s *Store) GetMediaItems(ctx context.Context, p access.Principal, ids []string, opts ...ReadOptions) (map[string]Record, error) {
 	hide, err := s.readMedia(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	view, err := s.mediaView(opts)
 	if err != nil {
 		return nil, err
 	}
@@ -436,14 +486,20 @@ func (s *Store) GetMediaItems(ctx context.Context, p access.Principal, ids []str
 	if err != nil {
 		return nil, err
 	}
+	texts, err := s.textsOf(ctx, rows, view)
+	if err != nil {
+		return nil, err
+	}
 	for _, r := range rows {
 		out[r.ID] = s.mediaRecordFor(ctx, r, hide, folders)
+		s.localizeMedia(out[r.ID], r, texts, view)
 	}
 	return out, nil
 }
 
-// UploadMedia adds a file to the library. input may set "alt", and
-// "folder", the ID of the folder it goes in, or "folder_path", the folder's
+// UploadMedia adds a file to the library. input may set "alt" and
+// "caption" (one text, the default locale's, or with locales an object
+// keyed by locale), and "folder", the ID of the folder it goes in, or "folder_path", the folder's
 // path, such as "Covers" or "Campaigns/Spring", which is made in the same
 // transaction when it is missing (ADR 0044, schema.UploadFolder).
 func (s *Store) UploadMedia(ctx context.Context, p access.Principal, f MediaFile, input map[string]any) (Record, error) {
@@ -472,7 +528,7 @@ func (s *Store) UploadMedia(ctx context.Context, p access.Principal, f MediaFile
 		delete(input, "folder_path")
 		folderPath, pathProblem = readFolderPath(raw)
 	}
-	values, errs := mediaValues(input, false)
+	values, errs := s.mediaValues(input, false)
 	values["filename"] = forms.CleanFilename(f.Name, f.Extension)
 	if pathProblem != nil {
 		errs.Add("folder_path", *pathProblem)
@@ -532,7 +588,7 @@ func (s *Store) UploadMedia(ctx context.Context, p access.Principal, f MediaFile
 			if event.Values != nil && !sameValues(event.Values, values) {
 				name := values["filename"]
 				var errs i18n.Problems
-				if values, errs = mediaValues(event.Values, true); errs == nil {
+				if values, errs = s.mediaValues(event.Values, true); errs == nil {
 					if _, ok := values["focal_point"]; ok {
 						errs.Add("focal_point", i18n.M("server.media.focalLater"))
 					}
@@ -572,6 +628,10 @@ func (s *Store) UploadMedia(ctx context.Context, p access.Principal, f MediaFile
 				values["folder_id"] = *folder
 			}
 		}
+		texts := s.splitMediaTexts(values)
+		if err := s.allowMediaLocales(ctx, p, access.Create, texts); err != nil {
+			return nil, err
+		}
 		now := time.Now().UTC()
 		row := db.Values{
 			"id": id, "version": int64(1), "disk": s.media.DiskName, "path": filePath,
@@ -580,7 +640,12 @@ func (s *Store) UploadMedia(ctx context.Context, p access.Principal, f MediaFile
 			"created_at":  now, "updated_at": now, "created_by": actorRef(p), "updated_by": actorRef(p),
 		}
 		maps.Copy(row, db.Values(values))
+		maps.Copy(row, db.Values(texts.main))
 		if err := db.Table(MediaTable).Insert(ctx, row); err != nil {
+			return nil, err
+		}
+		sideChanged, err := s.writeMediaTexts(ctx, p, id, texts, now)
+		if err != nil {
 			return nil, err
 		}
 		r, err := findMedia(ctx, id)
@@ -591,8 +656,17 @@ func (s *Store) UploadMedia(ctx context.Context, p access.Principal, f MediaFile
 			delete(values, "folder_id")
 			values["folder"] = true
 		}
-		changed := slices.Sorted(maps.Keys(values))
-		v, err := version.Append(ctx, p, access.Media, id, version.Created, changed, s.mediaSnapshotIn(ctx, r, folders))
+		changed := slices.Collect(maps.Keys(values))
+		for key := range texts.main {
+			changed = append(changed, s.mediaChangedKey(key))
+		}
+		changed = append(changed, sideChanged...)
+		slices.Sort(changed)
+		snapshot, err := s.mediaSnapshotIn(ctx, r, folders)
+		if err != nil {
+			return nil, err
+		}
+		v, err := version.Append(ctx, p, access.Media, id, version.Created, changed, snapshot)
 		if err != nil {
 			return nil, err
 		}
@@ -615,7 +689,9 @@ func (s *Store) UploadMedia(ctx context.Context, p access.Principal, f MediaFile
 // a collection value named access.Media, with no fields.
 var mediaSubject = &pannierschema.Collection{Name: access.Media, Label: "Media", Singular: "Media item"}
 
-// UpdateMedia changes an item's details: "alt", "filename", "folder" (a
+// UpdateMedia changes an item's details: "alt" and "caption" (one text,
+// the default locale's, or with locales an object keyed by locale, where
+// null clears a locale's), "filename", "folder" (a
 // folder's ID, or null for the root; ADR 0044) and, for an image of known
 // size, "focal_point" ({"x": 0.62, "y": 0.35}, or null for the centre).
 // The file itself cannot be replaced; upload a new one. A new focal point
@@ -655,7 +731,7 @@ func (s *Store) updateMedia(ctx context.Context, p access.Principal, id string, 
 		}
 	}
 	check := func(input map[string]any) (map[string]any, error) {
-		values, errs := mediaValues(input, true)
+		values, errs := s.mediaValues(input, true)
 		if _, ok := values["focal_point"]; ok && (current.Width == nil || current.Height == nil) {
 			errs.Add("focal_point", i18n.M("server.media.focalSize"))
 		}
@@ -684,7 +760,12 @@ func (s *Store) updateMedia(ctx context.Context, p access.Principal, id string, 
 			return nil, false, err
 		}
 	}
-	before := map[string]any{"alt": plain(current.Alt), "filename": current.Filename}
+	texts := s.splitMediaTexts(values)
+	if err := s.allowMediaLocales(ctx, p, access.Update, texts); err != nil {
+		return nil, false, err
+	}
+	maps.Copy(values, texts.main)
+	before := map[string]any{"alt": plain(current.Alt), "caption": plain(current.Caption), "filename": current.Filename}
 	changes := db.Values{}
 	var changed []string
 	focalChanged := false
@@ -712,14 +793,20 @@ func (s *Store) updateMedia(ctx context.Context, p access.Principal, id string, 
 			}
 			changes[name] = value
 		}
-		changed = append(changed, name)
+		changed = append(changed, s.mediaChangedKey(name))
 	}
-	if len(changes) == 0 {
+	now := time.Now().UTC()
+	sideChanged, err := s.writeMediaTexts(ctx, p, id, texts, now)
+	if err != nil {
+		return nil, false, err
+	}
+	changed = append(changed, sideChanged...)
+	if len(changed) == 0 {
 		return s.mediaRecordIn(ctx, current, folders), false, nil
 	}
 	slices.Sort(changed)
 	changes["version"] = current.Version + 1
-	changes["updated_at"] = time.Now().UTC()
+	changes["updated_at"] = now
 	changes["updated_by"] = actorRef(p)
 	if _, err := db.Table(MediaTable).WhereEq("id", id).Update(ctx, changes); err != nil {
 		return nil, false, err
@@ -728,7 +815,11 @@ func (s *Store) updateMedia(ctx context.Context, p access.Principal, id string, 
 	if err != nil {
 		return nil, false, err
 	}
-	v, err := version.Append(mediaCause(ctx, id, changed), p, access.Media, id, version.Updated, changed, s.mediaSnapshotIn(ctx, r, folders))
+	snapshot, err := s.mediaSnapshotIn(ctx, r, folders)
+	if err != nil {
+		return nil, false, err
+	}
+	v, err := version.Append(mediaCause(ctx, id, changed), p, access.Media, id, version.Updated, changed, snapshot)
 	if err != nil {
 		return nil, false, err
 	}
@@ -787,7 +878,15 @@ func (s *Store) DeleteMedia(ctx context.Context, p access.Principal, id string) 
 		if err := s.inUseInItems(ctx, access.Media, id, nil, true); err != nil {
 			return err
 		}
-		record := s.mediaSnapshot(ctx, current)
+		record, err := s.mediaSnapshot(ctx, current)
+		if err != nil {
+			return err
+		}
+		// Its alt text and captions in other locales go with it; the
+		// foreign key would delete them too, where the database keeps it.
+		if _, err := db.Table(MediaLocalesTable).WhereEq("media_id", id).Delete(ctx); err != nil {
+			return err
+		}
 		if _, err := db.Table(MediaTable).WhereEq("id", id).Delete(ctx); err != nil {
 			return err
 		}
@@ -867,31 +966,17 @@ func checkMedia(ctx context.Context, c *pannierschema.Collection, f *panniersche
 	return nil
 }
 
-// mediaValues validates the editable details of an item.
-func mediaValues(input map[string]any, update bool) (map[string]any, i18n.Problems) {
+// mediaValues validates the editable details of an item. "alt" and
+// "caption" come out as one text (nil or a string), the default locale's,
+// or as a map of locale codes to texts (mediaTextValue).
+func (s *Store) mediaValues(input map[string]any, update bool) (map[string]any, i18n.Problems) {
 	values := map[string]any{}
 	var errs i18n.Problems
 	for key, raw := range input {
 		switch key {
-		case "alt":
-			if raw == nil {
-				values["alt"] = nil
-				continue
-			}
-			s, ok := raw.(string)
-			if !ok {
-				errs.Add("alt", i18n.M("server.media.altText"))
-				continue
-			}
-			s = strings.TrimSpace(s)
-			if utf8.RuneCountInString(s) > 500 {
-				errs.Add("alt", i18n.M("server.media.altTooLong"))
-				continue
-			}
-			if s == "" {
-				values["alt"] = nil
-			} else {
-				values["alt"] = s
+		case "alt", "caption":
+			if v, ok := s.mediaTextValue(key, raw, &errs); ok {
+				values[key] = v
 			}
 		case "filename":
 			if !update {

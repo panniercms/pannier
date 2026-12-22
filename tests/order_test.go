@@ -130,7 +130,7 @@ func TestAPIWritesFieldsInDeclaredOrder(t *testing.T) {
 	wantKeys(t, "page", objectAt(t, page), with("title", "sections", "faq")...)
 	wantKeys(t, "hero block", objectAt(t, page, "sections", 0), "_key", "_type", "heading", "image")
 	wantKeys(t, "expanded media", objectAt(t, page, "sections", 0, "image"),
-		"id", "filename", "mime_type", "size", "width", "height", "alt", "focal_point", "url", "variants")
+		"id", "filename", "mime_type", "size", "width", "height", "alt", "caption", "focal_point", "url", "variants")
 	wantKeys(t, "featured block", objectAt(t, page, "sections", 1), "_key", "_type", "articles")
 	wantKeys(t, "expanded article", objectAt(t, page, "sections", 1, "articles", 0),
 		with("title", "slug", "status", "author", "reviewers", "body", "meta", "contact", "website", "accent", "cover")...)
@@ -165,6 +165,6 @@ func TestAPIWritesFieldsInDeclaredOrder(t *testing.T) {
 	// Media.
 	media := parseJSON(t, api.GetJSON("/api/v1/media/"+imageID).AssertOK().Body)
 	wantKeys(t, "media", objectAt(t, media),
-		"id", "_version", "filename", "mime_type", "size", "width", "height", "alt", "focal_point", "folder", "url",
+		"id", "_version", "filename", "mime_type", "size", "width", "height", "alt", "caption", "focal_point", "folder", "url",
 		"variants", "_created_at", "_updated_at", "_created_by", "_updated_by")
 }

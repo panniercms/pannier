@@ -375,12 +375,7 @@ func (s *Store) List(ctx context.Context, p access.Principal, collection string,
 	}
 	s.planComputed(sh, false)
 
-	started := time.Now()
-	total, err := q.Count(ctx)
-	if err != nil {
-		return Page{}, err
-	}
-	counted := time.Since(started)
+	counter := q
 	switch f := c.Field(sort); {
 	case f != nil && f.Kind == schema.KindDecimal && isSQLite(ctx):
 		// Decimals are text on SQLite; sort them as numbers.
@@ -397,6 +392,17 @@ func (s *Store) List(ctx context.Context, p access.Principal, collection string,
 	records, err := s.fetch(ctx, sh, q.OrderBy("id").Limit(opts.Limit).Offset(opts.Offset))
 	if err != nil {
 		return Page{}, err
+	}
+	// A first page with room to spare holds every record, so it is the
+	// total without a count: a list by IDs, as a page's share images and
+	// the sitemap read, is one query.
+	total, counted := len(records), time.Duration(0)
+	if opts.Offset > 0 || len(records) == opts.Limit {
+		started := time.Now()
+		if total, err = counter.Count(ctx); err != nil {
+			return Page{}, err
+		}
+		counted = time.Since(started)
 	}
 	if !src.view.joins() {
 		// Localized reads join their translations; an index on the
@@ -1262,7 +1268,7 @@ func (s *Store) getSnapshot(ctx context.Context, p access.Principal, collection 
 			return nil, err
 		}
 	}
-	return record, s.withImageFiles(ctx, c, []Record{record})
+	return record, s.withImageFiles(ctx, c, []Record{record}, sh.src.view)
 }
 
 // snapshot returns a version's record. A snapshot is stored as JSON, so rich

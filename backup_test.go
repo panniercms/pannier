@@ -273,6 +273,27 @@ func TestBackupAndRestoreRoundTrip(t *testing.T) {
 	// Folders are a table of their own, copied with the rest.
 	campaigns := e.addFolder("Campaigns", nil)
 	e.addFolder("Spring", campaigns)
+	// Alt text and captions in other locales are a table of their own
+	// (ADR 0055, section 6), copied with the rest.
+	ctx, now := e.client.Context(), time.Now().UTC()
+	if err := db.Table(store.MediaTable).Insert(ctx, db.Values{
+		"id": "0193f2a0-0000-7000-8000-0000000000aa", "version": 1, "disk": "public", "path": "media/0193-a.png",
+		"filename": "a.png", "mime_type": "image/png", "size": 9, "alt": "A picture", "created_at": now, "updated_at": now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	altInGerman := func() int {
+		n, err := db.Table(store.MediaLocalesTable).WhereEq("locale", "de").Count(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if err := db.Table(store.MediaLocalesTable).Insert(ctx, db.Values{
+		"media_id": "0193f2a0-0000-7000-8000-0000000000aa", "locale": "de", "alt": "Ein Bild", "updated_at": now,
+	}); err != nil {
+		t.Fatal(err)
+	}
 
 	archive := e.backup()
 	info, err := os.Stat(archive)
@@ -311,6 +332,9 @@ func TestBackupAndRestoreRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.put("media/0194-b.png", "added after the backup")
+	if _, err := db.Table(store.MediaLocalesTable).Delete(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if got := e.authors(); !slices.Equal(got, []string{"Ada", "Bob"}) {
 		t.Fatalf("authors before the restore: %v", got)
 	}
@@ -321,6 +345,9 @@ func TestBackupAndRestoreRoundTrip(t *testing.T) {
 	}
 	if got := e.folders(); !slices.Equal(got, []string{"Campaigns", "Campaigns/Spring"}) {
 		t.Errorf("folders after the restore: %v", got)
+	}
+	if got := altInGerman(); got != 1 {
+		t.Errorf("alt text in German after the restore: %d rows, want 1", got)
 	}
 	if !e.exists("media/0193-a.png") {
 		t.Error("the media file was not restored")

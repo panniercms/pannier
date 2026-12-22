@@ -607,6 +607,8 @@ const hu: Catalogue = {
         'Ez a cím privát, vagy ezen a szerveren van. A riasztások csak nyilvános címekre mennek.',
     'server.media.altText': 'Az alternatív szövegnek szövegnek kell lennie.',
     'server.media.altTooLong': 'Az alternatív szöveg legfeljebb 500 karakter lehet.',
+    'server.media.captionText': 'A képaláírásnak szövegnek kell lennie.',
+    'server.media.captionTooLong': 'A képaláírás legfeljebb 500 karakter lehet.',
     'server.media.chooseFile': 'Válassza ki a feltöltendő fájlt.',
     'server.media.deleted': 'Fájl törölve.',
     'server.media.filenameChars': 'A fájlnév nem tartalmazhat perjelet vagy vezérlőkaraktert.',
@@ -2665,6 +2667,11 @@ const hu: Catalogue = {
     'media.copyAddress': 'Cím másolása',
     'media.open': 'Megnyitás',
     'media.altText': 'Alternatív szöveg',
+    'media.altHelpLocale':
+        'A képet írja le azoknak, akik nem látják. Ha üresen marad, az oldal a tartaléknyelv alternatív szövegét mutatja.',
+    'media.caption': 'Képaláírás',
+    'media.captionHelp':
+        'A fájllal együtt jelenik meg ott, ahol a webhely képaláírást mutat. A formázott szövegben lévő kép megtartja a sajátját.',
     'media.altHelp': 'A képet írja le azoknak, akik nem látják. Díszítőelemként használt képnél hagyja üresen.',
     'media.fileName': 'Fájlnév',
     'media.fileNameHelp': 'A szerkesztők látják. A fájl címe nem változik.',

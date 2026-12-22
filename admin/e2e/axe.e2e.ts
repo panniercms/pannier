@@ -261,6 +261,21 @@ test('a media item', async ({ page }) => {
     await expectAccessible(page, 'a media item');
 });
 
+// In another language: the language switcher, and the texts it lacks
+// shown as fallbacks with Copy from English (ADR 0055, section 6).
+test('a media item in another language', async ({ page }) => {
+    await page.goto('/admin/media');
+    const href = await page
+        .getByRole('link', { name: /harbour\.png/ })
+        .first()
+        .getAttribute('href');
+    await page.goto(`${href}${href!.includes('?') ? '&' : '?'}locale=fr`);
+    const dialog = page.getByRole('dialog', { name: 'harbour.png' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTitle(/^Content language: Français/)).toBeVisible();
+    await expectAccessible(page, 'a media item in another language');
+});
+
 test('the media library as a list', async ({ page }) => {
     await page.goto('/admin/media');
     await page.getByRole('button', { name: 'Show as a list' }).click();

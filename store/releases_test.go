@@ -31,7 +31,7 @@ func setupReleases(t *testing.T, options ...store.Option) (context.Context, *sto
 		t.Fatal(err)
 	}
 	ctx := testdb.Open(t, version.Migration, version.CauseMigration, audit.Migrations[0], audit.Migrations[1], audit.ClientMigration, audit.ReleaseMigration,
-		store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.ReferencesMigration, store.SchemaMigration,
+		store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.MediaLocalesMigration, store.ReferencesMigration, store.SchemaMigration,
 		store.MediaFocalMigration, store.MediaFoldersMigration, store.PathsMigration, store.WorkflowMigration, store.ReleaseMigration)
 	plan, err := store.PlanMigration(ctx, reg)
 	if err != nil {

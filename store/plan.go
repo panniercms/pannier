@@ -269,6 +269,12 @@ func PlanMigration(ctx context.Context, reg *pannierschema.Registry) (Plan, erro
 		return Plan{}, err
 	}
 	plan.Steps = append(plan.Steps, steps...)
+	// The media library's alt text and captions per locale (ADR 0055).
+	media, err := mediaLocaleSteps(ctx, reg, have, oldDefault)
+	if err != nil {
+		return Plan{}, err
+	}
+	plan.Steps = append(plan.Steps, media...)
 	// Relations that became many-to-many fill their new link tables, before
 	// turning drafts on copies the links to the published ones.
 	for _, c := range reg.Collections() {

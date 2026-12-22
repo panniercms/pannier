@@ -198,6 +198,22 @@ values: `pannier:migrate` adds only the missing ones, as safe steps. A field of 
 name and another kind is refused at startup. `Description` names a text, long text or
 rich text field to fall back on; `Image` an image field. Neither may be private.
 
+`Image` may also be a path of one relation and a media field of its target, when a
+record's picture lives on another record, such as a room's photograph:
+
+```go
+SEO: &schema.SEO{Image: "photo.image"}, // photo is a relation to photos
+```
+
+The target is read as the site reads it: a photograph that is not published, or has no
+image, gives no share image and no error. Its image follows the page's locale when the
+field is localized, and brings its alt text. Pannier reads every target of a list, or of
+a sitemap file, in one more query, not one per record. The path goes through one
+relation field (not a relations field), and neither the relation nor the target's field
+may be private; the application refuses to start otherwise. `seo_image` and the route's
+`Image` still win, and the editor's hint under an empty share image says where the
+suggestion comes from ("From Photo → Image").
+
 ## Site defaults: `SiteSEO`
 
 ```go
@@ -437,7 +453,7 @@ lists one or more files for each routed collection:
   collection whose route says `NoSitemap: true` are left out.
 - **Each entry** has the URL, `<lastmod>`, an `xhtml:link` for each locale the record
   has and `x-default` (the same list as `_seo.alternates`, so every version lists every
-  other), and its share image (`seo_image`, else the field `SEO.Image` names) as an
+  other), and its share image (`seo_image`, else the field or path `SEO.Image` names) as an
   `image:image`. With `Site.SitemapImages`, the images of its media and rich text fields
   follow. There is no `priority` or `changefreq`: search engines ignore them.
 - **`<lastmod>`** is when visitors last saw a change: `_published_at` in a collection with

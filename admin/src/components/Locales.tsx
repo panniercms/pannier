@@ -62,10 +62,11 @@ function LocaleState({
     return null;
 }
 
-// LocaleSwitcher sits among the actions in the editor's header.
+// LocaleSwitcher sits among the actions in the editor's header, and in
+// the media library's file dialog (ADR 0055, section 6).
 // It lists the locales with what each lacks, opens the record in another
 // (the address changes, so the editor's unsaved-changes guard applies),
-// and turns compare on and off.
+// and turns compare on and off where there is compare (onCompare).
 export function LocaleSwitcher({
     locales,
     doc,
@@ -78,9 +79,10 @@ export function LocaleSwitcher({
 }: {
     locales: ContentLocales;
     doc?: DocumentLocale;
-    compare: string | null;
-    onCompare: (code: string | null) => void;
-    fieldLabel: (name: string) => string;
+    compare?: string | null;
+    // Without it, the list offers no compare.
+    onCompare?: (code: string | null) => void;
+    fieldLabel?: (name: string) => string;
     // Why there is nothing to switch, such as a record not created yet.
     disabled?: string;
     // Opens the dialog that fills this locale from another (FillDialog),
@@ -93,7 +95,8 @@ export function LocaleSwitcher({
     const current = doc?.current ?? locales.defaultCode;
     const currentState = doc?.locales[current];
     const defaultLabel = locales.label(locales.defaultCode);
-    const fieldsOf = (code: string) => formatList((doc?.locales[code]?.outdated ?? []).map(fieldLabel));
+    const fieldsOf = (code: string) =>
+        formatList((doc?.locales[code]?.outdated ?? []).map((name) => (fieldLabel ? fieldLabel(name) : name)));
     const label = (
         <>
             <Languages className="size-3.5" aria-hidden />
@@ -163,29 +166,34 @@ export function LocaleSwitcher({
                             );
                         })}
                     </ul>
-                    <div role="separator" className="my-1 h-px bg-line" />
-                    <p className="px-2 pt-1 pb-1.5 text-[11px] font-medium text-subtle">{t('locale.compareWith')}</p>
-                    {locales.locales
-                        .filter((l) => l.code !== current)
-                        .map((l) => (
-                            <button
-                                key={l.code}
-                                type="button"
-                                aria-pressed={compare === l.code}
-                                onClick={() => {
-                                    onCompare(compare === l.code ? null : l.code);
-                                    close();
-                                }}
-                                className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[13px] hover:bg-hover focus:bg-hover focus:outline-none"
-                            >
-                                <Columns2
-                                    className={`size-4 shrink-0 ${compare === l.code ? 'text-accent' : 'text-subtle'}`}
-                                    aria-hidden
-                                />
-                                <span className="min-w-0 flex-1 truncate">{l.label}</span>
-                                {compare === l.code && <Check className="size-3.5 text-accent" aria-hidden />}
-                            </button>
-                        ))}
+                    {onCompare && <div role="separator" className="my-1 h-px bg-line" />}
+                    {onCompare && (
+                        <p className="px-2 pt-1 pb-1.5 text-[11px] font-medium text-subtle">
+                            {t('locale.compareWith')}
+                        </p>
+                    )}
+                    {onCompare &&
+                        locales.locales
+                            .filter((l) => l.code !== current)
+                            .map((l) => (
+                                <button
+                                    key={l.code}
+                                    type="button"
+                                    aria-pressed={compare === l.code}
+                                    onClick={() => {
+                                        onCompare(compare === l.code ? null : l.code);
+                                        close();
+                                    }}
+                                    className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[13px] hover:bg-hover focus:bg-hover focus:outline-none"
+                                >
+                                    <Columns2
+                                        className={`size-4 shrink-0 ${compare === l.code ? 'text-accent' : 'text-subtle'}`}
+                                        aria-hidden
+                                    />
+                                    <span className="min-w-0 flex-1 truncate">{l.label}</span>
+                                    {compare === l.code && <Check className="size-3.5 text-accent" aria-hidden />}
+                                </button>
+                            ))}
                     {onFill && (
                         <>
                             <div role="separator" className="my-1 h-px bg-line" />

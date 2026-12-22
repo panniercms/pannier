@@ -149,7 +149,7 @@ func setupMedia(t *testing.T, options ...store.Option) (context.Context, *store.
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.MediaMigration, store.MediaFocalMigration, store.MediaFoldersMigration)
+	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.MediaMigration, store.MediaLocalesMigration, store.MediaFocalMigration, store.MediaFoldersMigration)
 	plan, err := store.PlanMigration(ctx, reg)
 	if err != nil {
 		t.Fatal(err)

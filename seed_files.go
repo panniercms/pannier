@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -25,7 +26,7 @@ import (
 //
 //	seed/
 //	  seed.json             {"format": 1, "name": …, "order": [collections], "users": […]}
-//	  media/media.json      [{"file", "alt", "focal_point", "folder", "source", "author", "licence", …}]
+//	  media/media.json      [{"file", "alt", "caption", "focal_point", "folder", "source", "author", "licence", …}]
 //	  media/*               the images, and any file of the library's types
 //	  content/<name>.json   [records]; long rich text in content/<name>/*.md
 //
@@ -86,11 +87,94 @@ type seedRole struct {
 	Locales     []string            `json:"locales"`
 }
 
+// seedText is a text of media/media.json: one text, the default locale's,
+// or with locales an object keyed by locale, {"en": "…", "el": "…"}.
+type seedText struct {
+	one      *string
+	byLocale map[string]*string
+}
+
+func (t *seedText) UnmarshalJSON(data []byte) error {
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		*t = seedText{}
+		return nil
+	}
+	var one string
+	if err := json.Unmarshal(data, &one); err == nil {
+		t.one = &one
+		return nil
+	}
+	var byLocale map[string]*string
+	if err := json.Unmarshal(data, &byLocale); err != nil {
+		return errors.New("a text, or an object of texts keyed by locale, such as {\"en\": \"…\"}")
+	}
+	t.byLocale = byLocale
+	return nil
+}
+
+// problem says what is wrong with an object's locales, or "".
+func (t seedText) problem(reg *schema.Registry) string {
+	if t.byLocale == nil {
+		return ""
+	}
+	if len(reg.Locales()) == 0 {
+		return "is an object keyed by locale, but the site has no locales; give one text"
+	}
+	for _, code := range slices.Sorted(maps.Keys(t.byLocale)) {
+		if _, ok := reg.Locale(code); !ok {
+			return fmt.Sprintf("names the locale %q, which is not one of the site's (%s)", code, strings.Join(reg.LocaleCodes(), ", "))
+		}
+	}
+	return ""
+}
+
+// in returns the text in locale, trimmed: one text is the default
+// locale's.
+func (t seedText) in(locale string) string {
+	if t.byLocale == nil {
+		if t.one == nil {
+			return ""
+		}
+		return strings.TrimSpace(*t.one)
+	}
+	if v := t.byLocale[locale]; v != nil {
+		return strings.TrimSpace(*v)
+	}
+	return ""
+}
+
+// value is the text as the media library takes it: nil, one text, or
+// with locales every locale's, nil where the seed gives none, so a second
+// run clears a text the files no longer have.
+func (t seedText) value(reg *schema.Registry) any {
+	if t.byLocale == nil {
+		if s := t.in(""); s != "" {
+			return s
+		}
+		return nil
+	}
+	out := map[string]any{}
+	for _, code := range reg.LocaleCodes() {
+		if s := t.in(code); s != "" {
+			out[code] = s
+		} else {
+			out[code] = nil
+		}
+	}
+	return out
+}
+
+// set reports whether the seed gives the text at all.
+func (t seedText) set() bool { return t.one != nil || t.byLocale != nil }
+
 // seedMediaEntry is one file of media/media.json: an image, or a file of
 // another type the media library accepts, such as a video.
 type seedMediaEntry struct {
-	File       string          `json:"file"`
-	Alt        *string         `json:"alt"`
+	File string `json:"file"`
+	// Alt and Caption are one text, the default locale's, or an object
+	// keyed by locale (ADR 0055, section 6).
+	Alt        seedText        `json:"alt"`
+	Caption    seedText        `json:"caption"`
 	Decorative bool            `json:"decorative"`
 	FocalPoint *seedFocalPoint `json:"focal_point"`
 	// Folder is the path of the library's folder the image goes in, such
@@ -203,7 +287,7 @@ func readSeed(reg *schema.Registry, s Seed, limits seedLimits) (*seedFiles, erro
 	if err := sf.readUsers(); err != nil {
 		return nil, err
 	}
-	if err := sf.readMedia(limits); err != nil {
+	if err := sf.readMedia(reg, limits); err != nil {
 		return nil, err
 	}
 	files, _ := fs.ReadDir(fsys, "content")
@@ -279,7 +363,7 @@ func (sf *seedFiles) readUsers() error {
 	return nil
 }
 
-func (sf *seedFiles) readMedia(limits seedLimits) error {
+func (sf *seedFiles) readMedia(reg *schema.Registry, limits seedLimits) error {
 	const list = "media/media.json"
 	data, err := fs.ReadFile(sf.fsys, list)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -303,7 +387,14 @@ func (sf *seedFiles) readMedia(limits seedLimits) error {
 			return seedErrorf("%s: file must be a file name in media/", where)
 		case listed[m.File]:
 			return seedErrorf("%s: %s is listed twice", where, m.File)
-		case (m.Alt == nil || strings.TrimSpace(*m.Alt) == "") && !m.Decorative:
+		case m.Alt.problem(reg) != "":
+			return seedErrorf("%s: alt %s", where, m.Alt.problem(reg))
+		case m.Caption.problem(reg) != "":
+			return seedErrorf("%s: caption %s", where, m.Caption.problem(reg))
+		case m.Alt.in(reg.DefaultLocale()) == "" && !m.Decorative:
+			if m.Alt.byLocale != nil {
+				return seedErrorf("%s: %s needs alt text in %s, the default locale; mark an image that only decorates with \"decorative\": true", where, m.File, reg.DefaultLocale())
+			}
 			return seedErrorf("%s: %s needs alt text; mark an image that only decorates with \"decorative\": true", where, m.File)
 		case !sf.own && !slices.Contains(seedLicences, m.Licence):
 			return seedErrorf("%s: %s has the licence %q; a seed's media must be %s (a site's own content is a seed with Own: true)", where, m.File, m.Licence, strings.Join(seedLicences, ", "))

@@ -613,6 +613,8 @@ const pt: Catalogue = {
         'Este endereço é privado ou está neste servidor. Os alertas só vão para endereços públicos.',
     'server.media.altText': 'O texto alternativo tem de ser texto.',
     'server.media.altTooLong': 'O texto alternativo não pode ter mais de 500 carateres.',
+    'server.media.captionText': 'A legenda tem de ser texto.',
+    'server.media.captionTooLong': 'A legenda não pode ter mais de 500 carateres.',
     'server.media.chooseFile': 'Escolha um ficheiro para carregar.',
     'server.media.deleted': 'Ficheiro eliminado.',
     'server.media.filenameChars': 'O nome do ficheiro não pode conter barras nem carateres de controlo.',
@@ -2775,6 +2777,11 @@ const pt: Catalogue = {
     'media.copyAddress': 'Copiar endereço',
     'media.open': 'Abrir',
     'media.altText': 'Texto alternativo',
+    'media.altHelpLocale':
+        'Descreve a imagem para quem não a pode ver. Se ficar vazio, a página mostra o texto alternativo do idioma de recurso.',
+    'media.caption': 'Legenda',
+    'media.captionHelp':
+        'Mostrada com o ficheiro onde o site mostra uma legenda. Uma imagem em texto formatado mantém a sua.',
     'media.altHelp': 'Descreve a imagem para quem não a pode ver. Deixe vazio se a imagem for meramente decorativa.',
     'media.fileName': 'Nome do ficheiro',
     'media.fileNameHelp': 'Mostrado aos editores. O endereço do ficheiro não muda.',

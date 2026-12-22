@@ -1999,6 +1999,14 @@
               "null"
             ]
           },
+          "caption": {
+            "description": "A caption to show with the file. An image in rich text keeps its own.",
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "filename": {
             "description": "The name the file was uploaded with. Shown to editors and offered as a download name.",
             "type": "string"
@@ -2074,6 +2082,7 @@
           "width",
           "height",
           "alt",
+          "caption",
           "filename",
           "size",
           "focal_point",
@@ -6460,6 +6469,14 @@
               "null"
             ]
           },
+          "caption": {
+            "description": "A caption to show with the file. An image in rich text keeps its own.",
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "filename": {
             "description": "The name the file was uploaded with. Shown to editors and offered as a download name.",
             "type": "string"
@@ -6548,6 +6565,7 @@
           "width",
           "height",
           "alt",
+          "caption",
           "focal_point",
           "folder",
           "url",
@@ -6677,6 +6695,13 @@
         "additionalProperties": false,
         "properties": {
           "alt": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
             "maxLength": 500,
             "type": [
               "string",
@@ -21445,7 +21470,7 @@
             }
           },
           {
-            "description": "Keep items whose file name or alt text contains this text.",
+            "description": "Keep items whose file name, alt text or caption, in any locale, contains this text.",
             "in": "query",
             "name": "search",
             "schema": {
@@ -21551,6 +21576,10 @@
               "schema": {
                 "properties": {
                   "alt": {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  "caption": {
                     "maxLength": 500,
                     "type": "string"
                   },
@@ -22156,7 +22185,7 @@
             "description": "Too many requests with this token, when tokens are limited (TokenRateLimit, or the token's own limit). Retry after the seconds in the Retry-After header."
           }
         },
-        "summary": "Change an item's file name, alt text or focal point, or move it to another folder",
+        "summary": "Change an item's file name, alt text, caption or focal point, or move it to another folder",
         "tags": [
           "Media library"
         ]

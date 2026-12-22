@@ -99,7 +99,9 @@ func seedTyped(t *testing.T, ctx context.Context, cms *pannier.Pannier) typedBlo
 		return r["id"].(string)
 	}
 	var b typedBlog
-	b.cover = must(sys.Upload(ctx, pngFile(t, "harbour.png", 40, 30), map[string]any{"alt": "A harbour"}))
+	// Media.Alt and Media.Caption are strings, "" for none, so a typed read
+	// writes what REST does when the item has both.
+	b.cover = must(sys.Upload(ctx, pngFile(t, "harbour.png", 40, 30), map[string]any{"alt": "A harbour", "caption": "The harbour at dawn"}))
 	b.ada = must(sys.Collection("authors").Create(ctx, map[string]any{"name": "Ada", "email": "ada@example.com", "website": "https://ada.example.com", "_publish": true}))
 	b.grace = must(sys.Collection("authors").Create(ctx, map[string]any{"name": "Grace", "email": "grace@example.com", "website": "https://grace.example.com", "_publish": true}))
 	b.hidden = must(sys.Collection("authors").Create(ctx, map[string]any{"name": "Not yet", "website": "https://x.example.com"}))

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"strings"
 
 	"go.laravel.com/web"
 
@@ -130,6 +131,16 @@ func (h *Handlers) seoPreview(r *web.Request) *web.Response {
 		if f := c.Field(name); f != nil {
 			return lb.text(c.FieldLabel(f))
 		}
+		// A path through a relation, as SEO.Image may name: "Photo → Image".
+		if relation, field, ok := strings.Cut(name, "."); ok {
+			if f := c.Field(relation); f != nil {
+				if target := h.Store.Registry().Collection(f.Target); target != nil {
+					if tf := target.Field(field); tf != nil {
+						return lb.text(c.FieldLabel(f)) + " → " + lb.text(target.FieldLabel(tf))
+					}
+				}
+			}
+		}
 		return name
 	}
 	fallbacks := map[string]any{}
@@ -163,7 +174,7 @@ func (h *Handlers) seoPreview(r *web.Request) *web.Response {
 	// The library items a suggested image shows, as the role may see them.
 	media := map[string]store.Record{}
 	if len(images) > 0 {
-		if items, err := h.Store.GetMediaItems(r, p, images); err == nil {
+		if items, err := h.Store.GetMediaItems(r, p, images, store.ReadOptions{Locale: in.Locale}); err == nil {
 			media = items
 		}
 	}

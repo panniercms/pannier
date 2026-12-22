@@ -216,11 +216,12 @@ func agentToolList() []agentTool {
 		},
 		{
 			name: "list_media", title: "List media", readOnly: true, content: true,
-			description: "A page of the media library, newest first. type keeps a kind of file, such as \"image/\"; missing_alt keeps images without alt text.",
+			description: "A page of the media library, newest first. type keeps a kind of file, such as \"image/\"; missing_alt keeps images without alt text, in locale when given (its own, without fallback).",
 			input: object(nil, map[string]any{
-				"search":      map[string]any{"type": "string", "description": "Text in the file name or alt text."},
+				"search":      map[string]any{"type": "string", "description": "Text in the file name, alt text or caption, in any locale."},
 				"type":        map[string]any{"type": "string"},
 				"missing_alt": map[string]any{"type": "boolean"},
+				"locale":      sLocale,
 				"limit":       map[string]any{"type": "integer", "minimum": 1, "maximum": agentMaxList},
 				"offset":      map[string]any{"type": "integer", "minimum": 0},
 			}),
@@ -228,17 +229,19 @@ func agentToolList() []agentTool {
 		},
 		{
 			name: "get_media", title: "Get a media item", readOnly: true, content: true,
-			description: "One item of the media library: its file, size, alt text, focal point and image variants.",
-			input:       object([]string{"id"}, map[string]any{"id": sID}),
+			description: "One item of the media library: its file, size, alt text and caption (in locale), focal point and image variants.",
+			input:       object([]string{"id"}, map[string]any{"id": sID, "locale": sLocale}),
 			run:         getMedia,
 		},
 		{
 			name: "upload_media", title: "Upload media", write: true, content: true,
-			description: "Adds a file to the media library from its bytes in base64, with a file name and alt text. Its type is judged from the bytes, and must be one the library accepts.",
+			description: "Adds a file to the media library from its bytes in base64, with a file name, alt text and a caption. Its type is judged from the bytes, and must be one the library accepts.",
 			input: object([]string{"filename", "data"}, map[string]any{
 				"filename": map[string]any{"type": "string"},
 				"data":     map[string]any{"type": "string", "contentEncoding": "base64", "description": "The file, base64-encoded."},
-				"alt":      map[string]any{"type": "string", "description": "What the image shows, for people who cannot see it."},
+				"alt":      map[string]any{"type": "string", "description": "What the image shows, for people who cannot see it, in locale."},
+				"caption":  map[string]any{"type": "string", "description": "A caption to show with the file, in locale."},
+				"locale":   sLocale,
 				"focal_point": map[string]any{"type": "object", "properties": map[string]any{
 					"x": map[string]any{"type": "number", "minimum": 0, "maximum": 1}, "y": map[string]any{"type": "number", "minimum": 0, "maximum": 1},
 				}},
@@ -247,10 +250,12 @@ func agentToolList() []agentTool {
 		},
 		{
 			name: "update_media", title: "Update a media item", write: true, content: true, idempotent: true,
-			description: "Changes a media item's alt text, focal point or file name.",
+			description: "Changes a media item's alt text or caption (in locale; null clears that locale's, so it falls back), focal point or file name.",
 			input: object([]string{"id"}, map[string]any{
 				"id":       sID,
 				"alt":      map[string]any{"type": []string{"string", "null"}},
+				"caption":  map[string]any{"type": []string{"string", "null"}},
+				"locale":   sLocale,
 				"filename": map[string]any{"type": "string"},
 				"focal_point": map[string]any{"type": []string{"object", "null"}, "properties": map[string]any{
 					"x": map[string]any{"type": "number", "minimum": 0, "maximum": 1}, "y": map[string]any{"type": "number", "minimum": 0, "maximum": 1},
@@ -927,6 +932,7 @@ func listMedia(ctx context.Context, c *agentCall, raw json.RawMessage) (any, err
 		Search     string `json:"search"`
 		Type       string `json:"type"`
 		MissingAlt bool   `json:"missing_alt"`
+		Locale     string `json:"locale"`
 		Limit      int    `json:"limit"`
 		Offset     int    `json:"offset"`
 	}
@@ -938,7 +944,7 @@ func listMedia(ctx context.Context, c *agentCall, raw json.RawMessage) (any, err
 	if limit <= 0 || limit > agentMaxList {
 		limit = 20
 	}
-	q := store.MediaQuery{Search: args.Search, Type: args.Type, Limit: limit, Offset: max(args.Offset, 0)}
+	q := store.MediaQuery{Search: args.Search, Type: args.Type, Limit: limit, Offset: max(args.Offset, 0), Locale: args.Locale}
 	if !args.MissingAlt {
 		page, err := c.g.store.ListMedia(ctx, c.p(), q)
 		if err != nil {
@@ -954,7 +960,8 @@ func listMedia(ctx context.Context, c *agentCall, raw json.RawMessage) (any, err
 	var items []store.Record
 	skipped, scanned := 0, 0
 	for from := 0; len(items) < limit && scanned < 5000; from += 100 {
-		page, err := c.g.store.ListMedia(ctx, c.p(), store.MediaQuery{Search: q.Search, Type: q.Type, Limit: 100, Offset: from})
+		// A locale's own alt text, so an agent fills in each language.
+		page, err := c.g.store.ListMedia(ctx, c.p(), store.MediaQuery{Search: q.Search, Type: q.Type, Limit: 100, Offset: from, Locale: q.Locale, NoFallback: q.Locale != ""})
 		if err != nil {
 			return nil, err
 		}
@@ -980,13 +987,14 @@ func listMedia(ctx context.Context, c *agentCall, raw json.RawMessage) (any, err
 
 func getMedia(ctx context.Context, c *agentCall, raw json.RawMessage) (any, error) {
 	var args struct {
-		ID string `json:"id"`
+		ID     string `json:"id"`
+		Locale string `json:"locale"`
 	}
 	if err := decodeArgs(raw, &args); err != nil {
 		return nil, err
 	}
 	c.param = access.Media
-	rec, err := c.g.store.GetMedia(ctx, c.p(), args.ID)
+	rec, err := c.g.store.GetMedia(ctx, c.p(), args.ID, store.ReadOptions{Locale: args.Locale})
 	if err != nil {
 		return nil, err
 	}
@@ -998,6 +1006,8 @@ func uploadMedia(ctx context.Context, c *agentCall, raw json.RawMessage) (any, e
 		Filename   string         `json:"filename"`
 		Data       string         `json:"data"`
 		Alt        *string        `json:"alt"`
+		Caption    *string        `json:"caption"`
+		Locale     string         `json:"locale"`
 		FocalPoint map[string]any `json:"focal_point"`
 	}
 	if err := decodeArgs(raw, &args); err != nil {
@@ -1023,6 +1033,12 @@ func uploadMedia(ctx context.Context, c *agentCall, raw json.RawMessage) (any, e
 	if args.Alt != nil {
 		values["alt"] = *args.Alt
 	}
+	if args.Caption != nil {
+		values["caption"] = *args.Caption
+	}
+	if err := c.g.mediaTextsIn(args.Locale, values); err != nil {
+		return nil, err
+	}
 	rec, err := c.c.Upload(ctx, file, values)
 	if err != nil {
 		return nil, err
@@ -1047,14 +1063,18 @@ func updateMedia(ctx context.Context, c *agentCall, raw json.RawMessage) (any, e
 		return nil, invalidArgs(i18n.M("server.agents.idRequired"))
 	}
 	values := map[string]any{}
+	locale, _ := args["locale"].(string)
 	for k, v := range args {
 		switch k {
-		case "id":
-		case "alt", "filename", "focal_point":
+		case "id", "locale":
+		case "alt", "caption", "filename", "focal_point":
 			values[k] = v
 		default:
 			return nil, invalidArgs(i18n.M("server.agents.arguments", "error", "unknown field \""+k+"\""))
 		}
+	}
+	if err := c.g.mediaTextsIn(locale, values); err != nil {
+		return nil, err
 	}
 	rec, err := c.g.store.UpdateMedia(c.c.origin(ctx), c.p(), id, values)
 	if err != nil {

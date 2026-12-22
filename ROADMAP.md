@@ -1002,6 +1002,18 @@ Done so far:
   never fetched, with **No address yet** and **Give its address** on Calendar sync and a
   doctor line; kept and deleted records summed per collection, `pannier:seed -v` for each.
   The starters' seeds load the same records, versions and checksums.
+- `SEO.Image` as a path ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md),
+  section 5): `SEO: &schema.SEO{Image: "photo.image"}`, one relation and a media field of
+  its target, checked at start-up; `_seo` and the sitemap read the targets as the site does,
+  in one more query per list or file; the editor's hint says "From Photo → Image". A first
+  page of a list that holds every record needs no count query.
+- Alt text and captions per language ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md),
+  section 6, ADR 0029 phase 3): `Media.Caption`; `pannier_media_locales` for the locales
+  other than the default, read with each locale's chain and one more query per list;
+  `?locale=` on the media API; versions per locale; the planner's delete and swap steps;
+  the file dialog's language switcher, fallbacks and **Copy from …**; search, links, rich
+  text images, `_seo`, the alt text check, AI alt text, the agents' tools, backups and
+  seeds follow. The starters' seeds load the same records and checksums.
 
 ## 0.5 (released 2026-12-20)
 

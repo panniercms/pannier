@@ -36,6 +36,12 @@ release may break the public API; a patch release never does. See
   `pannier.Form`'s embedded definition is the field `Definition`, not `FormDefinition`;
   the promoted fields (`form.Slug` …) do not change. Neither `app/` nor the starters used
   these.
+- On a site with locales, a media item's versions hold `alt` and `caption` as objects keyed
+  by locale, as a localized field's are, and name what changed `alt.en` or `caption.de`
+  rather than `alt` (`GET /api/v1/media/{id}/versions`, Activity). Older versions read as
+  before. A read of every language (`?locale=*`, `schema.AllLocales`) gives an expanded
+  media item's `alt` by language too, so `MediaOf` finds no single one there: read in the
+  language you render. A site without locales is unchanged.
 
 ### Added
 
@@ -51,6 +57,24 @@ release may break the public API; a patch release never does. See
   sync (**No address yet**, **Give its address**), which `pannier:doctor` counts and, in
   production, warns about ([docs/calendar-sync.md](docs/calendar-sync.md)).
 - `pannier:seed -v` lists each record kept as it is, or deleted since it was seeded.
+- Alt text and captions per language on media items
+  ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md), section 6;
+  [docs/media.md](docs/media.md#alt-text-and-captions-in-each-language)). Media items gain a
+  `caption` (`Media.Caption`); on a site with locales both are per locale, the default's in
+  `pannier_media` and the others in `pannier_media_locales`, read along each locale's
+  fallback chain: the media API's `?locale=` and `?fallback=` (and `*`, `MediaAllLocales`),
+  expanded media, rich text images without alt text of their own, `Media.Alt`,
+  `_seo.image.alt`, links, the alt text check, the agents' media tools (`locale`) and seeds
+  (`alt` and `caption` as one text or an object by locale, still format 1). The file dialog
+  has the editor's language switcher, marks empty languages, shows a fallback as one with
+  **Copy from …**, and asks before unsaved text in any language is lost; AI alt text writes
+  in the language on view. Existing alt texts stay, as the default language's.
+- `schema.SEO.Image` may be a path of one relation and a media field of its target, such
+  as `"photo.image"`, for a page whose picture lives on another record. `_seo` and the
+  sitemap read the targets as the site does (a photograph that is not published, or has no
+  image, gives none), in one more query per list or sitemap file; `seo_image` and
+  `Route.Image` still win, and the editor's hint says "From Photo → Image"
+  ([docs/seo.md](docs/seo.md#search-engine-fields-collectionseo), [ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md)).
 - `SingleQuery.Update`: `cms.System("Import").Single("settings").Update(ctx, values)` changes
   a single's record without its ID, in the locale `Locale` chose, through the same checks and
   versions as `Collection(name).Update`. Before the record exists it is `store.ErrNotFound`
@@ -103,6 +127,11 @@ release may break the public API; a patch release never does. See
 
 ### Changed
 
+- A list whose first page holds every record it matches no longer counts them in a second
+  query: `total` is the page's length. Lists by IDs, such as the sitemap's, are one query.
+- The media library's search matches captions too, and alt text in every locale.
+  `store.GetMedia` and `GetMediaItems` take optional `store.ReadOptions` (the locale), and
+  `store.MediaQuery` has `Locale` and `NoFallback`.
 - `pannier:seed` sums the records it keeps because someone changed them, per collection and
   who changed them ("rooms: 12 kept as they are, changed since by Room import"), and those
   deleted since, per collection; `-v` lists each as before. A single record keeps its line.

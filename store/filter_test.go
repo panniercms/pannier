@@ -60,7 +60,7 @@ func setupBlog(t *testing.T, options ...store.Option) blog {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.MediaMigration, store.MediaFocalMigration, store.MediaFoldersMigration)
+	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.MediaMigration, store.MediaLocalesMigration, store.MediaFocalMigration, store.MediaFoldersMigration)
 	plan, err := store.PlanMigration(ctx, reg)
 	if err != nil {
 		t.Fatal(err)
@@ -338,7 +338,7 @@ func TestExpand(t *testing.T) {
 	if !ok {
 		t.Fatalf("cover = %#v", alpha["cover"])
 	}
-	if got := strings.Join(slices.Sorted(maps.Keys(cover)), ","); got != "alt,filename,focal_point,height,id,mime_type,size,url,variants,width" {
+	if got := strings.Join(slices.Sorted(maps.Keys(cover)), ","); got != "alt,caption,filename,focal_point,height,id,mime_type,size,url,variants,width" {
 		t.Fatalf("cover keys = %s", got)
 	}
 	if cover["width"] != int64(16) || cover["alt"] != "Ada" || cover["mime_type"] != "image/png" {

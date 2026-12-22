@@ -10,6 +10,7 @@ import type { FieldNames } from '@/types';
 // The keys of a media item's versions (store/media.go).
 const mediaLabels: Record<string, MessageKey> = {
     alt: 'media.altText',
+    caption: 'media.caption',
     filename: 'media.fileName',
     focal_point: 'media.focalPoint',
     folder: 'media.folders.column',

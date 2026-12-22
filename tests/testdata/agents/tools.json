@@ -82,12 +82,16 @@
       "readOnlyHint": true,
       "title": "Get a media item"
     },
-    "description": "One item of the media library: its file, size, alt text, focal point and image variants.",
+    "description": "One item of the media library: its file, size, alt text and caption (in locale), focal point and image variants.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "id": {
           "description": "The record's ID.",
+          "type": "string"
+        },
+        "locale": {
+          "description": "A locale code from describe_content, such as \"el\". Reads resolve fallbacks; writes go to that locale's values. Defaults to the default locale.",
           "type": "string"
         }
       },
@@ -192,7 +196,7 @@
       "readOnlyHint": true,
       "title": "List media"
     },
-    "description": "A page of the media library, newest first. type keeps a kind of file, such as \"image/\"; missing_alt keeps images without alt text.",
+    "description": "A page of the media library, newest first. type keeps a kind of file, such as \"image/\"; missing_alt keeps images without alt text, in locale when given (its own, without fallback).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -200,6 +204,10 @@
           "maximum": 50,
           "minimum": 1,
           "type": "integer"
+        },
+        "locale": {
+          "description": "A locale code from describe_content, such as \"el\". Reads resolve fallbacks; writes go to that locale's values. Defaults to the default locale.",
+          "type": "string"
         },
         "missing_alt": {
           "type": "boolean"
@@ -209,7 +217,7 @@
           "type": "integer"
         },
         "search": {
-          "description": "Text in the file name or alt text.",
+          "description": "Text in the file name, alt text or caption, in any locale.",
           "type": "string"
         },
         "type": {
@@ -438,11 +446,17 @@
       "readOnlyHint": false,
       "title": "Update a media item"
     },
-    "description": "Changes a media item's alt text, focal point or file name.",
+    "description": "Changes a media item's alt text or caption (in locale; null clears that locale's, so it falls back), focal point or file name.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "alt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "caption": {
           "type": [
             "string",
             "null"
@@ -471,6 +485,10 @@
         },
         "id": {
           "description": "The record's ID.",
+          "type": "string"
+        },
+        "locale": {
+          "description": "A locale code from describe_content, such as \"el\". Reads resolve fallbacks; writes go to that locale's values. Defaults to the default locale.",
           "type": "string"
         }
       },
@@ -559,12 +577,16 @@
       "readOnlyHint": false,
       "title": "Upload media"
     },
-    "description": "Adds a file to the media library from its bytes in base64, with a file name and alt text. Its type is judged from the bytes, and must be one the library accepts.",
+    "description": "Adds a file to the media library from its bytes in base64, with a file name, alt text and a caption. Its type is judged from the bytes, and must be one the library accepts.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "alt": {
-          "description": "What the image shows, for people who cannot see it.",
+          "description": "What the image shows, for people who cannot see it, in locale.",
+          "type": "string"
+        },
+        "caption": {
+          "description": "A caption to show with the file, in locale.",
           "type": "string"
         },
         "data": {
@@ -589,6 +611,10 @@
             }
           },
           "type": "object"
+        },
+        "locale": {
+          "description": "A locale code from describe_content, such as \"el\". Reads resolve fallbacks; writes go to that locale's values. Defaults to the default locale.",
+          "type": "string"
         }
       },
       "required": [

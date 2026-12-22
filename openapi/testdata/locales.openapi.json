@@ -591,7 +591,15 @@
         "description": "A media item as an expanded media field, or an image in rich text, shows it.",
         "properties": {
           "alt": {
-            "description": "Text that describes an image for people who cannot see it.",
+            "description": "Text that describes an image for people who cannot see it. Localized: a read gives it in ?locale=, along the locale's fallback chain; a write sets it there.",
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
+            "description": "A caption to show with the file. An image in rich text keeps its own. Localized: a read gives it in ?locale=, along the locale's fallback chain; a write sets it there.",
             "maxLength": 500,
             "type": [
               "string",
@@ -673,6 +681,7 @@
           "width",
           "height",
           "alt",
+          "caption",
           "filename",
           "size",
           "focal_point",
@@ -744,7 +753,15 @@
             "type": "integer"
           },
           "alt": {
-            "description": "Text that describes an image for people who cannot see it.",
+            "description": "Text that describes an image for people who cannot see it. Localized: a read gives it in ?locale=, along the locale's fallback chain; a write sets it there.",
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
+            "description": "A caption to show with the file. An image in rich text keeps its own. Localized: a read gives it in ?locale=, along the locale's fallback chain; a write sets it there.",
             "maxLength": 500,
             "type": [
               "string",
@@ -839,12 +856,211 @@
           "width",
           "height",
           "alt",
+          "caption",
           "focal_point",
           "folder",
           "url",
           "variants",
           "_created_at",
           "_updated_at"
+        ],
+        "type": "object"
+      },
+      "MediaAllLocales": {
+        "description": "A file in the media library, as ?locale=* gives it: its alt text and caption in every locale.",
+        "properties": {
+          "_created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "_created_by": {
+            "description": "Who created the record (_created_by) or last changed it (_updated_by), such as user:\u003cid\u003e. Left out of responses to callers without a token, and to tokens that can read this only through the Public role.",
+            "readOnly": true,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "_updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "_updated_by": {
+            "description": "Who created the record (_created_by) or last changed it (_updated_by), such as user:\u003cid\u003e. Left out of responses to callers without a token, and to tokens that can read this only through the Public role.",
+            "readOnly": true,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "_version": {
+            "readOnly": true,
+            "type": "integer"
+          },
+          "alt": {
+            "$ref": "#/components/schemas/MediaTexts"
+          },
+          "caption": {
+            "$ref": "#/components/schemas/MediaTexts"
+          },
+          "filename": {
+            "description": "The name the file was uploaded with. Shown to editors and offered as a download name.",
+            "type": "string"
+          },
+          "focal_point": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FocalPoint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of an image that matters most when it is cropped. Null is the centre."
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaFolderRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The folder the file is in, or null at the library's top level. Moving a file changes no URL."
+          },
+          "height": {
+            "description": "In pixels, for images, as the image is shown.",
+            "readOnly": true,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "readOnly": true,
+            "type": "string"
+          },
+          "mime_type": {
+            "description": "Judged from the file's bytes, such as image/png.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "size": {
+            "description": "In bytes.",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "url": {
+            "description": "Where the file is served.",
+            "format": "uri",
+            "readOnly": true,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variants": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaVariants"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The image resized to each preset. Null for files that cannot be resized.",
+            "readOnly": true
+          },
+          "width": {
+            "description": "In pixels, for images, as the image is shown.",
+            "readOnly": true,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "_version",
+          "filename",
+          "mime_type",
+          "size",
+          "width",
+          "height",
+          "alt",
+          "caption",
+          "focal_point",
+          "folder",
+          "url",
+          "variants",
+          "_created_at",
+          "_updated_at"
+        ],
+        "type": "object"
+      },
+      "MediaAllLocalesInput": {
+        "additionalProperties": false,
+        "properties": {
+          "alt": {
+            "$ref": "#/components/schemas/MediaTexts"
+          },
+          "caption": {
+            "$ref": "#/components/schemas/MediaTexts"
+          },
+          "filename": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "focal_point": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FocalPoint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for images of known size. Null is the centre."
+          },
+          "folder": {
+            "description": "Moves the file: a folder's ID, or null for the top level. Its URL does not change.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MediaAllLocalesPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MediaAllLocales"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "data",
+          "total",
+          "limit",
+          "offset"
         ],
         "type": "object"
       },
@@ -974,6 +1190,13 @@
               "null"
             ]
           },
+          "caption": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "filename": {
             "maxLength": 255,
             "type": "string"
@@ -1024,6 +1247,34 @@
           "limit",
           "offset"
         ],
+        "type": "object"
+      },
+      "MediaTexts": {
+        "additionalProperties": false,
+        "description": "A text in each locale, null where a locale has none.",
+        "properties": {
+          "de-AT": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "en": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fr": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "MediaVariant": {
@@ -7019,7 +7270,7 @@
             }
           },
           {
-            "description": "Keep items whose file name or alt text contains this text.",
+            "description": "Keep items whose file name, alt text or caption, in any locale, contains this text.",
             "in": "query",
             "name": "search",
             "schema": {
@@ -7049,6 +7300,28 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "description": "Return the alt text and caption in this locale, falling back along its chain to the default locale (en). * returns every locale's, as MediaAllLocales.",
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "enum": [
+                "en",
+                "fr",
+                "de-AT",
+                "*"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "false returns only the locale's own values: a localized field without one is null. Default true.",
+            "in": "query",
+            "name": "fallback",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -7056,7 +7329,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MediaPage"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MediaPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MediaAllLocalesPage"
+                    }
+                  ]
                 }
               }
             },
@@ -7119,12 +7399,32 @@
       },
       "post": {
         "operationId": "uploadMedia",
+        "parameters": [
+          {
+            "description": "Write the alt text and caption in this locale; the default is en. The file's other details are shared. * takes every locale's, as MediaAllLocalesInput. The answer is in this locale.",
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "enum": [
+                "en",
+                "fr",
+                "de-AT",
+                "*"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
                 "properties": {
                   "alt": {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  "caption": {
                     "maxLength": 500,
                     "type": "string"
                   },
@@ -7152,7 +7452,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Media"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Media"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MediaAllLocales"
+                    }
+                  ]
                 }
               }
             },
@@ -7579,12 +7886,43 @@
       "get": {
         "description": "Works without a token: the Public role then decides what may be read, and private fields are left out.",
         "operationId": "getMedia",
+        "parameters": [
+          {
+            "description": "Return the alt text and caption in this locale, falling back along its chain to the default locale (en). * returns every locale's, as MediaAllLocales.",
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "enum": [
+                "en",
+                "fr",
+                "de-AT",
+                "*"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "false returns only the locale's own values: a localized field without one is null. Default true.",
+            "in": "query",
+            "name": "fallback",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Media"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Media"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MediaAllLocales"
+                    }
+                  ]
                 }
               }
             },
@@ -7658,11 +7996,34 @@
       ],
       "patch": {
         "operationId": "updateMedia",
+        "parameters": [
+          {
+            "description": "Write the alt text and caption in this locale; the default is en. The file's other details are shared. * takes every locale's, as MediaAllLocalesInput. The answer is in this locale.",
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "enum": [
+                "en",
+                "fr",
+                "de-AT",
+                "*"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MediaInput"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MediaAllLocalesInput"
+                  }
+                ]
               }
             }
           },
@@ -7673,7 +8034,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Media"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Media"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MediaAllLocales"
+                    }
+                  ]
                 }
               }
             },
@@ -7730,7 +8098,7 @@
             "description": "Too many requests with this token, when tokens are limited (TokenRateLimit, or the token's own limit). Retry after the seconds in the Retry-After header."
           }
         },
-        "summary": "Change an item's file name, alt text or focal point, or move it to another folder",
+        "summary": "Change an item's file name, alt text, caption or focal point, or move it to another folder",
         "tags": [
           "Media library"
         ]

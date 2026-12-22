@@ -396,7 +396,11 @@ func (s *Store) RefreshMedia(ctx context.Context, progress func(RefreshProgress)
 			if err != nil {
 				return err
 			}
-			_, err = version.Append(ctx, actor, access.Media, r.ID, version.Updated, changed, s.mediaSnapshot(ctx, updated))
+			snapshot, err := s.mediaSnapshot(ctx, updated)
+			if err != nil {
+				return err
+			}
+			_, err = version.Append(ctx, actor, access.Media, r.ID, version.Updated, changed, snapshot)
 			return err
 		})
 		if err != nil {

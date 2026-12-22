@@ -62,7 +62,11 @@ func (g *Pannier) seoEditor(ctx context.Context, p access.Principal, c *schema.C
 		return answer, err
 	}
 	u, _ := address.(string)
-	fb := g.fallbackOf(ctx, seoInput{c: c, locale: locale, record: record, url: u}, site)
+	in := []seoInput{{c: c, locale: locale, record: record, url: u}}
+	if err := g.fillPathImages(ctx, in); err != nil {
+		return answer, err
+	}
+	fb := g.fallbackOf(ctx, in[0], site)
 	answer.Fallbacks = fallbacksFor(c, record, fb)
 
 	e := &seoChecker{g: g, p: p, c: c, id: id, locale: locale, record: record, seo: meta, fb: fb, site: site, url: u, hidden: hidden}
@@ -319,7 +323,7 @@ func untemplate(template, title, site string) (string, bool) {
 
 // shareImage checks the image a shared link shows.
 func (e *seoChecker) shareImage(context.Context) error {
-	if !e.on(seo.CheckShareImage, schema.SEOImage, e.c.SEO.Image) {
+	if !e.on(seo.CheckShareImage, schema.SEOImage, seoImageField(e.c)) {
 		return nil
 	}
 	img := e.seo.Image
@@ -339,7 +343,9 @@ func (e *seoChecker) shareImage(context.Context) error {
 // without alt text: a rich text image with none of its own (null) whose
 // library item has none either. A rich text image's empty alt text marks
 // it as decorative, which passes (as does decorative: true in values not
-// yet saved, which saving stores as alt ""). The library keeps no empty alt text, so
+// yet saved, which saving stores as alt ""), in every locale. The library's
+// alt text is read in the locale on view, along its fallback chain. The
+// library keeps no empty alt text, so
 // an image in a media field passes only with the library's. The share
 // image has a check of its own.
 func (e *seoChecker) altText(ctx context.Context) error {
@@ -386,7 +392,9 @@ func (e *seoChecker) altText(ctx context.Context) error {
 	items := map[string]store.Record{}
 	if len(ids) > 0 {
 		var err error
-		items, err = e.g.store.GetMediaItems(ctx, e.p, ids)
+		// The alt text the page shows: the library's in the locale on
+		// view, along its fallback chain.
+		items, err = e.g.store.GetMediaItems(ctx, e.p, ids, store.ReadOptions{Locale: e.locale})
 		if errors.Is(err, store.ErrNoMedia) || refused(err) {
 			// The editor may not read the library: nothing to say.
 			return nil

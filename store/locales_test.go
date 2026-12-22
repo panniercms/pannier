@@ -63,7 +63,7 @@ func setupLocales(t *testing.T, cs []*schema.Collection, options ...store.Option
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration)
+	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.MediaLocalesMigration, store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration)
 	plan, err := store.PlanMigration(ctx, reg)
 	if err != nil {
 		t.Fatal(err)

@@ -1,4 +1,4 @@
-import { expect, settle, test } from './fixtures';
+import { expect, settle, shot, test } from './fixtures';
 
 // The media library's details dialog and list view: focus, keys, the
 // address, unsaved changes and the narrowest width.
@@ -169,4 +169,73 @@ test('the list view is remembered, sorts and opens files from the keyboard', asy
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(link).toBeFocused();
     await expect(page).toHaveURL(/sort=filename/);
+});
+
+test('alt text and captions are written per language', async ({ page }) => {
+    // A file of its own: other tests change harbour.png's alt text.
+    await page.goto('/admin/media');
+    const name = `languages-${Date.now()}.png`;
+    await page.locator('input[type="file"]').first().setInputFiles({ name, mimeType: 'image/png', buffer: png });
+    const dialog = page.getByRole('dialog', { name });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Alt text').fill('A harbour at dawn');
+    await dialog.getByLabel('Caption').fill('The harbour');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Notifications' }).getByText('File details saved.')).toBeVisible();
+    // The file name is the same in every language.
+    await expect(dialog.getByText('Same in every language')).toBeVisible();
+
+    // Another language: its own texts are empty, with what the site shows
+    // instead under them.
+    const switcher = () => dialog.getByTitle(/^Content language:/);
+    await switcher().click();
+    await page.getByRole('link', { name: 'Deutsch' }).click();
+    await expect(page).toHaveURL(/locale=de/);
+    await expect(dialog.getByLabel('Alt text')).toHaveValue('');
+    await expect(dialog.getByText('A harbour at dawn')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Copy from English' })).toHaveCount(2);
+    await settle(page);
+    await shot(page, 'media-dialog-de-light');
+
+    // Unsaved text in this language asks before another opens.
+    await dialog.getByLabel('Alt text').fill('Ein Hafen im Morgengrauen');
+    await switcher().click();
+    await page.getByRole('link', { name: 'Français' }).click();
+    const leave = page.getByRole('dialog', { name: 'Leave without saving?' });
+    await expect(leave).toBeVisible();
+    await leave.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(/locale=de/);
+    await expect(dialog.getByLabel('Alt text')).toHaveValue('Ein Hafen im Morgengrauen');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await page.reload();
+    await expect(dialog.getByLabel('Alt text')).toHaveValue('Ein Hafen im Morgengrauen');
+    // The caption was not translated, so it still falls back.
+    await expect(dialog.getByLabel('Caption')).toHaveValue('');
+
+    // French has nothing of its own: the switcher says so, and a fallback
+    // is copied in only when asked.
+    await switcher().click();
+    await expect(page.getByRole('link', { name: /Français/ })).toContainText('Missing');
+    await expect(page.getByRole('link', { name: /Deutsch/ })).not.toContainText('Missing');
+    await shot(
+        page,
+        'media-dialog-switcher',
+        page.getByRole('list').filter({ has: page.getByRole('link', { name: /Français/ }) }),
+    );
+    await page.getByRole('link', { name: /Français/ }).click();
+    await expect(page).toHaveURL(/locale=fr/);
+    await expect(dialog.getByLabel('Alt text')).toHaveValue('');
+    await dialog.getByRole('button', { name: 'Copy from English' }).first().click();
+    await expect(dialog.getByLabel('Alt text')).toHaveValue('A harbour at dawn');
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await settle(page);
+    await shot(page, 'media-dialog-fr-dark');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await settle(page);
+    await shot(page, 'media-dialog-fr-phone');
+    await dialog.getByLabel('Caption').scrollIntoViewIfNeeded();
+    await shot(page, 'media-dialog-fr-phone-caption');
 });

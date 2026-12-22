@@ -35,7 +35,7 @@ func BenchmarkOwnList(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	ctx := testdb.Open(b, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration,
+	ctx := testdb.Open(b, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.MediaLocalesMigration,
 		store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration, store.PathsMigration, store.CommentMigration)
 	plan, err := store.PlanMigration(ctx, reg)
 	if err != nil {

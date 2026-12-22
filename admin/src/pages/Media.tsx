@@ -31,6 +31,7 @@ import {
 } from 'react';
 
 import { CropPreviews, FocalPointEditor } from '@/components/FocalPoint';
+import { LocaleSwitcher, SharedMark } from '@/components/Locales';
 import { DropZone, MediaThumb, UploadButton, mediaSummary, useUploader } from '@/components/Media';
 import {
     DeleteFolderDialog,
@@ -82,11 +83,13 @@ import { formatList, formatNumber, t } from '@/lib/i18n';
 import { isTyping, modKey, useHotkey } from '@/lib/keys';
 import { formatBytes, leavesFile, thumbnailURL, typeFilters, typeLabel } from '@/lib/media';
 import { announce } from '@/lib/navigation';
+import { currentLocale, useContentLocales, type ContentLocales } from '@/lib/locales';
 import { usePaths } from '@/lib/paths';
 import { useRovingFocus } from '@/lib/roving';
 import type {
     CropPreset,
     Decisions,
+    DocumentLocale,
     FocalPoint,
     HistoryEntry,
     MediaFolder,
@@ -125,10 +128,37 @@ interface Library {
     all?: boolean;
 }
 
+// MediaTexts are a file's alt text and caption in every content locale,
+// null where a locale has none of its own (ADR 0055, section 6).
+interface MediaTexts {
+    alt: Record<string, string | null>;
+    caption: Record<string, string | null>;
+}
+
+// MediaFallback is, for each text the locale on view lacks, the value the
+// site shows instead and the locale it comes from.
+type MediaFallback = Partial<Record<keyof MediaTexts, { locale: string; value: string }>>;
+
 interface Selected {
     item: MediaItem;
     history: HistoryEntry[];
     usedBy?: UsedBy;
+    // With more than one content locale.
+    texts?: MediaTexts;
+    fallback?: MediaFallback;
+}
+
+// textsDoc describes a file's languages as the editor's switcher shows a
+// record's: a language other than the default with no alt text or caption
+// of its own is missing.
+function textsDoc(texts: MediaTexts, locales: ContentLocales): DocumentLocale {
+    const doc: DocumentLocale = { current: locales.current, values: {}, locales: {} };
+    const any = locales.locales.some((l) => texts.alt[l.code] || texts.caption[l.code]);
+    for (const l of locales.locales) {
+        const own = !!texts.alt[l.code] || !!texts.caption[l.code];
+        doc.locales[l.code] = { missing: any && !l.default && !own, outdated: [], canEdit: true, reason: '' };
+    }
+    return doc;
 }
 
 interface Props {
@@ -162,10 +192,6 @@ function saveView(view: View) {
     }
 }
 
-// mediaChange names what a version of a media item changed. Media is
-// the same in every language.
-const mediaChange = changeLabeler('media', { on: false, label: (code) => code });
-
 interface ListState {
     folder?: string;
     search?: string;
@@ -196,6 +222,11 @@ function libraryQuery({ folder = '', search = '', type = '', sort = '', offset =
     }
     if (all && folder && search.trim()) {
         q.set('all', '1');
+    }
+    // The content locale the alt text and captions are in (ADR 0055).
+    const locale = currentLocale();
+    if (locale) {
+        q.set('locale', locale);
     }
     const s = q.toString();
     return s ? `?${s}` : '';
@@ -1341,6 +1372,7 @@ function MediaDialog({
     query: string;
 }) {
     const paths = usePaths();
+    const locales = useContentLocales();
     const item = selected?.item;
     const index = item ? items.findIndex((i) => i.id === item.id) : -1;
     const prev = index > 0 ? items[index - 1] : undefined;
@@ -1471,6 +1503,11 @@ function MediaDialog({
                                 </p>
                             )}
                         </div>
+                        {locales.on && selected.texts && (
+                            // Alt text and caption per language; the
+                            // address changes, so unsaved text asks first.
+                            <LocaleSwitcher locales={locales} doc={textsDoc(selected.texts, locales)} />
+                        )}
                         {items.length > 1 && index >= 0 && (
                             <>
                                 <IconButton
@@ -1498,8 +1535,10 @@ function MediaDialog({
                     </header>
 
                     <MediaDetails
-                        key={`${item.id}:${item._version}`}
+                        key={`${item.id}:${item._version}:${locales.current}`}
                         item={item}
+                        texts={selected.texts}
+                        fallback={selected.fallback}
                         folders={folders}
                         query={query}
                         history={selected.history}
@@ -1551,6 +1590,8 @@ function MediaDialog({
 
 function MediaDetails({
     item,
+    texts,
+    fallback,
     folders,
     query,
     history,
@@ -1561,6 +1602,8 @@ function MediaDetails({
     onDirty,
 }: {
     item: MediaItem;
+    texts?: MediaTexts;
+    fallback?: MediaFallback;
     folders: MediaFolders;
     query: string;
     history: HistoryEntry[];
@@ -1572,20 +1615,34 @@ function MediaDetails({
 }) {
     const paths = usePaths();
     const toast = useToast();
+    const locales = useContentLocales();
+    const mediaChange = changeLabeler('media', locales);
     const [moving, setMoving] = useState(false);
     const editable = can.update.allowed;
     const image = item.mime_type.startsWith('image/');
     // Only an image of known size the server can resize has a focal point.
     const focusable = image && !!item.url && !!item.width && !!item.height && item.variants !== null;
-    // The focal point is saved with the alt text and file name, as one
-    // version.
-    const form = useForm<{ alt: string; filename: string; focal_point?: FocalPoint | null }>(
+    // The alt text and caption are the language on view's own (ADR 0055,
+    // section 6): one it lacks is empty here, with the text the site shows
+    // instead under it, which is never saved as a translation. Saving
+    // writes this language's; the server takes ?locale= for it.
+    const inLocale = locales.on && texts !== undefined;
+    const own = (key: keyof MediaTexts) => (inLocale ? texts[key][locales.current] : item[key]) ?? '';
+    const localeQuery =
+        inLocale && locales.current !== locales.defaultCode ? `?locale=${encodeURIComponent(locales.current)}` : '';
+    // The focal point is saved with the alt text, caption and file name, as
+    // one version.
+    const form = useForm<{ alt: string; caption: string; filename: string; focal_point?: FocalPoint | null }>(
         'patch',
-        `${paths.media}/${item.id}`,
+        `${paths.media}/${item.id}${localeQuery}`,
         focusable
-            ? { alt: item.alt ?? '', filename: item.filename, focal_point: item.focal_point }
-            : { alt: item.alt ?? '', filename: item.filename },
+            ? { alt: own('alt'), caption: own('caption'), filename: item.filename, focal_point: item.focal_point }
+            : { alt: own('alt'), caption: own('caption'), filename: item.filename },
     );
+    const fromLabel = (key: keyof MediaTexts) => {
+        const from = fallback?.[key];
+        return inLocale && from && form.data[key] === '' ? from : undefined;
+    };
 
     useEffect(() => onDirty(form.isDirty), [form.isDirty]);
 
@@ -1597,7 +1654,8 @@ function MediaDetails({
     const canWriteAlt = !!ai && editable && image && item.variants !== null;
     async function writeAlt() {
         const sent = form.data.alt;
-        const answer = await altText.write({ media: item.id });
+        // In the language on view.
+        const answer = await altText.write({ media: item.id, locale: locales.on ? locales.current : undefined });
         if (answer && fill(answer, sent)) {
             document.getElementById('media-alt')?.focus();
         }
@@ -1738,7 +1796,13 @@ function MediaDetails({
                         <Field
                             id="media-alt"
                             label={t('media.altText')}
-                            help={t('media.altHelp')}
+                            help={
+                                // Empty here is the fallback's text, not a
+                                // decorative image.
+                                inLocale && locales.current !== locales.defaultCode
+                                    ? t('media.altHelpLocale')
+                                    : t('media.altHelp')
+                            }
                             error={form.errors.alt}
                             hint={isSuggested(suggestions, 'alt', form.data.alt) ? <AIMark /> : undefined}
                         >
@@ -1754,6 +1818,18 @@ function MediaDetails({
                                 aria-invalid={form.errors.alt ? true : undefined}
                                 className={`${inputClass} resize-y [field-sizing:content]`}
                             />
+                            {fromLabel('alt') && (
+                                <TextFallback
+                                    from={locales.label(fromLabel('alt')!.locale)}
+                                    value={fromLabel('alt')!.value}
+                                    lang={fromLabel('alt')!.locale}
+                                    disabled={!editable}
+                                    onCopy={() => {
+                                        form.setData('alt', fromLabel('alt')!.value);
+                                        document.getElementById('media-alt')?.focus();
+                                    }}
+                                />
+                            )}
                         </Field>
                     )}
                     {canWriteAlt && ai && (
@@ -1772,10 +1848,41 @@ function MediaDetails({
                         </div>
                     )}
                     <Field
+                        id="media-caption"
+                        label={t('media.caption')}
+                        help={t('media.captionHelp')}
+                        error={form.errors.caption}
+                    >
+                        <textarea
+                            id="media-caption"
+                            rows={2}
+                            maxLength={500}
+                            disabled={!editable}
+                            value={form.data.caption}
+                            onChange={(e) => form.setData('caption', e.target.value)}
+                            aria-describedby={describedBy('media-caption', 'help', form.errors.caption)}
+                            aria-invalid={form.errors.caption ? true : undefined}
+                            className={`${inputClass} resize-y [field-sizing:content]`}
+                        />
+                        {fromLabel('caption') && (
+                            <TextFallback
+                                from={locales.label(fromLabel('caption')!.locale)}
+                                value={fromLabel('caption')!.value}
+                                lang={fromLabel('caption')!.locale}
+                                disabled={!editable}
+                                onCopy={() => {
+                                    form.setData('caption', fromLabel('caption')!.value);
+                                    document.getElementById('media-caption')?.focus();
+                                }}
+                            />
+                        )}
+                    </Field>
+                    <Field
                         id="media-filename"
                         label={t('media.fileName')}
                         help={t('media.fileNameHelp')}
                         error={form.errors.filename}
+                        hint={inLocale ? <SharedMark /> : undefined}
                     >
                         <input
                             id="media-filename"
@@ -1855,6 +1962,45 @@ function MediaDetails({
                     </ol>
                 </section>
             </div>
+        </div>
+    );
+}
+
+// TextFallback goes under an alt text or caption the language on view
+// lacks: the text the site shows instead, greyed, from the language it
+// falls back to, and a button that copies it in to translate from, as the
+// editor's FallbackHint does under a field.
+function TextFallback({
+    from,
+    value,
+    lang,
+    disabled,
+    onCopy,
+}: {
+    from: string;
+    value: string;
+    lang: string;
+    disabled: boolean;
+    onCopy: () => void;
+}) {
+    return (
+        <div className="mt-1.5 flex items-start gap-2 text-[12px]">
+            <p className="line-clamp-2 min-w-0 flex-1 text-subtle">
+                <span className="font-medium">{t('locale.from', { locale: from })}</span>{' '}
+                <span lang={lang} className="italic">
+                    {value}
+                </span>
+            </p>
+            {!disabled && (
+                <button
+                    type="button"
+                    onClick={onCopy}
+                    className="inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 font-medium text-muted hover:bg-hover hover:text-fg"
+                >
+                    <Copy className="size-3" aria-hidden />
+                    {t('locale.copyFrom', { locale: from })}
+                </button>
+            )}
         </div>
     );
 }

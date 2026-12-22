@@ -1142,6 +1142,10 @@ export const en = {
     'media.copyAddress': 'Copy address',
     'media.open': 'Open',
     'media.altText': 'Alt text',
+    'media.altHelpLocale':
+        'Describes the image for people who cannot see it. Left empty, the page shows the alt text of the language this one falls back to.',
+    'media.caption': 'Caption',
+    'media.captionHelp': 'Shown with the file where the site shows a caption. An image in rich text keeps its own.',
     'media.altHelp': 'Describes the image for people who cannot see it. Leave it empty for a decorative image.',
     'media.fileName': 'File name',
     'media.fileNameHelp': 'Shown to editors. The file’s address does not change.',

@@ -590,6 +590,8 @@ const nl: Catalogue = {
         'Dit adres is privé of staat op deze server. Meldingen gaan alleen naar openbare adressen.',
     'server.media.altText': 'De alt-tekst moet tekst zijn.',
     'server.media.altTooLong': 'De alt-tekst mag niet langer zijn dan 500 tekens.',
+    'server.media.captionText': 'Het bijschrift moet tekst zijn.',
+    'server.media.captionTooLong': 'Het bijschrift mag niet langer zijn dan 500 tekens.',
     'server.media.chooseFile': 'Kies een bestand om te uploaden.',
     'server.media.deleted': 'Bestand verwijderd.',
     'server.media.filenameChars': 'De bestandsnaam mag geen schuine strepen of stuurtekens bevatten.',
@@ -2634,6 +2636,11 @@ const nl: Catalogue = {
     'media.copyAddress': 'Adres kopiëren',
     'media.open': 'Openen',
     'media.altText': 'Alternatieve tekst',
+    'media.altHelpLocale':
+        'Beschrijft de afbeelding voor mensen die haar niet kunnen zien. Leeg gelaten toont de pagina de alt-tekst van de taal waarop deze terugvalt.',
+    'media.caption': 'Bijschrift',
+    'media.captionHelp':
+        'Wordt bij het bestand getoond waar de site een bijschrift laat zien. Een afbeelding in opgemaakte tekst houdt een eigen bijschrift.',
     'media.altHelp':
         'Beschrijft de afbeelding voor mensen die haar niet kunnen zien. Laat leeg voor een decoratieve afbeelding.',
     'media.fileName': 'Bestandsnaam',

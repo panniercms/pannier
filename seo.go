@@ -102,7 +102,7 @@ func (g *Pannier) siteSEO(ctx context.Context, locale string) (siteDefaults, err
 	if s.Logo != "" {
 		if id := mediaID(r[s.Logo]); id != "" {
 			out.logo = id
-			images, err := g.shareImages(ctx, []string{id})
+			images, err := g.shareImages(ctx, []string{id}, locale)
 			if err != nil {
 				return out, err
 			}
@@ -127,7 +127,7 @@ func (g *Pannier) SiteSEO(ctx context.Context, locale string) (seo.SiteMeta, err
 		return site.SiteMeta, err
 	}
 	if site.image != "" {
-		images, err := g.shareImages(ctx, []string{site.image})
+		images, err := g.shareImages(ctx, []string{site.image}, locale)
 		if err != nil {
 			return site.SiteMeta, err
 		}
@@ -141,13 +141,14 @@ func (g *Pannier) SiteSEO(ctx context.Context, locale string) (seo.SiteMeta, err
 	return site.SiteMeta, err
 }
 
-// shareImages reads library items by ID and returns each as a share image.
-func (g *Pannier) shareImages(ctx context.Context, ids []string) (map[string]*seo.Image, error) {
+// shareImages reads library items by ID and returns each as a share image,
+// with its alt text in locale ("" for the default).
+func (g *Pannier) shareImages(ctx context.Context, ids []string, locale string) (map[string]*seo.Image, error) {
 	out := map[string]*seo.Image{}
 	if len(ids) == 0 {
 		return out, nil
 	}
-	items, err := g.store.GetMediaItems(ctx, siteReader, ids)
+	items, err := g.store.GetMediaItems(ctx, siteReader, ids, store.ReadOptions{Locale: locale})
 	if errors.Is(err, store.ErrNoMedia) {
 		return out, nil
 	}
@@ -184,6 +185,10 @@ type seoInput struct {
 	// it has.
 	url  string
 	urls map[string]string
+	// pathImage is the media ID of the image SEO.Image names through a
+	// relation, such as "photo.image", which pathImages reads for a
+	// whole list.
+	pathImage string
 }
 
 // resolveSEO works out _seo for records of one collection read in one
@@ -196,6 +201,9 @@ func (g *Pannier) resolveSEO(ctx context.Context, in []seoInput) ([]*seo.Meta, e
 	if err != nil {
 		return nil, err
 	}
+	if err := g.fillPathImages(ctx, in); err != nil {
+		return nil, err
+	}
 	fallbacks := make([]seoFallback, len(in))
 	var ids []string
 	for i, s := range in {
@@ -204,7 +212,7 @@ func (g *Pannier) resolveSEO(ctx context.Context, in []seoInput) ([]*seo.Meta, e
 			ids = append(ids, id)
 		}
 	}
-	images, err := g.shareImages(ctx, ids)
+	images, err := g.shareImages(ctx, ids, in[0].locale)
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +233,7 @@ func (g *Pannier) resolveSEO(ctx context.Context, in []seoInput) ([]*seo.Meta, e
 const (
 	fromGenerator = "generator" // the route's Title, Description or Image
 	fromTitle     = "title"     // the record's title through the title template
-	fromField     = "field"     // SEO.Description or SEO.Image
+	fromField     = "field"     // SEO.Description or SEO.Image, a path included
 	fromSite      = "site"      // the site's default share image
 )
 
@@ -276,7 +284,11 @@ func (g *Pannier) fallbackOf(ctx context.Context, s seoInput, site siteDefaults)
 		}
 	}
 	if fb.imageFrom == "" && c.SEO.Image != "" {
-		if id := mediaID(r[c.SEO.Image]); id != "" {
+		id := s.pathImage
+		if relation, _ := seoImagePath(c); relation == "" {
+			id = mediaID(r[c.SEO.Image])
+		}
+		if id != "" {
 			fb.image, fb.imageFrom = id, fromField
 		}
 	}
@@ -284,6 +296,113 @@ func (g *Pannier) fallbackOf(ctx context.Context, s seoInput, site siteDefaults)
 		fb.image, fb.imageFrom = site.image, fromSite
 	}
 	return fb
+}
+
+// seoImagePath returns the relation and its target's media field when
+// SEO.Image is a path, such as "photo.image", and "" otherwise.
+func seoImagePath(c *schema.Collection) (relation, field string) {
+	if c.SEO == nil {
+		return "", ""
+	}
+	relation, field, ok := strings.Cut(c.SEO.Image, ".")
+	if !ok {
+		return "", ""
+	}
+	return relation, field
+}
+
+// seoImageField returns the field of c that SEO.Image reads: the media
+// field, or a path's relation.
+func seoImageField(c *schema.Collection) string {
+	if relation, _ := seoImagePath(c); relation != "" {
+		return relation
+	}
+	if c.SEO == nil {
+		return ""
+	}
+	return c.SEO.Image
+}
+
+// fillPathImages sets the pathImage of records whose SEO.Image is a path,
+// in one read of the relation's targets for the whole list.
+func (g *Pannier) fillPathImages(ctx context.Context, in []seoInput) error {
+	if len(in) == 0 {
+		return nil
+	}
+	relation, _ := seoImagePath(in[0].c)
+	if relation == "" {
+		return nil
+	}
+	var targets []string
+	for _, s := range in {
+		if id := mediaID(s.record[relation]); id != "" && !slices.Contains(targets, id) {
+			targets = append(targets, id)
+		}
+	}
+	images, err := g.pathImages(ctx, in[0].c, targets, []string{in[0].locale})
+	if err != nil {
+		return err
+	}
+	for i := range in {
+		in[i].pathImage = images[in[0].locale][mediaID(in[i].record[relation])]
+	}
+	return nil
+}
+
+// pathImages reads the media field that c's SEO.Image names through a
+// relation on the records with the IDs targets, as the site reads them:
+// published copies, so a target that is not published, is gone or has no
+// image gives none, without an error. It returns, per locale of locales,
+// each target's media ID. It reads the targets once, in every locale at
+// once when it needs more than one, and in more reads only for more than
+// a page of targets.
+func (g *Pannier) pathImages(ctx context.Context, c *schema.Collection, targets, locales []string) (map[string]map[string]string, error) {
+	out := map[string]map[string]string{}
+	for _, code := range locales {
+		out[code] = map[string]string{}
+	}
+	relation, name := seoImagePath(c)
+	if relation == "" || len(targets) == 0 {
+		return out, nil
+	}
+	target := g.Registry().Collection(c.Field(relation).Target)
+	f := target.Field(name)
+	all := f.Localized && len(locales) > 1
+	locale := ""
+	if len(g.Registry().Locales()) > 0 {
+		locale = cmpOr(locales[0], g.defaultLocale())
+		if all {
+			locale = schema.AllLocales
+		}
+	}
+	for chunk := range slices.Chunk(targets, sitemapChunk) {
+		page, err := g.store.List(ctx, siteReader, target.Name, store.ListOptions{
+			Filters: []store.Filter{{Path: "id", Op: "in", Values: chunk}},
+			Fields:  []string{"id", name}, Locale: locale, Limit: sitemapChunk,
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range page.Items {
+			id, _ := r["id"].(string)
+			for _, code := range locales {
+				v := r[name]
+				if byLocale, ok := v.(store.ByLocale); ok {
+					v = nil
+					for _, in := range g.Registry().Chain(code, true) {
+						if byLocale[in] != nil {
+							v = byLocale[in]
+							break
+						}
+					}
+				}
+				if media := mediaID(v); media != "" {
+					out[code][id] = media
+				}
+			}
+		}
+	}
+	return out, nil
 }
 
 // shareImageOf returns the media ID of a record's share image: seo_image,
@@ -514,7 +633,7 @@ func (c *Content) SEOPage(ctx context.Context, p seo.Page) (*seo.Meta, error) {
 		return nil, err
 	}
 	image := cmpOr(p.Image, site.image)
-	images, err := g.shareImages(ctx, []string{image})
+	images, err := g.shareImages(ctx, []string{image}, locale)
 	if err != nil {
 		return nil, err
 	}

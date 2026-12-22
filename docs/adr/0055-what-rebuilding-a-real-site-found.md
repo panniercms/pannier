@@ -549,3 +549,58 @@ Section 4 is built as written, with these differences:
   records the seed made that point to each other through relations (a room to its page, the
   page's block to the room) are kept by `--fresh`, each with a note. Links do not count.
   Before forward references a seed could not hold such a cycle; docs/starters.md says so.
+
+## Note, 2026-12-22: `SEO.Image` as a path, and alt text per language, as built
+
+Sections 5 (`SEO.Image` as a path) and 6 (alt text and captions per language) are built as
+written, with these differences and choices:
+
+- **One more query.** The targets are read with one `store.List` of their IDs as the site's
+  reader. A list used to run a count beside its select; a first page with room to spare now
+  takes its length as the total, so the read is one statement, and so is each of the
+  sitemap's reads by ID. A 15-room list reads the photographs' images in one query, as a
+  5-room list does; a sitemap file in two locales does too (`tests/seo_path_test.go`). The
+  other query on the photographs is the store's existing check that a relation's target is
+  published, which every read of a relation makes.
+- **A sitemap in several locales.** When the target's media field is localized, the one
+  query reads it with `*` and each locale takes its value along its chain. A chunk whose
+  records point to more than a page (100) of distinct targets, possible only through a
+  localized relation, takes a query per 100.
+- **The hint** joins the two labels in Go ("Photo → Image") rather than adding a message.
+- **Decorative images.** The library has no decorative mark: an item without alt text in the
+  default locale has none, and the dialog's help says so in that locale only; in another,
+  an empty text falls back. What marks an image decorative, a rich text image's own alt
+  `""` and a seed's `"decorative": true`, holds in every locale: the first is never
+  replaced by the file's text, the second writes no alt text in any locale.
+- **Missing.** The dialog's switcher marks a language other than the default *Missing*
+  when it has neither text of its own while another language has one. Nothing is out of
+  date: media versions are not compared per field as records' are.
+- **Where the fallback comes from.** Media items get no `_locale`, `_locales` or
+  `_fallback` keys, which the ADR does not name; the admin works out a missing text's
+  fallback and its locale on the server, from a `*` read.
+- **Permissions.** A role's `Locales` limit which languages' texts it changes, as for a
+  record's localized fields. The file's other details, and uploading, stay shared and
+  unlimited, as before; a German translator still uploads, and writes German alt text.
+- **History.** Media items have a list of changes, not compare or restore, so what follows
+  is the list (each language's change named, "Alt text (Deutsch)") and the snapshots, which
+  hold every locale.
+- **The planner** deletes a removed locale's rows and swaps texts when the default locale
+  changes, as ADR 0029 does for collections; with no texts in the new default it plans
+  nothing.
+- **Writes.** `UploadMedia` and `UpdateMedia` take `"alt"` and `"caption"` as one text, the
+  default locale's, or an object keyed by locale, so neither signature changes; the API,
+  the admin and the agents' tools turn `?locale=de` into `{"de": …}`. A multipart upload
+  takes one text in `?locale=`. The answer to a write in a locale is in that locale.
+- **Captions** take at most 500 characters, as a rich text image's caption does, and a
+  rich text image without a caption of its own does not show the file's.
+- **Types.** OpenAPI has `MediaAllLocales`, `MediaAllLocalesInput` and `MediaTexts` on a
+  site with locales; the TypeScript `MediaAllLocales` needs the `ByLocale` helper that
+  localized collections bring, so a site with locales but no localized field does not get
+  it.
+- **Seeds.** The three starters' seeds give the same records and checksums: each was seeded
+  with the code before this change and run again with the new, and the other way round,
+  writing nothing either way; the media rows are identical. On a site with locales, the
+  upload's version names `alt.en` rather than `alt`.
+- **Found in review.** A read of every language (`?locale=*`) gave each image in rich text an
+  object of texts, so a page rendered from it lost its images' alt text. A document is one
+  language's: its images' files have that language's texts, along its fallback chain.

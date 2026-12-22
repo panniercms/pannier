@@ -18,6 +18,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -748,9 +749,13 @@ func (h Handlers) listMedia(r *web.Request) *web.Response {
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	offset, _ := strconv.Atoi(q.Get("offset"))
 	deep, _ := strconv.ParseBool(q.Get("deep"))
+	read, fail := mediaRead(r)
+	if fail != nil {
+		return fail
+	}
 	page, err := h.Store.ListMedia(r, principal(r), store.MediaQuery{
 		Search: q.Get("search"), Type: q.Get("type"), Folder: q.Get("folder"), Deep: deep,
-		Limit: limit, Offset: offset,
+		Limit: limit, Offset: offset, Locale: read.Locale, NoFallback: read.NoFallback,
 	})
 	if err != nil {
 		return Fail(err)
@@ -760,8 +765,9 @@ func (h Handlers) listMedia(r *web.Request) *web.Response {
 
 // UploadInput is the multipart form that adds a file to the media library.
 type UploadInput struct {
-	File *web.Upload `json:"file"`
-	Alt  *string     `json:"alt"`
+	File    *web.Upload `json:"file"`
+	Alt     *string     `json:"alt"`
+	Caption *string     `json:"caption"`
 	// Folder is the ID of the folder the file goes in; empty for the top
 	// level (ADR 0044).
 	Folder *string `json:"folder"`
@@ -773,6 +779,9 @@ func (u UploadInput) Input() map[string]any {
 	input := map[string]any{}
 	if u.Alt != nil {
 		input["alt"] = *u.Alt
+	}
+	if u.Caption != nil {
+		input["caption"] = *u.Caption
 	}
 	if u.Folder != nil && strings.TrimSpace(*u.Folder) != "" {
 		input["folder"] = strings.TrimSpace(*u.Folder)
@@ -797,15 +806,30 @@ func (h Handlers) uploadMedia(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	item, err := h.Store.UploadMedia(r, principal(r), MediaFile(form.File), form.Input())
+	read, fail := mediaRead(r)
+	if fail != nil {
+		return fail
+	}
+	input, fail := h.mediaInput(read.Locale, form.Input())
+	if fail != nil {
+		return fail
+	}
+	item, err := h.Store.UploadMedia(r, principal(r), MediaFile(form.File), input)
 	if err != nil {
+		return Fail(err)
+	}
+	if item, err = h.mediaIn(r, item, read); err != nil {
 		return Fail(err)
 	}
 	return web.JSON(OrderedRecord(h.reg(), nil, item)).WithStatus(http.StatusCreated)
 }
 
 func (h Handlers) showMedia(r *web.Request) *web.Response {
-	item, err := h.Store.GetMedia(r, principal(r), r.PathValue("id"))
+	read, fail := mediaRead(r)
+	if fail != nil {
+		return fail
+	}
+	item, err := h.Store.GetMedia(r, principal(r), r.PathValue("id"), read)
 	if err != nil {
 		return Fail(err)
 	}
@@ -813,15 +837,77 @@ func (h Handlers) showMedia(r *web.Request) *web.Response {
 }
 
 func (h Handlers) updateMedia(r *web.Request) *web.Response {
-	input, err := jsonbody.Decode[map[string]any](r)
+	body, err := jsonbody.Decode[map[string]any](r)
 	if err != nil {
 		return message(http.StatusBadRequest, "The request body must be a JSON object.")
+	}
+	read, fail := mediaRead(r)
+	if fail != nil {
+		return fail
+	}
+	input, fail := h.mediaInput(read.Locale, body)
+	if fail != nil {
+		return fail
 	}
 	item, err := h.Store.UpdateMedia(r, principal(r), r.PathValue("id"), input)
 	if err != nil {
 		return Fail(err)
 	}
+	if item, err = h.mediaIn(r, item, read); err != nil {
+		return Fail(err)
+	}
 	return web.JSON(OrderedRecord(h.reg(), nil, item))
+}
+
+// mediaRead reads ?locale= and ?fallback= of a request to the media
+// library, which give the alt text and caption in a locale as they give a
+// record's localized fields (ADR 0055, section 6).
+func mediaRead(r *web.Request) (store.ReadOptions, *web.Response) {
+	q := r.URL.Query()
+	fallback := true
+	if q.Has("fallback") {
+		var ok bool
+		if fallback, ok = parseBool(q.Get("fallback")); !ok || q.Get("fallback") == "" {
+			var errs validation.Errors
+			errs.Add("fallback", "The fallback parameter must be true or false.")
+			return store.ReadOptions{}, Fail(&store.InvalidError{Errors: errs})
+		}
+	}
+	return store.ReadOptions{Locale: q.Get("locale"), NoFallback: !fallback}, nil
+}
+
+// mediaInput turns the alt text and caption of a write in a locale other
+// than the default (?locale=de) into that locale's: "alt": "…" becomes
+// "alt": {"de": "…"}. With ?locale=* they are objects keyed by locale
+// already; without ?locale they are the default locale's.
+func (h Handlers) mediaInput(locale string, input map[string]any) (map[string]any, *web.Response) {
+	reg := h.reg()
+	if locale == "" || locale == schema.AllLocales || len(reg.Locales()) == 0 || locale == reg.DefaultLocale() {
+		return input, nil
+	}
+	if _, ok := reg.Locale(locale); !ok {
+		var errs validation.Errors
+		errs.Add("locale", fmt.Sprintf("There is no locale %q. Use one of: %s.", locale, strings.Join(reg.LocaleCodes(), ", ")))
+		return nil, Fail(&store.InvalidError{Errors: errs})
+	}
+	for _, key := range []string{"alt", "caption"} {
+		if v, ok := input[key]; ok {
+			if _, isObject := v.(map[string]any); !isObject {
+				input[key] = map[string]any{locale: v}
+			}
+		}
+	}
+	return input, nil
+}
+
+// mediaIn reads an item a write returned again in the request's locale,
+// so a write in German answers with the German texts.
+func (h Handlers) mediaIn(r *web.Request, item store.Record, read store.ReadOptions) (store.Record, error) {
+	if read.Locale == "" || len(h.reg().Locales()) == 0 {
+		return item, nil
+	}
+	id, _ := item["id"].(string)
+	return h.Store.GetMedia(r, principal(r), id, read)
 }
 
 func (h Handlers) destroyMedia(r *web.Request) *web.Response {

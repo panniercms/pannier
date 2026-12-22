@@ -614,6 +614,8 @@ const it: Catalogue = {
         'Questo indirizzo è privato o si trova su questo server. Gli avvisi vanno solo a indirizzi pubblici.',
     'server.media.altText': 'Il testo alternativo deve essere un testo.',
     'server.media.altTooLong': 'Il testo alternativo non deve superare i 500 caratteri.',
+    'server.media.captionText': 'La didascalia deve essere testo.',
+    'server.media.captionTooLong': 'La didascalia non deve superare i 500 caratteri.',
     'server.media.chooseFile': 'Scegli un file da caricare.',
     'server.media.deleted': 'File eliminato.',
     'server.media.filenameChars': 'Il nome del file non può contenere barre o caratteri di controllo.',
@@ -2783,6 +2785,11 @@ const it: Catalogue = {
     'media.copyAddress': 'Copia indirizzo',
     'media.open': 'Apri',
     'media.altText': 'Testo alternativo',
+    'media.altHelpLocale':
+        'Descrive l’immagine a chi non può vederla. Se resta vuoto, la pagina mostra il testo alternativo della lingua di riserva.',
+    'media.caption': 'Didascalia',
+    'media.captionHelp':
+        'Mostrata con il file dove il sito mostra una didascalia. Un’immagine nel testo formattato mantiene la propria.',
     'media.altHelp': 'Descrive l’immagine a chi non può vederla. Lascialo vuoto per un’immagine puramente decorativa.',
     'media.fileName': 'Nome del file',
     'media.fileNameHelp': 'Mostrato a chi modifica i contenuti. L’indirizzo del file non cambia.',

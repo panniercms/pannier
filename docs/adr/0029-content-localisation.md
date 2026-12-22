@@ -404,3 +404,15 @@ The owner accepted the decisions of the note on filling a translation on 2026-12
 copying a localized slug like any other field.
 
 The owner accepted the side-by-side compare decisions above on 2026-12-10.
+
+## Note, 2026-12-22: media alt text per locale (phase 3)
+
+The media library's alt text, and the caption media items gained, are per locale as
+[ADR 0055](0055-what-rebuilding-a-real-site-found.md) section 6 designs it, on this record's
+design for fields: the default locale's in `pannier_media`, the others in
+`pannier_media_locales` (`NULL` is "not translated"), read along each locale's chain, `*`
+for every locale, versions in the `*` shape naming `alt.de`, and the planner's delete and
+swap steps. The consequence above, "the media library's alt text and titles are not
+localized", no longer holds for alt text and captions; file names stay shared. What
+differed is in ADR 0055's note of the same day. Per-locale publishing and translated model
+labels remain for later.

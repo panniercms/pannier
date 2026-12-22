@@ -25,7 +25,10 @@ type SEO struct {
 	// the description when seo_description is empty.
 	Description string
 	// Image names a media field whose image is shared when seo_image is
-	// empty.
+	// empty. It may be a path of one relation field and a media field of
+	// the relation's target, such as "photo.image": the image of the
+	// record the relation points to, read as the site reads it, so a
+	// target that is not published, or has no image, gives none.
 	Image string
 	// Social adds a title and a description for shared links
 	// (seo_social_title, seo_social_description), for when a link on a
@@ -214,7 +217,16 @@ func (c *Collection) checkSEO() error {
 				return err
 			}
 		}
-		if s.Image != "" {
+		if relation, _, ok := strings.Cut(s.Image, "."); ok {
+			// A path: the relation here, its target's field when the
+			// registry has every collection (Registry.checkSEOPath).
+			if err := field("SEO.Image", relation, KindRelation); err != nil {
+				if f := c.Field(relation); f != nil && f.Kind == KindRelations {
+					return fmt.Errorf("collection %q: SEO.Image names %q, which goes through %q, a relations field; a path goes through a relation field, which points to one record", c.Name, s.Image, relation)
+				}
+				return err
+			}
+		} else if s.Image != "" {
 			if err := field("SEO.Image", s.Image, KindMedia); err != nil {
 				return err
 			}
@@ -252,6 +264,36 @@ func (c *Collection) checkSEO() error {
 				return err
 			}
 		}
+	}
+	return nil
+}
+
+// checkSEOPath checks the target's side of a path in SEO.Image, such as
+// "photo.image": one relation, then a media field of its target that is
+// not private.
+func (r *Registry) checkSEOPath(c *Collection) error {
+	if c.SEO == nil {
+		return nil
+	}
+	relation, name, ok := strings.Cut(c.SEO.Image, ".")
+	if !ok {
+		return nil
+	}
+	target := r.Collection(c.Field(relation).Target)
+	if target == nil {
+		return nil // reported with the relation's target
+	}
+	if strings.Contains(name, ".") {
+		return fmt.Errorf("collection %q: SEO.Image names %q, a path through more than one relation; it may go through one, such as %s.image", c.Name, c.SEO.Image, relation)
+	}
+	f := target.Field(name)
+	switch {
+	case f == nil:
+		return fmt.Errorf("collection %q: SEO.Image names %q, but %q has no field %q", c.Name, c.SEO.Image, target.Name, name)
+	case f.Kind != KindMedia:
+		return fmt.Errorf("collection %q: SEO.Image names %q, and %q of %q is a %s field; it takes a media field", c.Name, c.SEO.Image, name, target.Name, f.Kind)
+	case f.Private:
+		return fmt.Errorf("collection %q: SEO.Image names %q, and %q of %q is a private field; search engines would see its value", c.Name, c.SEO.Image, name, target.Name)
 	}
 	return nil
 }

@@ -624,6 +624,8 @@ const cs: Catalogue = {
         'Tato adresa je soukromá nebo na tomto serveru. Upozornění chodí jen na veřejné adresy.',
     'server.media.altText': 'Alternativní text musí být text.',
     'server.media.altTooLong': 'Alternativní text nesmí být delší než 500 znaků.',
+    'server.media.captionText': 'Popisek musí být text.',
+    'server.media.captionTooLong': 'Popisek nesmí být delší než 500 znaků.',
     'server.media.chooseFile': 'Vyberte soubor k nahrání.',
     'server.media.deleted': 'Soubor smazán.',
     'server.media.filenameChars': 'Název souboru nesmí obsahovat lomítka ani řídicí znaky.',
@@ -2872,6 +2874,11 @@ const cs: Catalogue = {
     'media.copyAddress': 'Kopírovat adresu',
     'media.open': 'Otevřít',
     'media.altText': 'Alternativní text',
+    'media.altHelpLocale':
+        'Popisuje obrázek pro lidi, kteří ho nevidí. Když zůstane prázdné, stránka ukáže alternativní text záložního jazyka.',
+    'media.caption': 'Popisek',
+    'media.captionHelp':
+        'Zobrazí se se souborem tam, kde web ukazuje popisek. Obrázek ve formátovaném textu si ponechá vlastní.',
     'media.altHelp': 'Popisuje obrázek pro lidi, kteří ho nevidí. U ozdobného obrázku nechte prázdné.',
     'media.fileName': 'Název souboru',
     'media.fileNameHelp': 'Zobrazuje se editorům. Adresa souboru se nemění.',

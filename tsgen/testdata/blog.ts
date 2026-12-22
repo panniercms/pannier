@@ -752,7 +752,10 @@ export interface Media {
     /** In pixels, for images, as the image is shown. */
     width: number | null;
     height: number | null;
+    /** Describes an image for people who cannot see it; in the locale asked for, or its fallback's, where the site has locales. */
     alt: string | null;
+    /** A caption to show with the file, in the same locale. An image in rich text keeps its own. */
+    caption: string | null;
     /** The part of an image that matters most when it is cropped. Null is the centre. */
     focal_point: FocalPoint | null;
     /** The folder the file is in, or null at the library's top level. */
@@ -810,7 +813,7 @@ export interface MediaVariants {
 }
 
 /** A media item as an expanded media field, or an image in rich text, shows it. */
-export type ExpandedMedia = Pick<Media, 'id' | 'url' | 'mime_type' | 'width' | 'height' | 'alt' | 'filename' | 'size' | 'focal_point' | 'variants'>;
+export type ExpandedMedia = Pick<Media, 'id' | 'url' | 'mime_type' | 'width' | 'height' | 'alt' | 'caption' | 'filename' | 'size' | 'focal_point' | 'variants'>;
 
 /** An entry of the activity log (GET /api/v1/audit): a version, or an event that changed nothing versioned. */
 export interface AuditEntry {

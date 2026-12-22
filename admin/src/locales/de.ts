@@ -607,6 +607,8 @@ const de: Catalogue = {
         'Diese Adresse ist privat oder liegt auf diesem Server. Warnungen gehen nur an öffentliche Adressen.',
     'server.media.altText': 'Der Alternativtext muss Text sein.',
     'server.media.altTooLong': 'Der Alternativtext darf nicht länger als 500 Zeichen sein.',
+    'server.media.captionText': 'Die Bildunterschrift muss Text sein.',
+    'server.media.captionTooLong': 'Die Bildunterschrift darf nicht länger als 500 Zeichen sein.',
     'server.media.chooseFile': 'Wähle eine Datei zum Hochladen.',
     'server.media.deleted': 'Datei gelöscht.',
     'server.media.filenameChars': 'Der Dateiname darf keine Schrägstriche oder Steuerzeichen enthalten.',
@@ -2688,6 +2690,11 @@ const de: Catalogue = {
     'media.copyAddress': 'Adresse kopieren',
     'media.open': 'Öffnen',
     'media.altText': 'Alternativtext',
+    'media.altHelpLocale':
+        'Beschreibt das Bild für Menschen, die es nicht sehen können. Bleibt es leer, zeigt die Seite den Alternativtext der Sprache, auf die diese zurückfällt.',
+    'media.caption': 'Bildunterschrift',
+    'media.captionHelp':
+        'Wird mit der Datei angezeigt, wo die Website eine Bildunterschrift zeigt. Ein Bild im formatierten Text behält seine eigene.',
     'media.altHelp':
         'Beschreibt das Bild für Menschen, die es nicht sehen können. Leer lassen für ein dekoratives Bild.',
     'media.fileName': 'Dateiname',

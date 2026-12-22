@@ -3,9 +3,12 @@ package pannier
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
@@ -130,15 +133,40 @@ func (c *Content) Single(name string) *SingleQuery {
 	return &SingleQuery{q: Query{c: c, collection: name, opts: store.ListOptions{Release: c.release}}}
 }
 
-// Upload adds a file to the media library, with values such as "alt", as
-// the API's upload does: the file's type is checked against the library's
-// accepted types and size, and the upload is versioned. Make f from a
-// request's upload with UploadedFile.
+// Upload adds a file to the media library, with values such as "alt" and
+// "caption", as the API's upload does: the file's type is checked against
+// the library's accepted types and size, and the upload is versioned. A
+// text is the default locale's; with locales, an object keyed by locale
+// ({"en": "…", "el": "…"}) gives several. Make f from a request's upload
+// with UploadedFile.
 func (c *Content) Upload(ctx context.Context, f store.MediaFile, values map[string]any) (store.Record, error) {
 	if err := c.canWrite(); err != nil {
 		return nil, err
 	}
 	return c.g.store.UploadMedia(c.origin(ctx), c.p, f, values)
+}
+
+// mediaTextsIn turns the alt text and caption in values into locale's,
+// "alt": {"el": "…"}, for a write in a locale other than the default, as
+// the media API does with ?locale=. An unknown locale is an InvalidError.
+func (g *Pannier) mediaTextsIn(locale string, values map[string]any) error {
+	reg := g.Registry()
+	if locale == "" || len(reg.Locales()) == 0 || locale == reg.DefaultLocale() {
+		return nil
+	}
+	if _, ok := reg.Locale(locale); !ok {
+		var errs validation.Errors
+		errs.Add("locale", fmt.Sprintf("There is no locale %q. Use one of: %s.", locale, strings.Join(reg.LocaleCodes(), ", ")))
+		return &store.InvalidError{Errors: errs}
+	}
+	for _, key := range []string{"alt", "caption"} {
+		if v, ok := values[key]; ok {
+			if _, isObject := v.(map[string]any); !isObject {
+				values[key] = map[string]any{locale: v}
+			}
+		}
+	}
+	return nil
 }
 
 // UploadedFile describes a file uploaded with a request, for Upload. Its

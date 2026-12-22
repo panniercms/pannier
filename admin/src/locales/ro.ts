@@ -620,6 +620,8 @@ const ro: Catalogue = {
         'Această adresă este privată sau se află pe acest server. Alertele merg doar la adrese publice.',
     'server.media.altText': 'Textul alternativ trebuie să fie text.',
     'server.media.altTooLong': 'Textul alternativ nu poate depăși 500 de caractere.',
+    'server.media.captionText': 'Legenda trebuie să fie text.',
+    'server.media.captionTooLong': 'Legenda nu poate depăși 500 de caractere.',
     'server.media.chooseFile': 'Alegeți un fișier de încărcat.',
     'server.media.deleted': 'Fișierul a fost șters.',
     'server.media.filenameChars': 'Numele fișierului nu poate conține bare oblice sau caractere de control.',
@@ -2784,6 +2786,11 @@ const ro: Catalogue = {
     'media.copyAddress': 'Copiază adresa',
     'media.open': 'Deschide',
     'media.altText': 'Text alternativ',
+    'media.altHelpLocale':
+        'Descrie imaginea pentru persoanele care nu o pot vedea. Dacă rămâne gol, pagina arată textul alternativ al limbii de rezervă.',
+    'media.caption': 'Legendă',
+    'media.captionHelp':
+        'Afișată împreună cu fișierul acolo unde site-ul arată o legendă. O imagine din textul formatat își păstrează propria legendă.',
     'media.altHelp': 'Descrie imaginea pentru persoanele care nu o pot vedea. Lăsați gol pentru o imagine decorativă.',
     'media.fileName': 'Numele fișierului',
     'media.fileNameHelp': 'Afișat editorilor. Adresa fișierului nu se schimbă.',

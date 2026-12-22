@@ -85,7 +85,7 @@ func setupFields(t *testing.T, drafts bool, publicHides access.FieldRules) field
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration,
+	ctx := testdb.Open(t, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.MediaLocalesMigration,
 		store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration, store.PathsMigration, store.CommentMigration)
 	plan, err := store.PlanMigration(ctx, reg)
 	if err != nil {

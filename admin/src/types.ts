@@ -896,7 +896,10 @@ export interface MediaItem {
     size: number;
     width: number | null;
     height: number | null;
+    // In the content locale on view, or the one it falls back to (ADR
+    // 0055, section 6).
     alt: string | null;
+    caption: string | null;
     // Where the image's subject is, as fractions of its width and height
     // from the top left, or null for the centre (ADR 0026).
     focal_point: FocalPoint | null;

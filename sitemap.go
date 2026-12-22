@@ -329,7 +329,7 @@ func (g *Pannier) sitemapChunk(ctx context.Context, c *schema.Collection, items 
 		}
 	}
 
-	images := func(store.Record) []string { return nil }
+	images := func(string, store.Record) []string { return nil }
 	if !also.noImages {
 		if images, err = g.sitemapImages(ctx, c, byLocale); err != nil {
 			return nil, err
@@ -361,7 +361,7 @@ func (g *Pannier) sitemapChunk(ctx context.Context, c *schema.Collection, items 
 			if canonical := seoText(lr[schema.SEOCanonical]); canonical != "" && canonical != loc {
 				continue
 			}
-			out = append(out, sitemapEntry{Loc: loc, LastMod: w3cTime(it.LastMod), Alternates: alternates, Images: orNone(images(lr)), locale: code, record: lr})
+			out = append(out, sitemapEntry{Loc: loc, LastMod: w3cTime(it.LastMod), Alternates: alternates, Images: orNone(images(code, lr)), locale: code, record: lr})
 		}
 	}
 	return out, nil
@@ -374,8 +374,8 @@ func (g *Pannier) sitemapFields(c *schema.Collection) []string {
 	fields := []string{"id", URLKey}
 	if c.SEO != nil {
 		fields = append(fields, schema.SEONoIndex, schema.SEOCanonical, schema.SEOImage)
-		if c.SEO.Image != "" {
-			fields = append(fields, c.SEO.Image)
+		if f := seoImageField(c); f != "" {
+			fields = append(fields, f)
 		}
 	}
 	if g.cfg.Site.SitemapImages {
@@ -391,15 +391,38 @@ func (g *Pannier) sitemapFields(c *schema.Collection) []string {
 // sitemapImages reads the images every record of a chunk lists, in one
 // query each for share images and for the others, and returns the images
 // of a record as read in a locale: its share image (seo_image, else the
-// field SEO.Image names), then, with Site.SitemapImages, the images of
+// field SEO.Image names, or the image of the record its path points to,
+// read in one more query), then, with Site.SitemapImages, the images of
 // its media and rich text fields.
-func (g *Pannier) sitemapImages(ctx context.Context, c *schema.Collection, byLocale map[string]map[string]store.Record) (func(store.Record) []string, error) {
-	shareOf := func(r store.Record) string {
+func (g *Pannier) sitemapImages(ctx context.Context, c *schema.Collection, byLocale map[string]map[string]store.Record) (func(locale string, r store.Record) []string, error) {
+	relation, _ := seoImagePath(c)
+	var paths map[string]map[string]string
+	if relation != "" {
+		var targets, codes []string
+		for code, records := range byLocale {
+			codes = append(codes, code)
+			for _, r := range records {
+				if id := mediaID(r[relation]); id != "" {
+					targets = append(targets, id)
+				}
+			}
+		}
+		slices.Sort(targets)
+		slices.Sort(codes)
+		var err error
+		if paths, err = g.pathImages(ctx, c, slices.Compact(targets), codes); err != nil {
+			return nil, err
+		}
+	}
+	shareOf := func(locale string, r store.Record) string {
 		if c.SEO == nil {
 			return ""
 		}
 		if id := mediaID(r[schema.SEOImage]); id != "" {
 			return id
+		}
+		if relation != "" {
+			return paths[locale][mediaID(r[relation])]
 		}
 		if c.SEO.Image != "" {
 			return mediaID(r[c.SEO.Image])
@@ -440,16 +463,17 @@ func (g *Pannier) sitemapImages(ctx context.Context, c *schema.Collection, byLoc
 	}
 
 	var shareIDs, otherIDs []string
-	for _, records := range byLocale {
+	for code, records := range byLocale {
 		for _, r := range records {
-			if id := shareOf(r); id != "" {
+			if id := shareOf(code, r); id != "" {
 				shareIDs = append(shareIDs, id)
 			}
 			otherIDs = append(otherIDs, othersOf(r)...)
 		}
 	}
 	slices.Sort(shareIDs)
-	shares, err := g.shareImages(ctx, slices.Compact(shareIDs))
+	// Only their addresses are listed, which no locale changes.
+	shares, err := g.shareImages(ctx, slices.Compact(shareIDs), "")
 	if err != nil {
 		return nil, err
 	}
@@ -466,9 +490,9 @@ func (g *Pannier) sitemapImages(ctx context.Context, c *schema.Collection, byLoc
 			}
 		}
 	}
-	return func(r store.Record) []string {
+	return func(locale string, r store.Record) []string {
 		var out []string
-		share := shareOf(r)
+		share := shareOf(locale, r)
 		if img := shares[share]; img != nil {
 			out = append(out, img.URL)
 		}

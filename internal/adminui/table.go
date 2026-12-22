@@ -189,7 +189,7 @@ func (h *Handlers) thumbnails(r *web.Request, c *schema.Collection, items []stor
 	if len(ids) == 0 {
 		return map[string]store.Record{}
 	}
-	media, err := h.Store.GetMediaItems(r, principal(r), ids)
+	media, err := h.Store.GetMediaItems(r, principal(r), ids, store.ReadOptions{Locale: h.contentLocale(r)})
 	if err != nil {
 		return map[string]store.Record{}
 	}

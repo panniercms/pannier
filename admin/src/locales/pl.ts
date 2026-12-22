@@ -636,6 +636,8 @@ const pl: Catalogue = {
         'Ten adres jest prywatny lub znajduje się na tym serwerze. Alerty trafiają tylko na adresy publiczne.',
     'server.media.altText': 'Tekst alternatywny musi być tekstem.',
     'server.media.altTooLong': 'Tekst alternatywny nie może być dłuższy niż 500 znaków.',
+    'server.media.captionText': 'Podpis musi być tekstem.',
+    'server.media.captionTooLong': 'Podpis nie może być dłuższy niż 500 znaków.',
     'server.media.chooseFile': 'Wybierz plik do przesłania.',
     'server.media.deleted': 'Usunięto plik.',
     'server.media.filenameChars': 'Nazwa pliku nie może zawierać ukośników ani znaków sterujących.',
@@ -2909,6 +2911,11 @@ const pl: Catalogue = {
     'media.copyAddress': 'Kopiuj adres',
     'media.open': 'Otwórz',
     'media.altText': 'Tekst alternatywny',
+    'media.altHelpLocale':
+        'Opisuje obraz dla osób, które go nie widzą. Jeśli zostanie puste, strona pokaże tekst alternatywny języka zastępczego.',
+    'media.caption': 'Podpis',
+    'media.captionHelp':
+        'Wyświetlany z plikiem tam, gdzie strona pokazuje podpis. Obraz w tekście sformatowanym zachowuje własny.',
     'media.altHelp': 'Opisuje obraz dla osób, które go nie widzą. Zostaw puste w przypadku obrazu dekoracyjnego.',
     'media.fileName': 'Nazwa pliku',
     'media.fileNameHelp': 'Widoczna dla redaktorów. Adres pliku się nie zmienia.',

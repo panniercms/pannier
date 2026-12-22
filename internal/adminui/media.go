@@ -46,7 +46,8 @@ func (h *Handlers) mediaPage(r *web.Request, id string) *web.Response {
 	}
 	var selected any
 	if id != "" {
-		item, err := h.Store.GetMedia(r, p, id)
+		locale := h.contentLocale(r)
+		item, err := h.Store.GetMedia(r, p, id, store.ReadOptions{Locale: locale})
 		if err != nil {
 			return h.fail(r, err)
 		}
@@ -71,6 +72,14 @@ func (h *Handlers) mediaPage(r *web.Request, id string) *web.Response {
 			return h.fail(r, err)
 		}
 		selected = map[string]any{"item": item, "history": entries, "usedBy": usedBy}
+		if h.localesOn() {
+			texts, fallback, err := h.mediaTexts(r, id, locale)
+			if err != nil {
+				return h.fail(r, err)
+			}
+			sel := selected.(map[string]any)
+			sel["texts"], sel["fallback"] = texts, fallback
+		}
 	}
 	folders, err := h.mediaFolders(r)
 	if err != nil {
@@ -85,6 +94,51 @@ func (h *Handlers) mediaPage(r *web.Request, id string) *web.Response {
 		"limits":   map[string]any{"types": types, "maxSize": maxSize},
 		"crops":    coverPresets(h.Store.Presets()),
 	})
+}
+
+// mediaTexts returns an item's alt text and caption in every locale, null
+// where a locale has none, for the dialog to edit the locale on view and
+// mark the empty ones; and for each text the locale on view lacks, the
+// value it falls back to and the locale that gives it, which the dialog
+// shows as a fallback and never saves.
+func (h *Handlers) mediaTexts(r *web.Request, id, locale string) (map[string]any, map[string]any, error) {
+	all, err := h.Store.GetMedia(r, principal(r), id, store.ReadOptions{Locale: schema.AllLocales})
+	if err != nil {
+		return nil, nil, err
+	}
+	reg := h.Store.Registry()
+	texts, fallback := map[string]any{}, map[string]any{}
+	for _, key := range []string{"alt", "caption"} {
+		byLocale, _ := all[key].(store.ByLocale)
+		texts[key] = byLocale
+		if byLocale[locale] != nil {
+			continue
+		}
+		for _, code := range reg.Chain(locale, true) {
+			if v := byLocale[code]; v != nil {
+				fallback[key] = map[string]any{"locale": code, "value": v}
+				break
+			}
+		}
+	}
+	return texts, fallback, nil
+}
+
+// mediaTextsIn turns the alt text and caption of a write from the admin
+// into the content locale's (?locale=), as the API does: one text there
+// is the default locale's.
+func (h *Handlers) mediaTextsIn(r *web.Request, input map[string]any) {
+	locale := h.contentLocale(r)
+	if locale == "" || locale == h.Store.Registry().DefaultLocale() {
+		return
+	}
+	for _, key := range []string{"alt", "caption"} {
+		if v, ok := input[key]; ok {
+			if _, isObject := v.(map[string]any); !isObject {
+				input[key] = map[string]any{locale: v}
+			}
+		}
+	}
 }
 
 // coverPresets lists the presets that crop, so the focal point editor can
@@ -148,7 +202,7 @@ func (h *Handlers) mediaList(r *web.Request) (map[string]any, error) {
 	var folder any
 	query := store.MediaQuery{
 		Search: search, Type: q.Get("type"), Sort: sort, Limit: mediaPageLimit, Offset: offset,
-		Deep: filtering,
+		Deep: filtering, Locale: h.contentLocale(r),
 	}
 	if id := q.Get("folder"); id != "" {
 		// A folder that is gone (deleted in another tab) shows the top
@@ -206,7 +260,7 @@ func (h *Handlers) searchMedia(r *web.Request) *web.Response {
 	q := r.URL.Query()
 	offset, _ := strconv.Atoi(q.Get("offset"))
 	search := strings.TrimSpace(q.Get("q"))
-	query := store.MediaQuery{Search: search, Type: q.Get("type"), Limit: 30, Offset: offset}
+	query := store.MediaQuery{Search: search, Type: q.Get("type"), Limit: 30, Offset: offset, Locale: h.contentLocale(r)}
 	wholeLibrary := search != "" && q.Get("all") == "1"
 	if folder := q.Get("folder"); folder != "" && !wholeLibrary {
 		query.Folder, query.Deep = folder, search != ""
@@ -252,6 +306,8 @@ func (h *Handlers) uploadMedia(r *web.Request) *web.Response {
 	if form.FolderPath != nil && strings.TrimSpace(*form.FolderPath) != "" {
 		input["folder_path"] = *form.FolderPath
 	}
+	// Alt text written while editing a language is that language's.
+	h.mediaTextsIn(r, input)
 	item, err := h.Store.UploadMedia(r, principal(r), api.MediaFile(form.File), input)
 	var invalid *store.InvalidError
 	if errors.As(err, &invalid) {
@@ -278,6 +334,7 @@ func (h *Handlers) updateMedia(r *web.Request) *web.Response {
 	}
 	// The alt text AI wrote, saved unedited (ADR 0053).
 	ctx := withAI(r, access.Media, r.PathValue("id"), aiNote(input))
+	h.mediaTextsIn(r, input)
 	item, err := h.Store.UpdateMedia(ctx, principal(r), r.PathValue("id"), input)
 	if err != nil {
 		return h.fail(r, err)
@@ -436,7 +493,7 @@ func (h *Handlers) documentMedia(r *web.Request, c *schema.Collection, records .
 	}
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
-	items, err := h.Store.GetMediaItems(r, principal(r), ids)
+	items, err := h.Store.GetMediaItems(r, principal(r), ids, store.ReadOptions{Locale: h.contentLocale(r)})
 	if err != nil {
 		return map[string]store.Record{}
 	}

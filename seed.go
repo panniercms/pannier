@@ -592,8 +592,18 @@ func (r *seedRun) existing(ctx context.Context, row *seedRow, checksum string) (
 // mediaItem uploads a file, or updates its alt text and focal point.
 func (r *seedRun) mediaItem(ctx context.Context, m *seedMediaEntry) error {
 	values := map[string]any{"alt": nil}
-	if m.Alt != nil && !m.Decorative {
-		values["alt"] = strings.TrimSpace(*m.Alt)
+	if !m.Decorative {
+		values["alt"] = m.Alt.value(r.g.Registry())
+	} else if reg := r.g.Registry(); len(reg.Locales()) > 0 {
+		// A decorative image has no alt text in any locale.
+		none := map[string]any{}
+		for _, code := range reg.LocaleCodes() {
+			none[code] = nil
+		}
+		values["alt"] = none
+	}
+	if m.Caption.set() {
+		values["caption"] = m.Caption.value(r.g.Registry())
 	}
 	var focal any
 	if m.FocalPoint != nil {
@@ -605,8 +615,12 @@ func (r *seedRun) mediaItem(ctx context.Context, m *seedMediaEntry) error {
 		if err != nil || !write {
 			return err
 		}
-		// The file stays; a new image gets a new file name.
+		// The file stays; a new image gets a new file name. A caption the
+		// files no longer give is cleared.
 		values["focal_point"] = focal
+		if !m.Caption.set() {
+			values["caption"] = nil
+		}
 		if m.Folder != "" {
 			folder, err := r.g.store.MediaFolderAt(r.sys.origin(ctx), p, m.Folder)
 			if err != nil {

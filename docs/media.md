@@ -21,13 +21,55 @@ and by whom, and how many records use it. Click a column's header to sort by it 
 size, dimensions or upload date); the grid has the same orders in a menu. Search, the file
 type filter, the order and the page are kept in the address.
 
-Opening a file shows it in a dialog: a large preview with the focal point, the alt text and
-file name to edit, its details, the records that use it ("Used in", only those you may read)
+Opening a file shows it in a dialog: a large preview with the focal point, the alt text,
+caption and file name to edit, its details, the records that use it ("Used in", only those you may read)
 and its history. Previous and next move through the files on the page, with the buttons or
 the left and right arrow keys. Every file has its own address, `/admin/media/<id>`, which
 opens the library with the dialog on top; Escape or the close button returns to the library
 and puts focus back on the file. With unsaved changes, leaving the file asks first. On a
 narrow screen the dialog fills it.
+
+## Alt text and captions in each language
+
+A file has alt text and a caption, both optional. On a site with more than one content
+locale ([localisation.md](localisation.md)), each is written per language, as a localized
+field is (ADR 0055, section 6); the file itself, its name, focal point and folder are the
+same in every language.
+
+- **In the dialog**, the editor's language switcher sits in the header. It opens the file
+  in another language (the address takes `?locale=de`, so unsaved text asks first, in any
+  language) and marks with **Missing** a language that has neither text of its own while
+  another has. A text the language on view lacks is empty, with the one the site shows
+  instead under it ("From English: …") and **Copy from English**. That fallback is never
+  saved as a translation: saving an empty text clears the language's own, so it falls back
+  again. The file name says it is the same in every language. **Write with AI** writes in
+  the language on view.
+- **Reads** give each text in the read's locale, along its fallback chain, each on its own:
+  the media API with `?locale=` (and `?fallback=false`), an expanded media field, an image
+  in rich text whose own alt text is `null`, `Media.Alt` and `Media.Caption` in Go,
+  `_seo.image.alt`, a link to a file, the editor's checks and the library search (which
+  matches any language). `?locale=*` gives both as objects keyed by locale.
+- **A decorative image** stays decorative in every language: a rich text image whose own
+  alt text is `""` keeps it whatever the locale, and a seed's `"decorative": true` leaves
+  every language without alt text.
+- **Storage.** The default locale's texts stay in `pannier_media`'s `alt` and `caption`;
+  the others are rows of `pannier_media_locales` (one per file and language, deleted with
+  the file). An upgraded site keeps every alt text as the default language's, with nothing
+  to do but `pannier:migrate`. A site without locales sees one text each, as before, and
+  the new caption.
+
+```sh
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"alt": "Das Eichenzimmer am Morgen"}' 'https://example.com/api/v1/media/0192e2b4-…?locale=de'
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"caption": {"en": "The oak room", "de": "Das Eichenzimmer", "es": null}}' \
+  'https://example.com/api/v1/media/0192e2b4-…?locale=*'
+```
+
+`null` in an object clears that language's text. Versions name what changed per language
+(`alt.de`, `caption.en`) and hold every language's texts. A role limited to some
+languages ([permissions](permissions.md)) changes the texts in those only; the file's
+other details are shared, as before.
 
 ## Folders
 
@@ -246,7 +288,7 @@ An image may have a focal point: the part that must stay in view when it is crop
 as fractions of its width and height from the top left. On the Media page, click the
 image to set it, or focus the image and use the arrow keys (1%, or 10% with Shift).
 Under the image, each cropping preset is previewed. "Reset to centre" clears the
-point. It is saved with the alt text and file name, as one version.
+point. It is saved with the alt text, caption and file name, as one version.
 
 ```sh
 curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -280,10 +322,10 @@ demand.
 
 | Request | Does |
 | --- | --- |
-| `GET /api/v1/media?search=&type=image/&folder=&deep=&limit=&offset=` | Lists files, newest first |
-| `POST /api/v1/media` | Uploads `file` (multipart), with optional `alt` and `folder` |
-| `GET /api/v1/media/{id}` | One file, with its `url`, `variants` and `folder` |
-| `PATCH /api/v1/media/{id}` | Changes `alt`, `filename`, `focal_point` or `folder` |
+| `GET /api/v1/media?search=&type=image/&folder=&deep=&limit=&offset=&locale=` | Lists files, newest first |
+| `POST /api/v1/media?locale=` | Uploads `file` (multipart), with optional `alt`, `caption` and `folder` |
+| `GET /api/v1/media/{id}?locale=&fallback=` | One file, with its `url`, `variants` and `folder` |
+| `PATCH /api/v1/media/{id}?locale=` | Changes `alt`, `caption`, `filename`, `focal_point` or `folder` |
 | `DELETE /api/v1/media/{id}` | Deletes a file no record uses |
 | `GET /api/v1/media/{id}/versions` | The file's history |
 | `GET /api/v1/media/{id}/variants/{preset}/{token}.{ext}` | A resized copy (public) |
@@ -320,6 +362,7 @@ curl -H "Authorization: Bearer $TOKEN" -F file=@harbour.jpg -F alt="The harbour 
   "width": 1600,
   "height": 1067,
   "alt": "The harbour at dawn",
+  "caption": null,
   "focal_point": null,
   "folder": null,
   "url": "https://example.com/storage/media/0192e2b4-….jpg",
@@ -333,7 +376,8 @@ curl -H "Authorization: Bearer $TOKEN" -F file=@harbour.jpg -F alt="The harbour 
 A media field's value in a record is the item's ID. Fetch `/api/v1/media/{id}` for
 its URL and alt text, or `expand` the field. The OpenAPI document and the generated
 TypeScript types include `Media`, `FocalPoint`, `MediaVariant`, `MediaVariants`,
-`MediaFolder` and `MediaFolderRef`.
+`MediaFolder` and `MediaFolderRef`, and on a site with locales `MediaAllLocales` (and in
+OpenAPI `MediaAllLocalesInput` and `MediaTexts`) for `?locale=*`.
 
 ## Images in rich text
 
@@ -344,7 +388,10 @@ A rich text field with `schema.AllowImages` may hold images from the library; se
 
 `Store.ListMedia`, `GetMedia`, `GetMediaItems` (several at once, by ID),
 `UploadMedia`, `UpdateMedia`, `DeleteMedia` and `MediaHistory` do the same with the
-same permission checks; `MediaQuery.Folder` (an ID or `store.MediaRoot`) and `Deep` narrow
+same permission checks; `MediaQuery.Locale` and `NoFallback`, and a `store.ReadOptions`
+given to `GetMedia` and `GetMediaItems`, choose the texts' locale, and `UploadMedia` and
+`UpdateMedia` take `"alt"` and `"caption"` as one text (the default locale's) or an
+object keyed by locale; `MediaQuery.Folder` (an ID or `store.MediaRoot`) and `Deep` narrow
 a list to a folder. Folders have `MediaFolders`, `MediaFolder`, `CreateMediaFolder`,
 `UpdateMediaFolder`, `DeleteMediaFolder` (with `moveContents`), `MediaFolderHistory` and
 `MediaFolderCounts`. `MediaFolderAt` finds a folder by its path (`"Campaigns/Spring"`),

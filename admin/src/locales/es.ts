@@ -618,6 +618,8 @@ const es: Catalogue = {
         'Esta dirección es privada o está en este servidor. Las alertas solo van a direcciones públicas.',
     'server.media.altText': 'El texto alternativo debe ser texto.',
     'server.media.altTooLong': 'El texto alternativo no debe superar los 500 caracteres.',
+    'server.media.captionText': 'El pie de foto debe ser texto.',
+    'server.media.captionTooLong': 'El pie de foto no debe superar los 500 caracteres.',
     'server.media.chooseFile': 'Elige un archivo para subir.',
     'server.media.deleted': 'Archivo eliminado.',
     'server.media.filenameChars': 'El nombre del archivo no puede contener barras ni caracteres de control.',
@@ -2786,6 +2788,11 @@ const es: Catalogue = {
     'media.copyAddress': 'Copiar dirección',
     'media.open': 'Abrir',
     'media.altText': 'Texto alternativo',
+    'media.altHelpLocale':
+        'Describe la imagen para quienes no pueden verla. Si se deja vacío, la página muestra el texto alternativo del idioma de respaldo.',
+    'media.caption': 'Pie de foto',
+    'media.captionHelp':
+        'Se muestra con el archivo donde el sitio muestra un pie de foto. Una imagen en texto con formato conserva el suyo.',
     'media.altHelp':
         'Describe la imagen para quienes no pueden verla. Déjalo vacío si la imagen es meramente decorativa.',
     'media.fileName': 'Nombre del archivo',

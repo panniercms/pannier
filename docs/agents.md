@@ -172,9 +172,9 @@ can never use are left out of its list, so the agent does not try them.
 | `list_versions` | A record's history: number, operation, who, when, through what, with the agent's name | read |
 | `restore_version` | Make the working copy what it was at a version | update |
 | `used_by` | What points at a record | read |
-| `list_media`, `get_media` | The library; `missing_alt` finds images without alt text | media read |
-| `upload_media` | A file in base64 with a file name, alt text and focal point | media create |
-| `update_media` | Alt text, focal point, file name | media update |
+| `list_media`, `get_media` | The library, its alt text and captions in `locale`; `missing_alt` finds images without alt text (with `locale`, without that language's own) | media read |
+| `upload_media` | A file in base64 with a file name, alt text, caption (in `locale`) and focal point | media create |
+| `update_media` | Alt text and caption (in `locale`; `null` clears that language's), focal point, file name | media update |
 
 `filter` is an object of field paths to a value, or to `{operator: value}`, with the REST
 API's operators:

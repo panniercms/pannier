@@ -102,8 +102,8 @@ func Build(reg *schema.Registry, opts Options) Object {
 	if usesRichText(reg) {
 		maps.Copy(schemas, richTextSchemas())
 	}
-	maps.Copy(schemas, mediaSchemas(opts.ImagePresets))
-	maps.Copy(paths, mediaPaths(opts.BasePath))
+	maps.Copy(schemas, mediaSchemas(reg, opts.ImagePresets))
+	maps.Copy(paths, mediaPaths(reg, opts.BasePath))
 	maps.Copy(schemas, auditSchemas())
 	maps.Copy(paths, auditPaths(opts.BasePath))
 	maps.Copy(schemas, webhookAPISchemas())
@@ -1378,8 +1378,9 @@ func richTextSchemas() Object {
 	}
 }
 
-// mediaSchemas describe the media library (ADR 0021).
-func mediaSchemas(presets []string) Object {
+// mediaSchemas describe the media library (ADR 0021), with the alt text
+// and caption per locale when the site has locales (ADR 0055, section 6).
+func mediaSchemas(reg *schema.Registry, presets []string) Object {
 	properties := Object{
 		"id":                Object{"type": "string", "format": "uuid", "readOnly": true},
 		schema.VersionKey:   Object{"type": "integer", "readOnly": true},
@@ -1388,7 +1389,8 @@ func mediaSchemas(presets []string) Object {
 		"size":              Object{"type": "integer", "readOnly": true, "description": "In bytes."},
 		"width":             Object{"type": []string{"integer", "null"}, "readOnly": true, "description": "In pixels, for images, as the image is shown."},
 		"height":            Object{"type": []string{"integer", "null"}, "readOnly": true, "description": "In pixels, for images, as the image is shown."},
-		"alt":               Object{"type": []string{"string", "null"}, "maxLength": 500, "description": "Text that describes an image for people who cannot see it."},
+		"alt":               Object{"type": []string{"string", "null"}, "maxLength": 500, "description": "Text that describes an image for people who cannot see it." + mediaLocaleNote(reg)},
+		"caption":           Object{"type": []string{"string", "null"}, "maxLength": 500, "description": "A caption to show with the file. An image in rich text keeps its own." + mediaLocaleNote(reg)},
 		"focal_point":       Object{"anyOf": []any{ref("FocalPoint"), Object{"type": "null"}}, "description": "The part of an image that matters most when it is cropped. Null is the centre."},
 		"folder":            Object{"anyOf": []any{ref("MediaFolderRef"), Object{"type": "null"}}, "description": "The folder the file is in, or null at the library's top level. Moving a file changes no URL."},
 		"url":               Object{"type": []string{"string", "null"}, "format": "uri", "readOnly": true, "description": "Where the file is served."},
@@ -1399,7 +1401,7 @@ func mediaSchemas(presets []string) Object {
 		schema.UpdatedByKey: Object{"type": []string{"string", "null"}, "readOnly": true, "description": authorNote},
 	}
 	summary := Object{}
-	summaryFields := []string{"id", "url", "mime_type", "width", "height", "alt", "filename", "size", "focal_point", "variants"}
+	summaryFields := []string{"id", "url", "mime_type", "width", "height", "alt", "caption", "filename", "size", "focal_point", "variants"}
 	for _, name := range summaryFields {
 		summary[name] = properties[name]
 	}
@@ -1407,11 +1409,11 @@ func mediaSchemas(presets []string) Object {
 	for _, name := range presets {
 		variants[name] = ref("MediaVariant")
 	}
-	return Object{
+	out := Object{
 		"Media": Object{
 			"type":        "object",
 			"description": "A file in the media library.",
-			"required":    []string{"id", schema.VersionKey, "filename", "mime_type", "size", "width", "height", "alt", "focal_point", "folder", "url", "variants", schema.CreatedAtKey, schema.UpdatedAtKey},
+			"required":    []string{"id", schema.VersionKey, "filename", "mime_type", "size", "width", "height", "alt", "caption", "focal_point", "folder", "url", "variants", schema.CreatedAtKey, schema.UpdatedAtKey},
 			"properties":  properties,
 		},
 		"ExpandedMedia": Object{
@@ -1463,6 +1465,7 @@ func mediaSchemas(presets []string) Object {
 			"properties": Object{
 				"filename":    Object{"type": "string", "maxLength": 255},
 				"alt":         Object{"type": []string{"string", "null"}, "maxLength": 500},
+				"caption":     Object{"type": []string{"string", "null"}, "maxLength": 500},
 				"focal_point": Object{"anyOf": []any{ref("FocalPoint"), Object{"type": "null"}}, "description": "Only for images of known size. Null is the centre."},
 				"folder":      Object{"type": []string{"string", "null"}, "format": "uuid", "description": "Moves the file: a folder's ID, or null for the top level. Its URL does not change."},
 			},
@@ -1502,12 +1505,52 @@ func mediaSchemas(presets []string) Object {
 			},
 		},
 	}
+	if len(reg.Locales()) == 0 {
+		return out
+	}
+	// ?locale=* gives and takes the texts as objects keyed by locale.
+	texts := Object{"type": "object", "additionalProperties": false, "properties": Object{}}
+	for _, code := range reg.LocaleCodes() {
+		texts["properties"].(Object)[code] = Object{"type": []string{"string", "null"}, "maxLength": 500}
+	}
+	texts["description"] = "A text in each locale, null where a locale has none."
+	all := maps.Clone(properties)
+	all["alt"], all["caption"] = ref("MediaTexts"), ref("MediaTexts")
+	input := maps.Clone(out["MediaInput"].(Object)["properties"].(Object))
+	input["alt"], input["caption"] = ref("MediaTexts"), ref("MediaTexts")
+	out["MediaTexts"] = texts
+	out["MediaAllLocales"] = Object{
+		"type":        "object",
+		"description": "A file in the media library, as ?locale=* gives it: its alt text and caption in every locale.",
+		"required":    out["Media"].(Object)["required"],
+		"properties":  all,
+	}
+	out["MediaAllLocalesPage"] = Object{
+		"type":     "object",
+		"required": []string{"data", "total", "limit", "offset"},
+		"properties": Object{
+			"data":   Object{"type": "array", "items": ref("MediaAllLocales")},
+			"total":  Object{"type": "integer"},
+			"limit":  Object{"type": "integer"},
+			"offset": Object{"type": "integer"},
+		},
+	}
+	out["MediaAllLocalesInput"] = Object{"type": "object", "additionalProperties": false, "properties": input}
+	return out
 }
 
-func mediaPaths(basePath string) Object {
+// mediaLocaleNote says how the media library's texts follow ?locale=.
+func mediaLocaleNote(reg *schema.Registry) string {
+	if len(reg.Locales()) == 0 {
+		return ""
+	}
+	return " Localized: a read gives it in ?locale=, along the locale's fallback chain; a write sets it there."
+}
+
+func mediaPaths(reg *schema.Registry, basePath string) Object {
 	base := basePath + "/" + schema.MediaName
 	tag := []string{"Media library"}
-	return Object{
+	out := Object{
 		base: Object{
 			"get": publicRead(Object{
 				"operationId": "listMedia",
@@ -1516,7 +1559,7 @@ func mediaPaths(basePath string) Object {
 				"parameters": []Object{
 					queryParam("limit", "integer", "Items per page, 1 to 100. Default 40."),
 					queryParam("offset", "integer", "Number of items to skip."),
-					queryParam("search", "string", "Keep items whose file name or alt text contains this text."),
+					queryParam("search", "string", "Keep items whose file name, alt text or caption, in any locale, contains this text."),
 					queryParam("type", "string", "Keep items whose type starts with this, such as image/."),
 					queryParam("folder", "string", "Keep the items of one folder, by its ID, or of the top level with root. Without it, the whole library."),
 					queryParam("deep", "boolean", "With folder, include the items of the folders inside it; with folder=root, the whole library."),
@@ -1533,9 +1576,10 @@ func mediaPaths(basePath string) Object {
 						"type":     "object",
 						"required": []string{"file"},
 						"properties": Object{
-							"file":   Object{"type": "string", "format": "binary"},
-							"alt":    Object{"type": "string", "maxLength": 500},
-							"folder": Object{"type": "string", "format": "uuid", "description": "The folder the file goes in; empty or left out for the top level."},
+							"file":    Object{"type": "string", "format": "binary"},
+							"alt":     Object{"type": "string", "maxLength": 500},
+							"caption": Object{"type": "string", "maxLength": 500},
+							"folder":  Object{"type": "string", "format": "uuid", "description": "The folder the file goes in; empty or left out for the top level."},
 						},
 					}}},
 				},
@@ -1552,7 +1596,7 @@ func mediaPaths(basePath string) Object {
 			}),
 			"patch": Object{
 				"operationId": "updateMedia",
-				"summary":     "Change an item's file name, alt text or focal point, or move it to another folder",
+				"summary":     "Change an item's file name, alt text, caption or focal point, or move it to another folder",
 				"tags":        tag,
 				"requestBody": body("MediaInput"),
 				"responses":   responses("200", ref("Media"), "401", "403", "404", "422"),
@@ -1641,4 +1685,46 @@ func mediaPaths(basePath string) Object {
 			},
 		},
 	}
+	if len(reg.Locales()) == 0 {
+		return out
+	}
+	// Reads take ?locale= and ?fallback=, writes ?locale=, as records do
+	// (ADR 0029); * gives and takes every locale's texts.
+	either := func(op Object, also any) {
+		res := op["responses"].(Object)
+		for _, status := range []string{"200", "201"} {
+			if r, ok := res[status].(Object); ok {
+				media := r["content"].(Object)["application/json"].(Object)
+				media["schema"] = Object{"anyOf": []any{media["schema"], also}}
+			}
+		}
+	}
+	readParams := []Object{mediaLocaleParam(reg, true), fallbackParam()}
+	list := out[base].(Object)["get"].(Object)
+	list["parameters"] = append(list["parameters"].([]Object), readParams...)
+	either(list, ref("MediaAllLocalesPage"))
+	get := out[base+"/{id}"].(Object)["get"].(Object)
+	get["parameters"] = readParams
+	either(get, ref("MediaAllLocales"))
+	upload := out[base].(Object)["post"].(Object)
+	upload["parameters"] = []Object{mediaLocaleParam(reg, false)}
+	either(upload, ref("MediaAllLocales"))
+	update := out[base+"/{id}"].(Object)["patch"].(Object)
+	update["parameters"] = []Object{mediaLocaleParam(reg, false)}
+	update["requestBody"] = Object{"required": true, "content": Object{"application/json": Object{"schema": Object{
+		"anyOf": []any{ref("MediaInput"), ref("MediaAllLocalesInput")},
+	}}}}
+	either(update, ref("MediaAllLocales"))
+	return out
+}
+
+// mediaLocaleParam documents ?locale= on the media library.
+func mediaLocaleParam(reg *schema.Registry, read bool) Object {
+	p := localeParam(reg, read)
+	if read {
+		p["description"] = "Return the alt text and caption in this locale, falling back along its chain to the default locale (" + reg.DefaultLocale() + "). * returns every locale's, as MediaAllLocales."
+	} else {
+		p["description"] = "Write the alt text and caption in this locale; the default is " + reg.DefaultLocale() + ". The file's other details are shared. * takes every locale's, as MediaAllLocalesInput. The answer is in this locale."
+	}
+	return p
 }

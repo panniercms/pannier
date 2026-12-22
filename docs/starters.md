@@ -201,7 +201,10 @@ A user's `role` is a role's name, or a role to create
 
 A seed's media may be any type the media library accepts (`Config.MediaTypes`: images, and
 MP4 and WebM videos by default), up to `Config.MediaMaxSize`, checked from the files' bytes
-as uploads are, before anything is written. A focal point is for images only. Every file
+as uploads are, before anything is written. A focal point is for images only. `alt` and
+the optional `caption` are one text, the default locale's, or on a site with locales an
+object keyed by locale (`{"en": "The oak room", "el": "Το δρύινο δωμάτιο"}`); an object
+needs the default locale's alt text. A decorative image has no alt text in any locale. Every file
 needs `alt` (or `"decorative": true`), a `source` and an `author`, and a
 licence anyone may reuse without asking: `PDM` (public domain), `CC0-1.0`, or `Apache-2.0`
 for the project's own images (an own seed's need only `alt`). `folder`, optional, is the path of the media library's

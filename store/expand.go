@@ -62,7 +62,7 @@ type ReadOptions struct {
 }
 
 // MediaSummaryFields are what an expanded media item holds.
-var MediaSummaryFields = []string{"id", "url", "mime_type", "width", "height", "alt", "filename", "size", "focal_point", "variants"}
+var MediaSummaryFields = []string{"id", "url", "mime_type", "width", "height", "alt", "caption", "filename", "size", "focal_point", "variants"}
 
 // shape is a checked ReadOptions: which fields to keep and which to
 // expand, at each level.
@@ -200,7 +200,8 @@ func (s *Store) planRead(ctx context.Context, dec *decisions, src source, fv *fi
 			name = key
 			child := node.expand[name]
 			if child == nil {
-				child = &shape{p: dec.p, draft: dec.draft}
+				// A media item's texts follow the read's locale.
+				child = &shape{p: dec.p, draft: dec.draft, src: source{view: dec.view}}
 				if f.Kind == schema.KindLink {
 					child.link, child.targets = true, s.linkTargetShapes(ctx, dec, f)
 				} else if f.Kind != schema.KindMedia {
@@ -323,7 +324,7 @@ func (s *Store) fetch(ctx context.Context, sh *shape, q *db.Query) ([]Record, er
 	if err := s.reshape(ctx, sh, records); err != nil {
 		return nil, err
 	}
-	return records, s.withImageFiles(ctx, sh.c, records)
+	return records, s.withImageFiles(ctx, sh.c, records, sh.src.view)
 }
 
 // reshape expands and narrows records, which hold every field the shape
@@ -454,7 +455,7 @@ func (s *Store) expandTargets(ctx context.Context, child *shape, ids []string) (
 		return found, nil
 	}
 	if child.c == nil {
-		return s.mediaSummaries(ctx, ids, child.fields)
+		return s.mediaSummaries(ctx, ids, child.fields, child.src.view)
 	}
 	targets, err := s.fetch(ctx, child, child.src.from().WhereIn("id", ids))
 	if err != nil {
@@ -685,8 +686,9 @@ func linkedIDs(v any) []string {
 }
 
 // mediaSummaries returns the media items with these IDs as an expanded
-// media field shows them, by ID.
-func (s *Store) mediaSummaries(ctx context.Context, ids []string, fields map[string]bool) (map[string]Record, error) {
+// media field shows them, by ID, with their alt text and caption as a read
+// through view gives them.
+func (s *Store) mediaSummaries(ctx context.Context, ids []string, fields map[string]bool, view *localeView) (map[string]Record, error) {
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return !looksLikeUUID(id) })
 	out := map[string]Record{}
 	if len(ids) == 0 {
@@ -696,8 +698,13 @@ func (s *Store) mediaSummaries(ctx context.Context, ids []string, fields map[str
 	if err := db.Table(MediaTable).WhereIn("id", ids).GetInto(ctx, &rows); err != nil {
 		return nil, err
 	}
+	texts, err := s.textsOf(ctx, rows, view)
+	if err != nil {
+		return nil, err
+	}
 	for _, r := range rows {
 		item := s.mediaBase(ctx, r)
+		s.localizeMedia(item, r, texts, view)
 		summary := Record{}
 		for _, key := range MediaSummaryFields {
 			if fields == nil || fields[key] || key == "id" {

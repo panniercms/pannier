@@ -91,6 +91,9 @@ func NewRegistryWith(locales LocaleSettings, collections ...*Collection) (*Regis
 				return nil, fmt.Errorf("schema: collection %q, field %q: target collection %q does not exist", c.Name, f.Name, f.Target)
 			}
 		}
+		if err := r.checkSEOPath(c); err != nil {
+			return nil, fmt.Errorf("schema: %w", err)
+		}
 		for _, it := range c.ItemFields() {
 			if (it.Field.Kind == KindRelation || it.Field.Kind == KindRelations) && r.Collection(it.Field.Target) == nil {
 				return nil, fmt.Errorf("schema: collection %q, field %q: target collection %q does not exist", c.Name, it.Path, it.Field.Target)

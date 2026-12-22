@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 
 import { formatNumber, t } from '@/lib/i18n';
+import { currentLocale } from '@/lib/locales';
 import type { FocalPoint, MediaFolder, MediaFolders, MediaItem } from '@/types';
 
 // Helpers for the media library page and the media pickers.
@@ -24,7 +25,8 @@ export class UploadError extends Error {}
 export type UploadTarget = { folder?: string; folderPath?: string };
 
 // uploadFile sends one file to the library and returns the new item, or
-// throws an UploadError with the server's message.
+// throws an UploadError with the server's message. Alt text given here is
+// in the content locale on view (ADR 0055, section 6).
 export async function uploadFile(root: string, file: File, alt?: string, to: UploadTarget = {}): Promise<MediaItem> {
     const body = new FormData();
     body.append('file', file);
@@ -38,7 +40,8 @@ export async function uploadFile(root: string, file: File, alt?: string, to: Upl
     }
     let response: Response;
     try {
-        response = await fetch(`${root}/media`, {
+        const locale = currentLocale();
+        response = await fetch(`${root}/media${locale ? `?locale=${encodeURIComponent(locale)}` : ''}`, {
             method: 'POST',
             body,
             headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
@@ -88,6 +91,11 @@ export async function searchLibrary(
     }
     if (scope.all) {
         params.set('all', '1');
+    }
+    // Alt text in the content locale on view.
+    const locale = currentLocale();
+    if (locale) {
+        params.set('locale', locale);
     }
     const response = await fetch(`${root}/media/search?${params}`, { headers: { Accept: 'application/json' }, signal });
     if (!response.ok) {

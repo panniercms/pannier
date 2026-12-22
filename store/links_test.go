@@ -90,7 +90,7 @@ func setupLinks(t *testing.T) *linkSite {
 				break
 			}
 		}
-	}, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration)
+	}, version.Migration, version.CauseMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration, store.MediaMigration, store.MediaLocalesMigration, store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration)
 	plan, err := store.PlanMigration(ctx, reg)
 	if err != nil {
 		t.Fatal(err)
@@ -275,7 +275,7 @@ func TestLinksAreReferences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx2 := testdb.Open(t, version.Migration, version.CauseMigration, store.MediaMigration, store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration)
+	ctx2 := testdb.Open(t, version.Migration, version.CauseMigration, store.MediaMigration, store.MediaLocalesMigration, store.ReferencesMigration, store.SchemaMigration, store.MediaFocalMigration, store.MediaFoldersMigration, store.ScheduleMigration, store.ScheduleErrorTextMigration)
 	plan, err := store.PlanMigration(ctx2, reg)
 	if err != nil {
 		t.Fatal(err)

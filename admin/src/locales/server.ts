@@ -671,6 +671,8 @@ export const server = {
     'server.mail.webhookPrivate': 'This address is private or on this server. Alerts go only to public addresses.',
     'server.media.altText': 'The alt text must be text.',
     'server.media.altTooLong': 'The alt text must not be longer than 500 characters.',
+    'server.media.captionText': 'The caption must be text.',
+    'server.media.captionTooLong': 'The caption must not be longer than 500 characters.',
     'server.media.chooseFile': 'Choose a file to upload.',
     'server.media.deleted': 'File deleted.',
     'server.media.filenameChars': 'The file name may not contain slashes or control characters.',

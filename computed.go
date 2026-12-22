@@ -69,7 +69,7 @@ func (k computed) Needs(c *schema.Collection, key string) ([]string, bool) {
 			// The structured data's dates.
 			fields = append(fields, schema.UpdatedAtKey)
 		}
-		for _, name := range []string{c.TitleField, c.SEO.Description, c.SEO.Image, c.SEO.Published, c.SEO.Author} {
+		for _, name := range []string{c.TitleField, c.SEO.Description, seoImageField(c), c.SEO.Published, c.SEO.Author} {
 			if name != "" {
 				fields = append(fields, name)
 			}

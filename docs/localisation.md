@@ -341,6 +341,7 @@ Applications without localized fields get exactly the types they had.
   inputs instead, or use the API.
 - Slugs made from non-Latin titles: Pannier's slugs are ASCII, so a title in Greek or
   Cyrillic makes no slug by itself; give one.
-- Per-locale publishing and scheduling, and alt text per locale (phase 3). Model
-  labels are translated per admin language, not per content locale
-  ([translating.md](translating.md), "Your own labels").
+- Per-locale publishing and scheduling (phase 3). Model labels are translated per admin
+  language, not per content locale ([translating.md](translating.md), "Your own labels").
+  The media library's alt text and captions are per locale since 0.6
+  ([media.md](media.md#alt-text-and-captions-in-each-language)).
