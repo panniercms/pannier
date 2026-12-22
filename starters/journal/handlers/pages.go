@@ -366,17 +366,19 @@ func list(r *web.Request, q *pannier.Query, data ListPage, seoTitle string) *web
 }
 
 // pageURL is the address of page n of the list r shows: the list's own
-// address for the first page, so it has one address only.
+// address for the first page, so it has one address only, in the site's
+// form.
 func pageURL(r *web.Request, n int) string {
 	q := r.URL.Query()
 	q.Del("page")
 	if n > 1 {
 		q.Set("page", strconv.Itoa(n))
 	}
+	path := pannier.From(r).Site().PagePath(r.URL.Path)
 	if len(q) == 0 {
-		return r.URL.Path
+		return path
 	}
-	return r.URL.Path + "?" + q.Encode()
+	return path + "?" + q.Encode()
 }
 
 // Articles lists every published article, newest first.

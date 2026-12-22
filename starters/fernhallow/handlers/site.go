@@ -42,16 +42,23 @@ type Layout struct {
 	// Section names the part of the site the page is in, for the header's
 	// links: "rooms", "book" or "".
 	Section string
+	// pagePath gives a path the site's form (Content.PagePath).
+	pagePath func(string) string
 }
 
 // newLayout reads what the layout shows: the published settings.
 func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
-	settings, err := pannier.From(r).Site().Single(content.Settings.Name).Get(r)
+	cms := pannier.From(r)
+	settings, err := cms.Site().Single(content.Settings.Name).Get(r)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
 	}
-	return Layout{SEO: meta, Settings: settings, Preview: preview, Now: date.Now(r)}, nil
+	return Layout{SEO: meta, Settings: settings, Preview: preview, Now: date.Now(r), pagePath: cms.Site().PagePath}, nil
 }
+
+// Path gives a path of the site its form, with or without a trailing slash
+// (Site.TrailingSlash), for a link written in a template.
+func (l Layout) Path(path string) string { return l.pagePath(path) }
 
 // SiteName is the guesthouse's name, from Site settings.
 func (l Layout) SiteName() string {

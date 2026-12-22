@@ -9,7 +9,7 @@
      without the script. The rooms step checks the dates either way. The
      calendar's words are the data-s-* attributes, from Site strings. */}}
 {{- $e := .Errors}}{{$a := .Ask -}}
-<form class="stepform datesform" method="get" action="/book/rooms" novalidate{{if .Calendar}} data-calendar{{end}}>
+<form class="stepform datesform" method="get" action="{{$.Path "/book/rooms"}}" novalidate{{if .Calendar}} data-calendar{{end}}>
   {{with .Notice}}<p class="alert" role="alert">{{.}}</p>{{end}}
   {{with $a.Room}}<input type="hidden" name="room" value="{{.}}">{{end}}
   <div class="fields three dates-row">

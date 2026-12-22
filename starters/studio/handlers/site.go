@@ -9,6 +9,7 @@
 package handlers
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -77,6 +78,8 @@ type Layout struct {
 	// the theme and Site settings (scheme in theme.go).
 	Scheme string
 	prefix string
+	// pagePath gives a path the site's form (Content.PagePath).
+	pagePath func(string) string
 }
 
 // newLayout reads what the layout shows: the settings in the page's
@@ -89,13 +92,13 @@ func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
 	}
-	l := Layout{SEO: meta, Locale: locale, DefaultLocale: reg.DefaultLocale(), Settings: settings, Preview: preview, Now: date.Now(r)}
+	l := Layout{SEO: meta, Locale: locale, DefaultLocale: reg.DefaultLocale(), Settings: settings, Preview: preview, Now: date.Now(r), pagePath: cms.Site().PagePath}
 	l.Theme = theme(r, settings)
 	l.Scheme = scheme(r, settings, l.Theme)
 	if locale != reg.DefaultLocale() {
 		l.prefix = "/" + locale
 	}
-	l.IsHome = r.URL.Path == l.Path("/")
+	l.IsHome = r.URL.Path == cmp.Or(l.prefix, "/")
 	// The page's address in each language comes from its hreflang links,
 	// which name only the languages the page exists in. A language it is
 	// missing in links to that language's home page.
@@ -115,7 +118,7 @@ func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 		if lang.URL == "" {
 			lang.URL = "/"
 			if code != reg.DefaultLocale() {
-				lang.URL = "/" + code
+				lang.URL = l.pagePath("/" + code)
 			}
 		}
 		l.Languages = append(l.Languages, lang)
@@ -137,12 +140,12 @@ func pathOf(u string) string {
 }
 
 // Path returns a path of the site in the page's language: /services, or
-// /de/services on a German page.
+// /de/services on a German page, in the site's form (Site.TrailingSlash).
 func (l Layout) Path(path string) string {
 	if path == "/" && l.prefix != "" {
-		return l.prefix
+		path = ""
 	}
-	return l.prefix + path
+	return l.pagePath(l.prefix + path)
 }
 
 // Accent sets the brand colour of Site settings, when there is one, in

@@ -230,7 +230,8 @@ func newBookPage(r *web.Request, step int, title string, ask Ask) (BookPage, err
 			p.MaxGuests = 6
 		}
 	}
-	links := []string{ask.Link("/book"), ask.Link("/book/rooms"), ask.Link("/book/details")}
+	page := pannier.From(r).Site().PagePath
+	links := []string{page(ask.Link("/book")), page(ask.Link("/book/rooms")), page(ask.Link("/book/details"))}
 	for i, name := range []string{"step_dates", "step_room", "step_details", "step_deposit", "step_confirmed"} {
 		label, err := text(r, name)
 		if err != nil {
@@ -426,7 +427,7 @@ func options(r *web.Request, ask Ask) ([]Option, error) {
 			o.FreeFrom = start
 			if !o.TooSmall {
 				later := Ask{CheckIn: start, CheckOut: start.AddDate(0, 0, nights), Guests: ask.Guests, Room: fmt.Sprint(room["slug"])}
-				o.Later = later.Link("/book/rooms")
+				o.Later = pannier.From(r).Site().PagePath(later.Link("/book/rooms"))
 			}
 		}
 		o.Chosen = o.Chosen && o.Free

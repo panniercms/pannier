@@ -971,7 +971,8 @@ Done so far:
   address Pannier writes for a page, a `301` from the other form in both modes for HTML
   pages that answer `200`, redirect targets in the site's form, Pannier's own `route` and
   `url` view functions while it is on, a route `Path` ending in `/` refused, and a
-  `pannier:doctor` line.
+  `pannier:doctor` line. `Content.PagePath` gives links written in Go the site's form; the
+  starters use it.
 - File uploads in forms, part 1 of 2: the server
   ([ADR 0034](docs/adr/0034-forms-and-submissions.md), phase 4, steps 1–4). The `file`
   block; files judged from their bytes against the allow-list, DOCX and ODT by their ZIP

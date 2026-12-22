@@ -57,6 +57,20 @@ func (g *Pannier) pageAddress(address string) string {
 	return address[:i+3+j] + g.pagePath(rest[j:])
 }
 
+// PagePath returns a path of the site, such as "/articles", in the form the
+// site has its pages in: "/articles/" with Site.TrailingSlash, "/articles"
+// without. Use it for a link or a redirect written in Go or passed to a
+// template by hand, so that it does not cost the visitor a 301:
+//
+//	web.Redirect(pannier.From(r).Site().PagePath("/book/rooms?guests=2"))
+//
+// A query and a fragment are kept after the path, and a full address keeps
+// its scheme and host. The root, a file (/feed.xml), and the admin's, the
+// API's, the media files' and Pannier's own paths are returned as they are.
+// A record's _url, and the route and url view functions, are in the site's
+// form already.
+func (c *Content) PagePath(path string) string { return c.g.pageAddress(path) }
+
 // isFile reports whether a path without a trailing slash is a file's: its
 // last segment has a dot, as in /feed.xml. A slug cannot hold one.
 func isFile(path string) bool {

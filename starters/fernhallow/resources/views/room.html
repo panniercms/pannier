@@ -28,7 +28,7 @@
           {{with $.Settings.breakfast}}<div><dt>{{.}}</dt><dd>{{str "included"}}</dd></div>{{end}}
         </dl>
         {{template "partials.features" $r.features}}
-        <a class="btn btn--primary btn--block" href="/book?room={{$r.slug}}">{{str "book_this"}} <span aria-hidden="true">→</span></a>
+        <a class="btn btn--primary btn--block" href="{{$.Path "/book"}}?room={{$r.slug}}">{{str "book_this"}} <span aria-hidden="true">→</span></a>
       </aside>
     </div>
   </div>

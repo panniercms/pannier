@@ -11,7 +11,7 @@
 <section class="rooms-band">
   <div class="wrap">
     <ul class="cards">{{range .Rooms}}{{template "partials.roomcard" .}}{{end}}</ul>
-    <p class="center"><a class="btn btn--primary" href="/book">{{str "book_room"}} <span aria-hidden="true">→</span></a></p>
+    <p class="center"><a class="btn btn--primary" href="{{$.Path "/book"}}">{{str "book_room"}} <span aria-hidden="true">→</span></a></p>
   </div>
 </section>
 {{- end -}}

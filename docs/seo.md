@@ -140,8 +140,11 @@ and forth between the two until their copy expires. Purge a CDN's cache when you
 **What an application with its own routes does:**
 
 - Write its own links in the site's form, or build them with `route`, `url` or a record's
-  `_url`, which give it. A link written by hand (`href="/rooms"`) still works but costs the
-  visitor a 301.
+  `_url`, which give it. In Go, `pannier.From(r).Site().PagePath("/rooms?guests=2")` gives a
+  path the site's form (`/rooms/?guests=2` with the option); the starters' templates use it
+  through their layout, `{{$.Path "/rooms"}}`. A link written by hand (`href="/rooms"`)
+  still works but costs the visitor a 301, and so does an address an editor types in a menu,
+  which is kept as written: link menus to records where you can.
 - Build a file's address under a page without doubling the slash:
   `strings.TrimSuffix(path, "/") + "/feed.xml"`.
 - Give links that do something once, such as a confirmation link with its own token, in the

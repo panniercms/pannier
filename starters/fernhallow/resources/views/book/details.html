@@ -39,7 +39,7 @@
           </p>
           <p class="hint">{{str "deposit_note"}}</p>
           <div class="actions">
-            <a class="btn btn--ghost" href="{{$a.Link "/book/rooms"}}"><span aria-hidden="true">←</span> {{str "back"}}</a>
+            <a class="btn btn--ghost" href="{{$.Path ($a.Link "/book/rooms")}}"><span aria-hidden="true">←</span> {{str "back"}}</a>
             <p class="bar-sum">{{with $a.Chosen}}<b>{{.name}}</b> · {{end}}{{gbp $a.Total}}</p>
             <button class="btn btn--primary" type="submit">{{str "confirm"}} <span aria-hidden="true">→</span></button>
           </div>

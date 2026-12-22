@@ -8,6 +8,7 @@
 package handlers
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -92,6 +93,8 @@ type Layout struct {
 	// #newsletter, for the header's Subscribe button.
 	Subscribe bool
 	prefix    string
+	// pagePath gives a path the site's form (Content.PagePath).
+	pagePath func(string) string
 }
 
 // FeedLink is a feed a page links to.
@@ -107,7 +110,7 @@ func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
 	}
-	l := Layout{SEO: meta, Locale: locale, Settings: settings, Preview: preview, Now: date.Now(r), Newsletter: true, Subscribe: true}
+	l := Layout{SEO: meta, Locale: locale, Settings: settings, Preview: preview, Now: date.Now(r), Newsletter: true, Subscribe: true, pagePath: cms.Site().PagePath}
 	l.Theme = theme(r, settings)
 	if l.Topics, err = topics(r, false); err != nil {
 		return Layout{}, err
@@ -115,7 +118,7 @@ func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	if locale != reg.DefaultLocale() {
 		l.prefix = "/" + locale
 	}
-	l.IsHome = r.URL.Path == l.Path("/")
+	l.IsHome = r.URL.Path == cmp.Or(l.prefix, "/")
 	// The page's address in each language comes from its hreflang links,
 	// which name only the languages the page exists in. A language it is
 	// missing in links to that language's home page.
@@ -135,7 +138,7 @@ func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 		if lang.URL == "" {
 			lang.URL = "/"
 			if code != reg.DefaultLocale() {
-				lang.URL = "/" + code
+				lang.URL = l.pagePath("/" + code)
 			}
 		}
 		l.Languages = append(l.Languages, lang)
@@ -164,12 +167,12 @@ func under(pageURL, name string) string {
 }
 
 // Path returns a path of the site in the page's language: /articles, or
-// /de/articles on a German page.
+// /de/articles on a German page, in the site's form (Site.TrailingSlash).
 func (l Layout) Path(path string) string {
 	if path == "/" && l.prefix != "" {
-		return l.prefix
+		path = ""
 	}
-	return l.prefix + path
+	return l.pagePath(l.prefix + path)
 }
 
 // Date writes a date-time as "9 December 2026", with the month in the

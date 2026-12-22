@@ -50,7 +50,8 @@ release may break the public API; a patch release never does. See
   (`https://example.com/our-story/`, as WordPress has it): `_url`, `_seo`, `hreflang`,
   JSON-LD, sitemaps, `llms.txt`, menus, redirect targets, preview and the edit bar, and
   templates' `route` and `url` while it is on. Turning it on changes every `_url` and the
-  ETags of API answers and sitemaps, and adds no redirect
+  ETags of API answers and sitemaps, and adds no redirect. `Content.PagePath` gives a path
+  written in Go the site's form, and the starters' own links use it
   ([docs/seo.md](docs/seo.md#trailing-slashes), [ADR 0033](docs/adr/0033-seo.md)).
 - File uploads in forms ([ADR 0034](docs/adr/0034-forms-and-submissions.md), phase 4). A form
   field of type `file` takes PDF, PNG, JPEG, WebP, plain text, DOCX or ODT, judged from the

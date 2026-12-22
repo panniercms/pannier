@@ -13,7 +13,7 @@
     <div>
       <p class="s-name" data-live="name">{{with $a.Chosen}}{{.name}}{{end}}</p>
       <p class="muted" data-live="beds">{{with $a.Chosen}}{{.beds}}{{end}}</p>
-      {{- if eq $step 3}}<p class="s-edit"><a href="{{$a.Link "/book/rooms"}}">{{str "change_room"}}</a></p>{{end}}
+      {{- if eq $step 3}}<p class="s-edit"><a href="{{$.Path ($a.Link "/book/rooms")}}">{{str "change_room"}}</a></p>{{end}}
     </div>
   </div>
   {{- end}}
@@ -23,7 +23,7 @@
     <div><dt>{{str "check_out"}}</dt><dd>{{day $a.CheckOut}}{{with $s.check_out_by}}, {{str "by_time" "time" .}}{{end}}</dd></div>
     <div><dt>{{str "guests"}}</dt><dd>{{$a.Guests}}</dd></div>
   </dl>
-  {{- if $edit}}<p class="s-edit"><a href="{{$a.Link "/book"}}">{{str "change_dates"}}</a></p>{{end}}
+  {{- if $edit}}<p class="s-edit"><a href="{{$.Path ($a.Link "/book")}}">{{str "change_dates"}}</a></p>{{end}}
   {{- if or $a.Chosen $live}}
   <div data-live="price"{{if not $a.Chosen}} hidden{{end}}>
     <dl class="s-lines">

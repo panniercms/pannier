@@ -8,7 +8,7 @@
       {{with $h.kicker}}<p class="kicker"{{editable $h "kicker"}}>{{.}}</p>{{end}}
       <h1{{editable $h "heading"}}>{{with $h.heading}}{{emph . $h.emphasis}}{{else}}{{.SiteName}}{{end}}</h1>
       {{with $h.text}}<p class="lead"{{editable $h "text"}}>{{.}}</p>{{end}}
-      <p class="hero-actions"><a class="btn btn--primary" href="/book">{{str "book_room"}} <span aria-hidden="true">→</span></a> <a class="btn btn--ghost" href="/rooms">{{str "see_rooms"}}</a></p>
+      <p class="hero-actions"><a class="btn btn--primary" href="{{$.Path "/book"}}">{{str "book_room"}} <span aria-hidden="true">→</span></a> <a class="btn btn--ghost" href="/rooms">{{str "see_rooms"}}</a></p>
     </div>
     {{with $h.image}}<div class="hero-photo">{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 64rem) 36rem, (min-width: 40rem) 45vw, 100vw" "Load" "high" "Wide" true)}}</div>{{end}}
   </div>

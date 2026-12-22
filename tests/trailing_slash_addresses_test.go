@@ -2,6 +2,7 @@ package tests
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -298,5 +299,38 @@ func TestTrailingSlashSameAddressCheck(t *testing.T) {
 	// A move is told in the site's form, here and in the publish dialog.
 	if a := seoAsk(t, b, "posts", map[string]any{"id": hello, "values": map[string]any{"slug": "moved"}}); !hasCheck(a, seo.CheckURLChange, "/posts/hello/", "/posts/moved/") {
 		t.Errorf("a moved page: %v", a["checks"])
+	}
+}
+
+// Content.PagePath gives a link written by hand the site's form, in either
+// mode, and leaves alone what has one form.
+func TestPagePathGivesTheSitesForm(t *testing.T) {
+	for _, slash := range []bool{false, true} {
+		t.Run(fmt.Sprint(slash), func(t *testing.T) {
+			_, cms := newApp(t, func(cfg *pannier.Config) { cfg.Site.TrailingSlash = slash }, nil)
+			end := ""
+			if slash {
+				end = "/"
+			}
+			for path, want := range map[string]string{
+				"/articles":                 "/articles" + end,
+				"/articles/":                "/articles" + end,
+				"/book/rooms?guests=2#top":  "/book/rooms" + end + "?guests=2#top",
+				"/de":                       "/de" + end,
+				"https://example.com/rooms": "https://example.com/rooms" + end,
+				"https://example.com":       "https://example.com",
+				"/":                         "/",
+				"/?page=2":                  "/?page=2",
+				"/feed.xml":                 "/feed.xml",
+				"/api/v1/articles":          "/api/v1/articles",
+				"/admin/media":              "/admin/media",
+				"#top":                      "#top",
+				"":                          "",
+			} {
+				if got := cms.Site().PagePath(path); got != want {
+					t.Errorf("TrailingSlash %v: PagePath(%q) = %q, want %q", slash, path, got, want)
+				}
+			}
+		})
 	}
 }

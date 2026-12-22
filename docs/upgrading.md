@@ -204,8 +204,8 @@ addresses, `/our-story`, but `/our-story/` no longer answers `200` with the same
 redirects to `/our-story`. Most sites have nothing to do. Check three things:
 
 - **Links your templates write by hand** with a trailing slash (`href="/rooms/"`) still
-  work, at the cost of a hop; write them without it, or build them with `route`, `url` or a
-  record's `_url`. Run your tests: a test that asks for `/x/` and expects `200` now gets
+  work, at the cost of a hop; write them without it, or build them with `route`, `url`, a
+  record's `_url` or `Site().PagePath`. Run your tests: a test that asks for `/x/` and expects `200` now gets
   `301`.
 - **A route `Path` that ends with `/`** (other than `/`) stops the site at start-up with a
   message; write it without the slash, and set `Site.TrailingSlash` if your site's

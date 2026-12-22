@@ -9,7 +9,7 @@
     {{template "partials.steps" .Steps}}
     <div class="book-grid">
       <div class="card stepcard">
-        <form class="stepform" method="get" action="/book/details" data-rooms>
+        <form class="stepform" method="get" action="{{$.Path "/book/details"}}" data-rooms>
           <input type="hidden" name="check_in" value="{{$a.CheckIn.Format "2006-01-02"}}">
           <input type="hidden" name="check_out" value="{{$a.CheckOut.Format "2006-01-02"}}">
           <input type="hidden" name="guests" value="{{$a.Guests}}">
@@ -33,7 +33,7 @@
             {{- end}}
           </fieldset>
           <div class="actions">
-            <a class="btn btn--ghost" href="{{$a.Link "/book"}}"><span aria-hidden="true">←</span> {{str "back"}}</a>
+            <a class="btn btn--ghost" href="{{$.Path ($a.Link "/book")}}"><span aria-hidden="true">←</span> {{str "back"}}</a>
             <p class="bar-sum" data-live="bar">{{with $a.Chosen}}<b>{{.name}}</b> · {{gbp $a.Total}}{{end}}</p>
             <button class="btn btn--primary" type="submit">{{str "continue"}} <span aria-hidden="true">→</span></button>
           </div>

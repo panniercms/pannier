@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
+	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/payments"
 	"github.com/panniercms/pannier/store"
 
@@ -86,7 +87,7 @@ func Release(r *web.Request) *web.Response {
 		}
 	}
 	ask := Ask{CheckIn: content.ToDate(b["check_in"]), CheckOut: content.ToDate(b["check_out"]), Guests: int(toNumber(b["guests"]))}
-	return web.Redirect(ask.Link("/book")).WithStatus(http.StatusSeeOther)
+	return web.Redirect(pannier.From(r).Site().PagePath(ask.Link("/book"))).WithStatus(http.StatusSeeOther)
 }
 
 // LinkPage is the page of a booking's address that has run out.

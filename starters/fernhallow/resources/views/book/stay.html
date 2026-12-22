@@ -93,7 +93,7 @@
         <p>{{str "expired_text" "room" $room}} {{if eq $st.Refund "refunded"}}{{str "expired_refunded"}}{{else if eq $st.Refund "refunding"}}{{str "expired_refunding"}}{{else if eq $st.Refund "failed"}}{{str "expired_refund_failed"}}{{else if eq $st.Refund "maybe"}}{{str "expired_maybe"}}{{else}}{{str "nothing_taken"}}{{end}}</p>
         {{- if eq $st.Refund "failed"}}{{template "stay-contact" .Settings}}{{end}}
         <div class="actions actions--end">
-          <a class="btn btn--primary" href="{{$a.Link "/book/rooms"}}">{{str "book_again"}} <span aria-hidden="true">→</span></a>
+          <a class="btn btn--primary" href="{{$.Path ($a.Link "/book/rooms")}}">{{str "book_again"}} <span aria-hidden="true">→</span></a>
         </div>
         {{- else}}
         <p>{{str "cancelled_text"}}</p>
