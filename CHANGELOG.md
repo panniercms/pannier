@@ -10,6 +10,16 @@ release may break the public API; a patch release never does. See
 
 ### Breaking
 
+- **A route `Path` that ends with `/`** (`"/rooms/{slug}/"`, `"{_path}/"`) stops the site at
+  start-up. Before, it was an undocumented way to give pages a trailing slash: write the path
+  without it and set `Site.TrailingSlash: true`
+  ([docs/upgrading.md](docs/upgrading.md#trailing-slashes-06)).
+- **A site with the forms collection needs a private disk for visitors' files**, whether or
+  not a form asks for one, and does not start without it. `Forms.Disk` is `local` unless
+  you set it: if your `config.Filesystems.Disks` has no `local` disk, or it is public, or it
+  is your media disk, name another private disk
+  ([docs/upgrading.md](docs/upgrading.md#a-private-disk-for-forms-06)). The starters'
+  configuration needs no change.
 - The twenty-seven names 0.5 deprecated are gone from the root package
   ([ADR 0054](docs/adr/0054-split-the-root-package.md)): write them from `pannier/menus`,
   `pannier/redirects`, `pannier/sitestrings`, `pannier/calendars` and `pannier/agents`, as
@@ -42,6 +52,20 @@ release may break the public API; a patch release never does. See
   templates' `route` and `url` while it is on. Turning it on changes every `_url` and the
   ETags of API answers and sitemaps, and adds no redirect
   ([docs/seo.md](docs/seo.md#trailing-slashes), [ADR 0033](docs/adr/0033-seo.md)).
+- File uploads in forms, the server's part ([ADR 0034](docs/adr/0034-forms-and-submissions.md),
+  phase 4; the admin's screens and the `pannier::form` input come in the next part). A form
+  field of type `file` takes PDF, PNG, JPEG, WebP, plain text, DOCX or ODT, judged from the
+  bytes, with a name that must agree, at most 5 MiB a file and one file by default. Files
+  are kept on a private disk (`forms.Config.Disk`, `local` by default; Pannier refuses to
+  start with a public one), never opened on the server, and deleted with their submission.
+  New settings: `forms.Config.MaxFileSize` (20 MiB), `MaxUpload` (25 MiB a submission) and
+  `RateLimits.FileBytesPerFormDay` (1 GiB). The API takes `multipart/form-data` on
+  `POST /api/v1/forms/{form}/submissions`, a submission gains `files`, and
+  `GET /api/v1/submissions/{id}/files/{file}` (and the admin's
+  `/submissions/{id}/files/{file}`) downloads one as an attachment, recorded as
+  `submission.file_downloaded`. Hooks get `Event.Files` before the write;
+  `Forms().OpenFile` reads a stored file. `pannier:forms prune` removes files no submission
+  names after a day. Run `pannier:migrate` for the new table.
 
 ### Changed
 
@@ -49,8 +73,8 @@ release may break the public API; a patch release never does. See
   `Site.TrailingSlash`, `/our-story/` now redirects to `/our-story` instead of answering
   `200` with the same page. Only HTML pages that answer `200` are redirected (not JSON,
   feeds, files, the API, the admin or signed links), with the query kept; a redirect rule
-  answers in the site's form, in one hop. A route `Path` that ends with `/` is refused at
-  start-up. See [docs/upgrading.md](docs/upgrading.md#trailing-slashes-06).
+  answers in the site's form, in one hop. See
+  [docs/upgrading.md](docs/upgrading.md#trailing-slashes-06).
 - `expand` follows three relations deep (`room.photo.image`), not two:
   `store.MaxExpandDepth` is 3.
 - `store.InvalidError`'s text names the first field and its message, and how many more

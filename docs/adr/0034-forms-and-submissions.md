@@ -1655,3 +1655,66 @@ form in the reference app; honeypot spam's files never written, the others' kept
 attachments; a person's export lists the files; a size check in `pannier::form`; phase 4
 built after ADR 0054's step 6; and the upload ceiling on the submit routes fixed at once, in
 a patch release (0.5.1).
+
+## Note, 2026-12-22: phase 4, part 1 built
+
+Steps 1 to 4 of the phase 4 build plan are built: the `file` block and its checks, `CheckFile`
+(`internal/forms/files.go`), the store's table, write step, `Event.Files`, budget, reads,
+deletions and sweep, and the root's settings, start-up refusal, route middleware, downloads,
+`FormsService.OpenFile` and doctor. Steps 5 to 8 (the admin's screens, `pannier::form`,
+backups, the ClamAV recipe and the reference app's form) are part 2. Until step 7,
+`pannier:backup` prints one warning line when the forms disk holds files. Until steps 5 and 6,
+the form builder already offers the block (it is in `forms.Blocks()`), the submission pane
+shows a file field's answer as its files' IDs, and `pannier::form` has no file input, so a
+form with a file field is for a front end or the API.
+
+What differs from the note of 2026-12-20:
+
+- **A ZIP is judged by its directory, not by mimetype's guess.** mimetype guesses a ZIP's
+  format from the local headers in its first bytes, and may call a real DOCX
+  `application/zip`. Any of `application/zip`, the DOCX type and the ODT type goes to the
+  directory check, which decides between DOCX and ODT by their parts. ZIP64 is refused
+  outright (no document needs 65,535 entries or 4 GiB), before the directory is read. The
+  end record is looked for in the last kilobyte first, so a bomb is refused after reading
+  well under 64 KiB, and the central directory must end where the end record starts.
+- **`path` is nullable.** A file the honeypot caught has its row but no path. The daily
+  budget sums stored files only, so a bot filling the honeypot cannot use up real visitors'
+  budget, and a download of such a file is the 404 that says it is not kept.
+- **The budget is the 24 hours before the submission**, not a calendar day.
+- **A field's own error message replaces only "Choose a file."**, not the reason a file was
+  refused (its type, its name, its size), which the visitor needs to fix it.
+- **The limits are set before the CSRF check too.** The first middleware of the web and API
+  groups (`takesNoFiles`, `uploads.go`) sets the form's own limits on the two submit routes
+  and none for every other route and every form without a file field, open and published.
+  On the web route it also allows no file to an address over a rate limit (checked without
+  counting), so a cross-site request whose body the CSRF check reads never writes a limited
+  visitor's file: it gets Laravel Go's 413 rather than the 429. The limits are counted in
+  the route's own middleware, after the token or the session and before the body is read.
+- **A request with more files than its form's fields take together is a 413**, as Laravel
+  Go refuses it while reading; one file over a field's `max_files` within that is the 422.
+  The routes' static limits are `MaxUpload + MaxBody + 64 KiB` and 25 files.
+- **The 413's language** is the API's `?locale`; on the web route it is the site's default
+  locale, since the body that carries `_locale` is the one refused. Step 6 may put the
+  locale in the form's action.
+- **`OpenFile` returns an `io.ReadCloser` only**; a file's details are in
+  `Submission.Files`. A file never written, or missing from the disk, matches
+  `fs.ErrNotExist`.
+- **Every `Range` that starts at byte 0 is recorded**, and so is a range of another unit
+  (served whole). A conditional request answered 304 is recorded too, as the handler cannot
+  know before serving.
+- **The sweep needs a disk that says when a file last changed**, as Laravel Go's do; with
+  one that cannot, it keeps every file.
+- **`CleanFilename` removes format characters from media names too**, being the one copy.
+- **Store names**: `store.WithSubmissionFiles(disk, name)`, `SubmissionFile`,
+  `SubmittedFile`, `StoredFile`, `SubmitInput.Files`, `FileLimits` and `FileBytesPerDay`,
+  `SpamHoneypot`, `ErrSubmissionFileMissing`, `ErrNoSubmissionFiles`,
+  `SweepSubmissionFiles`. The API's internal `Forms` interface takes `Limits()` in place of
+  `MaxBody()`.
+- **Tests**: the hostile samples are written by `internal/forms/samples` at test time, and
+  the test application fakes the `local` disk as it fakes `public`.
+- **Found in review, before merging.** The sweep deleted every old file under `submissions/`
+  that no row named, the application's own included; it looks only at
+  `submissions/<uuid>/<uuid>` now, and the guide says not to share a disk between sites or
+  environments. Cutting a file name to 255 characters counted it again for each character
+  dropped, so a long name cost its length squared (about 40 ms for the longest Laravel Go
+  lets through, 16 KiB); it is counted once.

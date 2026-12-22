@@ -59,4 +59,17 @@ var messagesRU = map[string]string{
 	MsgCaptchaUnavailable:         "Не удалось загрузить проверку на роботов. Обновите страницу. Если проверка не появится, попробуйте позже.",
 	MsgCaptchaScript:              "Для проверки на роботов нужен JavaScript.",
 	MsgCaptchaInvisible:           "При отправке формы мы проверим, не робот ли вы.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Выберите файл.",
+	MsgFileType:             "Выберите файл одного из этих типов: {types}.",
+	MsgFileName:             "Имя файла заканчивается на .{ext}, но это файл {type}. Переименуйте его и выберите снова.",
+	MsgFileRefused:          "Этот файл нельзя принять. Сохраните его заново в программе, в которой он создан, или выберите другой файл.",
+	MsgFileSize:             "Выберите файл размером не более {size}.",
+	MsgFileCount + ".one":   "Выберите не более {count} файла.",
+	MsgFileCount + ".few":   "Выберите не более {count} файлов.",
+	MsgFileCount + ".many":  "Выберите не более {count} файлов.",
+	MsgFileCount + ".other": "Выберите не более {count} файла.",
+	MsgFilesTotal:           "Файлы слишком большие: в сумме не более {size}.",
+	MsgFileBudget:           "Эта форма сейчас не принимает файлы. Попробуйте позже.",
+	MsgFileAgain:            "Выберите файл ещё раз.",
 }

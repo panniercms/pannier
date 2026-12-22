@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/schema"
@@ -20,13 +21,19 @@ var namePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 
 // CheckForm checks a form's values as a write would store them, in one
 // locale. With publish, it also asks for what a live form needs: a page or
-// an address to redirect to.
-func CheckForm(values map[string]any, publish bool) i18n.Problems {
+// an address to redirect to. maxFileSize is the largest file a file field
+// may take (forms.Config.MaxFileSize); 0 is DefaultMaxFileSize.
+func CheckForm(values map[string]any, publish bool, maxFileSize ...int64) i18n.Problems {
 	var errs i18n.Problems
 	fields := items(values[FieldFields])
 	if len(fields) > MaxFields {
 		errs.Add(FieldFields, i18n.M("server.forms.tooManyFields", "count", MaxFields))
 	}
+	maxFile := int64(DefaultMaxFileSize)
+	if len(maxFileSize) > 0 && maxFileSize[0] > 0 {
+		maxFile = maxFileSize[0]
+	}
+	files := 0
 	seen := map[string]int{}
 	for i, item := range fields {
 		at := func(sub string) string { return fmt.Sprintf("%s.%d.%s", FieldFields, i, sub) }
@@ -87,6 +94,28 @@ func CheckForm(values map[string]any, publish bool) i18n.Problems {
 			// default, and one sent anyway is refused.
 			if b, ok := item[SubDefault].(bool); ok && b {
 				errs.Add(at(SubDefault), i18n.M("server.forms.consentDefault"))
+			}
+		case TypeFile:
+			if files++; files == MaxFileFields+1 {
+				errs.Add(at(SubName), i18n.M("server.forms.tooManyFileFields", "count", MaxFileFields))
+			}
+			if v, present := item[SubAccept]; present && v != nil && len(acceptOf(v)) == 0 {
+				errs.Add(at(SubAccept), i18n.M("server.forms.accept"))
+			}
+			if v, present := item[SubMaxSize]; present && v != nil {
+				if n, ok := toInt(v); !ok || n < 1 || int64(n) > maxFile {
+					errs.Add(at(SubMaxSize), i18n.M("server.forms.maxSize", "max", FormatSize(maxFile), "bytes", maxFile))
+				}
+			}
+			if v, present := item[SubMaxFiles]; present && v != nil {
+				if n, ok := toInt(v); !ok || n < 1 || n > MaxFilesPerField {
+					errs.Add(at(SubMaxFiles), i18n.M("server.forms.maxFiles", "max", MaxFilesPerField))
+				}
+			}
+			// A visitor chooses their own files: a file field has no
+			// default, and one sent anyway is refused.
+			if v, present := item[SubDefault]; present && v != nil && v != false && v != "" {
+				errs.Add(at(SubDefault), i18n.M("server.forms.fileDefault"))
 			}
 		}
 	}
@@ -210,6 +239,11 @@ func Shape(item map[string]any) string {
 		}
 	case TypeCheckbox:
 		parts = append(parts, boolOr(item[SubDefault], false))
+	case TypeFile:
+		// What a file field takes is structure: a submission in any
+		// language is checked against the same limits.
+		f := parseField(item)
+		parts = append(parts, strings.Join(f.Accept, ","), f.MaxSize, f.MaxFiles)
 	}
 	return fmt.Sprint(parts...)
 }

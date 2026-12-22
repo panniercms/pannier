@@ -86,6 +86,10 @@ type BackupCommand struct {
 	MediaDisk  string
 	Registry   *schema.Registry
 	Migrations []db.Migration
+	// FormFiles counts the files visitors sent with forms that the forms
+	// disk keeps, or is nil without forms. The archive does not hold them
+	// yet (ADR 0034, phase 4), so the backup says so.
+	FormFiles func(ctx context.Context) (disk string, files int, err error)
 
 	output  string
 	disk    string
@@ -231,6 +235,11 @@ func (b *BackupCommand) Run(ctx context.Context, c *console.Console) error {
 		mediaNote = "no media files (--no-media)"
 	}
 	c.Successf("Wrote %s: %s in %s, %s.", where, cli.Counted(records, "record", "records"), cli.Counted(len(manifest.Schema.Collections), "collection", "collections"), mediaNote)
+	if b.FormFiles != nil {
+		if disk, n, err := b.FormFiles(ctx); err == nil && n > 0 {
+			c.Warnf("The backup leaves out %s visitors sent with forms, kept on the %q disk under submissions/; back that directory up as well.", cli.Counted(n, "file", "files"), disk)
+		}
+	}
 	if _, err := audit.Record(ctx, audit.Event{
 		Event: audit.BackupCreated, Subject: "backup", SubjectID: name,
 		Data: map[string]any{

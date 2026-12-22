@@ -519,6 +519,9 @@ func New(cfg Config) (*Pannier, error) {
 	g := &Pannier{cfg: cfg, actionForms: actionForms, raw: raw, routes: routes, previews: previews, siteURL: cfg.Site.URL, translations: translations, stringsName: stringsName,
 		hasForms: hasForms, formsCfg: formsWithDefaults(cfg.Forms), payments: payments}
 	options = append(options, store.WithSpamRetention(g.formsCfg.SpamRetention), store.WithReleased(g.releaseSubmissions))
+	if hasForms {
+		options = append(options, g.formsDiskStore())
+	}
 	if routes[stringsName] != nil {
 		return nil, fmt.Errorf("pannier: Site.Routes gives the strings collection %s a route; strings are not pages", stringsName)
 	}
@@ -644,6 +647,9 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	g.registerAI(app)
 	if g.hasForms {
 		g.captcha, g.captchaSetup = resolveCaptcha(g.formsCfg.Captcha, env)
+		if err := checkFormsDisk(app.Config(), g.formsCfg.Disk, g.cfg.MediaDisk); err != nil {
+			return err
+		}
 	}
 	// Preview tokens are signed with a key from APP_KEY; without one there
 	// are no previews, which pannier:doctor reports with the key itself.
@@ -705,8 +711,8 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	// Pannier's routes take no files but the media uploads, refused before
 	// Laravel Go would copy them to the temporary directory (uploads.go).
 	app.Middleware(func(m *laravel.Middleware) {
-		m.Web.Prepend(takesNoFiles{})
-		m.API.Prepend(takesNoFiles{})
+		m.Web.Prepend(takesNoFiles{forms: g})
+		m.API.Prepend(takesNoFiles{forms: g})
 	})
 	// The string translation screen (ADR 0046).
 	g.admin.Strings = g.stringsName
@@ -749,7 +755,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 			// The site's own pages post forms here, in the web group, so
 			// Laravel Go's CSRF check and session come first (ADR 0034).
 			route.Post(g.formsCfg.Path+"/{form}", g.submitWeb).Name("pannier.forms.submit").
-				Limits(web.Limits{Body: g.formsCfg.MaxBody})
+				Limits(g.submitRouteLimits()).Middleware(submitGate{g})
 		}
 	})
 	if g.admin.Preview != nil {
@@ -853,7 +859,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	app.Commands(g.commands().Commands()...)
 	app.Commands(
 		&doctor.Command{Env: g.doctorEnv, Checks: g.doctorChecks},
-		&backup.BackupCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: g.migrations()},
+		&backup.BackupCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: g.migrations(), FormFiles: g.formFilesCount()},
 		&backup.RestoreCommand{MediaDisk: g.cfg.MediaDisk, Registry: g.Registry(), Migrations: g.migrations(), PauseWebhooks: webhooksvc.PauseAfterRestore, Reapply: g.reapplyDeletions},
 		&seedCommand{g: g},
 		&mailsvc.Command{Tester: g.mailTester},
@@ -956,7 +962,7 @@ func (g *Pannier) commands() *commands.Install {
 // them with the application's migrations; pannier:migrate runs them too, so
 // an application without migrations of its own needs only pannier:migrate.
 func systemMigrations() []db.Migration {
-	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, hooklog.Migration, hooklog.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, hooklog.ReadsAsMigration, hooklog.URLMigration, sitestrings.Migration, dashboard.Migration, hooklog.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration, ai.TuningMigration, calendar.Migration, store.BlocksMigration, calendar.StateMigration, calendar.UpgradeMigration, audit.JobMigration, queueTablesMigration, jobs.ClaimsMigration, mailDeliveriesMigration, mailClaimsMigration)
+	return append(append([]db.Migration{version.Migration}, accounts.Migrations...), store.MediaMigration, store.ScheduleMigration, store.ReferencesMigration, store.ReferencesLocaleMigration, store.SchemaMigration, backup.ProcessMigration, store.MediaFocalMigration, presence.Migration, version.CreatedAtIndexMigration, audit.Migrations[0], audit.Migrations[1], seedsMigration, accounts.SessionsMigration, mailsettings.Migrations[0], notifications.Migration, store.ScheduleErrorTextMigration, store.PathsMigration, store.SubmissionsMigration, audit.ClientMigration, cacheTablesMigration, store.CommentMigration, maillog.Migration, mailsettings.RegionMigration, store.WorkflowMigration, store.MediaFoldersMigration, hooklog.Migration, hooklog.ValuesMigration, mailsettings.AlertsMigration, audit.ReleaseMigration, store.ReleaseMigration, hooklog.ReadsAsMigration, hooklog.URLMigration, sitestrings.Migration, dashboard.Migration, hooklog.DeclaredMigration, store.SequencesMigration, store.IdempotencyMigration, audit.ActionMigration, version.CauseMigration, ai.SettingsMigration, ai.TuningMigration, calendar.Migration, store.BlocksMigration, calendar.StateMigration, calendar.UpgradeMigration, audit.JobMigration, queueTablesMigration, jobs.ClaimsMigration, mailDeliveriesMigration, mailClaimsMigration, store.SubmissionFilesMigration)
 }
 
 // seedDevAdmin creates an admin account when db:seed runs in a local

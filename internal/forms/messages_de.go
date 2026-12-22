@@ -45,4 +45,15 @@ var messagesDE = map[string]string{
 	MsgCaptchaUnavailable:         "Die Prüfung, dass Sie kein Roboter sind, wurde nicht geladen. Laden Sie die Seite neu, um es erneut zu versuchen; erscheint sie dann immer noch nicht, versuchen Sie es später noch einmal.",
 	MsgCaptchaScript:              "Dieses Formular benötigt JavaScript für die Prüfung, dass Sie kein Roboter sind.",
 	MsgCaptchaInvisible:           "Dieses Formular prüft beim Senden, dass Sie kein Roboter sind.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Bitte wählen Sie eine Datei.",
+	MsgFileType:             "Wählen Sie eine Datei eines dieser Typen: {types}.",
+	MsgFileName:             "Der Dateiname endet auf .{ext}, aber es ist eine {type}-Datei. Benennen Sie sie um und wählen Sie sie erneut.",
+	MsgFileRefused:          "Diese Datei kann nicht angenommen werden. Speichern Sie sie im Programm, mit dem sie erstellt wurde, erneut, oder wählen Sie eine andere Datei.",
+	MsgFileSize:             "Wählen Sie eine Datei mit höchstens {size}.",
+	MsgFileCount + ".one":   "Wählen Sie höchstens {count} Datei.",
+	MsgFileCount + ".other": "Wählen Sie höchstens {count} Dateien.",
+	MsgFilesTotal:           "Die Dateien sind zu groß: insgesamt höchstens {size}.",
+	MsgFileBudget:           "Dieses Formular nimmt gerade keine Dateien an. Versuchen Sie es später erneut.",
+	MsgFileAgain:            "Wählen Sie die Datei erneut.",
 }

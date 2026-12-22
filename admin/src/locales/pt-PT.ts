@@ -353,6 +353,14 @@ const pt: Catalogue = {
         'O formulário não tem nenhum campo de e-mail para onde enviar a confirmação. Adicione um primeiro.',
     'server.forms.consentDefault':
         'Uma caixa de consentimento nunca vem assinalada: os visitantes têm de a assinalar eles próprios.',
+    'server.forms.tooManyFileFields': 'Um formulário pode ter no máximo {count} campos de ficheiro.',
+    'server.forms.accept': 'Escolha pelo menos um tipo de ficheiro.',
+    'server.forms.maxSize': 'Escolha um tamanho de 1 a {bytes} bytes ({max}).',
+    'server.forms.maxFiles': 'Escolha de 1 a {max} ficheiros.',
+    'server.forms.fileDefault':
+        'Um campo de ficheiro não pode ter um valor predefinido: os visitantes escolhem os seus próprios ficheiros.',
+    'server.forms.fileMissing':
+        'Este ficheiro não é guardado: a armadilha de spam apanhou a sua submissão, ou um restauro deixou-o de fora.',
     'server.forms.decimals': 'Escolha de 0 a {max} casas decimais.',
     'server.forms.deleteSubmissions': 'Eliminar o formulário com as suas submissões exige permissão para as eliminar.',
     'server.forms.flash.deleted': {
@@ -5464,6 +5472,7 @@ const pt: Catalogue = {
         other: '{count} submissões de <b>{title}</b> foram eliminadas no fim do seu período de conservação',
     },
     'activity.e.submission.mail_resent': '{actor} voltou a enviar um e-mail de uma submissão de <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} transferiu um ficheiro de uma submissão de <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Foram eliminadas linhas antigas do registo de e-mails',
     'activity.e.mail.log_deleted': {
         one: '{actor} eliminou {count} linha do registo de e-mails',

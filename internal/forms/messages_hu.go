@@ -46,4 +46,15 @@ var messagesHU = map[string]string{
 	MsgCaptchaUnavailable:         "Az ellenőrzés, hogy Ön nem robot, nem töltődött be. Töltse újra az oldalt; ha továbbra sem jelenik meg, próbálja újra később.",
 	MsgCaptchaScript:              "Ehhez az űrlaphoz JavaScript szükséges annak ellenőrzéséhez, hogy Ön nem robot.",
 	MsgCaptchaInvisible:           "Az űrlap elküldéskor ellenőrzi, hogy Ön nem robot.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Válasszon egy fájlt.",
+	MsgFileType:             "Válasszon egy fájlt ezek közül a típusok közül: {types}.",
+	MsgFileName:             "A fájl neve .{ext} végződésű, de ez egy {type}-fájl. Nevezze át, és válassza ki újra.",
+	MsgFileRefused:          "Ezt a fájlt nem lehet elfogadni. Mentse el újra abból a programból, amelyben készült, vagy válasszon másik fájlt.",
+	MsgFileSize:             "Legfeljebb {size} méretű fájlt válasszon.",
+	MsgFileCount + ".one":   "Legfeljebb {count} fájlt válasszon.",
+	MsgFileCount + ".other": "Legfeljebb {count} fájlt válasszon.",
+	MsgFilesTotal:           "A fájlok túl nagyok: összesen legfeljebb {size}.",
+	MsgFileBudget:           "Ez az űrlap most nem fogad fájlokat. Próbálja újra később.",
+	MsgFileAgain:            "Válassza ki újra a fájlt.",
 }

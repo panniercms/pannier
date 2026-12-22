@@ -353,6 +353,13 @@ const ru: Catalogue = {
     'server.forms.confirmationNoEmail':
         'В форме нет поля электронной почты, на которое можно отправить подтверждение. Сначала добавьте его.',
     'server.forms.consentDefault': 'Флажок согласия никогда не отмечен заранее: посетители должны отметить его сами.',
+    'server.forms.tooManyFileFields': 'В форме может быть не больше {count} полей для файлов.',
+    'server.forms.accept': 'Выберите хотя бы один тип файлов.',
+    'server.forms.maxSize': 'Выберите размер от 1 до {bytes} байт ({max}).',
+    'server.forms.maxFiles': 'Выберите от 1 до {max} файлов.',
+    'server.forms.fileDefault': 'У поля для файла не может быть значения по умолчанию: посетители выбирают файлы сами.',
+    'server.forms.fileMissing':
+        'Этот файл не хранится: ловушка для спама перехватила его заявку, или восстановление из копии его не включило.',
     'server.forms.decimals': 'Выберите от 0 до {max} знаков.',
     'server.forms.deleteSubmissions': 'Чтобы удалить форму вместе с заявками, нужно право удалять заявки.',
     'server.forms.flash.deleted': {
@@ -5706,6 +5713,7 @@ const ru: Catalogue = {
         other: '{count} заявки формы <b>{title}</b> удалено по окончании срока хранения',
     },
     'activity.e.submission.mail_resent': '{actor} повторно отправил(а) письмо по заявке формы <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} скачал(а) файл из заявки формы <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Старые строки журнала писем удалены',
     'activity.e.mail.log_deleted': {
         one: '{actor} удалил(а) {count} строку журнала писем',

@@ -217,6 +217,20 @@ redirects to `/our-story`. Most sites have nothing to do. Check three things:
 Only HTML pages that answer `200` are redirected; JSON routes, feeds, files, the API, the
 admin and media files are not.
 
+## A private disk for forms (0.6)
+
+Forms can take files from 0.6 ([forms.md](forms.md)), and Pannier keeps them on a private
+disk. A site with the forms collection checks that disk at start-up, even when no form asks
+for a file, since an editor can add a file field at any time. Laravel Go's own `local` disk
+(`storage/app/private`) is the default and needs nothing. The site stops with a message
+naming `Forms.Disk` when that disk is missing, public, or your media disk; name another:
+
+```go
+Forms: forms.Config{Disk: "private"}, // a disk in config.Filesystems.Disks
+```
+
+Do not share the disk between sites, or between staging and production.
+
 ## Rolling back
 
 Keep the previous binary until you are sure. To go back, stop the site, put the previous

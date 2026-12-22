@@ -574,6 +574,17 @@ export type FormField =
     | (FormFieldBase & { type: 'checkbox'; default?: boolean })
     | (FormFieldBase & { type: 'date'; min?: string; max?: string; not_in_past?: boolean })
     | (FormFieldBase & { type: 'consent'; text?: FormRichText })
+    | (FormFieldBase & {
+          type: 'file';
+          /** The kinds of file it takes, judged from each file's bytes. */
+          accept: ('pdf' | 'png' | 'jpeg' | 'webp' | 'text' | 'docx' | 'odt')[];
+          /** The same as an HTML accept attribute: MIME types and extensions. */
+          accept_types: string;
+          /** The largest file, in bytes. */
+          max_size: number;
+          /** How many files, from 1 to 5. Send them as multipart/form-data under the field's name. */
+          max_files: number;
+      })
     | { type: 'message'; text?: FormRichText };
 
 /** A published form, as a front end renders it. */
@@ -603,6 +614,20 @@ export interface SubmissionResult {
     _form_version: number;
     _created_at: string;
     confirmation: { type: 'message'; message?: unknown; html?: string } | { type: 'redirect'; url: string };
+}
+
+/** A file a visitor sent with a submission: download it with GET /api/v1/submissions/{id}/files/{file}. */
+export interface SubmissionFile {
+    id: string;
+    /** The file field it was sent under. */
+    field: string;
+    /** The name the visitor's browser gave, cleaned. */
+    name: string;
+    /** The MIME type judged from its bytes. */
+    type: string;
+    size: number;
+    sha256: string;
+    created_at: string;
 }
 
 /** A refused submission: a 422, 409 or 429, in the visitor's language. */
@@ -1203,6 +1228,43 @@ export interface FormConsentBlockInput {
     text?: RichText;
 }
 
+/** A file block. A file to attach, such as a CV. Files come from strangers: they are kept on a private disk and only downloaded, never opened on the server. In a working copy, required fields may still be empty. */
+export interface FormFileBlock {
+    _key: string;
+    _type: "form_file";
+    /** The key the answer is stored under: lower-case letters, digits and underscores, starting with a letter. It cannot change once the form has submissions. */
+    name: string;
+    label: string;
+    /** Shown under the field. */
+    help: string | null;
+    required: boolean | null;
+    /** Replaces the usual message when the answer is missing or wrong. */
+    error_message: string | null;
+    /** For answers such as a health question or an ID number: masked in the table, left out of exports unless chosen, never in emails. */
+    sensitive: boolean | null;
+    /** The kinds of file visitors may send, judged from each file's content. Some of the options, in their order. */
+    accept: ("pdf" | "png" | "jpeg" | "webp" | "text" | "docx" | "odt")[];
+    /** Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty. */
+    max_size: number | null;
+    /** From 1 to 5; 1 when empty. */
+    max_files: number | null;
+}
+
+/** FormFileBlock, as a write sends it. Leave _key out of a new item. */
+export interface FormFileBlockInput {
+    _key?: string;
+    _type: "form_file";
+    name?: string;
+    label?: string;
+    help?: string | null;
+    required?: boolean | null;
+    error_message?: string | null;
+    sensitive?: boolean | null;
+    accept?: ("pdf" | "png" | "jpeg" | "webp" | "text" | "docx" | "odt")[];
+    max_size?: number | null;
+    max_files?: number | null;
+}
+
 /** A text between questions block. A paragraph between questions, with no answer. In a working copy, required fields may still be empty. */
 export interface FormMessageBlock {
     _key: string;
@@ -1741,10 +1803,10 @@ export interface FormInput {
 }
 
 /** One of the blocks of fields: its _type says which. */
-export type FormFields = FormTextBlock | FormEmailBlock | FormTextareaBlock | FormNumberBlock | FormSelectBlock | FormCheckboxBlock | FormDateBlock | FormConsentBlock | FormMessageBlock;
+export type FormFields = FormTextBlock | FormEmailBlock | FormTextareaBlock | FormNumberBlock | FormSelectBlock | FormCheckboxBlock | FormDateBlock | FormConsentBlock | FormFileBlock | FormMessageBlock;
 
 /** FormFields, as a write sends it. */
-export type FormFieldsInput = FormTextBlockInput | FormEmailBlockInput | FormTextareaBlockInput | FormNumberBlockInput | FormSelectBlockInput | FormCheckboxBlockInput | FormDateBlockInput | FormConsentBlockInput | FormMessageBlockInput;
+export type FormFieldsInput = FormTextBlockInput | FormEmailBlockInput | FormTextareaBlockInput | FormNumberBlockInput | FormSelectBlockInput | FormCheckboxBlockInput | FormDateBlockInput | FormConsentBlockInput | FormFileBlockInput | FormMessageBlockInput;
 
 /** An item of email notifications. In a working copy, required fields may still be empty. */
 export interface FormNotificationsItem {

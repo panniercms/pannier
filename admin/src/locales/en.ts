@@ -3693,6 +3693,7 @@ export const en = {
         other: '{count} submissions of <b>{title}</b> were deleted at the end of their retention period',
     },
     'activity.e.submission.mail_resent': '{actor} sent an email of a submission of <b>{title}</b> again',
+    'activity.e.submission.file_downloaded': '{actor} downloaded a file of a submission of <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Old rows of the email log were deleted',
     'activity.e.mail.log_deleted': {
         one: '{actor} deleted {count} row of the email log',

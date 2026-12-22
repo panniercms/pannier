@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/panniercms/pannier/audit"
+	internalforms "github.com/panniercms/pannier/internal/forms"
 )
 
 // Config sets how forms take submissions (ADR 0034), as pannier's
@@ -45,6 +46,22 @@ type Config struct {
 	//
 	//	Forms: forms.Config{Captcha: forms.Turnstile{}},
 	Captcha CaptchaProvider
+	// Disk names the Laravel Go disk that keeps the files visitors send
+	// with forms (ADR 0034, phase 4). It defaults to DefaultDisk, local,
+	// which serves no file without a signature. Pannier refuses to start
+	// with a disk that is public: missing, the media disk, a LocalDisk
+	// with Public, a CloudDisk or S3Disk with a URL, or a ReadThroughDisk
+	// over one of those. Every download goes through Pannier's permission
+	// check and the audit log.
+	Disk string
+	// MaxFileSize is the largest file a file field may take, in bytes:
+	// a field's own largest file is at most this. It defaults to
+	// DefaultMaxFileSize, 20 MiB.
+	MaxFileSize int64
+	// MaxUpload is the most bytes of files one submission may send. It
+	// defaults to DefaultMaxUpload, 25 MiB, and must be at least
+	// MaxFileSize.
+	MaxUpload int64
 }
 
 // RateLimits are the limits on submissions (ADR 0034, section 4).
@@ -66,10 +83,19 @@ type RateLimits struct {
 	// an hour by default. A confirmation over a limit is not sent; the
 	// submission is kept and shows it as not sent.
 	ConfirmationsPerFormHour int
+	// FileBytesPerFormDay limits the bytes of files one form stores in a
+	// day, so a flood cannot fill the disk: 1 GiB by default. A submission
+	// over it is refused on its file field.
+	FileBytesPerFormDay int64
 }
 
 // The defaults of Config.
 const (
 	DefaultMaxBody = 64 << 10
 	DefaultPath    = "/forms"
+	// DefaultDisk is Laravel Go's private disk, storage/app/private.
+	DefaultDisk                = "local"
+	DefaultMaxFileSize         = internalforms.DefaultMaxFileSize
+	DefaultMaxUpload           = internalforms.DefaultMaxUpload
+	DefaultFileBytesPerFormDay = internalforms.DefaultFileBytesPerFormDay
 )

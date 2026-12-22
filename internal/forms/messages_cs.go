@@ -58,4 +58,17 @@ var messagesCS = map[string]string{
 	MsgCaptchaUnavailable:         "Ověření, že nejste robot, se nenačetlo. Načtěte stránku znovu; pokud se stále nezobrazí, zkuste to později.",
 	MsgCaptchaScript:              "Tento formulář potřebuje JavaScript k ověření, že nejste robot.",
 	MsgCaptchaInvisible:           "Tento formulář při odeslání ověří, že nejste robot.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Vyberte soubor.",
+	MsgFileType:             "Vyberte soubor jednoho z těchto typů: {types}.",
+	MsgFileName:             "Název souboru končí na .{ext}, ale jde o soubor {type}. Přejmenujte ho a vyberte ho znovu.",
+	MsgFileRefused:          "Tento soubor nelze přijmout. Uložte ho znovu v programu, ve kterém vznikl, nebo vyberte jiný soubor.",
+	MsgFileSize:             "Vyberte soubor o velikosti nejvýše {size}.",
+	MsgFileCount + ".one":   "Vyberte nejvýše {count} soubor.",
+	MsgFileCount + ".few":   "Vyberte nejvýše {count} soubory.",
+	MsgFileCount + ".many":  "Vyberte nejvýše {count} souboru.",
+	MsgFileCount + ".other": "Vyberte nejvýše {count} souborů.",
+	MsgFilesTotal:           "Soubory jsou příliš velké: celkem nejvýše {size}.",
+	MsgFileBudget:           "Tento formulář teď nepřijímá soubory. Zkuste to později.",
+	MsgFileAgain:            "Vyberte soubor znovu.",
 }

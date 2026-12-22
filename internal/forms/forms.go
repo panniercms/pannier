@@ -15,6 +15,7 @@
 package forms
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/panniercms/pannier/schema"
@@ -86,6 +87,10 @@ const (
 	TypeDate     = "date"
 	TypeConsent  = "consent"
 	TypeMessage  = "message"
+	// TypeFile is a file a visitor attaches, such as a CV (ADR 0034,
+	// phase 4): judged from its bytes against an allow-list, kept on a
+	// private disk, downloaded only by those who may read the submissions.
+	TypeFile = "file"
 )
 
 // BlockPrefix starts the name of each field block, such as form_text:
@@ -102,7 +107,7 @@ func TypeOf(item map[string]any) string {
 }
 
 // Types lists the block types in the order the admin offers them.
-var Types = []string{TypeText, TypeEmail, TypeTextarea, TypeNumber, TypeSelect, TypeCheckbox, TypeDate, TypeConsent, TypeMessage}
+var Types = []string{TypeText, TypeEmail, TypeTextarea, TypeNumber, TypeSelect, TypeCheckbox, TypeDate, TypeConsent, TypeFile, TypeMessage}
 
 // The sub-fields blocks share, and those of some types.
 const (
@@ -128,6 +133,11 @@ const (
 	// chosen, never in emails, shown only when a submission is opened (ADR
 	// 0034, section 7).
 	SubSensitive = "sensitive"
+	// The file block's: the kinds of file it takes (names of FileTypes),
+	// the largest file in bytes, and how many files.
+	SubAccept   = "accept"
+	SubMaxSize  = "max_size"
+	SubMaxFiles = "max_files"
 )
 
 // The ways a select block is shown.
@@ -161,6 +171,25 @@ const (
 	// MaxSubject is the most characters of a subject or a Reply-To name
 	// once placeholders are filled (section 5).
 	MaxSubject = 200
+)
+
+// Limits on files (ADR 0034, phase 4). The site's own limits are
+// forms.Config.MaxFileSize, forms.Config.MaxUpload and
+// forms.RateLimits.FileBytesPerFormDay; these are their defaults.
+const (
+	// DefaultFileSize is a file field's largest file when it names none.
+	DefaultFileSize = 5 << 20
+	// DefaultMaxFileSize is the largest file any field may take.
+	DefaultMaxFileSize = 20 << 20
+	// DefaultMaxUpload is the most bytes of files one submission may send.
+	DefaultMaxUpload = 25 << 20
+	// DefaultFileBytesPerFormDay is the most bytes of files one form
+	// stores in a day.
+	DefaultFileBytesPerFormDay = 1 << 30
+	// MaxFilesPerField is the most files one field may take.
+	MaxFilesPerField = 5
+	// MaxFileFields is the most file fields one form may have.
+	MaxFileFields = 5
 )
 
 // Autocompletes are the autocomplete tokens a text block may name: the
@@ -250,7 +279,7 @@ func Collection(localized bool) *schema.Collection {
 	}
 }
 
-// Blocks returns the field blocks of phase 1, each with the shared
+// Blocks returns the field blocks of phases 1 and 4, each with the shared
 // sub-fields first (ADR 0034, section 2). The message block has no answer,
 // so it has only its text.
 func Blocks() []*schema.Block {
@@ -306,6 +335,13 @@ func Blocks() []*schema.Block {
 		{Name: BlockPrefix + TypeConsent, Label: "Consent", Help: "A box to tick to agree to something, such as the privacy policy. Never ticked to start with.", Fields: common(
 			schema.RichText(SubText, schema.Required, schema.Label("Text"),
 				schema.Help("What the visitor agrees to, such as I agree to the privacy policy, with a link.")),
+		)},
+		{Name: BlockPrefix + TypeFile, Label: "File", Help: "A file to attach, such as a CV. Files come from strangers: they are kept on a private disk and only downloaded, never opened on the server.", Fields: common(
+			schema.Select(SubAccept, FileTypes, schema.Many, schema.Default(slices.Clone(FileTypes)), schema.Label("Types"),
+				schema.Help("The kinds of file visitors may send, judged from each file's content.")),
+			schema.Integer(SubMaxSize, schema.Label("Largest file, in bytes"), schema.Half,
+				schema.Help("Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty.")),
+			schema.Integer(SubMaxFiles, schema.Label("Most files"), schema.Half, schema.Help("From 1 to 5; 1 when empty.")),
 		)},
 		{Name: BlockPrefix + TypeMessage, Label: "Text between questions", Help: "A paragraph between questions, with no answer.", Fields: []*schema.Field{
 			schema.RichText(SubText, schema.Required, schema.Label("Text")),

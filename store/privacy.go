@@ -151,6 +151,9 @@ func (s *Store) PersonSubmissions(ctx context.Context, p access.Principal, ids [
 			}
 			out = append(out, r.submission())
 		}
+		if err := withFiles(ctx, out[len(out)-len(rows):]); err != nil {
+			return nil, err
+		}
 	}
 	slices.SortFunc(out, func(a, b Submission) int {
 		if c := a.CreatedAt.Compare(b.CreatedAt); c != 0 {
@@ -243,7 +246,8 @@ func (s *Store) ErasePerson(ctx context.Context, p access.Principal, e Erasure) 
 		if err != nil {
 			return err
 		}
-		if err := removeSubmissions(ctx, found); err != nil {
+		files, err := s.removeSubmissions(ctx, found)
+		if err != nil {
 			return err
 		}
 		out.Submissions = len(found)
@@ -263,7 +267,7 @@ func (s *Store) ErasePerson(ctx context.Context, p access.Principal, e Erasure) 
 		_, err = audit.Record(ctx, audit.Event{
 			Event: AuditSubmissionErased, Subject: access.Submissions,
 			Data: map[string]any{
-				"count": len(found), "ids": found, "forms": out.Forms, "note": note, "reason": "erasure", "mail_log": out.Other,
+				"count": len(found), "ids": found, "forms": out.Forms, "note": note, "reason": "erasure", "mail_log": out.Other, "files": files,
 			},
 		}.Actor(p))
 		return err
@@ -358,7 +362,7 @@ func (s *Store) ReapplyDeletions(ctx context.Context, ids []string, also func(ct
 		if err != nil {
 			return err
 		}
-		if err := removeSubmissions(ctx, found); err != nil {
+		if _, err := s.removeSubmissions(ctx, found); err != nil {
 			return err
 		}
 		n = len(found)

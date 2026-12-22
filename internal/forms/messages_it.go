@@ -52,4 +52,16 @@ var messagesIT = map[string]string{
 	MsgCaptchaUnavailable:         "La verifica che non sia un robot non è stata caricata. Ricarichi la pagina per riprovare; se ancora non compare, riprovi più tardi.",
 	MsgCaptchaScript:              "Questo modulo richiede JavaScript per verificare che non sia un robot.",
 	MsgCaptchaInvisible:           "Questo modulo verifica che non sia un robot quando lo invia.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Scelga un file.",
+	MsgFileType:             "Scelga un file di uno di questi tipi: {types}.",
+	MsgFileName:             "Il nome del file termina con .{ext}, ma si tratta di un file {type}. Lo rinomini e lo scelga di nuovo.",
+	MsgFileRefused:          "Questo file non può essere accettato. Lo salvi di nuovo dal programma che lo ha creato, oppure scelga un altro file.",
+	MsgFileSize:             "Scelga un file di al massimo {size}.",
+	MsgFileCount + ".one":   "Scelga al massimo {count} file.",
+	MsgFileCount + ".many":  "Scelga al massimo {count} di file.",
+	MsgFileCount + ".other": "Scelga al massimo {count} file.",
+	MsgFilesTotal:           "I file sono troppo grandi: al massimo {size} in tutto.",
+	MsgFileBudget:           "Al momento questo modulo non accetta file. Riprovi più tardi.",
+	MsgFileAgain:            "Scelga di nuovo il file.",
 }

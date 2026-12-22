@@ -80,7 +80,7 @@ func NewAppWith(t *testing.T, configure func(*pannier.Config), options laravel.O
 	client := laraveltest.New(t, options,
 		laraveltest.Env(vars),
 		laraveltest.RefreshDatabase,
-		laraveltest.FakeDisk("public"),
+		laraveltest.FakeDisk("public", "local"),
 	)
 	plan, err := store.PlanMigration(client.Context(), cms.Registry())
 	if err != nil {

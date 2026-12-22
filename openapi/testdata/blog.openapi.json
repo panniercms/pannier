@@ -2355,6 +2355,7 @@
                   "form_consent": "#/components/schemas/FormConsentBlock",
                   "form_date": "#/components/schemas/FormDateBlock",
                   "form_email": "#/components/schemas/FormEmailBlock",
+                  "form_file": "#/components/schemas/FormFileBlock",
                   "form_message": "#/components/schemas/FormMessageBlock",
                   "form_number": "#/components/schemas/FormNumberBlock",
                   "form_select": "#/components/schemas/FormSelectBlock",
@@ -2387,6 +2388,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FormConsentBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FormFileBlock"
                 },
                 {
                   "$ref": "#/components/schemas/FormMessageBlock"
@@ -3413,6 +3417,7 @@
                   "form_consent": "#/components/schemas/FormConsentBlock",
                   "form_date": "#/components/schemas/FormDateBlock",
                   "form_email": "#/components/schemas/FormEmailBlock",
+                  "form_file": "#/components/schemas/FormFileBlock",
                   "form_message": "#/components/schemas/FormMessageBlock",
                   "form_number": "#/components/schemas/FormNumberBlock",
                   "form_select": "#/components/schemas/FormSelectBlock",
@@ -3445,6 +3450,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FormConsentBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FormFileBlock"
                 },
                 {
                   "$ref": "#/components/schemas/FormMessageBlock"
@@ -3897,6 +3905,26 @@
       "FormField": {
         "description": "One question, or a message between questions. A field's answer is sent under its name.",
         "properties": {
+          "accept": {
+            "description": "The kinds of file a file field takes, judged from each file's bytes.",
+            "items": {
+              "enum": [
+                "pdf",
+                "png",
+                "jpeg",
+                "webp",
+                "text",
+                "docx",
+                "odt"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "accept_types": {
+            "description": "The same as an HTML accept attribute: MIME types and extensions.",
+            "type": "string"
+          },
           "autocomplete": {
             "type": "string"
           },
@@ -3930,7 +3958,15 @@
               "string"
             ]
           },
+          "max_files": {
+            "description": "How many files a file field takes, from 1 to 5.",
+            "type": "integer"
+          },
           "max_length": {
+            "type": "integer"
+          },
+          "max_size": {
+            "description": "A file field's largest file, in bytes.",
             "type": "integer"
           },
           "min": {
@@ -3971,6 +4007,7 @@
               "checkbox",
               "date",
               "consent",
+              "file",
               "message"
             ],
             "type": "string"
@@ -3979,6 +4016,209 @@
         "required": [
           "type"
         ],
+        "type": "object"
+      },
+      "FormFileBlock": {
+        "description": "A file to attach, such as a CV. Files come from strangers: they are kept on a private disk and only downloaded, never opened on the server.",
+        "properties": {
+          "_key": {
+            "description": "Identifies the item across saves. Leave it out of a new item, which gets one.",
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "type": "string"
+          },
+          "_type": {
+            "const": "form_file"
+          },
+          "accept": {
+            "description": "The kinds of file visitors may send, judged from each file's content. Some of the options, in their order; an empty list for none.",
+            "items": {
+              "enum": [
+                "pdf",
+                "png",
+                "jpeg",
+                "webp",
+                "text",
+                "docx",
+                "odt"
+              ],
+              "type": "string"
+            },
+            "title": "Types",
+            "type": "array",
+            "uniqueItems": true
+          },
+          "error_message": {
+            "description": "Replaces the usual message when the answer is missing or wrong.",
+            "maxLength": 200,
+            "title": "Error message",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "help": {
+            "description": "Shown under the field.",
+            "maxLength": 300,
+            "title": "Help",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "maxLength": 300,
+            "title": "Label",
+            "type": "string"
+          },
+          "max_files": {
+            "description": "From 1 to 5; 1 when empty.",
+            "title": "Most files",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_size": {
+            "description": "Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty.",
+            "title": "Largest file, in bytes",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The key the answer is stored under: lower-case letters, digits and underscores, starting with a letter. It cannot change once the form has submissions.",
+            "maxLength": 63,
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "sensitive": {
+            "description": "For answers such as a health question or an ID number: masked in the table, left out of exports unless chosen, never in emails.",
+            "title": "Sensitive",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "_key",
+          "_type",
+          "name",
+          "label",
+          "help",
+          "required",
+          "error_message",
+          "sensitive",
+          "accept",
+          "max_size",
+          "max_files"
+        ],
+        "title": "File",
+        "type": "object"
+      },
+      "FormFileBlockInput": {
+        "additionalProperties": false,
+        "description": "A file to attach, such as a CV. Files come from strangers: they are kept on a private disk and only downloaded, never opened on the server.",
+        "properties": {
+          "_key": {
+            "description": "Identifies the item across saves. Leave it out of a new item, which gets one.",
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "type": "string"
+          },
+          "_type": {
+            "const": "form_file"
+          },
+          "accept": {
+            "description": "The kinds of file visitors may send, judged from each file's content. Some of the options, in their order; an empty list for none.",
+            "items": {
+              "enum": [
+                "pdf",
+                "png",
+                "jpeg",
+                "webp",
+                "text",
+                "docx",
+                "odt"
+              ],
+              "type": "string"
+            },
+            "title": "Types",
+            "type": "array",
+            "uniqueItems": true
+          },
+          "error_message": {
+            "description": "Replaces the usual message when the answer is missing or wrong.",
+            "maxLength": 200,
+            "title": "Error message",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "help": {
+            "description": "Shown under the field.",
+            "maxLength": 300,
+            "title": "Help",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "maxLength": 300,
+            "title": "Label",
+            "type": "string"
+          },
+          "max_files": {
+            "description": "From 1 to 5; 1 when empty.",
+            "title": "Most files",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_size": {
+            "description": "Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty.",
+            "title": "Largest file, in bytes",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The key the answer is stored under: lower-case letters, digits and underscores, starting with a letter. It cannot change once the form has submissions.",
+            "maxLength": 63,
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "sensitive": {
+            "description": "For answers such as a health question or an ID number: masked in the table, left out of exports unless chosen, never in emails.",
+            "title": "Sensitive",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "_type"
+        ],
+        "title": "File",
         "type": "object"
       },
       "FormInput": {
@@ -4118,6 +4358,7 @@
                   "form_consent": "#/components/schemas/FormConsentBlockInput",
                   "form_date": "#/components/schemas/FormDateBlockInput",
                   "form_email": "#/components/schemas/FormEmailBlockInput",
+                  "form_file": "#/components/schemas/FormFileBlockInput",
                   "form_message": "#/components/schemas/FormMessageBlockInput",
                   "form_number": "#/components/schemas/FormNumberBlockInput",
                   "form_select": "#/components/schemas/FormSelectBlockInput",
@@ -4150,6 +4391,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FormConsentBlockInput"
+                },
+                {
+                  "$ref": "#/components/schemas/FormFileBlockInput"
                 },
                 {
                   "$ref": "#/components/schemas/FormMessageBlockInput"
@@ -9885,6 +10129,13 @@
               "null"
             ]
           },
+          "files": {
+            "description": "The files sent with it, for the file fields; data holds their IDs under each field's name.",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionFile"
+            },
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -9943,6 +10194,48 @@
         },
         "required": [
           "message"
+        ],
+        "type": "object"
+      },
+      "SubmissionFile": {
+        "description": "A file a visitor sent. Download it with GET /submissions/{id}/files/{file}; it is never opened on the server.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "field": {
+            "description": "The file field it was sent under.",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name the visitor's browser gave, cleaned.",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "The SHA-256 of its bytes, in hex.",
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "type": {
+            "description": "The MIME type judged from its bytes.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "field",
+          "name",
+          "type",
+          "size",
+          "sha256",
+          "created_at"
         ],
         "type": "object"
       },
@@ -19243,6 +19536,13 @@
                 "additionalProperties": true,
                 "type": "object"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "additionalProperties": true,
+                "description": "The answers as form values, and each file under its file field's name: once, repeated, or as name[0], name[1]. A JSON body cannot carry files.",
+                "type": "object"
+              }
             }
           },
           "required": true
@@ -19289,7 +19589,7 @@
             "description": "The form is closed."
           },
           "413": {
-            "description": "The request is larger than Forms.MaxBody (64 KiB by default)."
+            "description": "The request is larger than Forms.MaxBody (64 KiB by default), or its files than the form's file fields take together (at most Forms.MaxUpload, 25 MiB by default); for a form with a file field, the message is in the visitor's language."
           },
           "422": {
             "content": {
@@ -19299,7 +19599,7 @@
                 }
               }
             },
-            "description": "An answer is missing or not valid, or names no field of the form, or the captcha failed (under _captcha)."
+            "description": "An answer is missing or not valid, or names no field of the form, or the captcha failed (under _captcha), or a file was refused: its type, its name, its size, how many, or the form's files for the day."
           },
           "429": {
             "content": {
@@ -29546,6 +29846,83 @@
           }
         },
         "summary": "Change a submission's status",
+        "tags": [
+          "Forms"
+        ]
+      }
+    },
+    "/api/v1/submissions/{id}/files/{file}": {
+      "get": {
+        "description": "Needs read on its form's submissions. Sent as an attachment with the type judged when it was sent, X-Content-Type-Options: nosniff and a sandbox Content-Security-Policy; Range requests work. Recorded in the audit log (submission.file_downloaded) for each download that starts at the first byte. The file comes from a stranger: Pannier never opens it.",
+        "operationId": "downloadSubmissionFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The file's ID, from the submission's files.",
+            "in": "path",
+            "name": "file",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file."
+          },
+          "206": {
+            "description": "Part of the file, for a Range request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The token may not read this form's submissions."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such submission, no such file of it, or the file is not on the disk."
+          }
+        },
+        "summary": "Download a file a visitor sent",
         "tags": [
           "Forms"
         ]

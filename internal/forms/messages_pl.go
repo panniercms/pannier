@@ -58,4 +58,17 @@ var messagesPL = map[string]string{
 	MsgCaptchaUnavailable:         "Nie udało się wczytać weryfikacji antybotowej. Proszę odświeżyć stronę. Jeśli weryfikacja nadal się nie pojawia, proszę spróbować później.",
 	MsgCaptchaScript:              "Weryfikacja antybotowa wymaga obsługi JavaScriptu.",
 	MsgCaptchaInvisible:           "Weryfikacja antybotowa odbywa się przy wysyłaniu formularza.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Proszę wybrać plik.",
+	MsgFileType:             "Proszę wybrać plik jednego z tych typów: {types}.",
+	MsgFileName:             "Nazwa pliku kończy się na .{ext}, ale jest to plik {type}. Proszę zmienić nazwę i wybrać go ponownie.",
+	MsgFileRefused:          "Tego pliku nie można przyjąć. Proszę zapisać go ponownie w programie, w którym powstał, lub wybrać inny plik.",
+	MsgFileSize:             "Proszę wybrać plik o rozmiarze do {size}.",
+	MsgFileCount + ".one":   "Proszę wybrać najwyżej {count} plik.",
+	MsgFileCount + ".few":   "Proszę wybrać najwyżej {count} pliki.",
+	MsgFileCount + ".many":  "Proszę wybrać najwyżej {count} plików.",
+	MsgFileCount + ".other": "Proszę wybrać najwyżej {count} pliku.",
+	MsgFilesTotal:           "Pliki są za duże: łącznie najwyżej {size}.",
+	MsgFileBudget:           "Ten formularz chwilowo nie przyjmuje plików. Proszę spróbować później.",
+	MsgFileAgain:            "Proszę ponownie wybrać plik.",
 }

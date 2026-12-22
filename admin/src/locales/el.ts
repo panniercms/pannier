@@ -3634,6 +3634,14 @@ const el: Catalogue = {
         'Χρησιμοποιήστε πεζά λατινικά γράμματα, ψηφία και κάτω παύλες, με γράμμα στην αρχή, όπως email ή company_name.',
     'server.forms.nameTaken': 'Το πεδίο {position} λέγεται ήδη {name}. Κάθε πεδίο χρειάζεται δικό του όνομα.',
     'server.forms.maxLength': 'Επιλέξτε αριθμό από 1 έως {max}.',
+    'server.forms.tooManyFileFields': 'Μια φόρμα μπορεί να έχει το πολύ {count} πεδία αρχείων.',
+    'server.forms.accept': 'Επιλέξτε τουλάχιστον έναν τύπο αρχείου.',
+    'server.forms.maxSize': 'Επιλέξτε μέγεθος από 1 έως {bytes} byte ({max}).',
+    'server.forms.maxFiles': 'Επιλέξτε από 1 έως {max} αρχεία.',
+    'server.forms.fileDefault':
+        'Ένα πεδίο αρχείου δεν μπορεί να έχει προεπιλογή: οι επισκέπτες επιλέγουν τα δικά τους αρχεία.',
+    'server.forms.fileMissing':
+        'Αυτό το αρχείο δεν φυλάσσεται: η παγίδα spam έπιασε την υποβολή του ή μια επαναφορά το παρέλειψε.',
     'server.forms.decimals': 'Επιλέξτε από 0 έως {max} ψηφία.',
     'server.forms.minAboveMax': 'Η μεγαλύτερη τιμή είναι κάτω από τη μικρότερη.',
     'server.forms.tooManyOptions': 'Ένα πεδίο επιλογής μπορεί να έχει το πολύ {count} επιλογές.',
@@ -5122,6 +5130,7 @@ const el: Catalogue = {
         other: '{count} υποβολές της φόρμας <b>{title}</b> διαγράφηκαν στο τέλος της περιόδου διατήρησής τους',
     },
     'activity.e.submission.mail_resent': '{actor} έστειλε ξανά ένα email μιας υποβολής της φόρμας <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} κατέβασε ένα αρχείο μιας υποβολής της φόρμας <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Παλιές γραμμές του αρχείου καταγραφής email διαγράφηκαν',
     'activity.e.mail.log_deleted': {
         one: '{actor} διέγραψε {count} γραμμή του αρχείου καταγραφής email',

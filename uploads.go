@@ -10,8 +10,9 @@ import (
 	"github.com/panniercms/pannier/internal/brand"
 )
 
-// uploadRoutes are Pannier's only routes that take files: the media
-// uploads, behind sign-in or a token.
+// uploadRoutes are Pannier's routes that take files whoever sends them:
+// the media uploads, behind sign-in or a token. The forms' submit routes
+// take a form's files (submitRoutes).
 var uploadRoutes = map[string]bool{
 	brand.Slug + ".admin.media.store": true,
 	brand.Slug + ".api.media.upload":  true,
@@ -30,17 +31,22 @@ var uploadRoutes = map[string]bool{
 // file, and no more multipart body than the route's body limit. A file is
 // then a 413 before its first byte is written.
 //
+// The forms' submit routes are the exception (ADR 0034, phase 4): with
+// forms set, they take the files of a form that has a file field, within
+// that form's limits, and none for any other form (submitLimits).
+//
 // The application's own routes keep Laravel Go's limits.
-type takesNoFiles struct{}
+type takesNoFiles struct {
+	forms *Pannier
+}
 
-func (takesNoFiles) Handle(r *web.Request, next web.Next) *web.Response {
-	if name := r.Route().Name; strings.HasPrefix(name, brand.Slug+".") && !uploadRoutes[name] {
-		limits := r.Limits()
-		limits.Files = 0
-		if limits.Body >= 0 && (limits.Uploads < 0 || limits.Uploads > limits.Body) {
-			limits.Uploads = limits.Body
-		}
-		r.SetLimits(limits)
+func (t takesNoFiles) Handle(r *web.Request, next web.Next) *web.Response {
+	name := r.Route().Name
+	switch {
+	case submitRoutes[name] && t.forms != nil && t.forms.hasForms:
+		r = t.forms.submitLimits(r)
+	case strings.HasPrefix(name, brand.Slug+".") && !uploadRoutes[name]:
+		r.SetLimits(noFiles(r.Limits()))
 	}
 	return next(r)
 }

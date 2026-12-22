@@ -441,6 +441,22 @@ func (h *Handlers) resendSubmissionMail(r *web.Request) *web.Response {
 	return web.Back()
 }
 
+// downloadSubmissionFile answers a download of a file a visitor sent
+// (ADR 0034, phase 4): an attachment, never shown in the admin.
+func (h *Handlers) downloadSubmissionFile(r *web.Request) *web.Response {
+	if h.Forms == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	res, err := h.Forms.DownloadFile(r, principal(r), r.PathValue("id"), r.PathValue("file"))
+	if errors.Is(err, store.ErrSubmissionFileMissing) {
+		return web.Abortf(http.StatusNotFound, "%s", h.text(r, i18n.M("server.forms.fileMissing")))
+	}
+	if err != nil {
+		return h.fail(r, err)
+	}
+	return res
+}
+
 // exportSubmissions streams what the filters show as CSV (for
 // spreadsheets: a byte-order mark, a column per field with its label as
 // heading, formulas defused) or JSON, and records submission.exported.

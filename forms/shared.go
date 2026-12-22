@@ -86,6 +86,20 @@ const (
 	TypeDate     = internalforms.TypeDate
 	TypeConsent  = internalforms.TypeConsent
 	TypeMessage  = internalforms.TypeMessage
+	// TypeFile is a file a visitor attaches (ADR 0034, phase 4).
+	TypeFile = internalforms.TypeFile
+)
+
+// The kinds of file a file field may take (Field.Accept): the allow-list,
+// judged from each file's bytes.
+const (
+	FilePDF  = internalforms.FilePDF
+	FilePNG  = internalforms.FilePNG
+	FileJPEG = internalforms.FileJPEG
+	FileWebP = internalforms.FileWebP
+	FileText = internalforms.FileText
+	FileDOCX = internalforms.FileDOCX
+	FileODT  = internalforms.FileODT
 )
 
 // The ways a select field is shown (Field.Display).
@@ -134,4 +148,13 @@ const (
 	MsgCaptchaUnavailable = internalforms.MsgCaptchaUnavailable
 	MsgCaptchaScript      = internalforms.MsgCaptchaScript
 	MsgCaptchaInvisible   = internalforms.MsgCaptchaInvisible
+	MsgFileRequired       = internalforms.MsgFileRequired
+	MsgFileType           = internalforms.MsgFileType
+	MsgFileName           = internalforms.MsgFileName
+	MsgFileRefused        = internalforms.MsgFileRefused
+	MsgFileSize           = internalforms.MsgFileSize
+	MsgFileCount          = internalforms.MsgFileCount
+	MsgFilesTotal         = internalforms.MsgFilesTotal
+	MsgFileBudget         = internalforms.MsgFileBudget
+	MsgFileAgain          = internalforms.MsgFileAgain
 )

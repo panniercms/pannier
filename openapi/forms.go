@@ -26,7 +26,7 @@ func formSchemas() Object {
 			"type": "object", "required": []string{"type"},
 			"description": "One question, or a message between questions. A field's answer is sent under its name.",
 			"properties": Object{
-				"type":         Object{"type": "string", "enum": []string{"text", "email", "textarea", "number", "select", "checkbox", "date", "consent", "message"}},
+				"type":         Object{"type": "string", "enum": []string{"text", "email", "textarea", "number", "select", "checkbox", "date", "consent", "file", "message"}},
 				"name":         Object{"type": "string"},
 				"label":        Object{"type": "string"},
 				"help":         Object{"type": "string"},
@@ -42,6 +42,11 @@ func formSchemas() Object {
 				"options":      Object{"type": "array", "items": ref("FormOption")},
 				"default":      Object{"type": "boolean", "description": "A checkbox that starts ticked. A consent never does."},
 				"text":         ref("FormRichText"),
+				"accept": Object{"type": "array", "description": "The kinds of file a file field takes, judged from each file's bytes.",
+					"items": Object{"type": "string", "enum": []string{"pdf", "png", "jpeg", "webp", "text", "docx", "odt"}}},
+				"accept_types": Object{"type": "string", "description": "The same as an HTML accept attribute: MIME types and extensions."},
+				"max_size":     Object{"type": "integer", "description": "A file field's largest file, in bytes."},
+				"max_files":    Object{"type": "integer", "description": "How many files a file field takes, from 1 to 5."},
 			},
 		},
 		"FormDefinition": Object{
@@ -116,6 +121,21 @@ func formSchemas() Object {
 				"_created_at":   Object{"type": "string", "format": "date-time"},
 				"_updated_at":   Object{"type": "string", "format": "date-time"},
 				"_updated_by":   nullableString,
+				"files":         Object{"type": "array", "items": ref("SubmissionFile"), "description": "The files sent with it, for the file fields; data holds their IDs under each field's name."},
+			},
+		},
+		"SubmissionFile": Object{
+			"type":        "object",
+			"required":    []string{"id", "field", "name", "type", "size", "sha256", "created_at"},
+			"description": "A file a visitor sent. Download it with GET /submissions/{id}/files/{file}; it is never opened on the server.",
+			"properties": Object{
+				"id":         Object{"type": "string", "format": "uuid"},
+				"field":      Object{"type": "string", "description": "The file field it was sent under."},
+				"name":       Object{"type": "string", "description": "The name the visitor's browser gave, cleaned."},
+				"type":       Object{"type": "string", "description": "The MIME type judged from its bytes."},
+				"size":       Object{"type": "integer"},
+				"sha256":     Object{"type": "string", "description": "The SHA-256 of its bytes, in hex."},
+				"created_at": Object{"type": "string", "format": "date-time"},
 			},
 		},
 		"SubmissionPage": Object{
@@ -155,14 +175,18 @@ func formPaths(basePath string) Object {
 		"security": []Object{{}, {"token": []string{}}},
 		"parameters": []Object{form, locale,
 			{"name": "Idempotency-Key", "in": "header", "schema": Object{"type": "string", "maxLength": 100}}},
-		"requestBody": Object{"required": true, "content": Object{"application/json": Object{"schema": Object{"type": "object", "additionalProperties": true}}}},
+		"requestBody": Object{"required": true, "content": Object{
+			"application/json": Object{"schema": Object{"type": "object", "additionalProperties": true}},
+			"multipart/form-data": Object{"schema": Object{"type": "object", "additionalProperties": true,
+				"description": "The answers as form values, and each file under its file field's name: once, repeated, or as name[0], name[1]. A JSON body cannot carry files."}},
+		}},
 		"responses": Object{
 			"201": Object{"description": "Stored.", "content": Object{"application/json": Object{"schema": ref("SubmissionResult")}}},
 			"403": errorBody("The request came from a site that Forms.Origins does not list."),
 			"404": Object{"description": "No published form has this ID or slug.", "content": Object{"application/json": Object{"schema": ref("Error")}}},
 			"409": errorBody("The form is closed."),
-			"413": Object{"description": "The request is larger than Forms.MaxBody (64 KiB by default)."},
-			"422": errorBody("An answer is missing or not valid, or names no field of the form, or the captcha failed (under _captcha)."),
+			"413": Object{"description": "The request is larger than Forms.MaxBody (64 KiB by default), or its files than the form's file fields take together (at most Forms.MaxUpload, 25 MiB by default); for a form with a file field, the message is in the visitor's language."},
+			"422": errorBody("An answer is missing or not valid, or names no field of the form, or the captcha failed (under _captcha), or a file was refused: its type, its name, its size, how many, or the form's files for the day."),
 			"429": errorBody("Too many submissions. Retry after the seconds in the Retry-After header."),
 		},
 	}
@@ -194,9 +218,20 @@ func formPaths(basePath string) Object {
 	destroy := Object{"operationId": "deleteSubmission", "summary": "Delete a submission", "tags": tags, "parameters": []Object{id},
 		"description": "Needs delete on its form's submissions. Recorded in the audit log, without its values.",
 		"responses":   responses("204", nil, "401", "403", "404")}
+	file := Object{"name": "file", "in": "path", "required": true, "description": "The file's ID, from the submission's files.", "schema": Object{"type": "string", "format": "uuid"}}
+	download := Object{"operationId": "downloadSubmissionFile", "summary": "Download a file a visitor sent", "tags": tags, "parameters": []Object{id, file},
+		"description": "Needs read on its form's submissions. Sent as an attachment with the type judged when it was sent, X-Content-Type-Options: nosniff and a sandbox Content-Security-Policy; Range requests work. Recorded in the audit log (submission.file_downloaded) for each download that starts at the first byte. The file comes from a stranger: Pannier never opens it.",
+		"responses": Object{
+			"200": Object{"description": "The file.", "content": Object{"application/octet-stream": Object{"schema": Object{"type": "string", "format": "binary"}}}},
+			"206": Object{"description": "Part of the file, for a Range request."},
+			"401": Object{"description": "No valid token.", "content": Object{"application/json": Object{"schema": ref("Error")}}},
+			"403": Object{"description": "The token may not read this form's submissions.", "content": Object{"application/json": Object{"schema": ref("Error")}}},
+			"404": Object{"description": "No such submission, no such file of it, or the file is not on the disk.", "content": Object{"application/json": Object{"schema": ref("Error")}}},
+		}}
 	return Object{
-		basePath + "/forms/{form}/definition":  Object{"get": definition},
-		basePath + "/forms/{form}/submissions": Object{"post": submit, "get": list},
-		basePath + "/submissions/{id}":         Object{"get": show, "patch": update, "delete": destroy},
+		basePath + "/forms/{form}/definition":       Object{"get": definition},
+		basePath + "/forms/{form}/submissions":      Object{"post": submit, "get": list},
+		basePath + "/submissions/{id}":              Object{"get": show, "patch": update, "delete": destroy},
+		basePath + "/submissions/{id}/files/{file}": Object{"get": download},
 	}
 }

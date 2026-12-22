@@ -69,6 +69,9 @@ type Store struct {
 	spamRetention time.Duration
 	// released queues the notifications of submissions taken out of spam.
 	released func(context.Context, []Submission) error
+	// files is the disk of the files visitors send with forms
+	// (submission_files.go), or nil.
+	files *submissionFiles
 	// erased hears of the submissions an erasure deleted (submissions.go).
 	erased func(context.Context, []string) error
 	// commented hears of new and edited comments (the root package's

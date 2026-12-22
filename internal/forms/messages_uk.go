@@ -59,4 +59,17 @@ var messagesUK = map[string]string{
 	MsgCaptchaUnavailable:         "Не вдалося завантажити перевірку на ботів. Оновіть сторінку. Якщо перевірка не з’явиться, спробуйте пізніше.",
 	MsgCaptchaScript:              "Для перевірки на ботів потрібен JavaScript.",
 	MsgCaptchaInvisible:           "Під час надсилання форми ми перевіримо, чи ви не бот.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Виберіть файл.",
+	MsgFileType:             "Виберіть файл одного з цих типів: {types}.",
+	MsgFileName:             "Назва файлу закінчується на .{ext}, але це файл {type}. Перейменуйте його й виберіть знову.",
+	MsgFileRefused:          "Цей файл не можна прийняти. Збережіть його знову в програмі, у якій його створено, або виберіть інший файл.",
+	MsgFileSize:             "Виберіть файл розміром не більше {size}.",
+	MsgFileCount + ".one":   "Виберіть не більше {count} файлу.",
+	MsgFileCount + ".few":   "Виберіть не більше {count} файлів.",
+	MsgFileCount + ".many":  "Виберіть не більше {count} файлів.",
+	MsgFileCount + ".other": "Виберіть не більше {count} файлу.",
+	MsgFilesTotal:           "Файли завеликі: разом не більше {size}.",
+	MsgFileBudget:           "Ця форма зараз не приймає файли. Спробуйте пізніше.",
+	MsgFileAgain:            "Виберіть файл ще раз.",
 }

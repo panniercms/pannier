@@ -354,6 +354,13 @@ const cs: Catalogue = {
         'Formulář nemá e-mailové pole, na které by šlo potvrzení odeslat. Nejdřív ho přidejte.',
     'server.forms.consentDefault':
         'Políčko souhlasu nikdy není předem zaškrtnuté: návštěvníci ho musí zaškrtnout sami.',
+    'server.forms.tooManyFileFields': 'Formulář může mít nejvýše {count} polí pro soubory.',
+    'server.forms.accept': 'Zvolte alespoň jeden typ souboru.',
+    'server.forms.maxSize': 'Zvolte velikost od 1 do {bytes} bajtů ({max}).',
+    'server.forms.maxFiles': 'Zvolte 1 až {max} souborů.',
+    'server.forms.fileDefault': 'Pole pro soubor nemůže mít výchozí hodnotu: návštěvníci si soubory volí sami.',
+    'server.forms.fileMissing':
+        'Tento soubor se neuchovává: past na spam zachytila jeho odpověď, nebo ho obnova vynechala.',
     'server.forms.decimals': 'Zvolte 0 až {max} číslic.',
     'server.forms.deleteSubmissions': 'Smazání formuláře i s odpověďmi vyžaduje oprávnění je mazat.',
     'server.forms.flash.deleted': {
@@ -5647,6 +5654,7 @@ const cs: Catalogue = {
         other: '{count} odpovědí formuláře <b>{title}</b> bylo smazáno na konci doby uchování',
     },
     'activity.e.submission.mail_resent': '{actor} znovu odeslal(a) e-mail k odpovědi formuláře <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} stáhl(a) soubor z odpovědi formuláře <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Staré řádky protokolu e-mailů byly smazány',
     'activity.e.mail.log_deleted': {
         one: '{actor} smazal(a) {count} řádek protokolu e-mailů',

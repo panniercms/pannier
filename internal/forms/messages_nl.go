@@ -45,4 +45,15 @@ var messagesNL = map[string]string{
 	MsgCaptchaUnavailable:         "De controle op robots is niet geladen. Vernieuw de pagina. Verschijnt de controle nog steeds niet? Probeer het dan later opnieuw.",
 	MsgCaptchaScript:              "Voor de controle op robots is JavaScript nodig.",
 	MsgCaptchaInvisible:           "Bij het verzenden controleren we of u een robot bent.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Kies een bestand.",
+	MsgFileType:             "Kies een bestand van een van deze typen: {types}.",
+	MsgFileName:             "De bestandsnaam eindigt op .{ext}, maar het is een {type}-bestand. Geef het een andere naam en kies het opnieuw.",
+	MsgFileRefused:          "Dit bestand kan niet worden aangenomen. Sla het opnieuw op vanuit het programma waarmee het is gemaakt, of kies een ander bestand.",
+	MsgFileSize:             "Kies een bestand van hoogstens {size}.",
+	MsgFileCount + ".one":   "Kies hoogstens {count} bestand.",
+	MsgFileCount + ".other": "Kies hoogstens {count} bestanden.",
+	MsgFilesTotal:           "De bestanden zijn te groot: samen hoogstens {size}.",
+	MsgFileBudget:           "Dit formulier neemt nu geen bestanden aan. Probeer het later opnieuw.",
+	MsgFileAgain:            "Kies het bestand opnieuw.",
 }

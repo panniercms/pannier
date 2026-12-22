@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -24,8 +25,16 @@ type Forms interface {
 	// Submit answers POST /forms/{form}/submissions, as p: a guest or a
 	// token.
 	Submit(r *web.Request, p access.Principal, key string) *web.Response
-	// MaxBody is the largest submission, in bytes.
-	MaxBody() int64
+	// Limits are the submit route's limits: the most any form may take,
+	// lowered for each form before the body is read.
+	Limits() web.Limits
+	// BeforeBody runs on the submit route before its body is read, as p:
+	// the rate limits, then the body itself. It returns the response that
+	// ends the request, or nil to go on.
+	BeforeBody(r *web.Request, p access.Principal) *web.Response
+	// DownloadFile answers a download of a file a visitor sent with a
+	// submission, for p, who needs read on its form's submissions.
+	DownloadFile(r *web.Request, p access.Principal, submissionID, fileID string) (*web.Response, error)
 	// FormID finds a form's ID by its ID or slug, published or not.
 	FormID(ctx context.Context, key string) (string, error)
 }
@@ -42,15 +51,40 @@ func (h Handlers) formRoutes(v1, read, authed *routing.Router) {
 	}).Name("forms.definition")
 	// No caching middleware: a submission is never cached. The submit
 	// ignores any session cookie: it acts as the token or a guest only.
-	v1.Middleware(optionalToken{}, guestLimit{perMinute: h.PublicRateLimit}, tokenLimit{perMinute: h.TokenRateLimit}).
+	v1.Middleware(optionalToken{}, guestLimit{perMinute: h.PublicRateLimit}, tokenLimit{perMinute: h.TokenRateLimit}, beforeSubmitBody{h.Forms}).
 		Post("/forms/{form}/submissions", func(r *web.Request) *web.Response {
 			return h.Forms.Submit(r, principal(r), r.PathValue("form"))
-		}).Name("forms.submit").Limits(web.Limits{Body: h.Forms.MaxBody()})
+		}).Name("forms.submit").Limits(h.Forms.Limits())
 
 	authed.Get("/forms/{form}/submissions", h.listSubmissions).Name("submissions.list")
 	authed.Get("/submissions/{id}", h.showSubmission).Name("submissions.show")
 	authed.Patch("/submissions/{id}", h.updateSubmission).Name("submissions.update")
 	authed.Delete("/submissions/{id}", h.destroySubmission).Name("submissions.delete")
+	authed.Get("/submissions/{id}/files/{file}", h.downloadSubmissionFile).Name("submissions.files.download")
+}
+
+// beforeSubmitBody runs Forms.BeforeBody once the token is known and
+// before the body is read, so a visitor over the rate limits never has a
+// byte of a file written.
+type beforeSubmitBody struct{ forms Forms }
+
+func (m beforeSubmitBody) Handle(r *web.Request, next web.Next) *web.Response {
+	if res := m.forms.BeforeBody(r, principal(r)); res != nil {
+		return res
+	}
+	return next(r)
+}
+
+// downloadSubmissionFile answers GET /submissions/{id}/files/{file}.
+func (h Handlers) downloadSubmissionFile(r *web.Request) *web.Response {
+	res, err := h.Forms.DownloadFile(r, principal(r), r.PathValue("id"), r.PathValue("file"))
+	if errors.Is(err, store.ErrSubmissionFileMissing) {
+		return web.Fail(&web.Error{Status: http.StatusNotFound, Message: "This file is not kept: the spam trap caught its submission, or a restore left it out.", Err: err})
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	return res
 }
 
 // listSubmissions answers GET /forms/{form}/submissions?status=&since=

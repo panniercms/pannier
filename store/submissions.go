@@ -140,7 +140,7 @@ const (
 var SubmissionEvents = []string{
 	AuditSubmissionListed, AuditSubmissionViewed, AuditSubmissionExported,
 	AuditSubmissionUpdated, AuditSubmissionDeleted, AuditSubmissionErased, AuditSubmissionPruned,
-	AuditSubmissionMailResent,
+	AuditSubmissionMailResent, AuditSubmissionFileDownloaded,
 }
 
 // Submission is one form's submission.
@@ -163,6 +163,9 @@ type Submission struct {
 	CreatedAt   time.Time  `json:"_created_at"`
 	UpdatedAt   time.Time  `json:"_updated_at"`
 	UpdatedBy   string     `json:"_updated_by,omitempty"`
+	// Files are the files sent with it, for its file fields (ADR 0034,
+	// phase 4); Data holds their IDs under each field's name.
+	Files []SubmissionFile `json:"files,omitempty"`
 }
 
 // Record returns the submission as a hook's Event carries it.
@@ -254,7 +257,21 @@ type SubmitInput struct {
 	// mail rows, to queue their jobs (which wait for the commit). An error
 	// rolls the submission back.
 	Written func(ctx context.Context, sub Submission, mail []string) error
+	// Files are the files sent, for the form's file fields (ADR 0034,
+	// phase 4): checked with the answers, written to the forms disk
+	// (WithSubmissionFiles) only once they pass, and not at all for a
+	// submission the honeypot caught.
+	Files []forms.Upload
+	// FileLimits are the site's limits on files (forms.Config).
+	FileLimits forms.FileLimits
+	// FileBytesPerDay is the most bytes of files the form stores in a day
+	// (forms.RateLimits.FileBytesPerFormDay); 0 or less has no limit.
+	FileBytesPerDay int64
 }
+
+// SpamHoneypot is the spam reason of a submission whose honeypot was
+// filled: a bot's, whose files are never written.
+const SpamHoneypot = "honeypot"
 
 // SubmitResult is a stored submission.
 type SubmitResult struct {
@@ -278,13 +295,51 @@ func (s *Store) Submit(ctx context.Context, p access.Principal, in SubmitInput) 
 	}
 	check := in.Check
 	check.Now = now
-	values, errs := d.Validate(in.Answers, check)
+	values, accepted, errs := d.ValidateWithFiles(in.Answers, in.Files, check, in.FileLimits)
 	if len(errs) > 0 {
 		return SubmitResult{}, &FormError{Status: 422, Message: errs.Summary(check.Messages, check.Chain), Errors: errs}
+	}
+	if len(accepted) > 0 && s.files == nil {
+		return SubmitResult{}, ErrNoSubmissionFiles
+	}
+	// The files that passed, each with its ID and path. A bot's, caught by
+	// the honeypot, keep their details but never reach the disk.
+	honeypot := in.Spam == SpamHoneypot
+	pending := make([]*pendingFile, 0, len(accepted))
+	ids := map[string][]string{}
+	var fileBytes int64
+	for _, a := range accepted {
+		f := &pendingFile{Accepted: a, id: uuid.Must(uuid.NewV7()).String()}
+		if !honeypot {
+			f.path = filePath(d.ID, f.id)
+			fileBytes += a.Size
+		}
+		pending = append(pending, f)
+		ids[a.Field] = append(ids[a.Field], f.id)
+	}
+	writeFiles := func(ctx context.Context) error {
+		for _, f := range pending {
+			if f.path == "" || f.written {
+				continue
+			}
+			if err := f.write(ctx, s.files.disk); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	compiled := d.Compile()
 	compiled.Name = access.Submissions
 	form := &FormRef{ID: d.ID, Slug: d.Slug, Version: d.Version}
+	event := Event{Op: version.Created, Collection: compiled, Principal: p, Values: maps.Clone(values), Form: form, Files: submittedFiles(pending)}
+	if len(pending) > 0 && !s.hasBefore(&event) {
+		// No hook looks at the files first, so they are written before the
+		// transaction, which then stays short, as for media.
+		if err := writeFiles(ctx); err != nil {
+			s.removeWritten(ctx, pending)
+			return SubmitResult{}, err
+		}
+	}
 	var result SubmitResult
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		if key := in.IdempotencyKey; key != "" {
@@ -296,7 +351,6 @@ func (s *Store) Submit(ctx context.Context, p access.Principal, in SubmitInput) 
 				return err
 			}
 		}
-		event := Event{Op: version.Created, Collection: compiled, Principal: p, Values: maps.Clone(values), Form: form}
 		spam := in.Spam
 		if err := s.before(ctx, &event); err != nil {
 			var mark *spamMark
@@ -320,6 +374,30 @@ func (s *Store) Submit(ctx context.Context, p access.Principal, in SubmitInput) 
 			}
 			values = changed
 		}
+		// A file field's answer is its files' IDs, in the order sent; a
+		// hook cannot change them.
+		for _, f := range d.Questions() {
+			if f.IsFile() {
+				delete(values, f.Name)
+				if list := ids[f.Name]; len(list) > 0 {
+					values[f.Name] = list
+				}
+			}
+		}
+		if fileBytes > 0 && in.FileBytesPerDay > 0 {
+			stored, err := fileBytesToday(ctx, d.ID, now)
+			if err != nil {
+				return err
+			}
+			if stored+fileBytes > in.FileBytesPerDay {
+				var errs forms.Errors
+				errs.Add(pending[0].Field, check.Messages.Text(check.Chain, forms.MsgFileBudget))
+				return &FormError{Status: 422, Message: errs.Summary(check.Messages, check.Chain), Errors: errs}
+			}
+		}
+		if err := writeFiles(ctx); err != nil {
+			return err
+		}
 		data, err := d.Encode(values)
 		if err != nil {
 			return err
@@ -341,6 +419,9 @@ func (s *Store) Submit(ctx context.Context, p access.Principal, in SubmitInput) 
 			"idempotency_key": nullable(clip(in.IdempotencyKey, 100)), "delete_after": sub.DeleteAfter,
 			"created_at": sub.CreatedAt, "updated_at": sub.UpdatedAt,
 		}); err != nil {
+			return err
+		}
+		if err := s.insertFiles(ctx, &sub, pending); err != nil {
 			return err
 		}
 		for _, email := range d.Emails(values) {
@@ -375,6 +456,7 @@ func (s *Store) Submit(ctx context.Context, p access.Principal, in SubmitInput) 
 		for _, h := range s.hooks {
 			if h.BeforeCommit != nil && h.matches(&event) {
 				ev := event
+				ev.Files = submittedFiles(pending)
 				if err := runHook(ctx, h, "BeforeCommit", func(ctx context.Context) error { return h.BeforeCommit(ctx, ev) }); err != nil {
 					return err
 				}
@@ -386,8 +468,16 @@ func (s *Store) Submit(ctx context.Context, p access.Principal, in SubmitInput) 
 			}
 		}
 		result = SubmitResult{Submission: sub}
-		return s.dispatchSubmission(ctx, event)
+		// AfterWrite hooks run once the temporary files may be gone.
+		after := event
+		after.Files = nil
+		return s.dispatchSubmission(ctx, after)
 	})
+	if err != nil || result.Repeat {
+		// Nothing names the files written: a refusal, a failure or a
+		// repeat of an earlier submission.
+		s.removeWritten(ctx, pending)
+	}
 	if err != nil && isUniqueViolation(err) && in.IdempotencyKey != "" {
 		// Two requests with one key at once: the other one won.
 		earlier, ferr := s.findSubmission(ctx, db.Table(SubmissionsTable).WhereEq("form_id", d.ID).WhereEq("idempotency_key", in.IdempotencyKey))
@@ -433,7 +523,7 @@ func revalidate(d *forms.Definition, before, after map[string]any, check forms.C
 			continue
 		}
 		f := d.Field(key)
-		if f == nil || f.Multiple() || f.Type == forms.TypeConsent || f.Type == forms.TypeCheckbox {
+		if f == nil || f.Multiple() || f.IsFile() || f.Type == forms.TypeConsent || f.Type == forms.TypeCheckbox {
 			continue
 		}
 		plain[key] = v
@@ -526,7 +616,11 @@ func (s *Store) findSubmission(ctx context.Context, q *db.Query) (Submission, er
 	if len(rows) == 0 {
 		return Submission{}, ErrNotFound
 	}
-	return rows[0].submission(), nil
+	subs := []Submission{rows[0].submission()}
+	if err := withFiles(ctx, subs); err != nil {
+		return Submission{}, err
+	}
+	return subs[0], nil
 }
 
 // AllowSubmissions returns nil when p may take action on the submissions
@@ -638,6 +732,9 @@ func (s *Store) Submissions(ctx context.Context, p access.Principal, q Submissio
 	for _, r := range rows {
 		page.Items = append(page.Items, r.submission())
 	}
+	if err := withFiles(ctx, page.Items); err != nil {
+		return SubmissionPage{}, err
+	}
 	return page, nil
 }
 
@@ -662,8 +759,15 @@ func (s *Store) EachSubmission(ctx context.Context, p access.Principal, q Submis
 		if err := t.Limit(batch).Offset(offset).GetInto(ctx, &rows); err != nil {
 			return n, err
 		}
+		subs := make([]Submission, 0, len(rows))
 		for _, r := range rows {
-			if err := fn(r.submission()); err != nil {
+			subs = append(subs, r.submission())
+		}
+		if err := withFiles(ctx, subs); err != nil {
+			return n, err
+		}
+		for _, sub := range subs {
+			if err := fn(sub); err != nil {
 				return n, err
 			}
 			n++
@@ -990,7 +1094,12 @@ func (s *Store) DeleteFormSubmissions(ctx context.Context, p access.Principal, f
 	value, _ := s.ValueIn(previous[forms.FieldTitle], "")
 	title, _ := value.(string)
 	ctx = context.WithValue(ctx, formTitleKey{}, formTitleNote{formID, title})
-	return s.deleteSubmissions(ctx, p, db.Table(SubmissionsTable).WhereEq("form_id", formID), formID, "form deleted")
+	n, err := s.deleteSubmissions(ctx, p, db.Table(SubmissionsTable).WhereEq("form_id", formID), formID, "form deleted")
+	if err != nil {
+		return n, err
+	}
+	// The form's directory goes too, with anything a crash left in it.
+	return n, s.removeFormFiles(ctx, formID)
 }
 
 type formTitleKey struct{}
@@ -1017,15 +1126,16 @@ func (s *Store) deleteSubmissions(ctx context.Context, p access.Principal, q *db
 	for _, r := range rows {
 		ids = append(ids, r.ID)
 	}
-	if err := removeSubmissions(ctx, ids); err != nil {
+	files, err := s.removeSubmissions(ctx, ids)
+	if err != nil {
 		return 0, err
 	}
 	if err := s.dispatchDeleted(ctx, p, rows, reason); err != nil {
 		return 0, err
 	}
-	_, err := audit.Record(ctx, audit.Event{
+	_, err = audit.Record(ctx, audit.Event{
 		Event: AuditSubmissionDeleted, Subject: access.SubmissionsOf(formID), SubjectID: formID,
-		Data: map[string]any{"form": formID, "title": s.formTitle(ctx, formID), "count": len(ids), "ids": ids, "reason": reason},
+		Data: map[string]any{"form": formID, "title": s.formTitle(ctx, formID), "count": len(ids), "ids": ids, "reason": reason, "files": files},
 	}.Actor(p))
 	return len(ids), err
 }
@@ -1103,19 +1213,29 @@ func WithSubmissionsErased(erased func(ctx context.Context, ids []string) error)
 	return func(s *Store) { s.erased = erased }
 }
 
-// removeSubmissions deletes rows and their side tables, in batches.
-func removeSubmissions(ctx context.Context, ids []string) error {
+// removeSubmissions deletes rows and their side tables, in batches, and
+// their files once the transaction commits (ADR 0034, phase 4). Every
+// deletion goes through it: by hand, with the form, retention and spam,
+// erasure, and deletions re-applied after a restore. It returns how many
+// files the submissions had.
+func (s *Store) removeSubmissions(ctx context.Context, ids []string) (int, error) {
+	files := 0
 	for chunk := range slices.Chunk(ids, 500) {
+		n, err := s.removeFiles(ctx, chunk)
+		if err != nil {
+			return files, err
+		}
+		files += n
 		for _, table := range []string{SubmissionEmailsTable, SubmissionMailTable} {
 			if _, err := db.Table(table).WhereIn("submission_id", chunk).Delete(ctx); err != nil {
-				return err
+				return files, err
 			}
 		}
 		if _, err := db.Table(SubmissionsTable).WhereIn("id", chunk).Delete(ctx); err != nil {
-			return err
+			return files, err
 		}
 	}
-	return nil
+	return files, nil
 }
 
 // RetainSubmissions sets when a form's submissions go after its retention
@@ -1171,7 +1291,8 @@ func (s *Store) PruneSubmissions(ctx context.Context, now time.Time) (PrunedSubm
 				if err != nil {
 					return err
 				}
-				if err := removeSubmissions(ctx, ids); err != nil {
+				files, err := s.removeSubmissions(ctx, ids)
+				if err != nil {
 					return err
 				}
 				if err := s.dispatchDeleted(ctx, actor, stubs, "retention"); err != nil {
@@ -1180,7 +1301,7 @@ func (s *Store) PruneSubmissions(ctx context.Context, now time.Time) (PrunedSubm
 				out[form] += len(ids)
 				if _, err := audit.Record(ctx, audit.Event{
 					Event: AuditSubmissionPruned, Subject: access.SubmissionsOf(form), SubjectID: form,
-					Data: map[string]any{"form": form, "title": s.formTitle(ctx, form), "count": len(ids), "ids": ids, "reason": "retention"},
+					Data: map[string]any{"form": form, "title": s.formTitle(ctx, form), "count": len(ids), "ids": ids, "reason": "retention", "files": files},
 				}.Actor(actor)); err != nil {
 					return err
 				}

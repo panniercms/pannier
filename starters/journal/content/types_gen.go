@@ -309,6 +309,7 @@ type FormFieldsItem struct {
 	FormCheckbox *FormCheckboxBlock `json:"-"`
 	FormDate     *FormDateBlock     `json:"-"`
 	FormConsent  *FormConsentBlock  `json:"-"`
+	FormFile     *FormFileBlock     `json:"-"`
 	FormMessage  *FormMessageBlock  `json:"-"`
 }
 
@@ -348,6 +349,9 @@ func (i *FormFieldsItem) UnmarshalJSON(data []byte) error {
 	case "form_consent":
 		i.FormConsent = new(FormConsentBlock)
 		return json.Unmarshal(data, i.FormConsent)
+	case "form_file":
+		i.FormFile = new(FormFileBlock)
+		return json.Unmarshal(data, i.FormFile)
 	case "form_message":
 		i.FormMessage = new(FormMessageBlock)
 		return json.Unmarshal(data, i.FormMessage)
@@ -375,6 +379,8 @@ func (i FormFieldsItem) MarshalJSON() ([]byte, error) {
 		return pannier.MarshalBlock(i.Key, "form_date", i.FormDate)
 	case i.FormConsent != nil:
 		return pannier.MarshalBlock(i.Key, "form_consent", i.FormConsent)
+	case i.FormFile != nil:
+		return pannier.MarshalBlock(i.Key, "form_file", i.FormFile)
 	case i.FormMessage != nil:
 		return pannier.MarshalBlock(i.Key, "form_message", i.FormMessage)
 	}
@@ -1044,6 +1050,31 @@ type FormConsentBlock struct {
 	// What the visitor agrees to, such as I agree to the privacy policy, with a
 	// link.
 	Text *richtext.Node `json:"text"`
+}
+
+// FormFileBlock holds the fields of a file block. A file to attach, such as a
+// CV. Files come from strangers: they are kept on a private disk and only
+// downloaded, never opened on the server.
+type FormFileBlock struct {
+	// The key the answer is stored under: lower-case letters, digits and
+	// underscores, starting with a letter. It cannot change once the form has
+	// submissions.
+	Name  string `json:"name"`
+	Label string `json:"label"`
+	// Shown under the field.
+	Help     string `json:"help"`
+	Required *bool  `json:"required"`
+	// Replaces the usual message when the answer is missing or wrong.
+	ErrorMessage string `json:"error_message"`
+	// For answers such as a health question or an ID number: masked in the
+	// table, left out of exports unless chosen, never in emails.
+	Sensitive *bool `json:"sensitive"`
+	// The kinds of file visitors may send, judged from each file's content.
+	Accept []string `json:"accept"`
+	// Up to the site's limit, 20 MB unless set; 5 MB (5242880) when empty.
+	MaxSize *int64 `json:"max_size"`
+	// From 1 to 5; 1 when empty.
+	MaxFiles *int64 `json:"max_files"`
 }
 
 // FormMessageBlock holds the fields of a text between questions block. A

@@ -358,6 +358,13 @@ const pl: Catalogue = {
         'Formularz nie ma pola e-mail, na które można wysłać potwierdzenie. Najpierw je dodaj.',
     'server.forms.consentDefault':
         'Pole zgody nigdy nie jest zaznaczone na starcie: odwiedzający muszą zaznaczyć je sami.',
+    'server.forms.tooManyFileFields': 'Formularz może mieć najwyżej {count} pól plików.',
+    'server.forms.accept': 'Wybierz co najmniej jeden typ pliku.',
+    'server.forms.maxSize': 'Wybierz rozmiar od 1 do {bytes} bajtów ({max}).',
+    'server.forms.maxFiles': 'Wybierz od 1 do {max} plików.',
+    'server.forms.fileDefault': 'Pole pliku nie może mieć wartości domyślnej: odwiedzający wybierają własne pliki.',
+    'server.forms.fileMissing':
+        'Ten plik nie jest przechowywany: pułapka na spam przechwyciła jego zgłoszenie albo przywracanie kopii go pominęło.',
     'server.forms.decimals': 'Wybierz od 0 do {max} cyfr.',
     'server.forms.deleteSubmissions': 'Usunięcie formularza razem ze zgłoszeniami wymaga uprawnienia do ich usuwania.',
     'server.forms.flash.deleted': {
@@ -5701,6 +5708,7 @@ const pl: Catalogue = {
         other: '{count} zgłoszenia formularza <b>{title}</b> zostało usunięte po upływie okresu przechowywania',
     },
     'activity.e.submission.mail_resent': '{actor} ponownie wysłał(a) e-mail zgłoszenia formularza <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} pobrał(a) plik zgłoszenia formularza <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Stare wiersze dziennika poczty zostały usunięte',
     'activity.e.mail.log_deleted': {
         one: '{actor} usunął(-ęła) {count} wiersz dziennika poczty',

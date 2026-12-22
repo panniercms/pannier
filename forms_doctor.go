@@ -2,13 +2,17 @@ package pannier
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 
 	"go.laravel.com/config"
 
+	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/doctor"
+	internalforms "github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/internal/mailsettings"
+	"github.com/panniercms/pannier/store"
 )
 
 // checkFormsDoctor is pannier:doctor's look at the forms (ADR 0034): the
@@ -24,6 +28,7 @@ func (g *Pannier) checkFormsDoctor(e *doctor.Env) []doctor.Result {
 	}
 	var results []doctor.Result
 	results = append(results, captchaDoctor(g))
+	results = append(results, formsDiskDoctor(e.Config, g.formsCfg.Disk))
 	production := e.Config.App.Env == config.Production
 	if production {
 		switch strings.ToLower(e.Config.Cache.Store) {
@@ -63,12 +68,54 @@ func (g *Pannier) checkFormsDoctor(e *doctor.Env) []doctor.Result {
 	}
 	// A form that emails whoever sends it is a way to mail a stranger's
 	// address; a captcha keeps bots from using it (ADR 0034, section 5).
+	if taking, err := g.formsTakingFiles(ctx); err == nil && len(taking) > 0 {
+		results = append(results, doctor.Warn("forms files", "these forms take files from visitors: "+strings.Join(taking, ", ")+"; Pannier does not scan them for malware",
+			"scan them with a BeforeWrite hook on @submissions, such as ClamAV (see docs/forms.md), and open them only with up-to-date software"))
+	}
 	confirming, asking, err := g.formsSendingConfirmations(ctx)
 	if err != nil {
 		return results
 	}
 	results = append(results, confirmationsDoctor(g.captcha != nil, confirming, asking)...)
 	return results
+}
+
+// formsDiskDoctor names the disk that keeps the files visitors send, and
+// whether it is on this server or a bucket. Pannier cannot see a bucket's
+// policy, so an S3 disk gets a warning.
+func formsDiskDoctor(cfg *config.Config, name string) doctor.Result {
+	switch d := cfg.Filesystems.Disks[name].(type) {
+	case config.LocalDisk:
+		return doctor.OK("forms disk", "files sent with forms are kept on the %q disk, in %s on this server, served by no public address", name, d.Root)
+	case config.S3Disk:
+		return doctor.Warn("forms disk", fmt.Sprintf("files sent with forms are kept on the %q disk, the S3 bucket %s; Pannier cannot see whether the bucket is private", name, d.Bucket),
+			"make sure the bucket blocks public access")
+	case config.CloudDisk:
+		return doctor.OK("forms disk", "files sent with forms are kept on the %q disk, the private Laravel Cloud bucket %s", name, d.Bucket)
+	case config.ReadThroughDisk:
+		return doctor.OK("forms disk", "files sent with forms are kept on the %q disk, which reads through %s to %s", name, d.Primary, d.Fallback)
+	}
+	return doctor.Warn("forms disk", fmt.Sprintf("Forms.Disk names %q, which is not configured", name), "add the disk to config.Filesystems.Disks, or leave Forms.Disk empty for local")
+}
+
+// formsTakingFiles lists the published forms that have a file field, by
+// slug, for pannier:doctor.
+func (g *Pannier) formsTakingFiles(ctx context.Context) ([]string, error) {
+	page, err := g.store.List(ctx, access.SystemPrincipal("Doctor"), internalforms.Name, store.ListOptions{Limit: 100})
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, r := range page.Items {
+		for _, item := range internalforms.Items(r[internalforms.FieldFields]) {
+			if internalforms.TypeOf(item) == internalforms.TypeFile {
+				out = append(out, fmt.Sprint(r[internalforms.FieldSlug]))
+				break
+			}
+		}
+	}
+	slices.Sort(out)
+	return out, nil
 }
 
 // confirmationsDoctor judges the forms that email a confirmation

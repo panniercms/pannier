@@ -356,6 +356,14 @@ const it: Catalogue = {
         'Il modulo non ha un campo email a cui inviare la conferma. Aggiungine prima uno.',
     'server.forms.consentDefault':
         'Una casella di consenso non è mai spuntata in partenza: i visitatori devono spuntarla da sé.',
+    'server.forms.tooManyFileFields': 'Un modulo può avere al massimo {count} campi file.',
+    'server.forms.accept': 'Scegli almeno un tipo di file.',
+    'server.forms.maxSize': 'Scegli una dimensione da 1 a {bytes} byte ({max}).',
+    'server.forms.maxFiles': 'Scegli da 1 a {max} file.',
+    'server.forms.fileDefault':
+        'Un campo file non può avere un valore predefinito: i visitatori scelgono i propri file.',
+    'server.forms.fileMissing':
+        'Questo file non è conservato: la trappola antispam ha intercettato il suo invio, oppure un ripristino lo ha escluso.',
     'server.forms.decimals': 'Scegli da 0 a {max} cifre.',
     'server.forms.deleteSubmissions': 'Per eliminare il modulo con i suoi invii serve il permesso di eliminarli.',
     'server.forms.flash.deleted': {
@@ -5472,6 +5480,7 @@ const it: Catalogue = {
         other: '{count} invii di <b>{title}</b> sono stati eliminati alla fine del periodo di conservazione',
     },
     'activity.e.submission.mail_resent': '{actor} ha inviato di nuovo un’email di un invio di <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} ha scaricato un file di un invio di <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Sono state eliminate righe vecchie del registro delle email',
     'activity.e.mail.log_deleted': {
         one: '{actor} ha eliminato {count} riga del registro delle email',

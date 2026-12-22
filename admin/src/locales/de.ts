@@ -358,6 +358,13 @@ const de: Catalogue = {
         'Das Formular hat kein E-Mail-Feld, an das die Bestätigung gesendet werden kann. Füge zuerst eines hinzu.',
     'server.forms.consentDefault':
         'Ein Zustimmungsfeld ist anfangs nie angekreuzt: Besucher müssen es selbst ankreuzen.',
+    'server.forms.tooManyFileFields': 'Ein Formular darf höchstens {count} Dateifelder haben.',
+    'server.forms.accept': 'Wähle mindestens einen Dateityp.',
+    'server.forms.maxSize': 'Wähle eine Größe von 1 bis {bytes} Byte ({max}).',
+    'server.forms.maxFiles': 'Wähle 1 bis {max} Dateien.',
+    'server.forms.fileDefault': 'Ein Dateifeld kann keinen Standardwert haben: Besucher wählen ihre Dateien selbst.',
+    'server.forms.fileMissing':
+        'Diese Datei wird nicht aufbewahrt: Die Spam-Falle hat ihre Einsendung abgefangen, oder eine Wiederherstellung hat sie ausgelassen.',
     'server.forms.decimals': 'Wähle 0 bis {max} Nachkommastellen.',
     'server.forms.deleteSubmissions':
         'Um das Formular mit seinen Einsendungen zu löschen, brauchst du die Berechtigung, diese zu löschen.',
@@ -5289,6 +5296,8 @@ const de: Catalogue = {
     },
     'activity.e.submission.mail_resent':
         '{actor} hat eine E-Mail zu einer Einsendung von <b>{title}</b> erneut gesendet',
+    'activity.e.submission.file_downloaded':
+        '{actor} hat eine Datei einer Einsendung von <b>{title}</b> heruntergeladen',
     'activity.e.mail.log_pruned': 'Alte Zeilen des E-Mail-Protokolls wurden gelöscht',
     'activity.e.mail.log_deleted': {
         one: '{actor} hat {count} Zeile des E-Mail-Protokolls gelöscht',

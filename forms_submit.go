@@ -211,17 +211,13 @@ func (g *Pannier) submit(r *web.Request, s submission) (submitted, error) {
 	if err != nil {
 		return submitted{}, err
 	}
-	// Rate limits first, before any work on the answers. A token that may
-	// create submissions (imports, tests) is not limited by them, and
-	// passes no captcha.
+	// Rate limits first, before any work on the answers: counted by the
+	// route's middleware before the body was read (beforeSubmitBody), or
+	// here when it did not run. A token that may create submissions
+	// (imports, tests) is not limited by them, and passes no captcha.
 	trusted := s.p.Kind != access.Guest && g.store.AllowSubmissions(r, s.p, access.Create, d.ID) == nil
-	if !trusted {
-		if err := g.limitSubmission(r, d.ID, r.IP()); err != nil {
-			var tooMany *rate.TooManyAttemptsError
-			if errors.As(err, &tooMany) {
-				minutes := max(1, int(math.Ceil(tooMany.RetryAfter.Minutes())))
-				return submitted{}, &tooManyError{wait: tooMany, message: messages.Text(chain, internalforms.MsgTooMany, "count", minutes)}
-			}
+	if m := memoOf(r.Context()); !trusted && (m == nil || !m.limited) {
+		if err := g.countSubmission(r, d.ID, messages, chain); err != nil {
 			return submitted{}, err
 		}
 	}
@@ -231,7 +227,8 @@ func (g *Pannier) submit(r *web.Request, s submission) (submitted, error) {
 	answers := map[string]any{}
 	spam := ""
 	page, key := "", r.Header.Get("Idempotency-Key")
-	for k, v := range s.input {
+	input, files := uploadsOf(s.input)
+	for k, v := range input {
 		switch {
 		case k == "_locale", k == "_token", k == "_form", k == "_method":
 		case k == "_idempotency":
@@ -244,7 +241,7 @@ func (g *Pannier) submit(r *web.Request, s submission) (submitted, error) {
 			// Laravel Go's middleware turns an empty string into nil, so an
 			// empty honeypot from a browser arrives as nil.
 			if str, ok := v.(string); v != nil && (!ok || strings.TrimSpace(str) != "") {
-				spam = "honeypot"
+				spam = store.SpamHoneypot
 			}
 		case slices.Contains(captchaKeys, k), g.captcha != nil && k == g.captcha.Field():
 			// The captcha's token, checked below, never an answer.
@@ -279,11 +276,30 @@ func (g *Pannier) submit(r *web.Request, s submission) (submitted, error) {
 		Check:   check,
 		Confirm: g.allowConfirmation(d.ID),
 		Written: g.queueSubmissionMail,
+		// Files a key Pannier knows holds, such as the honeypot's, are no
+		// answer and are dropped with the request.
+		Files:           filesFor(files, d),
+		FileLimits:      internalforms.FileLimits{MaxFileSize: cfg.MaxFileSize, MaxUpload: cfg.MaxUpload},
+		FileBytesPerDay: max(cfg.RateLimits.FileBytesPerFormDay, 0),
 	})
 	if err != nil {
 		return submitted{}, err
 	}
 	return submitted{form: d, result: res}, nil
+}
+
+// filesFor keeps the files sent under a key that is not one Pannier
+// knows (_token, the honeypot, the captcha's): the form's file fields, or
+// keys the checks refuse.
+func filesFor(files []internalforms.Upload, d *forms.Definition) []internalforms.Upload {
+	out := files[:0:0]
+	for _, f := range files {
+		known := strings.HasPrefix(f.Field, "_") || (d.Honeypot != "" && f.Field == d.Honeypot)
+		if !known || d.Field(f.Field) != nil {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // tooManyError is the 429 of the forms' rate limits, in the visitor's
@@ -498,7 +514,15 @@ func (f formsAPI) Submit(r *web.Request, p access.Principal, key string) *web.Re
 	return f.g.submitAPI(r, p, key)
 }
 
-func (f formsAPI) MaxBody() int64 { return f.g.formsCfg.MaxBody }
+func (f formsAPI) Limits() web.Limits { return f.g.submitRouteLimits() }
+
+func (f formsAPI) BeforeBody(r *web.Request, p access.Principal) *web.Response {
+	return f.g.beforeSubmitBody(r, p, false)
+}
+
+func (f formsAPI) DownloadFile(r *web.Request, p access.Principal, submissionID, fileID string) (*web.Response, error) {
+	return f.g.downloadSubmissionFile(r, p, submissionID, fileID)
+}
 
 // FormID returns the ID of the form key (ID or slug), published or not, for
 // the submissions API.

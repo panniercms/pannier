@@ -52,4 +52,16 @@ var messagesRO = map[string]string{
 	MsgCaptchaUnavailable:         "Verificarea antirobot nu s-a încărcat. Reîncărcați pagina. Dacă verificarea tot nu apare, încercați mai târziu.",
 	MsgCaptchaScript:              "Verificarea antirobot necesită JavaScript.",
 	MsgCaptchaInvisible:           "Verificarea antirobot are loc la trimiterea formularului.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Alegeți un fișier.",
+	MsgFileType:             "Alegeți un fișier de unul dintre aceste tipuri: {types}.",
+	MsgFileName:             "Numele fișierului se termină în .{ext}, dar este un fișier {type}. Redenumiți-l și alegeți-l din nou.",
+	MsgFileRefused:          "Acest fișier nu poate fi acceptat. Salvați-l din nou din programul care l-a creat sau alegeți alt fișier.",
+	MsgFileSize:             "Alegeți un fișier de cel mult {size}.",
+	MsgFileCount + ".one":   "Alegeți cel mult {count} fișier.",
+	MsgFileCount + ".few":   "Alegeți cel mult {count} fișiere.",
+	MsgFileCount + ".other": "Alegeți cel mult {count} de fișiere.",
+	MsgFilesTotal:           "Fișierele sunt prea mari: cel mult {size} în total.",
+	MsgFileBudget:           "Acest formular nu primește fișiere acum. Încercați din nou mai târziu.",
+	MsgFileAgain:            "Alegeți din nou fișierul.",
 }

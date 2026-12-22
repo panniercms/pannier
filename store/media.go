@@ -28,6 +28,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/brand"
+	"github.com/panniercms/pannier/internal/forms"
 	pannierschema "github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/version"
 )
@@ -472,7 +473,7 @@ func (s *Store) UploadMedia(ctx context.Context, p access.Principal, f MediaFile
 		folderPath, pathProblem = readFolderPath(raw)
 	}
 	values, errs := mediaValues(input, false)
-	values["filename"] = cleanFilename(f.Name, f.Extension)
+	values["filename"] = forms.CleanFilename(f.Name, f.Extension)
 	if pathProblem != nil {
 		errs.Add("folder_path", *pathProblem)
 	} else if _, ok := values["folder"]; ok && folderPath != nil {
@@ -977,29 +978,6 @@ func focalPoint(raw any) (*FocalPoint, bool) {
 		xy[i] = math.Round(f*10000) / 10000
 	}
 	return &FocalPoint{X: xy[0], Y: xy[1]}, true
-}
-
-// cleanFilename makes the name a browser sent safe to show and to offer as
-// a download name. It is never used as a path.
-func cleanFilename(name, ext string) string {
-	name = path.Base(strings.ReplaceAll(name, `\`, "/"))
-	name = strings.Map(func(r rune) rune {
-		if isControl(r) {
-			return -1
-		}
-		return r
-	}, strings.TrimSpace(name))
-	if name == "" || name == "." || name == "/" {
-		name = "file"
-		if ext != "" {
-			name += "." + ext
-		}
-	}
-	for utf8.RuneCountInString(name) > 255 {
-		_, size := utf8.DecodeRuneInString(name)
-		name = name[size:]
-	}
-	return name
 }
 
 func isControl(r rune) bool { return r < 0x20 || r == 0x7f }

@@ -357,6 +357,14 @@ const ro: Catalogue = {
         'Formularul nu are niciun câmp de e-mail la care să se trimită confirmarea. Adăugați mai întâi unul.',
     'server.forms.consentDefault':
         'O casetă de consimțământ nu este niciodată bifată de la început: vizitatorii trebuie să o bifeze singuri.',
+    'server.forms.tooManyFileFields': 'Un formular poate avea cel mult {count} câmpuri de fișier.',
+    'server.forms.accept': 'Alegeți cel puțin un tip de fișier.',
+    'server.forms.maxSize': 'Alegeți o dimensiune între 1 și {bytes} de octeți ({max}).',
+    'server.forms.maxFiles': 'Alegeți între 1 și {max} fișiere.',
+    'server.forms.fileDefault':
+        'Un câmp de fișier nu poate avea o valoare implicită: vizitatorii își aleg singuri fișierele.',
+    'server.forms.fileMissing':
+        'Acest fișier nu este păstrat: capcana de spam i-a prins trimiterea sau o restaurare l-a omis.',
     'server.forms.decimals': 'Alegeți între 0 și {max} cifre.',
     'server.forms.deleteSubmissions':
         'Ștergerea formularului împreună cu trimiterile necesită permisiunea de a le șterge.',
@@ -5469,6 +5477,8 @@ const ro: Catalogue = {
         other: '{count} de trimiteri ale formularului <b>{title}</b> au fost șterse la sfârșitul perioadei de păstrare',
     },
     'activity.e.submission.mail_resent': '{actor} a retrimis un e-mail al unei trimiteri a formularului <b>{title}</b>',
+    'activity.e.submission.file_downloaded':
+        '{actor} a descărcat un fișier al unei trimiteri a formularului <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Rânduri vechi din jurnalul de e-mail au fost șterse',
     'activity.e.mail.log_deleted': {
         one: '{actor} a șters {count} rând din jurnalul de e-mail',

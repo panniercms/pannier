@@ -6,7 +6,7 @@ import "strings"
 // no type per form; these are the shapes that do not change.
 
 // writeForms writes FormDefinition, the FormField union by type,
-// SubmissionResult and SubmissionErrors.
+// SubmissionResult, SubmissionFile and SubmissionErrors.
 func writeForms(b *strings.Builder) {
 	b.WriteString(`
 /** Rich text in a form's definition: the document, and the same as HTML. */
@@ -39,6 +39,17 @@ export type FormField =
     | (FormFieldBase & { type: 'checkbox'; default?: boolean })
     | (FormFieldBase & { type: 'date'; min?: string; max?: string; not_in_past?: boolean })
     | (FormFieldBase & { type: 'consent'; text?: FormRichText })
+    | (FormFieldBase & {
+          type: 'file';
+          /** The kinds of file it takes, judged from each file's bytes. */
+          accept: ('pdf' | 'png' | 'jpeg' | 'webp' | 'text' | 'docx' | 'odt')[];
+          /** The same as an HTML accept attribute: MIME types and extensions. */
+          accept_types: string;
+          /** The largest file, in bytes. */
+          max_size: number;
+          /** How many files, from 1 to 5. Send them as multipart/form-data under the field's name. */
+          max_files: number;
+      })
     | { type: 'message'; text?: FormRichText };
 
 /** A published form, as a front end renders it. */
@@ -68,6 +79,20 @@ export interface SubmissionResult {
     _form_version: number;
     _created_at: string;
     confirmation: { type: 'message'; message?: unknown; html?: string } | { type: 'redirect'; url: string };
+}
+
+/** A file a visitor sent with a submission: download it with GET /api/v1/submissions/{id}/files/{file}. */
+export interface SubmissionFile {
+    id: string;
+    /** The file field it was sent under. */
+    field: string;
+    /** The name the visitor's browser gave, cleaned. */
+    name: string;
+    /** The MIME type judged from its bytes. */
+    type: string;
+    size: number;
+    sha256: string;
+    created_at: string;
 }
 
 /** A refused submission: a 422, 409 or 429, in the visitor's language. */

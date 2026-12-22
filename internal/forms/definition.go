@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"html/template"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -115,6 +116,15 @@ type Field struct {
 	// Text is a consent's or a message's rich text, as the document and as
 	// HTML.
 	Text *RichText `json:"text,omitempty"`
+
+	// Accept names the kinds of file a file field takes (FileTypes), and
+	// AcceptTypes is the same as an HTML accept attribute: MIME types and
+	// extensions. MaxSize is its largest file in bytes, and MaxFiles how
+	// many files it takes.
+	Accept      []string `json:"accept,omitempty"`
+	AcceptTypes string   `json:"accept_types,omitempty"`
+	MaxSize     int64    `json:"max_size,omitempty"`
+	MaxFiles    int      `json:"max_files,omitempty"`
 }
 
 // Option is one choice of a select field: the value stored, and its label.
@@ -154,6 +164,33 @@ func (f Field) Asks() bool { return f.Type != TypeMessage }
 // Multiple reports whether the field's answer is a list of values: a
 // select shown as checkboxes.
 func (f Field) Multiple() bool { return f.Type == TypeSelect && f.Display == DisplayCheckboxes }
+
+// IsFile reports whether the field takes files.
+func (f Field) IsFile() bool { return f.Type == TypeFile }
+
+// HasFiles reports whether the form has a file field.
+func (d *Definition) HasFiles() bool {
+	for _, f := range d.Fields {
+		if f.IsFile() {
+			return true
+		}
+	}
+	return false
+}
+
+// UploadLimit is what the form's file fields may send at most together:
+// each field's largest file times its count, capped at maxFile a file and
+// maxUpload in all, and how many files. Both are 0 without a file field.
+func (d *Definition) UploadLimit(maxFile, maxUpload int64) (bytes int64, files int) {
+	for _, f := range d.Fields {
+		if !f.IsFile() {
+			continue
+		}
+		bytes += min(f.MaxSize, maxFile) * int64(f.MaxFiles)
+		files += f.MaxFiles
+	}
+	return min(bytes, maxUpload), files
+}
 
 // Field returns the question named name, or nil.
 func (d *Definition) Field(name string) *Field {
@@ -353,11 +390,48 @@ func parseField(item map[string]any) Field {
 		f.NotInPast = boolOr(item[SubNotInPast], false)
 	case TypeConsent, TypeMessage:
 		f.Text = richText(item[SubText])
+	case TypeFile:
+		f.Accept = acceptOf(item[SubAccept])
+		if len(f.Accept) == 0 {
+			f.Accept = slices.Clone(FileTypes)
+		}
+		f.AcceptTypes = AcceptAttribute(f.Accept)
+		f.MaxSize = DefaultFileSize
+		if n, ok := toInt(item[SubMaxSize]); ok && n > 0 {
+			f.MaxSize = int64(n)
+		}
+		f.MaxFiles = 1
+		if n, ok := toInt(item[SubMaxFiles]); ok && n > 0 {
+			f.MaxFiles = min(n, MaxFilesPerField)
+		}
 	}
 	if f.Type == TypeMessage {
 		f.Name, f.Label, f.Help, f.Required, f.ErrorMessage, f.Placeholder, f.Sensitive = "", "", "", false, "", "", false
 	}
 	return f
+}
+
+// acceptOf reads a file field's accept: the allow-list's names it holds,
+// in the allow-list's order.
+func acceptOf(v any) []string {
+	var names []string
+	switch list := v.(type) {
+	case []string:
+		names = list
+	case []any:
+		for _, it := range list {
+			if s, ok := it.(string); ok {
+				names = append(names, s)
+			}
+		}
+	}
+	var out []string
+	for _, name := range FileTypes {
+		if slices.Contains(names, name) {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 // HoneypotName derives the name of a form's honeypot input from its ID, so

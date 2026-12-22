@@ -371,6 +371,14 @@ const fr: Catalogue = {
         'Le formulaire n’a pas de champ e-mail auquel envoyer la confirmation. Ajoutez-en un d’abord.',
     'server.forms.consentDefault':
         'Une case de consentement n’est jamais cochée au départ : les visiteurs doivent la cocher eux-mêmes.',
+    'server.forms.tooManyFileFields': 'Un formulaire peut avoir au plus {count} champs de fichier.',
+    'server.forms.accept': 'Choisissez au moins un type de fichier.',
+    'server.forms.maxSize': 'Choisissez une taille de 1 à {bytes} octets ({max}).',
+    'server.forms.maxFiles': 'Choisissez de 1 à {max} fichiers.',
+    'server.forms.fileDefault':
+        'Un champ de fichier ne peut pas avoir de valeur par défaut : les visiteurs choisissent leurs propres fichiers.',
+    'server.forms.fileMissing':
+        'Ce fichier n’est pas conservé : le piège à spam a intercepté sa soumission, ou une restauration l’a laissé de côté.',
     'server.forms.decimals': 'Choisissez de 0 à {max} décimales.',
     'server.forms.deleteSubmissions':
         'Supprimer le formulaire avec ses soumissions nécessite l’autorisation de les supprimer.',
@@ -5556,6 +5564,7 @@ const fr: Catalogue = {
         other: '{count} soumissions de <b>{title}</b> ont été supprimées à la fin de leur durée de conservation',
     },
     'activity.e.submission.mail_resent': '{actor} a renvoyé un e-mail d’une soumission de <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} a téléchargé un fichier d’une soumission de <b>{title}</b>',
     'activity.e.mail.log_pruned': 'D’anciennes lignes du journal des e-mails ont été supprimées',
     'activity.e.mail.log_deleted': {
         one: '{actor} a supprimé {count} ligne du journal des e-mails',

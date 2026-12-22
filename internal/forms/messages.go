@@ -57,6 +57,16 @@ const (
 	MsgCaptchaUnavailable = "captchaUnavailable"
 	MsgCaptchaScript      = "captchaScript"
 	MsgCaptchaInvisible   = "captchaInvisible"
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired = "fileRequired"
+	MsgFileType     = "fileType" // {types}
+	MsgFileName     = "fileName" // {ext} {type}
+	MsgFileRefused  = "fileRefused"
+	MsgFileSize     = "fileSize"   // {size}
+	MsgFileCount    = "fileCount"  // plural, {count}
+	MsgFilesTotal   = "filesTotal" // {size}
+	MsgFileBudget   = "fileBudget"
+	MsgFileAgain    = "fileAgain"
 )
 
 // Messages holds visitor messages by locale code and key.

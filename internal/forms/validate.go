@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"strconv"
@@ -24,7 +25,7 @@ import (
 func (d *Definition) Compile() *schema.Collection {
 	c := &schema.Collection{Name: "form_submission", Label: "Submissions", Singular: "Submission"}
 	for _, f := range d.Fields {
-		if !f.Asks() || f.Multiple() {
+		if !f.Asks() || f.Multiple() || f.IsFile() {
 			continue
 		}
 		var options []schema.Option
@@ -162,7 +163,7 @@ func (d *Definition) Validate(input map[string]any, check Check) (map[string]any
 	for _, f := range d.Questions() {
 		raw, present := input[f.Name]
 		switch {
-		case f.Multiple():
+		case f.Multiple(), f.IsFile():
 			continue
 		case f.Type == TypeCheckbox || f.Type == TypeConsent:
 			if !present || raw == nil || raw == "" {
@@ -189,7 +190,7 @@ func (d *Definition) Validate(input map[string]any, check Check) (map[string]any
 	}
 	out := map[string]any{}
 	for _, f := range d.Questions() {
-		if failed[f.Name] {
+		if failed[f.Name] || f.IsFile() {
 			continue
 		}
 		if f.Multiple() {
@@ -425,4 +426,152 @@ func (d *Definition) Emails(values map[string]any) []string {
 		}
 	}
 	return out
+}
+
+// Upload is a file a visitor sent, as the submit hands it on: the field it
+// was sent under, the name the browser gave, its size, and how to open the
+// temporary file that holds it.
+type Upload struct {
+	Field string
+	Name  string
+	Size  int64
+	Open  func() (UploadFile, error)
+}
+
+// UploadFile is an upload's temporary file, opened: *os.File is one.
+type UploadFile interface {
+	io.ReaderAt
+	io.ReadSeekCloser
+}
+
+// Accepted is an upload that passed the checks, with what CheckFile found.
+type Accepted struct {
+	Upload
+	CheckedFile
+}
+
+// FileLimits are the site's limits on files: the largest file any field
+// takes, and the most bytes of files in one submission.
+type FileLimits struct {
+	MaxFileSize int64
+	MaxUpload   int64
+}
+
+// ValidateWithFiles checks a submission's answers (as Validate does) and
+// its files, and returns the values to store and the files accepted, in
+// the order sent. Per file field: a value that is not a file (as a JSON
+// body sends) or no file for a required field is "Choose a file."; then
+// how many files, each one's size against the field's largest (and
+// limits.MaxFileSize), all of them together against limits.MaxUpload, and
+// CheckFile on each. A file sent under a field that takes none is an
+// error on that key. A field's own error message replaces only its
+// "Choose a file.", so a refused file still says why.
+func (d *Definition) ValidateWithFiles(input map[string]any, files []Upload, check Check, limits FileLimits) (map[string]any, []Accepted, Errors) {
+	msg := func(key string, params ...any) string { return check.Messages.Text(check.Chain, key, params...) }
+	values, errs := d.Validate(input, check)
+	if limits.MaxFileSize <= 0 {
+		limits.MaxFileSize = DefaultMaxFileSize
+	}
+	if limits.MaxUpload <= 0 {
+		limits.MaxUpload = DefaultMaxUpload
+	}
+	byField := map[string][]int{}
+	var total int64
+	for i, u := range files {
+		total += u.Size
+		f := d.Field(u.Field)
+		switch {
+		case f == nil:
+			if !slices.ContainsFunc(errs, func(p Problem) bool { return p.Field == u.Field }) {
+				errs.Add(u.Field, msg(MsgUnknown, "field", u.Field))
+			}
+		case !f.IsFile():
+			if !slices.ContainsFunc(errs, func(p Problem) bool { return p.Field == u.Field }) {
+				errs.Add(u.Field, msg(MsgInvalid))
+			}
+		default:
+			byField[f.Name] = append(byField[f.Name], i)
+		}
+	}
+	checked := map[int]CheckedFile{}
+	totalShown := false
+	for _, f := range d.Questions() {
+		if !f.IsFile() {
+			continue
+		}
+		required := func() { errs.Add(f.Name, cmpOr(f.ErrorMessage, msg(MsgFileRequired))) }
+		sent := byField[f.Name]
+		if raw, present := input[f.Name]; present && !emptyValue(raw) {
+			required()
+			continue
+		}
+		if len(sent) == 0 {
+			if f.Required {
+				required()
+			}
+			continue
+		}
+		if len(sent) > f.MaxFiles {
+			errs.Add(f.Name, msg(MsgFileCount, "count", f.MaxFiles))
+			continue
+		}
+		largest := min(f.MaxSize, limits.MaxFileSize)
+		if slices.ContainsFunc(sent, func(i int) bool { return files[i].Size > largest }) {
+			errs.Add(f.Name, msg(MsgFileSize, "size", FormatSize(largest)))
+			continue
+		}
+		if total > limits.MaxUpload {
+			if !totalShown {
+				errs.Add(f.Name, msg(MsgFilesTotal, "size", FormatSize(limits.MaxUpload)))
+				totalShown = true
+			}
+			continue
+		}
+		for _, i := range sent {
+			file, refusal := checkUpload(files[i], f.Accept)
+			if refusal != nil {
+				errs.Add(f.Name, refusal.Text(check.Messages, check.Chain))
+				break
+			}
+			checked[i] = file
+		}
+	}
+	slices.SortStableFunc(errs, func(a, b Problem) int { return d.position(a.Field) - d.position(b.Field) })
+	if len(errs) > 0 {
+		return values, nil, errs
+	}
+	accepted := make([]Accepted, 0, len(checked))
+	for i, u := range files {
+		if c, ok := checked[i]; ok {
+			accepted = append(accepted, Accepted{Upload: u, CheckedFile: c})
+		}
+	}
+	return values, accepted, nil
+}
+
+// checkUpload opens an upload and runs CheckFile on it.
+func checkUpload(u Upload, accept []string) (CheckedFile, *Refusal) {
+	if u.Open == nil {
+		return CheckedFile{}, &Refusal{Key: MsgFileRefused}
+	}
+	file, err := u.Open()
+	if err != nil {
+		return CheckedFile{}, &Refusal{Key: MsgFileRefused}
+	}
+	defer func() { _ = file.Close() }() // Read only.
+	return CheckFile(file, u.Size, u.Name, accept)
+}
+
+// emptyValue reports whether a value sent under a file field is no answer:
+// nothing, an empty string or an empty list.
+func emptyValue(v any) bool {
+	switch t := v.(type) {
+	case nil:
+		return true
+	case string:
+		return strings.TrimSpace(t) == ""
+	case []any:
+		return len(t) == 0
+	}
+	return false
 }

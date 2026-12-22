@@ -53,4 +53,16 @@ var messagesPT = map[string]string{
 	MsgCaptchaUnavailable:         "Não foi possível carregar a verificação contra robôs. Atualize a página. Se a verificação continuar sem aparecer, tente mais tarde.",
 	MsgCaptchaScript:              "A verificação contra robôs requer JavaScript.",
 	MsgCaptchaInvisible:           "A verificação contra robôs é feita ao enviar o formulário.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Escolha um ficheiro.",
+	MsgFileType:             "Escolha um ficheiro de um destes tipos: {types}.",
+	MsgFileName:             "O nome do ficheiro termina em .{ext}, mas é um ficheiro {type}. Mude-lhe o nome e escolha-o novamente.",
+	MsgFileRefused:          "Este ficheiro não pode ser aceite. Guarde-o novamente a partir do programa que o criou ou escolha outro ficheiro.",
+	MsgFileSize:             "Escolha um ficheiro com no máximo {size}.",
+	MsgFileCount + ".one":   "Escolha no máximo {count} ficheiro.",
+	MsgFileCount + ".many":  "Escolha no máximo {count} de ficheiros.",
+	MsgFileCount + ".other": "Escolha no máximo {count} ficheiros.",
+	MsgFilesTotal:           "Os ficheiros são demasiado grandes: no máximo {size} no total.",
+	MsgFileBudget:           "Este formulário não está a aceitar ficheiros neste momento. Tente novamente mais tarde.",
+	MsgFileAgain:            "Escolha o ficheiro novamente.",
 }

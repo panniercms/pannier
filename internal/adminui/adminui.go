@@ -479,6 +479,7 @@ func (h *Handlers) Routes(route *routing.Router) {
 	signedIn.Patch("/forms/{form}/submissions", h.updateSubmissions).Name("submissions.update")
 	signedIn.Delete("/forms/{form}/submissions", h.destroySubmissions).Name("submissions.destroy")
 	signedIn.Post("/submissions/mail/{mail}/resend", h.resendSubmissionMail).Name("submissions.resend")
+	signedIn.Get("/submissions/{id}/files/{file}", h.downloadSubmissionFile).Name("submissions.files.download")
 	// The Submissions tool and Find a person (ADR 0034, phase 2).
 	signedIn.Get("/submissions", h.submissionsTool).Name("submissions.tool")
 	signedIn.Post("/submissions/person", h.findPerson).Name("submissions.person")

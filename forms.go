@@ -45,6 +45,10 @@ func formsWithDefaults(c forms.Config) forms.Config {
 	c.IPs = cmp.Or(c.IPs, audit.IPTruncated)
 	c.SpamRetention = cmp.Or(c.SpamRetention, store.DefaultSpamRetention)
 	c.Path = "/" + strings.Trim(cmp.Or(c.Path, forms.DefaultPath), "/")
+	c.Disk = cmp.Or(c.Disk, forms.DefaultDisk)
+	c.MaxFileSize = cmp.Or(c.MaxFileSize, forms.DefaultMaxFileSize)
+	c.MaxUpload = cmp.Or(c.MaxUpload, forms.DefaultMaxUpload)
+	c.RateLimits.FileBytesPerFormDay = cmp.Or(c.RateLimits.FileBytesPerFormDay, forms.DefaultFileBytesPerFormDay)
 	return c
 }
 
@@ -68,6 +72,12 @@ func checkForms(collections []*schema.Collection, cfg forms.Config) (bool, error
 	}
 	if !cfg.IPs.Valid() {
 		return false, fmt.Errorf("pannier: Forms.IPs is %q; use %q, %q or %q", cfg.IPs, audit.IPFull, audit.IPTruncated, audit.IPOff)
+	}
+	if cfg.MaxFileSize < 0 || cfg.MaxUpload < 0 {
+		return false, errors.New("pannier: Forms.MaxFileSize and Forms.MaxUpload cannot be negative")
+	}
+	if maxFile, maxUpload := cmp.Or(cfg.MaxFileSize, forms.DefaultMaxFileSize), cmp.Or(cfg.MaxUpload, forms.DefaultMaxUpload); maxUpload < maxFile {
+		return false, fmt.Errorf("pannier: Forms.MaxUpload (%d bytes) is less than Forms.MaxFileSize (%d bytes); a submission must be able to send the largest file", maxUpload, maxFile)
 	}
 	return found, nil
 }
@@ -113,7 +123,7 @@ func (g *Pannier) checkForm(ctx context.Context, e *store.Event) error {
 		}
 	}
 	publish := e.Op == version.Published
-	problems := internalforms.CheckForm(values, publish)
+	problems := internalforms.CheckForm(values, publish, g.formsCfg.MaxFileSize)
 	if e.ID != "" {
 		used, err := g.usedNames(ctx, e.ID)
 		if err != nil {

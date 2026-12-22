@@ -972,6 +972,15 @@ Done so far:
   pages that answer `200`, redirect targets in the site's form, Pannier's own `route` and
   `url` view functions while it is on, a route `Path` ending in `/` refused, and a
   `pannier:doctor` line. The log of missing pages (section 2) is next.
+- File uploads in forms, part 1 of 2: the server
+  ([ADR 0034](docs/adr/0034-forms-and-submissions.md), phase 4, steps 1–4). The `file`
+  block; files judged from their bytes against the allow-list, DOCX and ODT by their ZIP
+  directory alone; written to the private forms disk only once they pass, and deleted with
+  their submission; the routes' per-form limits and rate limits before the body is read;
+  the daily budget; the two download routes with `submission.file_downloaded`;
+  `Event.Files`, `Forms().OpenFile`, the sweep in `pannier:forms prune`, and doctor. Part 2
+  (the admin's screens, `pannier::form`, backups, the ClamAV recipe, the reference app's
+  form) comes next; until then `pannier:backup` warns that it leaves the files out.
 
 ## 0.5 (released 2026-12-20)
 

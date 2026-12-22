@@ -125,6 +125,11 @@ const (
 	// SubmissionMailResent is Send again on an email of a submission:
 	// data has the form, the submission and the email's kind.
 	SubmissionMailResent = "submission.mail_resent"
+	// SubmissionFileDownloaded is a file a visitor sent downloaded (ADR
+	// 0034, phase 4), once for each download that starts at its first
+	// byte: data has the form, the submission, the file's ID and its
+	// size, never its name.
+	SubmissionFileDownloaded = "submission.file_downloaded"
 
 	// The email log's events (ADR 0035, section 5): its prune, rows
 	// deleted by hand (count and IDs) and Send again on a row (its ID and
@@ -172,7 +177,7 @@ var Events = []string{
 	DashboardDefaultSaved, DashboardDefaultReset, ActionRun,
 	WebhookSecretRotated, WebhookTestSent, WebhookRedelivered, WebhookDisabled, WebhookEnabled, WebhooksPruned,
 	SubmissionListed, SubmissionViewed, SubmissionExported, SubmissionUpdated, SubmissionDeleted, SubmissionErased,
-	SubmissionPruned, SubmissionMailResent,
+	SubmissionPruned, SubmissionMailResent, SubmissionFileDownloaded,
 	MailLogPruned, MailLogDeleted, MailResent, StringsConfirmed,
 	AISettingsChanged, AIRefused,
 	JobRetried, JobDismissed, JobCancelled, WorkflowRunRetried, WorkflowRunCancelled,

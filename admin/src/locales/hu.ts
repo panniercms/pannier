@@ -360,6 +360,13 @@ const hu: Catalogue = {
         'Az űrlapon nincs e-mail mező, amelyre a visszaigazolást küldeni lehetne. Előbb adjon hozzá egyet.',
     'server.forms.consentDefault':
         'A hozzájárulási jelölőnégyzet sosincs előre bejelölve: a látogatóknak maguknak kell bejelölniük.',
+    'server.forms.tooManyFileFields': 'Egy űrlapnak legfeljebb {count} fájlmezője lehet.',
+    'server.forms.accept': 'Válasszon legalább egy fájltípust.',
+    'server.forms.maxSize': 'Válasszon 1 és {bytes} bájt közötti méretet ({max}).',
+    'server.forms.maxFiles': 'Válasszon 1 és {max} közötti fájlszámot.',
+    'server.forms.fileDefault': 'Egy fájlmezőnek nem lehet alapértéke: a látogatók maguk választják ki a fájljaikat.',
+    'server.forms.fileMissing':
+        'Ezt a fájlt nem őrizzük meg: a spamcsapda elkapta a beküldését, vagy egy visszaállítás kihagyta.',
     'server.forms.decimals': 'Válasszon 0 és {max} számjegy között.',
     'server.forms.deleteSubmissions':
         'Az űrlap beküldésekkel együtt történő törléséhez a beküldések törlésére is engedély kell.',
@@ -5239,6 +5246,7 @@ const hu: Catalogue = {
         other: '{count} beküldés törölve a megőrzési idő végén (űrlap: <b>{title}</b>)',
     },
     'activity.e.submission.mail_resent': '{actor} újraküldte egy beküldés e-mailjét (űrlap: <b>{title}</b>)',
+    'activity.e.submission.file_downloaded': '{actor} letöltötte egy beküldés fájlját (űrlap: <b>{title}</b>)',
     'activity.e.mail.log_pruned': 'Az e-mail-napló régi sorai törölve',
     'activity.e.mail.log_deleted': {
         one: '{actor} törölt {count} sort az e-mail-naplóból',

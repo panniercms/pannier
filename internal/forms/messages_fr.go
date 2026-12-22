@@ -52,4 +52,16 @@ var messagesFR = map[string]string{
 	MsgCaptchaUnavailable:         "La vérification que vous n’êtes pas un robot ne s’est pas chargée. Rechargez la page pour réessayer\u00a0; si elle n’apparaît toujours pas, réessayez plus tard.",
 	MsgCaptchaScript:              "Ce formulaire a besoin de JavaScript pour vérifier que vous n’êtes pas un robot.",
 	MsgCaptchaInvisible:           "Ce formulaire vérifie que vous n’êtes pas un robot lorsque vous l’envoyez.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Choisissez un fichier.",
+	MsgFileType:             "Choisissez un fichier de l’un de ces types\u00a0: {types}.",
+	MsgFileName:             "Le nom du fichier se termine par .{ext}, mais c’est un fichier {type}. Renommez-le et choisissez-le à nouveau.",
+	MsgFileRefused:          "Ce fichier ne peut pas être accepté. Enregistrez-le à nouveau depuis le programme qui l’a créé, ou choisissez un autre fichier.",
+	MsgFileSize:             "Choisissez un fichier de {size} au maximum.",
+	MsgFileCount + ".one":   "Choisissez au plus {count} fichier.",
+	MsgFileCount + ".many":  "Choisissez au plus {count} de fichiers.",
+	MsgFileCount + ".other": "Choisissez au plus {count} fichiers.",
+	MsgFilesTotal:           "Les fichiers sont trop volumineux\u00a0: {size} au maximum au total.",
+	MsgFileBudget:           "Ce formulaire n’accepte pas de fichiers pour le moment. Réessayez plus tard.",
+	MsgFileAgain:            "Choisissez à nouveau le fichier.",
 }

@@ -344,6 +344,14 @@ const nl: Catalogue = {
         'Het formulier heeft geen e-mailveld om de bevestiging naartoe te sturen. Voeg er eerst een toe.',
     'server.forms.consentDefault':
         'Een toestemmingsvakje is nooit vooraf aangevinkt: bezoekers moeten het zelf aanvinken.',
+    'server.forms.tooManyFileFields': 'Een formulier mag maximaal {count} bestandsvelden hebben.',
+    'server.forms.accept': 'Kies ten minste één bestandstype.',
+    'server.forms.maxSize': 'Kies een grootte van 1 tot en met {bytes} bytes ({max}).',
+    'server.forms.maxFiles': 'Kies van 1 tot en met {max} bestanden.',
+    'server.forms.fileDefault':
+        'Een bestandsveld kan geen standaardwaarde hebben: bezoekers kiezen hun eigen bestanden.',
+    'server.forms.fileMissing':
+        'Dit bestand wordt niet bewaard: de spamval heeft de inzending onderschept, of een herstel heeft het weggelaten.',
     'server.forms.decimals': 'Kies van 0 tot en met {max} cijfers.',
     'server.forms.deleteSubmissions':
         'Om het formulier met zijn inzendingen te verwijderen, heb je toestemming nodig om die te verwijderen.',
@@ -5211,6 +5219,8 @@ const nl: Catalogue = {
     },
     'activity.e.submission.mail_resent':
         '{actor} heeft een e-mail van een inzending van <b>{title}</b> opnieuw verstuurd',
+    'activity.e.submission.file_downloaded':
+        '{actor} heeft een bestand van een inzending van <b>{title}</b> gedownload',
     'activity.e.mail.log_pruned': 'Oude rijen van het e-maillogboek zijn verwijderd',
     'activity.e.mail.log_deleted': {
         one: '{actor} heeft {count} rij van het e-maillogboek verwijderd',

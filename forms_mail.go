@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
+	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/forms"
@@ -365,6 +366,10 @@ func (a adminForms) Resend(ctx context.Context, p access.Principal, mailID strin
 }
 
 func (a adminForms) MailReady(ctx context.Context) bool { return a.g.admin.MailReady(ctx) }
+
+func (a adminForms) DownloadFile(r *web.Request, p access.Principal, submissionID, fileID string) (*web.Response, error) {
+	return a.g.downloadSubmissionFile(r, p, submissionID, fileID)
+}
 
 func (a adminForms) Captcha() string {
 	if a.g.captcha == nil {

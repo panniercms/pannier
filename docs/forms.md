@@ -19,7 +19,7 @@ Collections: []*schema.Collection{Articles, Pages, forms.Collection()},
 and list of fields (see [Languages](#languages)). The collection is called `forms`; that
 name is fixed, and no collection may be called `submissions`. Run `pannier:migrate`
 afterwards: it creates the `forms` table and Pannier's `pannier_submissions`,
-`pannier_submission_emails` and `pannier_submission_mail`.
+`pannier_submission_emails`, `pannier_submission_mail` and `pannier_submission_files`.
 
 Its labels are developer labels, translated like your own (ADR 0036):
 `go run . pannier:translations --lang fr` adds them to `lang/fr.json`.
@@ -55,6 +55,7 @@ that replaces the default one.
 | `form_checkbox` | `checkbox` | ticked to start with | true or false; required means ticked |
 | `form_date` | `date` | earliest, latest, not in the past | `2026-03-01` |
 | `form_consent` | `consent` | text (rich text) | `{"given": true, "text": "…as shown…", "at": "…"}` |
+| `form_file` | `file` | types, largest file (bytes), most files | the files' IDs, in the order sent ([Files](#files)) |
 | `form_message` | `message` | text (rich text) | none: text between questions |
 
 The blocks are called `form_…` because block names are shared by every collection of a
@@ -64,8 +65,9 @@ the short names.
 Saving checks the form itself: unique names, a name not changed or reused with another
 kind once the form has submissions ("Add a new field instead"), unique option values and
 at most 200, at most 100 fields, the smallest not above the largest, a consent never
-ticked in advance, a redirect to a page or an address but not both (and one of them to
-publish), recipients that are email addresses.
+ticked in advance, at most 5 file fields with at least one type, a largest file of at most
+`Forms.MaxFileSize` and 1 to 5 files each, a redirect to a page or an address but not both
+(and one of them to publish), recipients that are email addresses.
 
 ## Showing a form on your site
 
@@ -174,6 +176,74 @@ are `forms.Definition`, `forms.Form` and `forms.Control`.
 - **Origins**: `Forms.Origins` refuses a browser submission from a site not listed. It
   stops browsers only.
 - **Captcha**, when the site has a provider and the form asks for one (below).
+
+## Files
+
+A `file` field takes files a visitor attaches, such as a CV (ADR 0034, phase 4). This is
+the server's part: the admin's screens (a submission's files, the table's column, exports)
+and a file input in `pannier::form` come in the next release's second part. Until then a
+form with a file field is for a front end or the API, the admin shows a file field's
+answer as its files' IDs, and `pannier:backup` warns that it leaves the files out: back up
+the forms disk's `submissions/` directory yourself.
+
+- **Types, from the bytes.** A field takes some of PDF, PNG, JPEG, WebP, plain text, DOCX
+  and ODT (`accept`, all of them by default), judged from each file's content, never from
+  its name or the browser's type. The name's extension must agree: `cv.exe` holding a PDF
+  is refused ("Rename it and choose it again"), and a name without one gets the type's.
+  SVG, HTML, executables, archives and old Office files are not on the list. DOCX and ODT
+  are ZIP archives: Pannier reads their directory only, never unpacking them, and refuses
+  one with bytes before or after it, more than 1,000 entries, a path that climbs out, more
+  than 100 MiB declared or a suspicious compression ratio, missing parts, or macros
+  (`word/vbaProject.bin`, ActiveX, Basic or scripts).
+- **Names** are cleaned: the last part only, without control characters or Unicode format
+  characters (so `cv\u202Efdp.exe` cannot pass as `cvexe.pdf`). They are kept for the
+  download only, never used as a path.
+- **Limits**: a field's largest file (5 MiB by default, at most `Forms.MaxFileSize`, 20
+  MiB) and number of files (1 by default, at most 5); all files of a submission at most
+  `Forms.MaxUpload` (25 MiB); and the bytes of files one form stores in a day,
+  `Forms.RateLimits.FileBytesPerFormDay` (1 GiB), past which the field says "This form is
+  not taking files just now". The submit routes set each form's limits and check the rate
+  limits before the body is read, so a refused or limited visitor never has a byte written;
+  a form without a file field takes no file at all.
+- **A private disk.** Files go to `Forms.Disk` (`local` by default, Laravel Go's
+  `storage/app/private`) at `submissions/<form id>/<file id>`, with no extension. Pannier
+  refuses to start with a disk that could be public: the media disk, a `LocalDisk` with
+  `Public`, a `CloudDisk` or `S3Disk` with a `URL`, a read-through disk over one of them,
+  or one that is not configured. It cannot see an S3 bucket's policy, so pannier:doctor
+  asks you to make sure it is private.
+- **Written last.** A file is written only after it passed every check, and deleted again
+  if the submission fails. A submission the honeypot caught keeps its files' details but
+  never writes them; spam from a hook or an unavailable captcha keeps them, as it may be a
+  real person.
+- **Nothing is opened on the server**: no image decoder or document parser sees a
+  stranger's file, and core does not scan for malware. A `BeforeWrite` hook can, with
+  `Event.Files` ([Hooks and events](#hooks-and-events)); pannier:doctor lists the forms
+  that take files.
+
+Through the API, send `multipart/form-data`: the answers as form values and each file under
+its field's name (once, repeated, or as `photos[0]`, `photos[1]`). A JSON body cannot carry
+files, so a required file field answers "Choose a file." The definition gives a file
+field's `accept`, `accept_types` (ready for an HTML `accept` attribute), `max_size` in
+bytes and `max_files`.
+
+A submission read through the API has `files`: each file's ID, field, name, type, size and
+SHA-256. Download one, with `read` on the form's submissions, from
+`GET /api/v1/submissions/{id}/files/{file}` with a token, or from the admin's
+`/admin/submissions/{id}/files/{file}`. It comes as an attachment with the type judged when
+it was sent, `X-Content-Type-Options: nosniff`, a sandbox Content-Security-Policy,
+`Cache-Control: private, no-store` and `Cross-Origin-Resource-Policy: same-origin`, and each
+download that starts at the first byte is recorded as `submission.file_downloaded` (its
+ID and size, never its name). In Go, `pannier.From(ctx).Forms().OpenFile(ctx,
+submissionID, fileID)` opens a stored file for your own code, with no permission check.
+
+Files go with their submission, after the commit: by hand, with the form, by retention or
+as spam, by an erasure, and when deletions are re-applied after a restore. The deletion
+events count them (`files`). If a delete fails, or a crash leaves a file with no
+submission, `pannier:forms prune` (daily at 03:30) removes files no submission names once
+they are a day old, and logs how many. It looks only at paths of the form
+`submissions/<form id>/<file id>`, so your application's own files on that disk are safe.
+**Give each site and each environment its own disk or bucket:** staging that shares
+production's would find files its database does not name, and remove them.
 
 ## Captcha
 
@@ -357,7 +427,12 @@ pannier.Hook{
 `Event.Collection` is the form compiled to a collection named `@submissions`,
 `Event.Form` its ID, slug and version, `Event.Values` the answers. `BeforeWrite` may change
 them (checked again), refuse with `store.Invalid(field, message)` (a 422 on that field, as
-written) or return `store.MarkSpam`. `Event.Submission` is set for `BeforeCommit` and
+written) or return `store.MarkSpam`. `Event.Files` are the files sent, for `BeforeWrite`
+and `BeforeCommit` of a create: each one's field, cleaned name, type, extension, size,
+SHA-256 and `Open` on its temporary file, so a hook can scan it or compare its hash; it is
+nil in `AfterWrite`, where `Forms().OpenFile` reads a stored file. A scan in `BeforeWrite`
+runs inside the transaction: on SQLite it holds the write lock, so give the scanner a short
+timeout and `MarkSpam` when it cannot answer. `Event.Submission` is set for `BeforeCommit` and
 `AfterWrite`. An editor's change of status runs the `AfterWrite` hooks with
 `version.Updated`, `Event.Submission` after the change and `Event.Previous["status"]`
 before it. Deletes (by a person, with the form, by retention, by an erasure) run them with

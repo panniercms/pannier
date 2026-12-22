@@ -50,6 +50,12 @@ type backupEnv struct {
 
 func newBackupEnv(t *testing.T) *backupEnv {
 	t.Helper()
+	return newBackupEnvWith(t, nil)
+}
+
+// newBackupEnvWith is newBackupEnv with more collections.
+func newBackupEnvWith(t *testing.T, more []*schema.Collection) *backupEnv {
+	t.Helper()
 	base := t.TempDir()
 	url := os.Getenv("PANNIER_TEST_DATABASE_URL")
 	driver := backup.DriverPostgres
@@ -63,9 +69,9 @@ func newBackupEnv(t *testing.T) *backupEnv {
 			}
 		}
 	}
-	cms := MustNew(Config{Collections: []*schema.Collection{
+	cms := MustNew(Config{Collections: append([]*schema.Collection{
 		{Name: "authors", Singular: "Author", Fields: []*schema.Field{schema.Text("name", schema.Required)}},
-	}})
+	}, more...)})
 	client := laraveltest.New(t, laravel.Options{
 		Packages: []laravel.Package{cms},
 		Drivers:  []db.Driver{sqlite.Driver, postgres.Driver},
@@ -81,7 +87,7 @@ func newBackupEnv(t *testing.T) *backupEnv {
 			"QUEUE_CONNECTION":  "sync",
 			"OTEL_SDK_DISABLED": "true",
 		}),
-		laraveltest.FakeDisk("public"),
+		laraveltest.FakeDisk("public", "local"),
 	)
 	ctx := client.Context()
 	if _, err := (db.Migrator{DB: db.From(ctx), Migrations: systemMigrations()}).Fresh(ctx); err != nil {

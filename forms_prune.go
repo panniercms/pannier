@@ -20,9 +20,11 @@ import (
 )
 
 // PruneSubmissions deletes the submissions past their form's retention,
-// and spam past forms.Config.SpamRetention, with their emails, and records
-// one submission.pruned per form in the audit log (ADR 0034, section 7).
-// The scheduler runs it daily at 03:30.
+// and spam past forms.Config.SpamRetention, with their emails and files,
+// and records one submission.pruned per form in the audit log (ADR 0034,
+// section 7). Then it sweeps the forms disk for files no submission names
+// that are more than a day old (phase 4). The scheduler runs it daily at
+// 03:30.
 func (g *Pannier) PruneSubmissions(ctx context.Context) error {
 	if !g.hasForms || !g.submissionsReady(ctx) {
 		return nil
@@ -32,7 +34,25 @@ func (g *Pannier) PruneSubmissions(ctx context.Context) error {
 	for form, n := range pruned {
 		slog.InfoContext(ctx, "pannier: pruned submissions", "form", form, "count", n)
 	}
+	if err != nil {
+		return err
+	}
+	_, err = g.sweepSubmissionFiles(ctx)
 	return err
+}
+
+// sweepSubmissionFiles removes the files on the forms disk that no
+// submission names and that are more than a day old, and logs how many,
+// never a name.
+func (g *Pannier) sweepSubmissionFiles(ctx context.Context) (int, error) {
+	if !audit.Ready(ctx, store.SubmissionFilesTable) {
+		return 0, nil
+	}
+	n, err := g.store.SweepSubmissionFiles(ctx, clock.Now(ctx))
+	if n > 0 {
+		slog.InfoContext(ctx, "pannier: removed files of forms that no submission names", "count", n)
+	}
+	return n, err
 }
 
 // formsCommand is pannier:forms: prune, and Find a person's find, export
@@ -84,6 +104,13 @@ func (fc *formsCommand) Run(ctx context.Context, c *console.Console) error {
 			total += n
 		}
 		c.Successf("Deleted %s past their retention, from %s.", cli.Counted(total, "submission", "submissions"), cli.Counted(len(pruned), "form", "forms"))
+		swept, err := fc.g.sweepSubmissionFiles(ctx)
+		if err != nil {
+			return err
+		}
+		if swept > 0 {
+			c.Linef("Removed %s that no submission names, left more than a day ago.", cli.Counted(swept, "file", "files"))
+		}
 		return nil
 	}
 	if fc.email == "" {

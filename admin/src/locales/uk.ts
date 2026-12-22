@@ -355,6 +355,13 @@ const uk: Catalogue = {
         'У формі немає поля електронної пошти, на яке можна надіслати підтвердження. Спершу додайте його.',
     'server.forms.consentDefault':
         'Прапорець згоди ніколи не позначено заздалегідь: відвідувачі мають позначити його самі.',
+    'server.forms.tooManyFileFields': 'Форма може мати не більше {count} полів для файлів.',
+    'server.forms.accept': 'Виберіть принаймні один тип файлів.',
+    'server.forms.maxSize': 'Виберіть розмір від 1 до {bytes} байтів ({max}).',
+    'server.forms.maxFiles': 'Виберіть від 1 до {max} файлів.',
+    'server.forms.fileDefault': 'Поле для файлу не може мати типового значення: відвідувачі вибирають файли самі.',
+    'server.forms.fileMissing':
+        'Цей файл не зберігається: пастка для спаму перехопила його заявку, або відновлення з копії його не включило.',
     'server.forms.decimals': 'Виберіть від 0 до {max} знаків.',
     'server.forms.deleteSubmissions': 'Щоб видалити форму разом із заявками, потрібне право видаляти заявки.',
     'server.forms.flash.deleted': {
@@ -5698,6 +5705,7 @@ const uk: Catalogue = {
         other: '{count} заявки форми <b>{title}</b> видалено після закінчення строку зберігання',
     },
     'activity.e.submission.mail_resent': '{actor} повторно надіслав(ла) лист щодо заявки форми <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} завантажив(ла) файл із заявки форми <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Старі рядки журналу листів видалено',
     'activity.e.mail.log_deleted': {
         one: '{actor} видалив(ла) {count} рядок журналу листів',

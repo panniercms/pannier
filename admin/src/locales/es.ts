@@ -359,6 +359,14 @@ const es: Catalogue = {
         'El formulario no tiene ningún campo de correo al que enviar la confirmación. Primero añade uno.',
     'server.forms.consentDefault':
         'Una casilla de consentimiento nunca está marcada de entrada: los visitantes deben marcarla ellos mismos.',
+    'server.forms.tooManyFileFields': 'Un formulario puede tener como máximo {count} campos de archivo.',
+    'server.forms.accept': 'Elige al menos un tipo de archivo.',
+    'server.forms.maxSize': 'Elige un tamaño de 1 a {bytes} bytes ({max}).',
+    'server.forms.maxFiles': 'Elige de 1 a {max} archivos.',
+    'server.forms.fileDefault':
+        'Un campo de archivo no puede tener un valor predeterminado: los visitantes eligen sus propios archivos.',
+    'server.forms.fileMissing':
+        'Este archivo no se conserva: la trampa de spam atrapó su envío, o una restauración lo dejó fuera.',
     'server.forms.decimals': 'Elige de 0 a {max} cifras.',
     'server.forms.deleteSubmissions': 'Para eliminar el formulario con sus envíos necesitas permiso para eliminarlos.',
     'server.forms.flash.deleted': {
@@ -5475,6 +5483,7 @@ const es: Catalogue = {
         other: '{count} envíos de <b>{title}</b> se eliminaron al terminar su periodo de conservación',
     },
     'activity.e.submission.mail_resent': '{actor} volvió a enviar un correo de un envío de <b>{title}</b>',
+    'activity.e.submission.file_downloaded': '{actor} descargó un archivo de un envío de <b>{title}</b>',
     'activity.e.mail.log_pruned': 'Se eliminaron filas antiguas del registro de correos',
     'activity.e.mail.log_deleted': {
         one: '{actor} eliminó {count} fila del registro de correos',

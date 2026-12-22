@@ -45,4 +45,15 @@ var messagesEN = map[string]string{
 	MsgCaptchaUnavailable:         "The check that you are not a robot did not load. Reload the page to try again; if it still does not appear, try again later.",
 	MsgCaptchaScript:              "This form needs JavaScript for the check that you are not a robot.",
 	MsgCaptchaInvisible:           "This form checks that you are not a robot when you send it.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Choose a file.",
+	MsgFileType:             "Choose a file of one of these types: {types}.",
+	MsgFileName:             "The file's name ends in .{ext}, but it is a {type} file. Rename it and choose it again.",
+	MsgFileRefused:          "This file cannot be accepted. Save it again from the program that made it, or choose another file.",
+	MsgFileSize:             "Choose a file of at most {size}.",
+	MsgFileCount + ".one":   "Choose at most {count} file.",
+	MsgFileCount + ".other": "Choose at most {count} files.",
+	MsgFilesTotal:           "The files are too large: at most {size} in all.",
+	MsgFileBudget:           "This form is not taking files just now. Try again later.",
+	MsgFileAgain:            "Choose the file again.",
 }

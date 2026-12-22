@@ -117,6 +117,15 @@ type Event struct {
 	// Reason says why submissions were deleted: manual, retention, erasure
 	// or form deleted (ADR 0034, section 7). It is empty for other writes.
 	Reason string
+	// Files are the files of a submission being made (ADR 0034, phase 4),
+	// for the BeforeWrite and BeforeCommit hooks of a create to
+	// access.Submissions: what the checks found and Open on each one's
+	// temporary file. A hook may refuse one with Invalid on its field, or
+	// return MarkSpam. It is a copy: changing it changes nothing. It is
+	// nil in AfterWrite hooks, which run after the temporary files may be
+	// gone (read a stored file with Pannier.Forms().OpenFile), and for
+	// every other write.
+	Files []SubmittedFile
 }
 
 // Hooks run code around writes. They are how applications add behaviour

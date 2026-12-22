@@ -3,6 +3,8 @@ package adminui
 import (
 	"context"
 
+	"go.laravel.com/web"
+
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/store"
 )
@@ -30,6 +32,10 @@ type Forms interface {
 	// ErasePerson erases the submissions ids and the email log rows that
 	// name email, with a note.
 	ErasePerson(ctx context.Context, p access.Principal, email string, ids []string, note string) (store.Erased, error)
+	// DownloadFile answers a download of a file a visitor sent with a
+	// submission, for p, who needs read on its form's submissions (ADR
+	// 0034, phase 4).
+	DownloadFile(r *web.Request, p access.Principal, submissionID, fileID string) (*web.Response, error)
 }
 
 // FormInfo names a form.

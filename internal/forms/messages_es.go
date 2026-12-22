@@ -52,4 +52,16 @@ var messagesES = map[string]string{
 	MsgCaptchaUnavailable:         "La comprobación de que no es un robot no se ha cargado. Vuelva a cargar la página para intentarlo de nuevo; si sigue sin aparecer, inténtelo más tarde.",
 	MsgCaptchaScript:              "Este formulario necesita JavaScript para comprobar que no es un robot.",
 	MsgCaptchaInvisible:           "Este formulario comprueba que no es un robot al enviarlo.",
+	// Files (ADR 0034, phase 4).
+	MsgFileRequired:         "Elija un archivo.",
+	MsgFileType:             "Elija un archivo de uno de estos tipos: {types}.",
+	MsgFileName:             "El nombre del archivo termina en .{ext}, pero es un archivo {type}. Cámbiele el nombre y vuelva a elegirlo.",
+	MsgFileRefused:          "Este archivo no se puede aceptar. Vuelva a guardarlo desde el programa que lo creó o elija otro archivo.",
+	MsgFileSize:             "Elija un archivo de {size} como máximo.",
+	MsgFileCount + ".one":   "Elija {count} archivo como máximo.",
+	MsgFileCount + ".many":  "Elija {count} de archivos como máximo.",
+	MsgFileCount + ".other": "Elija {count} archivos como máximo.",
+	MsgFilesTotal:           "Los archivos son demasiado grandes: {size} como máximo en total.",
+	MsgFileBudget:           "Este formulario no acepta archivos en este momento. Vuelva a intentarlo más tarde.",
+	MsgFileAgain:            "Vuelva a elegir el archivo.",
 }
