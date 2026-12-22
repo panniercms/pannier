@@ -927,6 +927,11 @@ Chosen by the owner on 2026-12-20 and 2026-12-21:
 
 Planned for 0.7: payment models, a second payment on one record, partial refunds and
 providers without a list ([ADR 0050](docs/adr/0050-applications.md), note of 2026-12-20).
+Beside them, a small trial: calling AI providers through Laravel Go's SDK
+([ideas #44](docs/ideas.md#44-call-ai-providers-through-laravel-gos-sdk)), kept only if nothing
+[ADR 0053](docs/adr/0053-ai-in-the-admin.md) promises is lost. After 0.7, each with an ADR
+first: search by meaning ([#45](docs/ideas.md#45-search-by-meaning)) and an assistant that asks
+before each change ([#46](docs/ideas.md#46-an-assistant-in-the-admin-that-asks-before-each-change)).
 
 Done so far:
 

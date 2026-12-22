@@ -8,7 +8,7 @@ rough cost (S = days, M = 1–2 weeks, L = more), and what it would change in th
 already know. I have not run a web search for it, so it may miss products that do
 the same thing. Nothing in this list is claimed as new.
 
-Last updated: 2026-12-16 (before the 0.1 beta).
+Last updated: 2026-12-22.
 
 ### 24. Saved views of a collection's table
 
@@ -709,3 +709,64 @@ comparison recommends moving them to Milestone 2.
   the admin offers a download only once the file passes, so a slow scanner never holds the
   visitor's request or the database transaction open (ADR 0034's `Event.Files` scans inline).
 - **Cost:** S–M (a status on `pannier_submission_files`, a job, the pane's states).
+
+## Added with Laravel Go's AI SDK (2026-12-22)
+
+Laravel Go v0.5.0 has an AI SDK (`go.laravel.com/ai`): providers, structured output, tools
+with approvals, embeddings and classification. Pannier's own `internal/ai` (ADR 0053) stays
+for 0.6: of its 2,900 lines about 400 call a provider, and the rest (keys, limits, privacy,
+review before saving) is what a CMS needs whoever makes the call.
+
+### 44. Call AI providers through Laravel Go's SDK
+
+- **Status:** a trial is planned for 0.7, once the SDK has had a fix release or two.
+- **Problem:** Pannier calls Anthropic with Anthropic's SDK and other services with its own
+  HTTP code, and follows two APIs as they change.
+- **Idea:** `internal/ai` keeps its interface, settings, limits and usage, and calls providers
+  through `go.laravel.com/ai`. The Anthropic dependency goes, and Gemini, xAI, Ollama and a
+  second provider when the first is down come with it.
+- **Must keep:** keys from the admin, encrypted, per request; reading usage for the limits;
+  Reasoning; Speed (Fast), for which the SDK had no option when read; a refusal, a cut-off
+  answer and a timeout told apart; nothing sent that ADR 0053 does not list; no SDK type
+  outside `internal/ai`. If one cannot be kept, the code stays as it is.
+- **Cost:** S. ADR 0053 gets a note first, since it chose the provider code.
+
+### 45. Search by meaning
+
+- **Status:** not built; after 0.7. Needs an ADR.
+- **Problem:** search finds words. A visitor who asks for "somewhere quiet by the sea" does not
+  find a room described as "a secluded cove at the end of the path".
+- **Idea:** a collection opts in with the fields to read; a job makes an embedding of each
+  published record per language and keeps it up to date; the API and the local API order by
+  closeness, with filters and permissions as in any list. Search as it is now stays the
+  default, and the answer where there are no embeddings.
+- **Questions the ADR must answer:** PostgreSQL needs `pgvector`, and SQLite has no vector
+  column in Laravel Go: does a SQLite site compare in memory up to a size, or go without?
+  What does it cost to index and to search, and who pays for a visitor's query? What is
+  sent to the provider, and never a private field? What happens when the model changes?
+- **Who benefits:** sites with many records, and help centres and shops most.
+- **Cost:** M–L.
+
+### 46. An assistant in the admin that asks before each change
+
+- **Status:** not built; after 0.7. Needs an ADR.
+- **Idea:** an editor writes "translate every room into Greek" or "which pages have no
+  description?", and the assistant works with the tools Pannier already gives agents (ADR
+  0039), as that person: their permissions, their fields, their languages. Reading needs no
+  question; each change is shown as a diff and waits for a yes, one by one or for the batch.
+  Every change is a version, marked as AI's, and can be undone.
+- **Questions the ADR must answer:** what a record's own text may make the assistant do (text
+  an outsider wrote, such as a form's submission, must never give it orders); a limit on
+  steps and cost per request; how long a conversation is kept, and who may read it; how it
+  relates to bulk work (ADR 0053, phase 3).
+- **Cost:** L.
+
+### 47. Sort form submissions
+
+- **Status:** not built.
+- **Idea:** a form may ask for its submissions to be sorted as they arrive, into labels the
+  editor names ("booking question", "press", "likely spam"), for a filter and for who gets
+  the notification. A label never deletes a submission or refuses a visitor.
+- **Care:** it sends what visitors wrote to an AI service, so it is off by default, per form;
+  sensitive fields and files are never sent; and the form's privacy text has to say so.
+- **Cost:** S–M.

@@ -605,9 +605,9 @@ written, with these differences and choices:
   object of texts, so a page rendered from it lost its images' alt text. A document is one
   language's: its images' files have that language's texts, along its fallback chain.
 
-## Note, 2026-12-22: Laravel Go v0.5.0 and sections 1 to 3 (proposed)
+## Note, 2026-12-22: Laravel Go v0.5.0 and sections 1 to 3
 
-**For the owner to agree before it is built.** Laravel Go v0.5.0 has a current language on the
+**The owner accepted this on 2026-12-22.** Laravel Go v0.5.0 has a current language on the
 context: `lang.WithLocale(ctx, "el")` sets it, `lang.Locale(ctx)` reads it (`APP_LOCALE` when
 none was set), and queued jobs, workflows and queued emails keep it. It has no dates in a
 language and no routes per language.
