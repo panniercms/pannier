@@ -5527,6 +5527,8 @@ const el: Catalogue = {
     'server.calendars.fetched': 'Έγινε ξανά λήψη του {name}.',
     'server.calendars.importAdded': 'Το {name} προστέθηκε και οι ημερομηνίες του αποκλείστηκαν.',
     'server.calendars.importRemoved': 'Το ημερολόγιο αφαιρέθηκε και οι ημερομηνίες που απέκλειε είναι ελεύθερες.',
+    'server.calendars.importUpdated': 'Το {name} αποθηκεύτηκε και έγινε λήψη.',
+    'server.calendars.noAddress': 'Δώστε πρώτα τη διεύθυνση του ημερολογίου: χωρίς αυτήν δεν γίνεται λήψη.',
     'server.calendars.nameLong': 'Το όνομα μπορεί να έχει έως {max} χαρακτήρες.',
     'server.calendars.nameRequired': 'Δώστε ένα όνομα στο ημερολόγιο, για παράδειγμα της πλατφόρμας κρατήσεων.',
     'server.calendars.notMigrated':
@@ -5685,6 +5687,12 @@ const el: Catalogue = {
     'calendars.removeTitle': 'Αφαίρεση του {name};',
     'calendars.removeBody':
         'Οι ημερομηνίες που αποκλείει γίνονται ξανά ελεύθερες. Το ημερολόγιο στην πλατφόρμα κρατήσεων δεν αλλάζει.',
+    'calendars.noAddress': 'Χωρίς διεύθυνση ακόμη',
+    'calendars.noAddressLine': 'Δεν γίνεται λήψη μέχρι να έχει διεύθυνση.',
+    'calendars.giveAddress': 'Δώστε διεύθυνση',
+    'calendars.giveAddressFor': 'Δώστε τη διεύθυνση του {name}',
+    'calendars.editTitle': 'Η διεύθυνση του {name}',
+    'calendars.editSave': 'Αποθήκευση και λήψη',
     'calendars.error.scheme': 'η διεύθυνση δεν αρχίζει με https://',
     'calendars.error.blocked_address': 'η διεύθυνση είναι ιδιωτική ή τοπική ({detail})',
     'calendars.error.redirect': 'ο ιστότοπος απάντησε με ανακατεύθυνση, η οποία δεν ακολουθείται ({detail})',

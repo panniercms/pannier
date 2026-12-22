@@ -392,6 +392,11 @@ type ImportRow struct {
 	FailingNotifiedAt *time.Time `db:"failing_notified_at" json:"-"`
 }
 
+// HasAddress reports whether the calendar has an address to fetch: a
+// seed's may be made without one (ADR 0055), for someone to give on
+// Calendar sync.
+func (r ImportRow) HasAddress() bool { return r.URL != "" }
+
 // errNoRow is a row that does not exist.
 var errNoRow = errors.New("calendar: not found")
 

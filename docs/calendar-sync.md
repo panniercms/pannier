@@ -280,6 +280,15 @@ booking pages count them) or dates. When the lane already has a calendar of that
 someone added, the seed leaves it alone and does not take it as its own, so removing the
 seed's content never removes it.
 
+**Without an address.** `url` is optional. A site's own seed cannot hold a booking site's
+export address, whose token must not be in the repository, so it leaves `url` out: the
+calendar is made with no address, keeps its seeded `events` if it has any, and is never
+fetched, not by the scheduler, not by **Fetch now**, and never reported as failing. Calendar
+sync shows it as **No address yet**, with **Give its address**, which opens its dialog
+(its name and address) and fetches it once when saved. `pannier:doctor` counts such
+calendars, and warns about them in production
+([ADR 0055](adr/0055-what-rebuilding-a-real-site-found.md)).
+
 ## What it does not do
 
 - Two-way sync through Google's or Microsoft's APIs (OAuth, push notifications).

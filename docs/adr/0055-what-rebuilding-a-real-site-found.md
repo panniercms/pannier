@@ -515,3 +515,37 @@ route names starting with the code (`el.room`); `Own` set in Go (`pannier.Seed{O
 videos in every seed, starters keeping the licence rule; `SingleQuery.Update` before the
 record exists is `ErrNotFound`; and captions on media items with alt text per language.
 They are built in 0.6 in the order above, after the root package split.
+
+## Note, 2026-12-22: the seed of a site's own content, as built
+
+Section 4 is built as written, with these differences:
+
+- **Give its address.** Calendar sync had no edit dialog for an imported calendar. The
+  service gains `UpdateImport` (name and address, the add dialog's checks, a version), the
+  admin a `PATCH …/calendar-sync/imports/{id}` and an edit dialog with both fields. It opens
+  only from **Give its address**, on a calendar without one; saving fetches it once, as
+  adding does. A calendar with no address and no seeded `events` stores no copy.
+- **A redirect before its page** cannot be written without `to_record`, since a redirect
+  needs a path or a page. It waits, and is made in the second pass (one version), rather
+  than written twice; so does a redirect the seed made before and now points at a page added
+  later in the files. A redirect that points to another waiting entry is refused, naming it.
+- **Versions of an entry written twice.** Each write has the versions any save has: with
+  `_publish`, the second pass is an update and a publish, so the entry has four on the first
+  run. The seed records the second pass's update, as it records an entry's last save, not
+  its publish.
+- **A required many-to-many field** is refused only when all its targets are later in the
+  files; with some earlier, the first write keeps those.
+- **Type from the bytes.** A seed's media are read with the detector uploads use
+  (`mimetype`, already a dependency) instead of `http.DetectContentType`. The three
+  starters' seeds give the same records, versions and checksums: each was seeded with the
+  old code and run again with the new, and the other way round, writing nothing either
+  way, and the two databases hold the same records and versions.
+- **`--forget` of an own seed** keeps its imported calendars with its other records: they are
+  the site's booking calendars, not a demo's, and once given an address removing them would
+  free booked dates.
+- **The shorter report** keeps one record's own line ("rooms/oak is kept as it is: edited by
+  …"); a group of more than one becomes one line.
+- **`--fresh` and cycles.** The store refuses to delete a record another still uses, so
+  records the seed made that point to each other through relations (a room to its page, the
+  page's block to the room) are kept by `--fresh`, each with a note. Links do not count.
+  Before forward references a seed could not hold such a cycle; docs/starters.md says so.

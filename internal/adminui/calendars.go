@@ -27,6 +27,7 @@ type Calendars interface {
 	RotateFeed(ctx context.Context, p access.Principal, collection, id string) (string, error)
 	RevokeFeed(ctx context.Context, p access.Principal, collection, id string) error
 	AddImport(ctx context.Context, p access.Principal, collection string, in calendar.ImportInput) (calendar.ImportRow, error)
+	UpdateImport(ctx context.Context, p access.Principal, collection, id string, in calendar.ImportInput) (calendar.ImportRow, error)
 	RemoveImport(ctx context.Context, p access.Principal, collection, id string) error
 	FetchNow(ctx context.Context, p access.Principal, collection, id string) (calendar.ImportRow, error)
 }
@@ -35,7 +36,8 @@ type Calendars interface {
 // collection with the timeline, at /collections/{collection}/calendar-sync,
 // opened from the timeline's toolbar: the collection's feeds (one for the
 // whole collection and one per lane, each with Make address, Rotate and
-// Revoke) and each lane's imported calendars (Add, Fetch now, Remove).
+// Revoke) and each lane's imported calendars (Add, Fetch now, Remove, and
+// Give its address for a seed's calendar made without one, ADR 0055).
 // Reading needs read on @calendars and on the collection, every change
 // update on @calendars; a lane's feed and calendars need that lane to be
 // one the person may read. A new or rotated address is flashed once, like
@@ -127,7 +129,7 @@ func (h *Handlers) calendarSyncPage(r *web.Request) *web.Response {
 
 func importRow(im calendar.ImportRow) map[string]any {
 	return map[string]any{
-		"id": im.ID, "lane": im.Lane, "name": im.Name, "urlMasked": im.URLMasked,
+		"id": im.ID, "lane": im.Lane, "name": im.Name, "urlMasked": im.URLMasked, "hasAddress": im.HasAddress(),
 		"fetchedAt": im.FetchedAt, "copiedAt": im.CopiedAt, "error": im.Error, "errorDetail": im.ErrorDetail,
 		"events": im.Events, "recurring": im.Recurring, "skipped": im.Skipped, "unknownZone": im.UnknownZone,
 		"failingSince": im.FailingSince,
@@ -193,6 +195,25 @@ func (h *Handlers) storeCalendarImport(r *web.Request) *web.Response {
 		return h.fail(r, err)
 	}
 	h.flashFetch(r, im, i18n.M("server.calendars.importAdded", "name", im.Name))
+	return web.Redirect(h.calendarSyncURL(c))
+}
+
+// updateCalendarImport saves an imported calendar's name and address,
+// then fetches it once.
+func (h *Handlers) updateCalendarImport(r *web.Request) *web.Response {
+	c, ok := h.calendarCollection(r)
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	in, err := jsonbody.Decode[calendar.ImportInput](r)
+	if err != nil {
+		return web.Abort(http.StatusBadRequest)
+	}
+	im, err := h.Calendars.UpdateImport(r, principal(r), c.Name, r.PathValue("id"), in)
+	if err != nil {
+		return h.fail(r, err)
+	}
+	h.flashFetch(r, im, i18n.M("server.calendars.importUpdated", "name", im.Name))
 	return web.Redirect(h.calendarSyncURL(c))
 }
 

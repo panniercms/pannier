@@ -40,6 +40,9 @@ func Reencrypt(ctx context.Context) (moved, unreadable int, err error) {
 			return err
 		}
 		for _, r := range rows {
+			if r.URL == "" {
+				continue // no address yet
+			}
 			plain, err := crypt.DecryptString(ctx, r.URL)
 			if err != nil {
 				unreadable++
@@ -77,6 +80,9 @@ func KeyStates(ctx context.Context) (previous, unreadable []string, err error) {
 		return nil, nil, err
 	}
 	for _, r := range all {
+		if r.URL == "" {
+			continue // no address yet
+		}
 		if _, err := crypt.DecryptString(ctx, r.URL); err != nil {
 			unreadable = append(unreadable, r.Name)
 		} else if needsPrevious(ctx, r.URL) {
@@ -96,6 +102,25 @@ func Failing(ctx context.Context, now time.Time) ([]ImportRow, error) {
 	err := db.Table(ImportsTable).WhereNotNull("failing_since").WhereLe("failing_since", now.Add(-FailingFor).UTC()).
 		OrderBy("failing_since").OrderBy("id").GetInto(ctx, &out)
 	return out, err
+}
+
+// WithoutAddress returns the names of the imported calendars that have no
+// address yet, which are never fetched.
+func WithoutAddress(ctx context.Context) ([]string, error) {
+	if ok, err := ensure(ctx, true); err != nil || !ok {
+		return nil, err
+	}
+	var rows []struct {
+		Name string `db:"name"`
+	}
+	if err := db.Table(ImportsTable).Select("name").WhereEq("url", "").OrderBy("name").OrderBy("id").GetInto(ctx, &rows); err != nil {
+		return nil, err
+	}
+	names := make([]string, len(rows))
+	for i, r := range rows {
+		names[i] = r.Name
+	}
+	return names, nil
 }
 
 // needsPrevious reports whether only a key of APP_PREVIOUS_KEYS decrypts

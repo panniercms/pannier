@@ -7,14 +7,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
-	"net/http"
 	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gabriel-vasile/mimetype"
 
 	"github.com/panniercms/pannier/schema"
 )
@@ -24,7 +26,7 @@ import (
 //	seed/
 //	  seed.json             {"format": 1, "name": …, "order": [collections], "users": […]}
 //	  media/media.json      [{"file", "alt", "focal_point", "folder", "source", "author", "licence", …}]
-//	  media/*.jpg|png       the images
+//	  media/*               the images, and any file of the library's types
 //	  content/<name>.json   [records]; long rich text in content/<name>/*.md
 //
 // This file reads and checks the files; seed.go writes what they say.
@@ -52,7 +54,10 @@ type seedCalendar struct {
 	Lane string `json:"lane"`
 	Name string `json:"name"`
 	// URL is the calendar's address; one starting with / is the site's
-	// own, resolved against APP_URL when the seed runs.
+	// own, resolved against APP_URL when the seed runs. Without one the
+	// calendar is never fetched until someone gives it its address on
+	// Calendar sync, as a site's own seed does with a booking site's
+	// address, whose token must not be in the repository.
 	URL string `json:"url"`
 	// Events are its last good copy: days, relative ("+3d") or dates.
 	Events []struct {
@@ -81,7 +86,8 @@ type seedRole struct {
 	Locales     []string            `json:"locales"`
 }
 
-// seedMediaEntry is one image of media/media.json.
+// seedMediaEntry is one file of media/media.json: an image, or a file of
+// another type the media library accepts, such as a video.
 type seedMediaEntry struct {
 	File       string          `json:"file"`
 	Alt        *string         `json:"alt"`
@@ -98,7 +104,7 @@ type seedMediaEntry struct {
 	Checked string `json:"checked"`
 
 	line     int
-	data     []byte // the file
+	size     int64
 	checksum string
 	mime     string
 	ext      string
@@ -109,9 +115,10 @@ type seedFocalPoint struct {
 	Y float64 `json:"y"`
 }
 
-// seedLicences are the licences a seed's images may have (ADR 0037): public
+// seedLicences are the licences a seed's media may have (ADR 0037): public
 // domain (the Public Domain Mark) and CC0, which anyone may reuse without
-// credit, and Apache-2.0 for a project's own drawings.
+// credit, and Apache-2.0 for a project's own drawings. A site's own seed
+// (Seed.Own) may give any licence, or none.
 var seedLicences = []string{"PDM", "CC0-1.0", "Apache-2.0"}
 
 // seedEntry is one record of content/<collection>.json.
@@ -129,6 +136,7 @@ func (e *seedEntry) where() string { return fmt.Sprintf("%s:%d", e.file, e.line)
 // seedFiles is a seed read and checked against the collections.
 type seedFiles struct {
 	name     string
+	own      bool
 	fsys     fs.FS
 	manifest seedManifest
 	media    []*seedMediaEntry
@@ -158,13 +166,21 @@ func seedRoot(s Seed) (fs.FS, error) {
 	return nil, seedErrorf("seed %s: no seed.json in its files, or in a seed directory in them", s.Name)
 }
 
-// readSeed reads a seed's files and checks them against the collections.
-func readSeed(reg *schema.Registry, s Seed) (*seedFiles, error) {
+// seedLimits are the media library's: the types it accepts and the
+// largest file, which a seed's media are checked against as an upload is.
+type seedLimits struct {
+	types   []string
+	maxSize int64
+}
+
+// readSeed reads a seed's files and checks them against the collections
+// and the media library's limits.
+func readSeed(reg *schema.Registry, s Seed, limits seedLimits) (*seedFiles, error) {
 	fsys, err := seedRoot(s)
 	if err != nil {
 		return nil, err
 	}
-	sf := &seedFiles{name: s.Name, fsys: fsys}
+	sf := &seedFiles{name: s.Name, own: s.Own, fsys: fsys}
 	data, err := fs.ReadFile(fsys, "seed.json")
 	if err != nil {
 		return nil, err
@@ -187,7 +203,7 @@ func readSeed(reg *schema.Registry, s Seed) (*seedFiles, error) {
 	if err := sf.readUsers(); err != nil {
 		return nil, err
 	}
-	if err := sf.readMedia(); err != nil {
+	if err := sf.readMedia(limits); err != nil {
 		return nil, err
 	}
 	files, _ := fs.ReadDir(fsys, "content")
@@ -218,8 +234,8 @@ func (sf *seedFiles) readCalendars(reg *schema.Registry) error {
 		where := fmt.Sprintf("seed.json: calendars[%d]", i)
 		c := reg.Collection(cal.Collection)
 		switch {
-		case cal.Handle == "" || cal.Lane == "" || cal.Name == "" || cal.URL == "":
-			return seedErrorf("%s: give a handle, a collection, a lane, a name and a url", where)
+		case cal.Handle == "" || cal.Lane == "" || cal.Name == "":
+			return seedErrorf("%s: give a handle, a collection, a lane and a name (and a url, unless someone gives it on Calendar sync)", where)
 		case seen[cal.Handle]:
 			return seedErrorf("%s: the handle %q is used twice", where, cal.Handle)
 		case c == nil || !c.ImportsCalendars():
@@ -263,7 +279,7 @@ func (sf *seedFiles) readUsers() error {
 	return nil
 }
 
-func (sf *seedFiles) readMedia() error {
+func (sf *seedFiles) readMedia(limits seedLimits) error {
 	const list = "media/media.json"
 	data, err := fs.ReadFile(sf.fsys, list)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -289,9 +305,9 @@ func (sf *seedFiles) readMedia() error {
 			return seedErrorf("%s: %s is listed twice", where, m.File)
 		case (m.Alt == nil || strings.TrimSpace(*m.Alt) == "") && !m.Decorative:
 			return seedErrorf("%s: %s needs alt text; mark an image that only decorates with \"decorative\": true", where, m.File)
-		case !slices.Contains(seedLicences, m.Licence):
-			return seedErrorf("%s: %s has the licence %q; a seed's images must be %s", where, m.File, m.Licence, strings.Join(seedLicences, ", "))
-		case m.Licence != "Apache-2.0" && (m.Source == "" || m.Author == ""):
+		case !sf.own && !slices.Contains(seedLicences, m.Licence):
+			return seedErrorf("%s: %s has the licence %q; a seed's media must be %s (a site's own content is a seed with Own: true)", where, m.File, m.Licence, strings.Join(seedLicences, ", "))
+		case !sf.own && m.Licence != "Apache-2.0" && (m.Source == "" || m.Author == ""):
 			return seedErrorf("%s: %s needs its source and author", where, m.File)
 		case m.Folder != "" && !validFolderPath(m.Folder):
 			return seedErrorf("%s: folder %q must be folder names with / between them, at most %d deep, each 1 to %d characters", where, m.Folder, schema.MediaFolderMaxDepth, schema.MediaFolderNameMax)
@@ -299,30 +315,97 @@ func (sf *seedFiles) readMedia() error {
 			return seedErrorf("%s: a focal point is x and y from 0 to 1", where)
 		}
 		listed[m.File] = true
-		if m.data, err = fs.ReadFile(sf.fsys, "media/"+m.File); err != nil {
-			return seedErrorf("%s: %s is not in media/", where, m.File)
+		if err := sf.checkMediaFile(m, compactJSON(raw.data), limits); err != nil {
+			return seedErrorf("%s: %v", where, err)
 		}
-		m.mime = http.DetectContentType(m.data)
-		var ok bool
-		if m.ext, ok = seedImageTypes[m.mime]; !ok {
-			return seedErrorf("%s: %s is %s; a seed's images are JPEG, PNG, GIF or WebP", where, m.File, m.mime)
+		if m.FocalPoint != nil && !strings.HasPrefix(m.mime, "image/") {
+			return seedErrorf("%s: %s is %s; only an image has a focal point", where, m.File, m.mime)
 		}
-		sum := sha256.New()
-		sum.Write(compactJSON(raw.data))
-		sum.Write(m.data)
-		m.checksum = hex.EncodeToString(sum.Sum(nil))
 		sf.media = append(sf.media, m)
 	}
 	files, _ := fs.ReadDir(sf.fsys, "media")
 	for _, f := range files {
 		if !f.IsDir() && f.Name() != "media.json" && !strings.HasPrefix(f.Name(), ".") && !listed[f.Name()] {
+			if sf.own {
+				return seedErrorf("media/%s is not listed in %s, with its alt text", f.Name(), list)
+			}
 			return seedErrorf("media/%s is not listed in %s, with its source, author and licence", f.Name(), list)
 		}
 	}
 	return nil
 }
 
-var seedImageTypes = map[string]string{"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}
+// checkMediaFile checks a seed's file as the media library checks an
+// upload: its type from its bytes, which the library must accept, and its
+// size. It reads the file as a stream, so a large video is never held in
+// memory, and sums the entry and the file for the checksum.
+func (sf *seedFiles) checkMediaFile(m *seedMediaEntry, entry []byte, limits seedLimits) error {
+	name := "media/" + m.File
+	f, err := sf.fsys.Open(name)
+	if err != nil {
+		return fmt.Errorf("%s is not in media/", m.File)
+	}
+	defer func() { _ = f.Close() }() // Read-only.
+	info, err := f.Stat()
+	if err != nil || info.IsDir() {
+		return fmt.Errorf("%s is not in media/", m.File)
+	}
+	m.size = info.Size()
+	if limits.maxSize > 0 && m.size > limits.maxSize {
+		return fmt.Errorf("%s is %s; the media library takes files up to %s (Config.MediaMaxSize)", m.File, sizeText(m.size), sizeText(limits.maxSize))
+	}
+	sum := sha256.New()
+	sum.Write(entry)
+	// The type from the file's first bytes, as an upload's is, while the
+	// whole file goes through the checksum.
+	head := &bytes.Buffer{}
+	if _, err := io.Copy(io.MultiWriter(sum, &limitedWriter{w: head, n: mimetypeHead}), f); err != nil {
+		return fmt.Errorf("%s could not be read: %w", m.File, err)
+	}
+	m.checksum = hex.EncodeToString(sum.Sum(nil))
+	detected := mimetype.Detect(head.Bytes())
+	m.mime, _, _ = strings.Cut(detected.String(), ";")
+	m.ext = strings.TrimPrefix(detected.Extension(), ".")
+	if len(limits.types) > 0 && !slices.Contains(limits.types, m.mime) {
+		return fmt.Errorf("%s is %s; the media library takes %s (Config.MediaTypes)", m.File, m.mime, strings.Join(limits.types, ", "))
+	}
+	return nil
+}
+
+// mimetypeHead is how much of a file mimetype reads to tell its type, its
+// default limit.
+const mimetypeHead = 4096
+
+// limitedWriter keeps the first n bytes written to it and drops the rest.
+type limitedWriter struct {
+	w io.Writer
+	n uint32
+}
+
+func (l *limitedWriter) Write(p []byte) (int, error) {
+	if l.n > 0 {
+		k := min(uint32(len(p)), l.n)
+		if _, err := l.w.Write(p[:k]); err != nil {
+			return 0, err
+		}
+		l.n -= k
+	}
+	return len(p), nil
+}
+
+// sizeText writes a size in bytes as the media library's messages do:
+// "16 MB", "1.5 MB".
+func sizeText(n int64) string {
+	switch {
+	case n >= 1<<20 && n%(1<<20) == 0:
+		return fmt.Sprintf("%d MB", n>>20)
+	case n >= 1<<20:
+		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
+	case n >= 1<<10:
+		return fmt.Sprintf("%d KB", n>>10)
+	}
+	return fmt.Sprintf("%d bytes", n)
+}
 
 // seedKeys are the keys an entry may have besides its fields.
 var seedKeys = []string{"_handle", "_publish", "_locales", "_schedule", "_history"}

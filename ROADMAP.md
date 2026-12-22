@@ -994,6 +994,14 @@ Done so far:
   path, the **Missing pages** page of the redirects with **Create redirect**, **Ignore** and
   **Remove**, `missing_pages.removed` in the audit log, `Site.NoMissingPages` and a
   `pannier:doctor` line. Left out of backups.
+- A seed of a site's own content ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md),
+  section 4): `Seed.Own` (any licence, not demo content for `pannier:doctor`, "Fernhallow
+  content" in History, its calendars kept by `--forget`); media of the library's types,
+  videos too, checked as uploads and read as streams; references to later entries in a
+  second pass; a redirect's `to_record` by handle; a calendar import without an address,
+  never fetched, with **No address yet** and **Give its address** on Calendar sync and a
+  doctor line; kept and deleted records summed per collection, `pannier:seed -v` for each.
+  The starters' seeds load the same records, versions and checksums.
 
 ## 0.5 (released 2026-12-20)
 

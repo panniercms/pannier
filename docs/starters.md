@@ -92,6 +92,7 @@ go run . pannier:seed --users          # also make the demo accounts, printing t
 go run . pannier:seed journal --fresh  # delete what the seed made, then load it again
 go run . pannier:seed journal --forget # keep the records as your own; the seed lets go of them
                                        # (and removes the calendars its lanes import)
+go run . pannier:seed -v               # list each record kept as it is, not a line per collection
 ```
 
 Every write goes through the local API as the system, named "Journal starter content"
@@ -102,16 +103,47 @@ files writes nothing, and names the file and line.
 **Running it again is safe.** Pannier remembers what each seed made (the `pannier_seeds`
 table). A second run changes only what changed in the seed's files. A record an editor has
 changed since is kept as it is, and a record someone deleted is not made again; the summary
-says which. `--fresh` deletes only the records the seed made, lists those an editor changed
+says which, one line per collection and who changed them ("rooms: 12 kept as they are,
+changed since by Room import"), or one line per record with `-v`. `--fresh` deletes only the records the seed made, lists those an editor changed
 and asks first (`--force` skips the question); each delete can be restored from History.
+
+A field you take out of an entry keeps the value it has on the site. To empty it, give it as
+`null`: a redirect that changes from a path to a page is `"to": null, "to_record": "pages:about"`.
 
 **In production** `pannier:seed` asks before it writes, and `--force` is needed in scripts.
 `db:seed` loads seeds only in the local environment. While published demo content remains
 in production, `pannier:doctor` warns about it: replace it, delete it, or run `pannier:seed
 <name> --forget` to keep it as your own.
 
-**Images.** An image's file is never replaced in place: to change an image, give the new one
-a new file name. Alt text and the focal point are updated when they change.
+**Media.** A file is never replaced in place: to change one, give the new one a new file
+name. Alt text and the focal point are updated when they change.
+
+### A site's own content
+
+A seed is also how a site brings in its own content, such as the pages of a site being
+moved to Pannier. Mark it `Own` ([ADR 0055](adr/0055-what-rebuilding-a-real-site-found.md)):
+
+```go
+Seeds: []pannier.Seed{{Name: "fernhallow", Files: os.DirFS("seed"), Own: true}},
+```
+
+An own seed is the site's content, not demo content:
+
+- its media need alt text (or `"decorative": true`) as every seed's do, but no free licence:
+  `licence`, `source` and `author` are optional, and a licence may be any text
+  ("All rights reserved"). `Own` is a promise you make about your photographs; Pannier
+  cannot check it;
+- `pannier:doctor` does not report its records as demo content in production;
+- `pannier:seed` in production asks before it "loads the site's own content";
+- History names it "Fernhallow content" rather than "Fernhallow starter content";
+- `--forget` hands its records over as for any seed, and keeps its imported calendars,
+  which are the site's.
+
+A starter's seed is never `Own`; each starter has a test that says so.
+
+**Large files.** `Files` is any `fs.FS`. Videos make a binary large when embedded: give the
+seed with `os.DirFS("seed")` and deploy the directory beside the binary instead. A seed's
+files are read as streams, never whole into memory.
 
 ## The seed format
 
@@ -119,8 +151,8 @@ a new file name. Alt text and the focal point are updated when they change.
 seed/
   seed.go              //go:embed seed.json content media
   seed.json            the seed's name, the order of collections, demo users
-  media/media.json     every image: alt text, focal point, source and licence
-  media/*.jpg|png      the images
+  media/media.json     every file: alt text, focal point, source and licence
+  media/*              the images, and videos or any file the media library accepts
   content/<name>.json  the records of a collection, as a JSON array
   content/<name>/*.md  long rich text, one file per text
 ```
@@ -138,8 +170,15 @@ seed/
 }
 ```
 
-`order` lists the collections; a record may point only to records of collections before
-it, or earlier in the same file. A user's `role` is a role's name, or a role to create
+`order` lists the collections. A record may point to any record of the seed, earlier or
+later in the files: references to a record not made yet are left out of its first write
+and written in a second pass, in the same transaction, so two pages can link each other.
+The record then has two saves in History, both by the seed, on the first run only (later
+runs find the targets made). A required field still needs its record earlier, since the
+first write must be valid, and the error says so. Records that point to each other through
+relations (a page to a room, the room to the page) cannot be removed by `--fresh`: each is
+still used by the other, so both are kept, with a note; links between pages do not count.
+A user's `role` is a role's name, or a role to create
 (`{"name", "label", "description", "allow", "locales"}`).
 
 `media/media.json`:
@@ -160,9 +199,12 @@ it, or earlier in the same file. A user's `role` is a role's name, or a role to 
 ]
 ```
 
-Every image needs `alt` (or `"decorative": true`), a `source` and an `author`, and a
+A seed's media may be any type the media library accepts (`Config.MediaTypes`: images, and
+MP4 and WebM videos by default), up to `Config.MediaMaxSize`, checked from the files' bytes
+as uploads are, before anything is written. A focal point is for images only. Every file
+needs `alt` (or `"decorative": true`), a `source` and an `author`, and a
 licence anyone may reuse without asking: `PDM` (public domain), `CC0-1.0`, or `Apache-2.0`
-for the project's own images. `folder`, optional, is the path of the media library's
+for the project's own images (an own seed's need only `alt`). `folder`, optional, is the path of the media library's
 folder the image goes in (`"Campaigns/Spring"` nests), made when missing; give it the
 same path as the fields' `schema.UploadFolder`, so a demo's files are where an editor's
 uploads would go. When an entry gains a folder, running the seed again moves the image it made
@@ -195,7 +237,9 @@ Each value is read by its field's kind:
 | Field | In a seed |
 | --- | --- |
 | Relation, relations | A record's `_handle` (`"ada"`), or `"authors/ada"` |
-| Media | An image's file name in `media/` |
+| Link | `{"type": "record", "collection": "pages", "id": "about"}`, the record by handle |
+| Media | A file name in `media/` |
+| A redirect's `to_record` | `"pages:about"`, the page by handle; written as `pages:<id>`. A redirect may come before its page: it is then made in the second pass |
 | Date, date and time | `"-2d"`, `"+3h"`, `"-1w"`, `"+30m"` from the time of seeding, or a date (`2026-12-24`) or time (`2026-12-24T09:00:00Z`) |
 | Rich text | Markdown, or `"@file.md"` for `content/<collection>/file.md` |
 | Group, blocks | Objects, read field by field the same way; a block has `_type` |

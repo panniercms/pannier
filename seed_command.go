@@ -26,7 +26,7 @@ type seedCommand struct {
 
 func (*seedCommand) Name() string { return brand.Slug + ":seed" }
 func (*seedCommand) Description() string {
-	return "Load the application's demo content, or update it; records edited or deleted since are left as they are"
+	return "Load the application's seeds, demo content or the site's own, or update them; records edited or deleted since are left as they are (-v lists each)"
 }
 
 func (*seedCommand) Arguments() []laravel.Argument {
@@ -67,7 +67,11 @@ func (sc *seedCommand) Run(ctx context.Context, c *console.Console) error {
 		return nil
 	}
 	if config.From(ctx).App.Env == config.Production && !sc.force {
-		c.Warn("The application is in production: seeding adds demo content to the live site.")
+		if slices.ContainsFunc(seeds, func(s Seed) bool { return !s.Own }) {
+			c.Warn("The application is in production: seeding adds demo content to the live site.")
+		} else {
+			c.Warn("The application is in production: seeding loads the site's own content into the live site.")
+		}
 		ok, err := c.Confirm(ctx, "Are you sure you want to run this command?", false)
 		if err != nil {
 			return err
@@ -134,7 +138,7 @@ func (sc *seedCommand) Run(ctx context.Context, c *console.Console) error {
 			lines = []string{"nothing to do"}
 		}
 		c.Successf("%s. %s.", heading, strings.Join(lines, "; "))
-		for _, n := range report.notes {
+		for _, n := range report.lines(c.Verbosity >= console.Verbose) {
 			c.Linef("  %s", n)
 		}
 		if len(report.passwords) > 0 {

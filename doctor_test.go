@@ -331,3 +331,29 @@ func TestDoctorChecksTheMailDomainWithNetwork(t *testing.T) {
 		t.Fatalf("dmarc = %+v, want a warning for p=none", r)
 	}
 }
+
+// A site's own seed is not demo content (ADR 0055): pannier:doctor leaves
+// its records out, in production too.
+func TestDoctorLeavesOwnSeedsOut(t *testing.T) {
+	e := doctorTestEnv(t)
+	plan, err := store.PlanMigration(e.Ctx, e.g.Registry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := plan.Apply(e.Ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	e.g.cfg.Seeds = []Seed{{Name: "fernhallow", Own: true}}
+	now := time.Now().UTC()
+	id := "0193a000-0000-7000-8000-000000000003"
+	if err := db.Table("notes").Insert(e.Ctx, db.Values{"id": id, "version": 1, "title": "Ours", "created_at": now, "updated_at": now}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Table(seedsTable).Insert(e.Ctx, db.Values{"seed": "fernhallow", "subject": "notes", "handle": "ours", "subject_id": id, "version": 1, "checksum": "x", "created_at": now, "updated_at": now}); err != nil {
+		t.Fatal(err)
+	}
+	e.Config.App.Env = config.Production
+	if r := doctor.DemoContent(e.sync()); len(r) != 1 || r[0].Status != doctor.StatusOK || r[0].Message != "none" {
+		t.Fatalf("own seed in production: %+v", r)
+	}
+}

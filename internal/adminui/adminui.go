@@ -424,6 +424,7 @@ func (h *Handlers) Routes(route *routing.Router) {
 	signedIn.Delete("/collections/{collection}/calendar-sync/feeds/{id}", h.destroyCalendarFeed).Name("calendars.feeds.destroy")
 	signedIn.Post("/collections/{collection}/calendar-sync/imports", h.storeCalendarImport).Name("calendars.imports.store")
 	signedIn.Post("/collections/{collection}/calendar-sync/imports/{id}/fetch", h.fetchCalendarImport).Name("calendars.imports.fetch")
+	signedIn.Patch("/collections/{collection}/calendar-sync/imports/{id}", h.updateCalendarImport).Name("calendars.imports.update")
 	signedIn.Delete("/collections/{collection}/calendar-sync/imports/{id}", h.destroyCalendarImport).Name("calendars.imports.destroy")
 
 	// Missing pages (ADR 0033): the redirects' log of paths that answered

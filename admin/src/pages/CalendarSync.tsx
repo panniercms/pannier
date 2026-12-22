@@ -1,5 +1,17 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, CalendarPlus, Check, Copy, Plus, RefreshCw, RotateCw, Rss, Search, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    CalendarPlus,
+    Check,
+    Copy,
+    Link2,
+    Plus,
+    RefreshCw,
+    RotateCw,
+    Rss,
+    Search,
+    Trash2,
+} from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 
 import Studio from '@/components/Studio';
@@ -29,7 +41,9 @@ import type { Permission, SharedProps, TimelineLane } from '@/types';
 // feeds of the collection and of each lane, whose private addresses
 // calendar apps and booking sites subscribe to, and the calendars each
 // lane imports, whose dates are blocked. A feed's address is shown once,
-// when it is made or rotated, as an API token is.
+// when it is made or rotated, as an API token is. A seed's calendar may
+// come without an address (ADR 0055): it is never fetched until someone
+// gives it one.
 
 interface FeedRow {
     id: string;
@@ -47,6 +61,7 @@ interface ImportRow {
     lane: string;
     name: string;
     urlMasked: string;
+    hasAddress: boolean;
     fetchedAt: string | null;
     copiedAt: string | null;
     error: string | null;
@@ -108,6 +123,7 @@ export default function CalendarSync(props: Props) {
     const [revoking, setRevoking] = useState<FeedRow | null>(null);
     const [adding, setAdding] = useState(false);
     const [removing, setRemoving] = useState<ImportRow | null>(null);
+    const [addressing, setAddressing] = useState<ImportRow | null>(null);
     const [busy, setBusy] = useState(false);
     // Every request clears busy when it ends, whatever else it does then.
     const options = (onFinish?: () => void) => ({
@@ -292,6 +308,7 @@ export default function CalendarSync(props: Props) {
                                                             router.post(`${base}/imports/${im.id}/fetch`, {}, options())
                                                         }
                                                         onRemove={() => setRemoving(im)}
+                                                        onAddress={() => setAddressing(im)}
                                                     />
                                                 ))}
                                             </ul>
@@ -378,6 +395,18 @@ export default function CalendarSync(props: Props) {
                     router.post(`${base}/imports`, values, { ...options(), onSuccess: () => setAdding(false) })
                 }
             />
+            <EditImportDialog
+                im={addressing}
+                busy={busy}
+                onClose={() => setAddressing(null)}
+                onSave={(values) =>
+                    addressing &&
+                    router.patch(`${base}/imports/${addressing.id}`, values, {
+                        ...options(),
+                        onSuccess: () => setAddressing(null),
+                    })
+                }
+            />
         </Page>
     );
 }
@@ -424,42 +453,53 @@ function LaneSearch({ base, search, lane }: { base: string; search: string; lane
 }
 
 // ImportItem is an imported calendar: its name and masked address, its
-// last good copy and, when the last fetch failed, why.
+// last good copy and, when the last fetch failed, why. One without an
+// address says so, and offers to give it one instead of a fetch.
 function ImportItem({
     im,
     editing,
     busy,
     onFetch,
     onRemove,
+    onAddress,
 }: {
     im: ImportRow;
     editing: boolean;
     busy: boolean;
     onFetch: () => void;
     onRemove: () => void;
+    onAddress: () => void;
 }) {
     const reason = im.error
         ? t(fetchErrors[im.error] ?? 'calendars.error.network', { detail: im.errorDetail ?? '' })
         : '';
     return (
         <li className="flex flex-wrap items-start gap-x-4 gap-y-2">
-            <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="min-w-48 flex-1 space-y-0.5">
                 <p className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{im.name}</span>
-                    {im.error ? (
+                    {!im.hasAddress ? (
+                        <Badge tone="warning">{t('calendars.noAddress')}</Badge>
+                    ) : im.error ? (
                         <Badge tone="danger">{t('calendars.failing')}</Badge>
                     ) : im.copiedAt ? (
                         <Badge tone="success">{t('calendars.upToDate')}</Badge>
                     ) : null}
                 </p>
-                <p className="truncate font-mono text-[12px] text-muted" title={im.urlMasked}>
-                    {im.urlMasked}
-                </p>
-                <p className="text-[12px] text-muted">
-                    {im.copiedAt
-                        ? t('calendars.copyLine', { date: formatDate(im.copiedAt), count: formatNumber(im.events) })
-                        : t('calendars.noCopy')}
-                </p>
+                {im.hasAddress ? (
+                    <p className="truncate font-mono text-[12px] text-muted" title={im.urlMasked}>
+                        {im.urlMasked}
+                    </p>
+                ) : (
+                    <p className="text-[12px] text-muted">{t('calendars.noAddressLine')}</p>
+                )}
+                {(im.hasAddress || im.copiedAt) && (
+                    <p className="text-[12px] text-muted">
+                        {im.copiedAt
+                            ? t('calendars.copyLine', { date: formatDate(im.copiedAt), count: formatNumber(im.events) })
+                            : t('calendars.noCopy')}
+                    </p>
+                )}
                 {im.recurring > 0 && (
                     <p className="text-[12px] text-muted">
                         {t('calendars.recurring', { count: formatNumber(im.recurring) })}
@@ -483,16 +523,28 @@ function ImportItem({
             </div>
             {editing && (
                 <div className="flex flex-wrap gap-2">
-                    <Button
-                        size="sm"
-                        tone="secondary"
-                        disabled={busy}
-                        onClick={onFetch}
-                        aria-label={t('calendars.fetchFor', { name: im.name })}
-                    >
-                        <RefreshCw className="size-4" aria-hidden />
-                        {t('calendars.fetch')}
-                    </Button>
+                    {im.hasAddress ? (
+                        <Button
+                            size="sm"
+                            tone="secondary"
+                            disabled={busy}
+                            onClick={onFetch}
+                            aria-label={t('calendars.fetchFor', { name: im.name })}
+                        >
+                            <RefreshCw className="size-4" aria-hidden />
+                            {t('calendars.fetch')}
+                        </Button>
+                    ) : (
+                        <Button
+                            size="sm"
+                            tone="secondary"
+                            onClick={onAddress}
+                            aria-label={t('calendars.giveAddressFor', { name: im.name })}
+                        >
+                            <Link2 className="size-4" aria-hidden />
+                            {t('calendars.giveAddress')}
+                        </Button>
+                    )}
                     <Button
                         size="sm"
                         tone="ghost"
@@ -761,6 +813,93 @@ function AddImportDialog({
                     </Button>
                     <Button type="submit" disabled={busy}>
                         {t('calendars.addSave')}
+                    </Button>
+                </div>
+            </form>
+        </Dialog>
+    );
+}
+
+// EditImportDialog is an imported calendar's edit dialog: its name and its
+// address, as when it was added. It opens from Give its address, for a
+// seed's calendar made without one.
+function EditImportDialog({
+    im,
+    busy,
+    onClose,
+    onSave,
+}: {
+    im: ImportRow | null;
+    busy: boolean;
+    onClose: () => void;
+    onSave: (values: { name: string; url: string }) => void;
+}) {
+    const { errors } = usePage<SharedProps>().props;
+    const [name, setName] = useState('');
+    const [url, setUrl] = useState('');
+    // Filled when the dialog opens, and kept through a refusal, which sends
+    // the page's props again.
+    const [openedFor, setOpenedFor] = useState<string | null>(null);
+    const id = im?.id ?? null;
+    if (id !== openedFor) {
+        setOpenedFor(id);
+        if (im) {
+            setName(im.name);
+            setUrl('');
+        }
+    }
+    const err = (k: string) => errors?.[k];
+    const described = (k: string) => describedBy(`calendar-edit-${k}`, 'help', err(k));
+    function submit(e: FormEvent) {
+        e.preventDefault();
+        onSave({ name, url });
+    }
+    const title = t('calendars.editTitle', { name: im?.name ?? '' });
+    return (
+        <Dialog open={im !== null} onClose={onClose} title={title}>
+            <form onSubmit={submit} noValidate>
+                <div className="space-y-4 p-5">
+                    <h2 className="text-[15px] font-semibold">{title}</h2>
+                    <Field
+                        id="calendar-edit-name"
+                        label={t('calendars.name')}
+                        help={t('calendars.nameHelp')}
+                        error={err('name')}
+                    >
+                        <input
+                            id="calendar-edit-name"
+                            className={inputClass}
+                            value={name}
+                            maxLength={80}
+                            onChange={(e) => setName(e.target.value)}
+                            aria-invalid={err('name') ? true : undefined}
+                            aria-describedby={described('name')}
+                        />
+                    </Field>
+                    <Field
+                        id="calendar-edit-url"
+                        label={t('calendars.url')}
+                        help={t('calendars.urlHelp')}
+                        error={err('url')}
+                    >
+                        <input
+                            id="calendar-edit-url"
+                            type="url"
+                            inputMode="url"
+                            className={`${inputClass} font-mono`}
+                            value={url}
+                            onChange={(e) => setUrl(e.target.value)}
+                            aria-invalid={err('url') ? true : undefined}
+                            aria-describedby={described('url')}
+                        />
+                    </Field>
+                </div>
+                <div className="flex justify-end gap-2 border-t border-line bg-raised px-5 py-3">
+                    <Button tone="secondary" onClick={onClose}>
+                        {t('common.cancel')}
+                    </Button>
+                    <Button type="submit" disabled={busy}>
+                        {t('calendars.editSave')}
                     </Button>
                 </div>
             </form>

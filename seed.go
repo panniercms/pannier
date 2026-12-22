@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
@@ -30,14 +31,16 @@ import (
 	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
+	internalredirects "github.com/panniercms/pannier/internal/redirects"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
 )
 
-// Seed is demo content an application registers in Config.Seeds (ADR 0037):
-// records, images and demo accounts, written as JSON and Markdown files.
+// Seed is content an application registers in Config.Seeds (ADR 0037):
+// records, media and demo accounts, written as JSON and Markdown files. It
+// is a starter's demo content, or with Own the site's own (ADR 0055).
 // pannier:seed loads it through the local API as the system, named by
 // ActorName ("Studio starter content"), so
 // every record is validated and versioned, and keeps track of what it made
@@ -55,19 +58,32 @@ type Seed struct {
 	// is lower case: letters, digits and hyphens.
 	Name string
 	// Files holds seed.json, media/ and content/, at its root or in a seed
-	// directory, as //go:embed seed gives.
+	// directory, as //go:embed seed gives. Large files, such as videos,
+	// are better given with os.DirFS than embedded in the binary.
 	Files fs.FS
+	// Own marks the site's own content rather than demo content (ADR
+	// 0055): its media need alt text but no free licence, pannier:doctor
+	// does not report its records as demo content left in production, and
+	// History names it "Fernhallow content". It is a promise the site
+	// makes about its media, which Pannier cannot check. A starter's seed
+	// is never Own.
+	Own bool
 }
 
 // ActorName is who History and Activity say made the seed's records: the
-// seed's name in words, "Studio starter content" for "studio". A hook can
-// compare a change's actor with it, to leave the demo content alone.
+// seed's name in words, "Studio starter content" for "studio", or
+// "Fernhallow content" for an Own seed. A hook can compare a change's
+// actor with it, to leave the seed's content alone.
 func (s Seed) ActorName() string {
 	words := strings.ReplaceAll(s.Name, "-", " ")
-	if words == "" {
-		return "Starter content"
+	suffix := " starter content"
+	if s.Own {
+		suffix = " content"
 	}
-	return strings.ToUpper(words[:1]) + words[1:] + " starter content"
+	if words == "" {
+		return strings.ToUpper(suffix[1:2]) + suffix[2:]
+	}
+	return strings.ToUpper(words[:1]) + words[1:] + suffix
 }
 
 var seedName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
@@ -143,11 +159,20 @@ var errSeedDryRun = errors.New("pannier: dry run")
 // seedReport says what a run did.
 type seedReport struct {
 	// reg names the collections in the summary.
-	reg       *schema.Registry
-	subjects  []string
-	counts    map[string]*seedCounts
-	notes     []string
+	reg      *schema.Registry
+	subjects []string
+	counts   map[string]*seedCounts
+	notes    []seedNote
+	// sums write a group of notes as one line, such as "rooms: 12 kept as
+	// they are, changed since by Room import".
+	sums      map[string]func(n int) string
 	passwords [][2]string // email, password
+}
+
+// seedNote is a line of the report. One in a group is summed with the
+// others of its group (lines), unless pannier:seed -v lists each.
+type seedNote struct {
+	text, group string
 }
 
 type seedCounts struct{ created, updated, unchanged, kept, removed int }
@@ -164,7 +189,40 @@ func (r *seedReport) count(subject string) *seedCounts {
 }
 
 func (r *seedReport) note(format string, args ...any) {
-	r.notes = append(r.notes, fmt.Sprintf(format, args...))
+	r.notes = append(r.notes, seedNote{text: fmt.Sprintf(format, args...)})
+}
+
+// noteIn adds a note of a group, which sum writes as one line for n of
+// them.
+func (r *seedReport) noteIn(group string, sum func(n int) string, format string, args ...any) {
+	if r.sums == nil {
+		r.sums = map[string]func(int) string{}
+	}
+	r.sums[group] = sum
+	r.notes = append(r.notes, seedNote{text: fmt.Sprintf(format, args...), group: group})
+}
+
+// lines returns the notes: a group of more than one as one line, where
+// its first note is, or every note when verbose.
+func (r *seedReport) lines(verbose bool) []string {
+	n := map[string]int{}
+	for _, note := range r.notes {
+		if note.group != "" {
+			n[note.group]++
+		}
+	}
+	var out []string
+	done := map[string]bool{}
+	for _, note := range r.notes {
+		switch {
+		case verbose || note.group == "" || n[note.group] == 1:
+			out = append(out, note.text)
+		case !done[note.group]:
+			done[note.group] = true
+			out = append(out, r.sums[note.group](n[note.group]))
+		}
+	}
+	return out
 }
 
 // summary lists the counts, such as "created 12 articles, 3 authors".
@@ -254,13 +312,26 @@ type seedRun struct {
 	// deps are what the entry being resolved read besides its JSON: files
 	// and the IDs its handles became. They are part of its checksum.
 	deps []string
+	// inFiles holds every entry's key, to tell a reference to an entry
+	// later in the files from one to no entry.
+	inFiles map[string]bool
+	// states are what became of what the seed made before, read once.
+	states map[string]seedChange
+	// later says the entry being resolved points to an entry not made
+	// yet, a reference left out until the second pass; wait, that the
+	// entry cannot be written without it, so waits for the second pass.
+	later, wait bool
 }
 
 func seedKey(subject, handle string) string { return subject + "\x00" + handle }
 
 // runSeed loads a seed in one transaction: everything or nothing.
 func (g *Pannier) runSeed(ctx context.Context, s Seed, opts seedOptions) (*seedReport, error) {
-	sf, err := readSeed(g.Registry(), s)
+	limits := seedLimits{types: store.DefaultMediaTypes, maxSize: store.DefaultMediaMaxSize}
+	if types, maxSize, ok := g.store.MediaLimits(); ok {
+		limits = seedLimits{types: types, maxSize: maxSize}
+	}
+	sf, err := readSeed(g.Registry(), s, limits)
 	if err != nil {
 		return nil, err
 	}
@@ -278,7 +349,10 @@ func (g *Pannier) runSeed(ctx context.Context, s Seed, opts seedOptions) (*seedR
 		r := &seedRun{
 			g: g, sf: sf, sys: g.System(s.ActorName()), now: clock.Now(ctx).UTC(),
 			rows: map[string]*seedRow{}, ids: map[string]map[string]string{}, gone: map[string]map[string]bool{},
-			report: report, written: &written,
+			report: report, written: &written, inFiles: map[string]bool{}, states: map[string]seedChange{},
+		}
+		for _, e := range sf.entries {
+			r.inFiles[seedKey(e.collection.Name, e.handle)] = true
 		}
 		rows, err := seedRows(ctx, s.Name)
 		if err != nil {
@@ -302,13 +376,36 @@ func (g *Pannier) runSeed(ctx context.Context, s Seed, opts seedOptions) (*seedR
 				return fmt.Errorf("media/media.json:%d: %s: %w", m.line, m.File, err)
 			}
 		}
+		// Two passes (ADR 0055): the first writes each entry with its
+		// references to entries not made yet left out, the second writes
+		// those entries again with them.
+		// An entry that cannot be written without such a reference (a
+		// redirect's page) waits, and is made first in the second pass.
+		var again, waiting []*seedEntry
 		for _, e := range sf.entries {
-			if err := r.entry(ctx, e); err != nil {
-				var se *seedError
-				if errors.As(err, &se) {
-					return err
-				}
-				return fmt.Errorf("%s: %s %q: %w", e.where(), e.collection.Name, e.handle, err)
+			later, err := r.entry(ctx, e)
+			if err != nil {
+				return entryError(e, err)
+			}
+			switch {
+			case later && r.ids[e.collection.Name][e.handle] == "" && !r.gone[e.collection.Name][e.handle]:
+				waiting = append(waiting, e)
+			case later:
+				again = append(again, e)
+			}
+		}
+		for _, e := range waiting {
+			later, err := r.entry(ctx, e)
+			if err == nil && later {
+				err = seedErrorf("%s: it points to an entry that waits for the second pass too; put one of them first", e.where())
+			}
+			if err != nil {
+				return entryError(e, err)
+			}
+		}
+		for _, e := range again {
+			if err := r.entryAgain(ctx, e); err != nil {
+				return entryError(e, err)
 			}
 		}
 		if err := r.calendars(ctx); err != nil {
@@ -333,6 +430,15 @@ func (g *Pannier) runSeed(ctx context.Context, s Seed, opts seedOptions) (*seedR
 		return nil, err
 	}
 	return report, nil
+}
+
+// entryError says which entry an error is of, unless it says so already.
+func entryError(e *seedEntry, err error) error {
+	var se *seedError
+	if errors.As(err, &se) {
+		return err
+	}
+	return fmt.Errorf("%s: %s %q: %w", e.where(), e.collection.Name, e.handle, err)
 }
 
 // record writes the seed's row for a subject it made or updated.
@@ -382,66 +488,97 @@ const (
 	seedDeleted
 )
 
-// state says whether the subject of row was saved by someone else, or
-// deleted, since the seed last wrote it, and if edited, by whom and when.
-func seedStateOf(ctx context.Context, row *seedRow) (seedState, string, error) {
+// seedChange is what became of something a seed made: whether it was
+// saved by someone else, or deleted, since the seed last wrote it, and if
+// edited, by whom and when.
+type seedChange struct {
+	state seedState
+	actor string
+	at    time.Time
+}
+
+// who says who edited it: "edited by Maria on 3 May 2026".
+func (c seedChange) who() string {
+	return fmt.Sprintf("edited by %s on %s", c.actor, c.at.Format("2 January 2006"))
+}
+
+func seedStateOf(ctx context.Context, row *seedRow) (seedChange, error) {
 	switch row.Subject {
 	case access.Users:
 		_, err := accounts.FindUser(ctx, row.SubjectID)
 		if errors.Is(err, store.ErrNotFound) {
-			return seedDeleted, "", nil
+			return seedChange{state: seedDeleted}, nil
 		}
-		return seedUnchanged, "", err
+		return seedChange{}, err
 	case access.Roles:
 		_, err := accounts.FindRole(ctx, row.Handle)
 		if errors.Is(err, store.ErrNotFound) {
-			return seedDeleted, "", nil
+			return seedChange{state: seedDeleted}, nil
 		}
-		return seedUnchanged, "", err
+		return seedChange{}, err
 	}
 	latest, saved, err := version.Newest(ctx, row.Subject, row.SubjectID)
 	if err != nil {
-		return 0, "", err
+		return seedChange{}, err
 	}
 	if latest == 0 {
-		return seedDeleted, "", nil
+		return seedChange{state: seedDeleted}, nil
 	}
 	last, err := version.Get(ctx, row.Subject, row.SubjectID, latest)
 	if err != nil {
-		return 0, "", err
+		return seedChange{}, err
 	}
 	if last.Op == version.Deleted {
-		return seedDeleted, "", nil
+		return seedChange{state: seedDeleted}, nil
 	}
 	if saved <= row.Version {
-		return seedUnchanged, "", nil
+		return seedChange{}, nil
 	}
 	v, err := version.Get(ctx, row.Subject, row.SubjectID, saved)
 	if err != nil {
-		return 0, "", err
+		return seedChange{}, err
 	}
-	return seedEdited, fmt.Sprintf("edited by %s on %s", v.ActorName, v.CreatedAt.Format("2 January 2006")), nil
+	return seedChange{state: seedEdited, actor: v.ActorName, at: v.CreatedAt}, nil
+}
+
+// stateOf is seedStateOf, read once per run: a reference to an entry later
+// in the files reads it before the entry does.
+func (r *seedRun) stateOf(ctx context.Context, row *seedRow) (seedChange, error) {
+	key := seedKey(row.Subject, row.Handle)
+	if c, ok := r.states[key]; ok {
+		return c, nil
+	}
+	c, err := seedStateOf(ctx, row)
+	if err == nil {
+		r.states[key] = c
+	}
+	return c, err
 }
 
 // existing checks a subject the seed made before. It returns whether to
 // write it again (unchanged and its entry changed), and keeps the handle's
 // ID for references unless it was deleted.
 func (r *seedRun) existing(ctx context.Context, row *seedRow, checksum string) (write bool, err error) {
-	state, who, err := seedStateOf(ctx, row)
+	change, err := r.stateOf(ctx, row)
 	if err != nil {
 		return false, err
 	}
 	counts := r.report.count(row.Subject)
-	switch state {
+	label := subjectLabel(row.Subject)
+	switch change.state {
 	case seedDeleted:
 		r.setGone(row.Subject, row.Handle)
 		counts.kept++
-		r.report.note("%s/%s was deleted since it was seeded; it is not made again.", subjectLabel(row.Subject), row.Handle)
+		r.report.noteIn("deleted\x00"+row.Subject, func(n int) string {
+			return fmt.Sprintf("%s: %d were deleted since they were seeded; they are not made again.", label, n)
+		}, "%s/%s was deleted since it was seeded; it is not made again.", label, row.Handle)
 		return false, nil
 	case seedEdited:
 		r.setID(row.Subject, row.Handle, row.SubjectID)
 		counts.kept++
-		r.report.note("%s/%s is kept as it is: %s.", subjectLabel(row.Subject), row.Handle, who)
+		r.report.noteIn("edited\x00"+row.Subject+"\x00"+change.actor, func(n int) string {
+			return fmt.Sprintf("%s: %d kept as they are, changed since by %s.", label, n, change.actor)
+		}, "%s/%s is kept as it is: %s.", label, row.Handle, change.who())
 		return false, nil
 	}
 	r.setID(row.Subject, row.Handle, row.SubjectID)
@@ -452,7 +589,7 @@ func (r *seedRun) existing(ctx context.Context, row *seedRow, checksum string) (
 	return true, nil
 }
 
-// mediaItem uploads an image, or updates its alt text and focal point.
+// mediaItem uploads a file, or updates its alt text and focal point.
 func (r *seedRun) mediaItem(ctx context.Context, m *seedMediaEntry) error {
 	values := map[string]any{"alt": nil}
 	if m.Alt != nil && !m.Decorative {
@@ -483,10 +620,10 @@ func (r *seedRun) mediaItem(ctx context.Context, m *seedMediaEntry) error {
 		r.report.count(access.Media).updated++
 		return r.recordNewest(ctx, access.Media, m.File, row.SubjectID, m.checksum)
 	}
-	data := m.data
+	fsys, name := r.sf.fsys, "media/"+m.File
 	file := store.MediaFile{
-		Name: m.File, ContentType: m.mime, Extension: m.ext, Size: int64(len(data)),
-		Open: func() (io.ReadSeekCloser, error) { return nopCloser{bytes.NewReader(data)}, nil },
+		Name: m.File, ContentType: m.mime, Extension: m.ext, Size: m.size,
+		Open: func() (io.ReadSeekCloser, error) { return openSeekable(fsys, name) },
 	}
 	if m.Folder != "" {
 		values["folder_path"] = m.Folder
@@ -506,6 +643,25 @@ func (r *seedRun) mediaItem(ctx context.Context, m *seedMediaEntry) error {
 	return r.recordNewest(ctx, access.Media, m.File, id, m.checksum)
 }
 
+// openSeekable opens a seed's file to store it as a stream: os.DirFS's,
+// embed.FS's and fstest.MapFS's files can seek. Another file system's are
+// read into memory.
+func openSeekable(fsys fs.FS, name string) (io.ReadSeekCloser, error) {
+	f, err := fsys.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	if rs, ok := f.(io.ReadSeekCloser); ok {
+		return rs, nil
+	}
+	defer func() { _ = f.Close() }() // Read-only.
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return nil, err
+	}
+	return nopCloser{bytes.NewReader(data)}, nil
+}
+
 type nopCloser struct{ *bytes.Reader }
 
 func (nopCloser) Close() error { return nil }
@@ -520,57 +676,89 @@ func (r *seedRun) recordNewest(ctx context.Context, subject, handle, id, checksu
 	return r.record(ctx, subject, handle, id, saved, checksum)
 }
 
-// entry writes one record of a collection.
-func (r *seedRun) entry(ctx context.Context, e *seedEntry) error {
+// seedValues are an entry's values resolved for the local API.
+type seedValues struct {
+	base     map[string]any
+	history  []map[string]any
+	locales  map[string]map[string]any
+	publish  bool
+	schedule *time.Time
+	checksum string
+	// later says a reference to an entry not made yet was left out, and
+	// wait that the entry cannot be written without it.
+	later, wait bool
+}
+
+// values resolves an entry's values and sums its checksum.
+func (r *seedRun) values(ctx context.Context, e *seedEntry) (*seedValues, error) {
 	c := e.collection
-	r.deps = nil
-	base, err := r.resolveValues(e, c.Fields, e.values, "")
-	if err != nil {
-		return err
+	r.deps, r.later, r.wait = nil, false, false
+	v := &seedValues{locales: map[string]map[string]any{}}
+	var err error
+	if v.base, err = r.resolveValues(ctx, e, c.Fields, e.values, ""); err != nil {
+		return nil, err
 	}
-	var history []map[string]any
+	later := r.later
 	if list, ok := e.values["_history"].([]any); ok {
-		for i, v := range list {
-			h, err := r.resolveValues(e, c.Fields, v.(map[string]any), fmt.Sprintf("_history[%d].", i))
+		for i, item := range list {
+			h, err := r.resolveValues(ctx, e, c.Fields, item.(map[string]any), fmt.Sprintf("_history[%d].", i))
 			if err != nil {
-				return err
+				return nil, err
 			}
-			history = append(history, h)
+			v.history = append(v.history, h)
 		}
 	}
-	locales := map[string]map[string]any{}
+	// An earlier state keeps a reference only to an entry made before it:
+	// the second pass writes the entry's own values, not its history.
+	r.later = later
 	if list, ok := e.values["_locales"].(map[string]any); ok {
-		for code, v := range list {
-			l, err := r.resolveValues(e, c.Fields, v.(map[string]any), "_locales."+code+".")
+		for code, item := range list {
+			l, err := r.resolveValues(ctx, e, c.Fields, item.(map[string]any), "_locales."+code+".")
 			if err != nil {
-				return err
+				return nil, err
 			}
-			locales[code] = l
+			v.locales[code] = l
 		}
 	}
-	publish := false
-	if v, set := e.values["_publish"]; set {
-		b, ok := v.(bool)
+	v.later, v.wait = r.later || r.wait, r.wait
+	if p, set := e.values["_publish"]; set {
+		b, ok := p.(bool)
 		if !ok {
-			return seedErrorf("%s: _publish is true or false", e.where())
+			return nil, seedErrorf("%s: _publish is true or false", e.where())
 		}
-		publish = b && c.Drafts
+		v.publish = b && c.Drafts
 	}
-	var schedule *time.Time
-	if v, set := e.values["_schedule"]; set {
-		s, _ := v.(string)
-		t, _, ok := seedTime(s, r.now)
+	if sv, set := e.values["_schedule"]; set {
+		str, _ := sv.(string)
+		t, _, ok := seedTime(str, r.now)
 		if !ok {
-			return seedErrorf("%s: _schedule is when to publish: \"+3d\", or a date and time such as 2026-12-24T09:00:00Z", e.where())
+			return nil, seedErrorf("%s: _schedule is when to publish: \"+3d\", or a date and time such as 2026-12-24T09:00:00Z", e.where())
 		}
-		schedule = &t
+		v.schedule = &t
 	}
 	sum := sha256.New()
 	sum.Write(e.raw)
 	for _, d := range r.deps {
 		sum.Write([]byte("\x00" + d))
 	}
-	checksum := hex.EncodeToString(sum.Sum(nil))
+	v.checksum = hex.EncodeToString(sum.Sum(nil))
+	return v, nil
+}
+
+// entry writes one record of a collection, and reports whether it left
+// out a reference to an entry not made yet, for entryAgain to write.
+func (r *seedRun) entry(ctx context.Context, e *seedEntry) (later bool, err error) {
+	c := e.collection
+	v, err := r.values(ctx, e)
+	if err != nil {
+		return false, err
+	}
+	base, history, checksum := v.base, v.history, v.checksum
+	if v.wait {
+		// Written in the second pass, once its references are made,
+		// whether the seed made it before or not.
+		return true, nil
+	}
 
 	q := r.sys.Collection(c.Name)
 	counts := r.report.count(c.Name)
@@ -578,25 +766,25 @@ func (r *seedRun) entry(ctx context.Context, e *seedEntry) error {
 	if row := r.rows[seedKey(c.Name, e.handle)]; row != nil {
 		write, err := r.existing(ctx, row, checksum)
 		if err != nil || !write {
-			return err
+			return false, err
 		}
 		id = row.SubjectID
 		if _, err := q.Update(ctx, id, base); err != nil {
-			return err
+			return false, err
 		}
 		counts.updated++
 	} else {
 		if c.Single {
 			page, err := q.Draft(c.Drafts).Fields("id").Limit(1).List(ctx)
 			if err != nil {
-				return err
+				return false, err
 			}
 			if len(page.Items) > 0 {
 				// The site has its own, which the seed leaves alone.
 				r.setID(c.Name, e.handle, page.Items[0]["id"].(string))
 				counts.kept++
 				r.report.note("%s is kept as it is: the site has its own already.", c.Name)
-				return nil
+				return false, nil
 			}
 		}
 		first := base
@@ -612,13 +800,13 @@ func (r *seedRun) entry(ctx context.Context, e *seedEntry) error {
 		}
 		rec, err := q.Create(ctx, first)
 		if err != nil {
-			return err
+			return false, err
 		}
 		id = rec["id"].(string)
 		if len(history) > 0 {
 			for _, h := range history[1:] {
 				if _, err := q.Update(ctx, id, h); err != nil {
-					return err
+					return false, err
 				}
 			}
 			// Back to the entry's own values for what the history changed.
@@ -629,33 +817,65 @@ func (r *seedRun) entry(ctx context.Context, e *seedEntry) error {
 				}
 			}
 			if _, err := q.Update(ctx, id, final); err != nil {
-				return err
+				return false, err
 			}
 		}
 		counts.created++
 	}
-	for _, code := range slices.Sorted(maps.Keys(locales)) {
-		if _, err := q.Locale(code).Update(ctx, id, locales[code]); err != nil {
+	if err := r.finish(ctx, e, id, v); err != nil {
+		return false, err
+	}
+	if v.schedule != nil {
+		if _, err := q.Schedule(ctx, id, store.ScheduleInput{PublishAt: v.schedule}); err != nil {
+			return false, fmt.Errorf("_schedule: %w", err)
+		}
+	}
+	return v.later, r.recordNewest(ctx, c.Name, e.handle, id, checksum)
+}
+
+// finish writes an entry's other locales and publishes it.
+func (r *seedRun) finish(ctx context.Context, e *seedEntry, id string, v *seedValues) error {
+	q := r.sys.Collection(e.collection.Name)
+	for _, code := range slices.Sorted(maps.Keys(v.locales)) {
+		if _, err := q.Locale(code).Update(ctx, id, v.locales[code]); err != nil {
 			return fmt.Errorf("_locales.%s: %w", code, err)
 		}
 	}
-	if publish {
+	if v.publish {
 		if _, err := q.Publish(ctx, id); err != nil {
 			return err
 		}
 	}
-	if schedule != nil {
-		if _, err := q.Schedule(ctx, id, store.ScheduleInput{PublishAt: schedule}); err != nil {
-			return fmt.Errorf("_schedule: %w", err)
-		}
+	return nil
+}
+
+// entryAgain is the second pass of an entry the first wrote without a
+// reference to an entry not made yet. Every entry is made now, so it
+// writes the entry's values again, with them; the checksum and the version
+// the seed records are this write's, which a later run, finding the
+// targets in the seeds table, sums the same.
+func (r *seedRun) entryAgain(ctx context.Context, e *seedEntry) error {
+	v, err := r.values(ctx, e)
+	if err != nil {
+		return err
 	}
-	return r.recordNewest(ctx, c.Name, e.handle, id, checksum)
+	if v.later {
+		return seedErrorf("%s: a reference is to an entry that was not made", e.where())
+	}
+	id := r.ids[e.collection.Name][e.handle]
+	if _, err := r.sys.Collection(e.collection.Name).Update(ctx, id, v.base); err != nil {
+		return err
+	}
+	if err := r.finish(ctx, e, id, v); err != nil {
+		return err
+	}
+	return r.recordNewest(ctx, e.collection.Name, e.handle, id, v.checksum)
 }
 
 // resolveValues turns an entry's values into what the local API takes:
 // handles into IDs, file names into media, relative dates into dates and
 // Markdown into rich text, by each field's kind.
-func (r *seedRun) resolveValues(e *seedEntry, fields []*schema.Field, values map[string]any, at string) (map[string]any, error) {
+func (r *seedRun) resolveValues(ctx context.Context, e *seedEntry, fields []*schema.Field, values map[string]any, at string) (map[string]any, error) {
 	out := map[string]any{}
 	for _, key := range slices.Sorted(maps.Keys(values)) {
 		if strings.HasPrefix(key, "_") {
@@ -665,7 +885,7 @@ func (r *seedRun) resolveValues(e *seedEntry, fields []*schema.Field, values map
 		if f == nil {
 			return nil, seedErrorf("%s: %s%s is not a field", e.where(), at, key)
 		}
-		v, err := r.resolve(e, f, values[key], at+key)
+		v, err := r.resolve(ctx, e, f, values[key], at+key)
 		if err != nil {
 			return nil, err
 		}
@@ -683,12 +903,24 @@ func fieldNamed(fields []*schema.Field, name string) *schema.Field {
 	return nil
 }
 
-func (r *seedRun) resolve(e *seedEntry, f *schema.Field, v any, at string) (any, error) {
+func (r *seedRun) resolve(ctx context.Context, e *seedEntry, f *schema.Field, v any, at string) (any, error) {
 	if v == nil {
 		return nil, nil
 	}
 	fail := func(format string, args ...any) error {
 		return seedErrorf("%s: %s: %s", e.where(), at, fmt.Sprintf(format, args...))
+	}
+	// A reference to an entry not made yet is left out until the second
+	// pass, unless the field is required: the first write must be valid.
+	later := func(handle string) error {
+		if f.Required {
+			return fail("%q is later in the files; a required field's record must come before the entry, which is first saved without it", handle)
+		}
+		r.later = true
+		return nil
+	}
+	if f.Kind == schema.KindText && f.Name == internalredirects.FieldToRecord && internalredirects.Provided(e.collection) {
+		return r.toRecord(ctx, v, fail)
 	}
 	switch f.Kind {
 	case schema.KindRelation, schema.KindMedia:
@@ -700,9 +932,12 @@ func (r *seedRun) resolve(e *seedEntry, f *schema.Field, v any, at string) (any,
 		if f.Kind == schema.KindMedia {
 			target = access.Media
 		}
-		id, err := r.ref(target, handle)
+		id, err := r.ref(ctx, target, handle)
 		if errors.Is(err, errSeedGone) {
 			return nil, nil
+		}
+		if errors.Is(err, errSeedLater) {
+			return nil, later(handle)
 		}
 		if err != nil {
 			return nil, fail("%v", err)
@@ -727,9 +962,12 @@ func (r *seedRun) resolve(e *seedEntry, f *schema.Field, v any, at string) (any,
 		if subject == "" || handle == "" {
 			return out, nil
 		}
-		id, err := r.ref(subject, handle)
+		id, err := r.ref(ctx, subject, handle)
 		if errors.Is(err, errSeedGone) {
 			return nil, nil
+		}
+		if errors.Is(err, errSeedLater) {
+			return nil, later(handle)
 		}
 		if err != nil {
 			return nil, fail("%v", err)
@@ -742,19 +980,33 @@ func (r *seedRun) resolve(e *seedEntry, f *schema.Field, v any, at string) (any,
 			return nil, fail("give a list of handles")
 		}
 		ids := []any{}
+		var waiting string
 		for _, item := range list {
 			handle, ok := item.(string)
 			if !ok {
 				return nil, fail("give a list of handles")
 			}
-			id, err := r.ref(f.Target, handle)
+			id, err := r.ref(ctx, f.Target, handle)
 			if errors.Is(err, errSeedGone) {
+				continue
+			}
+			if errors.Is(err, errSeedLater) {
+				waiting = cmp.Or(waiting, handle)
 				continue
 			}
 			if err != nil {
 				return nil, fail("%v", err)
 			}
 			ids = append(ids, id)
+		}
+		switch {
+		case waiting != "" && len(ids) == 0:
+			// Left empty for now: refused when the field is required.
+			if err := later(waiting); err != nil {
+				return nil, err
+			}
+		case waiting != "":
+			r.later = true
 		}
 		return ids, nil
 	case schema.KindDate, schema.KindDateTime:
@@ -788,7 +1040,7 @@ func (r *seedRun) resolve(e *seedEntry, f *schema.Field, v any, at string) (any,
 		var image func(string) (string, error)
 		if f.Images {
 			image = func(src string) (string, error) {
-				id, err := r.ref(access.Media, src)
+				id, err := r.ref(ctx, access.Media, src)
 				if errors.Is(err, errSeedGone) {
 					return "", fmt.Errorf("was deleted from the media library")
 				}
@@ -826,7 +1078,7 @@ func (r *seedRun) resolve(e *seedEntry, f *schema.Field, v any, at string) (any,
 				}
 				fields = f.Blocks[i].Fields
 			}
-			resolved, err := r.resolveValues(e, fields, values, fmt.Sprintf("%s[%d].", at, len(items)))
+			resolved, err := r.resolveValues(ctx, e, fields, values, fmt.Sprintf("%s[%d].", at, len(items)))
 			if err != nil {
 				return nil, err
 			}
@@ -844,8 +1096,13 @@ func (r *seedRun) resolve(e *seedEntry, f *schema.Field, v any, at string) (any,
 // are left out.
 var errSeedGone = errors.New("pannier: deleted since it was seeded")
 
-// ref returns the ID a handle became in this run.
-func (r *seedRun) ref(subject, handle string) (string, error) {
+// errSeedLater is the handle of an entry later in the files that is not
+// made yet: references to it wait for the second pass.
+var errSeedLater = errors.New("pannier: not made yet")
+
+// ref returns the ID a handle became in this run or, for an entry later in
+// the files, the ID of the record an earlier run made of it.
+func (r *seedRun) ref(ctx context.Context, subject, handle string) (string, error) {
 	if s, h, ok := strings.Cut(handle, "/"); ok && subject != access.Media {
 		if s != subject {
 			return "", fmt.Errorf("%q names %s, but the field points to %s", handle, s, subject)
@@ -857,14 +1114,59 @@ func (r *seedRun) ref(subject, handle string) (string, error) {
 	}
 	id, ok := r.ids[subject][handle]
 	if !ok {
-		if subject == access.Media {
+		key := seedKey(subject, handle)
+		switch {
+		case subject == access.Media:
 			return "", fmt.Errorf("%s is not in media/media.json", handle)
+		case !r.inFiles[key]:
+			return "", fmt.Errorf("no %s entry has the handle %q", subject, handle)
+		case r.rows[key] == nil:
+			return "", errSeedLater
 		}
-		return "", fmt.Errorf("no %s entry has the handle %q before this one; an entry must come after those it points to", subject, handle)
+		change, err := r.stateOf(ctx, r.rows[key])
+		if err != nil {
+			return "", err
+		}
+		if change.state == seedDeleted {
+			return "", errSeedGone
+		}
+		id = r.rows[key].SubjectID
 	}
 	r.deps = append(r.deps, subject+"/"+handle+"="+id)
 	return id, nil
 }
+
+// toRecord resolves a redirect's to_record (ADR 0055): "pages:about" names
+// the record of pages with that handle and becomes "pages:<id>". A value
+// whose second part is an ID already, or that names no collection, is
+// kept as it is, for the field to check. A redirect before its page waits
+// for the second pass.
+func (r *seedRun) toRecord(ctx context.Context, v any, fail func(string, ...any) error) (any, error) {
+	ref, ok := v.(string)
+	if !ok {
+		return v, nil
+	}
+	name, handle, ok := internalredirects.ParseRef(ref)
+	if !ok || r.g.Registry().Collection(name) == nil || isRecordID(handle) {
+		return v, nil
+	}
+	id, err := r.ref(ctx, name, handle)
+	switch {
+	case errors.Is(err, errSeedGone):
+		return nil, nil
+	case errors.Is(err, errSeedLater):
+		// A redirect needs a page or a path, so it waits for its page
+		// rather than being written without one.
+		r.wait = true
+		return nil, nil
+	case err != nil:
+		return nil, fail("%v", err)
+	}
+	return name + ":" + id, nil
+}
+
+// isRecordID reports whether s is a record's ID, a UUID.
+func isRecordID(s string) bool { return len(s) == 36 && uuid.Validate(s) == nil }
 
 // plainNumbers turns JSON numbers into int64 or float64, which the store
 // takes.
@@ -1040,12 +1342,12 @@ func (g *Pannier) seedEdited(ctx context.Context, name string) ([]string, error)
 	}
 	var out []string
 	for i := range rows {
-		state, who, err := seedStateOf(ctx, &rows[i])
+		change, err := seedStateOf(ctx, &rows[i])
 		if err != nil {
 			return nil, err
 		}
-		if state == seedEdited {
-			out = append(out, fmt.Sprintf("%s/%s, %s", subjectLabel(rows[i].Subject), rows[i].Handle, who))
+		if change.state == seedEdited {
+			out = append(out, fmt.Sprintf("%s/%s, %s", subjectLabel(rows[i].Subject), rows[i].Handle, change.who()))
 		}
 	}
 	return out, nil
@@ -1056,7 +1358,8 @@ func (g *Pannier) seedEdited(ctx context.Context, name string) ([]string, error)
 // seed's lanes import are removed instead, and counted apart: they are the
 // demo's (seed.json's calendars, such as one the demo's own code serves),
 // and kept they would go on blocking their lanes' dates after the demo
-// code is gone, from their last good copy.
+// code is gone, from their last good copy. A site's own seed (Own) keeps
+// them with its other records: they are the site's booking calendars.
 //
 // With dryRun it changes nothing and returns what it would do.
 func (g *Pannier) forgetSeed(ctx context.Context, s Seed, dryRun bool) (forgot, removed int64, err error) {
@@ -1066,7 +1369,7 @@ func (g *Pannier) forgetSeed(ctx context.Context, s Seed, dryRun bool) (forgot, 
 	}
 	var imports int64
 	for _, row := range rows {
-		if row.Subject != access.CalendarImports {
+		if row.Subject != access.CalendarImports || s.Own {
 			continue
 		}
 		imports++
@@ -1093,8 +1396,9 @@ func (g *Pannier) forgetSeed(ctx context.Context, s Seed, dryRun bool) (forgot, 
 	return n - imports, removed, err
 }
 
-// seedPublished counts, by seed, the records a seed made that are on the
-// site now, for pannier:doctor.
+// seedPublished counts, by seed, the records a seed of demo content made
+// that are on the site now, for pannier:doctor. A site's own seed (Own) is
+// left out: its records are the site's content, not demo content.
 func (g *Pannier) seedPublished(ctx context.Context) (map[string]int, error) {
 	has, err := lschema.HasTable(ctx, seedsTable)
 	if err != nil || !has {
@@ -1104,9 +1408,13 @@ func (g *Pannier) seedPublished(ctx context.Context) (map[string]int, error) {
 	if err := db.Table(seedsTable).GetInto(ctx, &rows); err != nil {
 		return nil, err
 	}
+	own := map[string]bool{}
+	for _, s := range g.cfg.Seeds {
+		own[s.Name] = s.Own
+	}
 	ids := map[string]map[string][]string{} // seed → collection → IDs
 	for _, row := range rows {
-		if g.Registry().Collection(row.Subject) == nil {
+		if g.Registry().Collection(row.Subject) == nil || own[row.Seed] {
 			continue
 		}
 		if ids[row.Seed] == nil {
@@ -1146,7 +1454,7 @@ func (g *Pannier) seeder(s Seed) laravel.Seeder {
 			return err
 		}
 		fmt.Printf("\n  Seed %s\n", s.Name)
-		for _, line := range append(report.summary(), report.notes...) {
+		for _, line := range append(report.summary(), report.lines(false)...) {
 			fmt.Printf("    %s\n", line)
 		}
 		fmt.Println()
@@ -1165,10 +1473,12 @@ func (r *seedRun) calendars(ctx context.Context) error {
 			continue
 		}
 		c := r.g.Registry().Collection(cal.Collection)
-		lane, err := r.ref(c.Field(c.TimelineOf().Lanes).Target, cal.Lane)
+		lane, err := r.ref(ctx, c.Field(c.TimelineOf().Lanes).Target, cal.Lane)
 		if err != nil {
 			return seedErrorf("seed.json: calendar %s: %v", cal.Handle, err)
 		}
+		// Without an address the calendar is made with none, and is never
+		// fetched until someone gives it one on Calendar sync.
 		address := cal.URL
 		if strings.HasPrefix(address, "/") {
 			address = appURLOf(ctx) + address

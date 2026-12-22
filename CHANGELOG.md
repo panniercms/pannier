@@ -39,6 +39,18 @@ release may break the public API; a patch release never does. See
 
 ### Added
 
+- A seed of a site's own content
+  ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md), [docs/starters.md](docs/starters.md#a-sites-own-content)).
+  `pannier.Seed{Own: true}` marks it: its media need alt text but no free licence,
+  `pannier:doctor` does not report it as demo content, History names it "Fernhallow
+  content", and `--forget` keeps its imported calendars. In every seed (still format 1):
+  media of any type the library accepts, such as MP4 and WebM videos, up to `MediaMaxSize`;
+  references to entries later in the files, written in a second pass, so two pages can link
+  each other; a redirect's `to_record` by handle (`"pages:about"`); and a calendar in
+  `calendars` without a `url`, never fetched until someone gives it its address on Calendar
+  sync (**No address yet**, **Give its address**), which `pannier:doctor` counts and, in
+  production, warns about ([docs/calendar-sync.md](docs/calendar-sync.md)).
+- `pannier:seed -v` lists each record kept as it is, or deleted since it was seeded.
 - `SingleQuery.Update`: `cms.System("Import").Single("settings").Update(ctx, values)` changes
   a single's record without its ID, in the locale `Locale` chose, through the same checks and
   versions as `Collection(name).Update`. Before the record exists it is `store.ErrNotFound`
@@ -91,6 +103,12 @@ release may break the public API; a patch release never does. See
 
 ### Changed
 
+- `pannier:seed` sums the records it keeps because someone changed them, per collection and
+  who changed them ("rooms: 12 kept as they are, changed since by Room import"), and those
+  deleted since, per collection; `-v` lists each as before. A single record keeps its line.
+- A seed's media are checked as the media library checks an upload (the type from the bytes,
+  among `Config.MediaTypes`, and the size), and stored as a stream; the error for a refused
+  type names the library's types.
 - A page asked for in the other form than the site's is answered with a `301` to it: without
   `Site.TrailingSlash`, `/our-story/` now redirects to `/our-story` instead of answering
   `200` with the same page. Only HTML pages that answer `200` are redirected (not JSON,

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/config"
 	"go.laravel.com/web"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -260,6 +261,20 @@ func (g *Pannier) checkCalendars(e *doctor.Env) []doctor.Result {
 	if len(unreadable) > 0 {
 		results = append(results, doctor.Fail("calendar addresses", cli.Counted(len(unreadable), "imported calendar's address cannot", "imported calendars' addresses cannot")+" be read with APP_KEY or APP_PREVIOUS_KEYS, so they are not fetched: "+strings.Join(unreadable, ", "),
 			"remove them on Calendar sync and add them again, or add the old key to APP_PREVIOUS_KEYS and run `"+brand.Slug+":reencrypt`"))
+	}
+	// A seed's calendars made without an address (ADR 0055) are never
+	// fetched: in production, a booking site's dates are not blocked.
+	waiting, err := calendar.WithoutAddress(ctx)
+	if err != nil {
+		return append(results, doctor.Warn("calendars", "could not be read: "+err.Error(), "run `"+brand.Slug+":migrate`"))
+	}
+	if len(waiting) > 0 {
+		what := cli.Counted(len(waiting), "imported calendar has", "imported calendars have") + " no address yet, so " + cli.Plural(len(waiting), "it is", "they are") + " not fetched: " + strings.Join(waiting, ", ")
+		if e.Config != nil && e.Config.App.Env == config.Production {
+			results = append(results, doctor.Warn("calendar addresses", what, "open Calendar sync and give each its address"))
+		} else {
+			results = append(results, doctor.OK("calendar addresses", "%s", what))
+		}
 	}
 	failing, err := calendar.Failing(ctx, clock.Now(ctx))
 	if err != nil {

@@ -161,10 +161,12 @@ export const server = {
     'server.calendars.fetched': '{name} is fetched again.',
     'server.calendars.importAdded': '{name} is added and its dates are blocked.',
     'server.calendars.importRemoved': 'The calendar is removed, and the dates it blocked are free.',
+    'server.calendars.importUpdated': '{name} is saved and fetched.',
     'server.calendars.nameLong': 'Keep the name to {max} characters.',
     'server.calendars.nameRequired': "Give the calendar a name, such as the booking site's.",
     'server.calendars.narrowed':
         'Your access to {collection} is limited to some records or fields, so a feed you make or rotate could show more than you may see. Ask someone whose access is not limited.',
+    'server.calendars.noAddress': 'Give the calendar its address first: it is not fetched without one.',
     'server.calendars.notMigrated': "Calendar sync's tables are not made yet: run pannier:migrate.",
     'server.calendars.role': 'Choose a role from the list; you may not give a feed the role {role}.',
     'server.calendars.roleFields':

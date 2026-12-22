@@ -5886,6 +5886,8 @@ const es: Catalogue = {
     'server.calendars.fetched': '{name} se ha obtenido de nuevo.',
     'server.calendars.importAdded': '{name} se ha añadido y sus fechas están bloqueadas.',
     'server.calendars.importRemoved': 'El calendario se ha quitado y las fechas que bloqueaba están libres.',
+    'server.calendars.importUpdated': '{name} se ha guardado y obtenido.',
+    'server.calendars.noAddress': 'Da primero la dirección del calendario: sin ella no se obtiene.',
     'server.calendars.nameLong': 'El nombre puede tener como máximo {max} caracteres.',
     'server.calendars.nameRequired': 'Pon un nombre al calendario, por ejemplo el del sitio de reservas.',
     'server.calendars.notMigrated':
@@ -6047,6 +6049,12 @@ const es: Catalogue = {
     'calendars.removeTitle': '¿Quitar {name}?',
     'calendars.removeBody':
         'Las fechas que bloquea vuelven a quedar libres. El calendario del sitio de reservas no cambia.',
+    'calendars.noAddress': 'Aún sin dirección',
+    'calendars.noAddressLine': 'No se obtiene hasta que tenga una dirección.',
+    'calendars.giveAddress': 'Dar su dirección',
+    'calendars.giveAddressFor': 'Dar la dirección de {name}',
+    'calendars.editTitle': 'La dirección de {name}',
+    'calendars.editSave': 'Guardar y obtener',
     'calendars.error.scheme': 'la dirección no empieza por https://',
     'calendars.error.blocked_address': 'la dirección es privada o local ({detail})',
     'calendars.error.redirect': 'el sitio respondió con una redirección, que no se sigue ({detail})',

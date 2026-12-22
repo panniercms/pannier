@@ -723,6 +723,8 @@ var english = map[string]Forms{
 	"server.calendars.fetched":                 s("{name} is fetched again."),
 	"server.calendars.fetchFailed":             s("{name} could not be fetched. Its last good copy is kept; the page says why."),
 	"server.calendars.importRemoved":           s("The calendar is removed, and the dates it blocked are free."),
+	"server.calendars.importUpdated":           s("{name} is saved and fetched."),
+	"server.calendars.noAddress":               s("Give the calendar its address first: it is not fetched without one."),
 	"server.webhooks.redeliveredMany":          plural("{count} failed message will be sent again.", "{count} failed messages will be sent again."),
 	"server.webhooks.reason.timeout":           s("the receiver did not answer in time"),
 	"server.webhooks.reason.refused":           s("the connection was refused"),

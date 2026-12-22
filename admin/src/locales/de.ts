@@ -5693,6 +5693,8 @@ const de: Catalogue = {
     'server.calendars.fetched': '{name} wurde erneut abgerufen.',
     'server.calendars.importAdded': '{name} ist hinzugefügt, und seine Termine sind gesperrt.',
     'server.calendars.importRemoved': 'Der Kalender ist entfernt, und die Termine, die er gesperrt hat, sind frei.',
+    'server.calendars.importUpdated': '{name} ist gespeichert und abgerufen.',
+    'server.calendars.noAddress': 'Gib dem Kalender zuerst seine Adresse: Ohne sie wird er nicht abgerufen.',
     'server.calendars.nameLong': 'Der Name darf höchstens {max} Zeichen lang sein.',
     'server.calendars.nameRequired': 'Gib dem Kalender einen Namen, etwa den der Buchungsplattform.',
     'server.calendars.notMigrated':
@@ -5852,6 +5854,12 @@ const de: Catalogue = {
     'calendars.removeTitle': '{name} entfernen?',
     'calendars.removeBody':
         'Die Tage, die er sperrt, sind wieder frei. Der Kalender auf der Buchungsplattform ändert sich nicht.',
+    'calendars.noAddress': 'Noch keine Adresse',
+    'calendars.noAddressLine': 'Er wird erst abgerufen, wenn er eine Adresse hat.',
+    'calendars.giveAddress': 'Adresse angeben',
+    'calendars.giveAddressFor': 'Adresse von {name} angeben',
+    'calendars.editTitle': 'Adresse von {name} angeben',
+    'calendars.editSave': 'Speichern und abrufen',
     'calendars.error.scheme': 'die Adresse beginnt nicht mit https://',
     'calendars.error.blocked_address': 'die Adresse ist privat oder lokal ({detail})',
     'calendars.error.redirect':

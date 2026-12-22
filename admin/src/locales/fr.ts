@@ -5975,6 +5975,8 @@ const fr: Catalogue = {
     'server.calendars.fetched': '{name} a été récupéré à nouveau.',
     'server.calendars.importAdded': '{name} est ajouté et ses dates sont bloquées.',
     'server.calendars.importRemoved': 'Le calendrier est retiré, et les dates qu’il bloquait sont libres.',
+    'server.calendars.importUpdated': '{name} est enregistré et récupéré.',
+    'server.calendars.noAddress': 'Donnez d’abord son adresse au calendrier : sans elle, il n’est pas récupéré.',
     'server.calendars.nameLong': 'Le nom ne doit pas dépasser {max} caractères.',
     'server.calendars.nameRequired': 'Donnez un nom au calendrier, par exemple celui du site de réservation.',
     'server.calendars.notMigrated':
@@ -6140,6 +6142,12 @@ const fr: Catalogue = {
     'calendars.removeTitle': 'Retirer {name} ?',
     'calendars.removeBody':
         'Les dates qu’il bloque redeviennent libres. Le calendrier sur le site de réservation ne change pas.',
+    'calendars.noAddress': 'Pas encore d’adresse',
+    'calendars.noAddressLine': 'Il n’est pas récupéré tant qu’il n’a pas d’adresse.',
+    'calendars.giveAddress': 'Donner son adresse',
+    'calendars.giveAddressFor': 'Donner l’adresse de {name}',
+    'calendars.editTitle': 'L’adresse de {name}',
+    'calendars.editSave': 'Enregistrer et récupérer',
     'calendars.error.scheme': 'l’adresse ne commence pas par https://',
     'calendars.error.blocked_address': 'l’adresse est privée ou locale ({detail})',
     'calendars.error.redirect': 'le site a répondu par une redirection, qui n’est pas suivie ({detail})',

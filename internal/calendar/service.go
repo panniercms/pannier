@@ -899,7 +899,9 @@ func (s *Service) AddImport(ctx context.Context, p access.Principal, name string
 }
 
 // insertImport validates and stores an imported calendar, with its
-// version. seeded skips the address checks, for a seed's own sample.
+// version. seeded skips the address checks, for a seed's own sample, and
+// allows none: a calendar without an address is never fetched until
+// someone gives it one (UpdateImport).
 func (s *Service) insertImport(ctx context.Context, p access.Principal, c *schema.Collection, in ImportInput, seeded bool) (ImportRow, error) {
 	if _, err := ensure(ctx, false); err != nil {
 		return ImportRow{}, err
@@ -930,6 +932,7 @@ func (s *Service) insertImport(ctx context.Context, p access.Principal, c *schem
 		}
 		address := in.URL
 		switch {
+		case in.URL == "" && seeded:
 		case in.URL == "":
 			errs.Add("url", i18n.M("server.calendars.urlRequired"))
 		case len(in.URL) > maxURL:
@@ -943,7 +946,7 @@ func (s *Service) insertImport(ctx context.Context, p access.Principal, c *schem
 		if len(errs) > 0 {
 			return ImportRow{}, store.NewInvalidError(errs)
 		}
-		sealed, err := crypt.EncryptString(ctx, address)
+		sealed, err := seal(ctx, address)
 		if err != nil {
 			return ImportRow{}, err
 		}
@@ -962,6 +965,81 @@ func (s *Service) insertImport(ctx context.Context, p access.Principal, c *schem
 		_, err = version.Append(ctx, p, access.CalendarImports, r.ID, version.Created, slices.Sorted(maps.Keys(snap)), snap)
 		return r, err
 	})
+}
+
+// seal encrypts an address with APP_KEY; no address stays empty.
+func seal(ctx context.Context, address string) (string, error) {
+	if address == "" {
+		return "", nil
+	}
+	return crypt.EncryptString(ctx, address)
+}
+
+// UpdateImport changes an imported calendar's name and address, such as
+// the address a seed's calendar was made without (ADR 0055), then fetches
+// it once, as AddImport does.
+func (s *Service) UpdateImport(ctx context.Context, p access.Principal, name, id string, in ImportInput) (ImportRow, error) {
+	c, err := s.collection(name, "imports")
+	if err != nil {
+		return ImportRow{}, err
+	}
+	if _, err := ensure(ctx, false); err != nil {
+		return ImportRow{}, err
+	}
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		if err := s.allow(ctx, p, access.Update, c); err != nil {
+			return err
+		}
+		r, err := findImport(ctx, id, true)
+		if err != nil || r.Collection != c.Name || !s.mayLane(ctx, p, c, r.Lane, nil) {
+			return store.ErrNotFound
+		}
+		var errs i18n.Problems
+		in.Name, in.URL = strings.TrimSpace(in.Name), strings.TrimSpace(in.URL)
+		switch {
+		case in.Name == "":
+			errs.Add("name", i18n.M("server.calendars.nameRequired"))
+		case utf8.RuneCountInString(in.Name) > maxName:
+			errs.Add("name", i18n.M("server.calendars.nameLong", "max", maxName))
+		}
+		address := in.URL
+		switch {
+		case in.URL == "":
+			errs.Add("url", i18n.M("server.calendars.urlRequired"))
+		case len(in.URL) > maxURL:
+			errs.Add("url", i18n.M("server.calendars.urlLong", "max", maxURL))
+		default:
+			var code string
+			if address, code = NormalizeURL(in.URL); code != "" {
+				errs.Add("url", i18n.M("server.calendars.url."+code))
+			}
+		}
+		if len(errs) > 0 {
+			return store.NewInvalidError(errs)
+		}
+		sealed, err := seal(ctx, address)
+		if err != nil {
+			return err
+		}
+		now := clock.Now(ctx).UTC()
+		r.Name, r.URL, r.URLMasked, r.UpdatedAt = in.Name, sealed, MaskURL(address), now
+		// A new address starts afresh: the validators and failures were
+		// the old one's. The last good copy stays until a fetch reads.
+		if _, err := db.Table(ImportsTable).WhereEq("id", r.ID).Update(ctx, db.Values{
+			"name": r.Name, "url": r.URL, "url_masked": r.URLMasked, "updated_at": now,
+			"etag": nil, "last_modified": nil, "error": nil, "error_detail": nil,
+			"failing_since": nil, "failing_notified_at": nil,
+		}); err != nil {
+			return err
+		}
+		snap := importSnapshot(r, s.laneTitle(ctx, p, c, r.Lane))
+		_, err = version.Append(ctx, p, access.CalendarImports, r.ID, version.Updated, []string{"name", "url"}, snap)
+		return err
+	})
+	if err != nil {
+		return ImportRow{}, err
+	}
+	return s.fetch(ctx, id, nil)
 }
 
 // RemoveImport deletes an imported calendar and its blocked ranges.
@@ -997,6 +1075,7 @@ func removeImport(ctx context.Context, p access.Principal, r ImportRow, laneTitl
 
 // FetchNow fetches one imported calendar at once. Who asks is checked
 // inside the transaction that claims the fetch, with the calendar locked.
+// A calendar without an address is refused, on its url.
 func (s *Service) FetchNow(ctx context.Context, p access.Principal, name, id string) (ImportRow, error) {
 	c, err := s.collection(name, "imports")
 	if err != nil {
@@ -1009,16 +1088,31 @@ func (s *Service) FetchNow(ctx context.Context, p access.Principal, name, id str
 		if r.Collection != c.Name || !s.mayLane(ctx, p, c, r.Lane, nil) {
 			return store.ErrNotFound
 		}
+		if !r.HasAddress() {
+			var errs i18n.Problems
+			errs.Add("url", i18n.M("server.calendars.noAddress"))
+			return store.NewInvalidError(errs)
+		}
 		return nil
 	})
 }
+
+// errNoAddress is a calendar without an address, which is never fetched.
+var errNoAddress = errors.New("calendar: no address yet")
+
+// seedingKey marks the claim SeedImport makes to store a seed's copy,
+// which fetches nothing.
+type seedingKey struct{}
+
+func seeding(ctx context.Context) bool { return ctx.Value(seedingKey{}) != nil }
 
 // errNotDue is a calendar the scheduler finds fetched meanwhile.
 var errNotDue = errors.New("calendar: fetched meanwhile")
 
 // FetchAll fetches every imported calendar not fetched for Every, for the
-// scheduler. A calendar that fails keeps its last good copy. While the
-// calendar tables are incomplete it fetches nothing and says so.
+// scheduler. A calendar that fails keeps its last good copy; one without
+// an address is never fetched. While the calendar tables are incomplete
+// it fetches nothing and says so.
 func (s *Service) FetchAll(ctx context.Context) error {
 	if ok, err := ensure(ctx, true); err != nil || !ok {
 		return err
@@ -1033,7 +1127,7 @@ func (s *Service) FetchAll(ctx context.Context) error {
 		if c := s.Store.Registry().Collection(r.Collection); c == nil || !c.ImportsCalendars() {
 			continue
 		}
-		if !due(r) {
+		if !due(r) || !r.HasAddress() {
 			continue
 		}
 		// Again under the claim's lock: a Fetch now since the list was
@@ -1057,7 +1151,8 @@ var errStale = errors.New("calendar: a newer fetch, or a removal, overtook this 
 
 // claim takes the next generation of import id for a fetch about to
 // start, when check (if not nil) allows it, with the calendar's row
-// locked; only the newest claim may store a result. It returns the row as
+// locked; only the newest claim may store a result. A calendar without an
+// address is never claimed for a fetch: errNoAddress. It returns the row as
 // it locked it, with the new generation: the fetch sends that row's
 // address and validators, never those of a list read earlier, which a
 // fetch stored meanwhile may have replaced.
@@ -1074,6 +1169,9 @@ func claim(ctx context.Context, id string, check func(ctx context.Context, r Imp
 			if err := check(ctx, r); err != nil {
 				return ImportRow{}, err
 			}
+		}
+		if !r.HasAddress() && !seeding(ctx) {
+			return ImportRow{}, errNoAddress
 		}
 		r.Generation++
 		_, err = db.Table(ImportsTable).WhereEq("id", id).Update(ctx, db.Values{"generation": r.Generation})
@@ -1456,7 +1554,8 @@ func init() {
 // last good copy of busy taken now, so a demo shows blocked dates without
 // fetching. A relative address (one starting with /) is the site's own,
 // and stays as given; the scheduler's fetches refuse it on a private
-// address, keeping the copy. When the lane has a calendar of that name
+// address, keeping the copy. Without an address the calendar is never
+// fetched, and keeps busy, if any, until someone gives it one. When the lane has a calendar of that name
 // already it adds nothing and returns that one's ID with created false:
 // it is not the seed's, so removing the seed must not remove it.
 func (s *Service) SeedImport(ctx context.Context, actor access.Principal, name string, in ImportInput, busy []Busy) (string, bool, error) {
@@ -1476,7 +1575,11 @@ func (s *Service) SeedImport(ctx context.Context, actor access.Principal, name s
 	if err != nil {
 		return "", false, err
 	}
-	claimed, err := claim(ctx, r.ID, nil)
+	if !r.HasAddress() && len(busy) == 0 {
+		// No address and no copy: nothing to store until it has one.
+		return r.ID, true, nil
+	}
+	claimed, err := claim(context.WithValue(ctx, seedingKey{}, true), r.ID, nil)
 	if err != nil {
 		return "", false, err
 	}
