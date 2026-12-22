@@ -684,3 +684,7 @@ differences:
   locale, and the check read none of the form's questions there. The other checks of its
   questions were passed over at a publish for the same reason; they run now, for the
   default locale's list, and every other locale's is compared with it.
+
+## Note, 2026-12-22: 0.6 released
+
+Every section is built and released in v0.6.0.

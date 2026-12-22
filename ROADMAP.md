@@ -895,7 +895,20 @@ Done so far:
 Released as v0.4.0 on 2026-12-19. Left for later: a full Stripe example once it has run
 against a Stripe test account, partial refunds, and payments that were imported.
 
-## 0.6 (planned)
+## 0.7 (planned)
+
+Payment models, a second payment on one record, partial refunds and providers without a
+list ([ADR 0050](docs/adr/0050-applications.md), note of 2026-12-20).
+Beside them, a small trial: calling AI providers through Laravel Go's SDK
+([ideas #44](docs/ideas.md#44-call-ai-providers-through-laravel-gos-sdk)), kept only if nothing
+[ADR 0053](docs/adr/0053-ai-in-the-admin.md) promises is lost. After 0.7, each with an ADR
+first: search by meaning ([#45](docs/ideas.md#45-search-by-meaning)) and an assistant that asks
+before each change ([#46](docs/ideas.md#46-an-assistant-in-the-admin-that-asks-before-each-change)).
+
+The names 0.6 deprecated (`deprecated_seo.go`, `deprecated_webhooks.go`,
+`deprecated_forms.go`) go.
+
+## 0.6 (released 2026-12-22)
 
 Chosen by the owner on 2026-12-20 and 2026-12-21:
 
@@ -924,14 +937,6 @@ Chosen by the owner on 2026-12-20 and 2026-12-21:
   A view's language, dates and routes in a second language waited for Laravel Go's
   localization, released in v0.5.0 on 2026-12-22; the ADR's note of that day says what it
   changes.
-
-Planned for 0.7: payment models, a second payment on one record, partial refunds and
-providers without a list ([ADR 0050](docs/adr/0050-applications.md), note of 2026-12-20).
-Beside them, a small trial: calling AI providers through Laravel Go's SDK
-([ideas #44](docs/ideas.md#44-call-ai-providers-through-laravel-gos-sdk)), kept only if nothing
-[ADR 0053](docs/adr/0053-ai-in-the-admin.md) promises is lost. After 0.7, each with an ADR
-first: search by meaning ([#45](docs/ideas.md#45-search-by-meaning)) and an assistant that asks
-before each change ([#46](docs/ideas.md#46-an-assistant-in-the-admin-that-asks-before-each-change)).
 
 Done so far:
 

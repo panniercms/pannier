@@ -8,6 +8,10 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-22
+
+Starters: what changed in them since v0.5.1 is `git diff v0.5.1 v0.6.0 -- starters/`.
+
 ### Breaking
 
 - **Laravel Go v0.5.0.** `go get github.com/panniercms/pannier` brings it. A mailable's
@@ -51,8 +55,9 @@ release may break the public API; a patch release never does. See
   stay as they were; one that sets it to another of its locales gets that language in them,
   and `pannier:doctor` says so
   ([docs/upgrading.md](docs/upgrading.md#languages-dates-and-routes-06)).
-- On a site that lists `Locales`, even one (the starters do), a media item's versions hold `alt` and `caption` as objects keyed
-  by locale, as a localized field's are, and name what changed `alt.en` or `caption.de`
+- On a site that lists `Locales`, even one (the starters do), a media item's versions hold
+  `alt` and `caption` as objects keyed by locale, as a localized field's are, and name what
+  changed `alt.en` or `caption.de`
   rather than `alt` (`GET /api/v1/media/{id}/versions`, Activity). Older versions read as
   before. A read of every language (`?locale=*`, `schema.AllLocales`) gives an expanded
   media item's `alt` by language too, so `MediaOf` finds no single one there: read in the

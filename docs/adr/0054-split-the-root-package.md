@@ -685,3 +685,8 @@ The names of steps 1 to 3 left the root for 0.6, as section 5 decided: `deprecat
 what this means for a site that skips a release: `go fix` rewrites a name only while it
 exists, so a site on 0.4 has to stop at v0.5.1 on its way to 0.6. docs/upgrading.md says so.
 The names of steps 4 to 6 go in 0.7 the same way.
+
+## Note, 2026-12-22: 0.6 released
+
+Steps 4 to 6 are released, and the names of steps 1 to 3 are gone. The split is done but for
+removing the names of steps 4 to 6, in 0.7.
