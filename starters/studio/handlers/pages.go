@@ -45,13 +45,13 @@ type Lists struct {
 // signed in to the admin may add ?preview to see the working copy.
 func Home(r *web.Request) *web.Response {
 	c, preview := pannier.From(r).Reader(r)
-	home, err := c.Single("home").Locale(Locale(r)).Expand(sectionPaths...).Draft(preview).Get(r)
+	home, err := c.Single("home").Locale(pannier.LocaleOf(r)).Expand(sectionPaths...).Draft(preview).Get(r)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return failed(r, err)
 	}
 	s, _ := home[pannier.SEOKey].(*seo.Meta)
 	if s == nil {
-		if s, err = pannier.From(r).Site().SEOPage(r, seo.Page{Path: "/", Locale: Locale(r), Locales: pannier.From(r).Registry().LocaleCodes()}); err != nil {
+		if s, err = pannier.From(r).Site().SEOPage(r, seo.Page{Path: "/", Locale: pannier.LocaleOf(r), Locales: pannier.From(r).Registry().LocaleCodes()}); err != nil {
 			return web.Fail(err)
 		}
 	}
@@ -68,14 +68,14 @@ func Home(r *web.Request) *web.Response {
 func Page(r *web.Request) *web.Response {
 	c, preview := pannier.From(r).Reader(r)
 	path := r.URL.Path
-	if locale := Locale(r); locale != pannier.From(r).Registry().DefaultLocale() {
+	if locale := pannier.LocaleOf(r); locale != pannier.From(r).Registry().DefaultLocale() {
 		path = strings.TrimPrefix(path, "/"+locale)
 	}
 	path = strings.Trim(path, "/")
 	if path == "" {
 		return NotFound(r)
 	}
-	page, err := c.Collection("pages").Locale(Locale(r)).Expand(sectionPaths...).Draft(preview).AtPath(r, path)
+	page, err := c.Collection("pages").Locale(pannier.LocaleOf(r)).Expand(sectionPaths...).Draft(preview).AtPath(r, path)
 	if err != nil {
 		return failed(r, err)
 	}
@@ -106,14 +106,14 @@ func pageData(r *web.Request, page store.Record, s *seo.Meta, preview bool) (Pag
 		}
 	}
 	if used[content.Quotes.Name] {
-		page, err := pannier.From(r).Site().Collection("testimonials").Locale(Locale(r)).Sort("position").Limit(3).List(r)
+		page, err := pannier.From(r).Site().Collection("testimonials").Locale(pannier.LocaleOf(r)).Sort("position").Limit(3).List(r)
 		if err != nil {
 			return data, err
 		}
 		data.Lists.Testimonials = page.Items
 	}
 	if used[content.People.Name] {
-		page, err := pannier.From(r).Site().Collection("team").Locale(Locale(r)).Expand("portrait").Sort("position").Limit(50).List(r)
+		page, err := pannier.From(r).Site().Collection("team").Locale(pannier.LocaleOf(r)).Expand("portrait").Sort("position").Limit(50).List(r)
 		if err != nil {
 			return data, err
 		}
@@ -125,7 +125,7 @@ func pageData(r *web.Request, page store.Record, s *seo.Meta, preview bool) (Pag
 // allServices returns every published service in the page's language, in
 // their order.
 func allServices(r *web.Request) ([]store.Record, error) {
-	page, err := pannier.From(r).Site().Collection("services").Locale(Locale(r)).
+	page, err := pannier.From(r).Site().Collection("services").Locale(pannier.LocaleOf(r)).
 		Fields("id", "title", "slug", "_url", "summary", "icon", "featured", "position").
 		Sort("position").Limit(50).List(r)
 	return page.Items, err
@@ -135,7 +135,7 @@ func allServices(r *web.Request) ([]store.Record, error) {
 // the page's language: its hreflang links name each language it is written
 // in, when there is more than one.
 func untranslated(r *web.Request, s *seo.Meta) bool {
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	if s == nil || locale == pannier.From(r).Registry().DefaultLocale() {
 		return false
 	}
@@ -169,7 +169,7 @@ type ServicePage struct {
 // Someone signed in to the admin may add ?preview to see the working copy.
 func Service(r *web.Request) *web.Response {
 	c, preview := pannier.From(r).Reader(r)
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	svc, err := pannier.Of[content.Service](c).Locale(locale).
 		Where("slug", pannier.Eq, r.PathValue("slug")).Expand("image").Draft(preview).First(r)
 	if err != nil {

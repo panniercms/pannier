@@ -43,6 +43,9 @@ internal/forms The forms of ADR 0034 without a database or HTTP: the
           versions; the root package serves them (forms*.go).
 i18n      Messages as keys with parameters, and the English of the server's
           messages (ADR 0036). Standard library only; the admin translates them.
+          Dates in a language (FormatDate, ADR 0055) from formats.json, which
+          admin/scripts/formats.mjs writes from Node's Intl; internal/datefmt
+          writes them, and the admin's server messages through it.
 menus     The menus' public names (ADR 0040; moved from the root by ADR 0054,
           step 1): Collection and its options, Item and Link, Name and Key.
           Builds on schema and internal/menus; the root imports it, reads
@@ -94,7 +97,9 @@ pannier    (root) The Laravel Go package: the public API and the glue that wires
           functions. Also the local API (local.go, query.go, typed.go), the
           rendering helpers (rendering.go), the site's addresses, search
           engine metadata, sitemaps, redirects, menus and strings (site.go,
-          seo*.go, sitemap.go, redirects*.go, menus.go, strings.go), forms
+          seo*.go, sitemap.go, redirects*.go, menus.go, strings.go), the
+          current language, dates and routes per locale (locale.go,
+          dates.go, routes.go), forms
           (forms*.go), seeds (seed*.go) and mail sent once to whom it is
           meant (mail_once.go): see below. Config.Payments is an interface
           (payments.go), so the root package never imports payments. No package in
@@ -380,6 +385,14 @@ through the root package ([ADR 0030](docs/adr/0030-local-api-and-hooks.md),
   `Get` or `List` in one locale with fallback (`store/defaults.go`) and names `"default"`
   in `_fallback`; nothing is written. `str` and `Content.String` read the single once per
   request and reader, from a cache a web middleware puts in the request's context.
+- The current language ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md),
+  [docs/localisation.md](docs/localisation.md#pages-in-each-language)) is Laravel Go's
+  (`lang.Locale`). On a site with locales, the `siteLanguage` global middleware
+  (`locale.go`), appended to the global stack after Laravel Go's own, sets it for a page of
+  the site from its address (`requestLocale`), leaving the admin, the API, the media files
+  and Pannier's own routes alone. `localeOf` maps it to a site locale for `str`, `menu`,
+  `form`, `localdate`, `localroute` and `Content.String`; `LocalizedRoutes` (`routes.go`)
+  registers a group of routes per locale from the same addresses (`localeBase`).
 
 The reference app's `/articles`, `/articles/{slug}` and `/pages/{slug}` (in
 `app/handlers` and `app/resources/views`) use it, so the path is tested end to end.

@@ -140,9 +140,11 @@ Two levels in a header, with no script, as the reference app and the Journal sta
 </nav>
 ```
 
-The view function needs the request to know the page's language and path; Pannier keeps it
-for views rendered by the application's web routes. Elsewhere (a mail view) it reads the
-default language and marks nothing current.
+The view function reads the view's language, as `str` does
+([localisation.md](localisation.md#the-current-language)): on a page, the locale of its
+address; in a mail view, the language the email was queued or built in. It needs the request
+to mark the current page; Pannier keeps it for views rendered by the application's web
+routes, and elsewhere marks nothing current.
 
 ## From Go
 

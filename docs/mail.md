@@ -293,6 +293,19 @@ override with `vendor:publish`.
 Failed jobs can hold an address from a server's error message. Prune Laravel Go's
 `failed_jobs` table regularly.
 
+## Languages
+
+An email is written in Laravel Go's current language
+([localisation.md](localisation.md#the-current-language)), and keeps it in the queue: an
+email queued with `mail.Queue`, or sent by a job, is built in the language it was queued or
+dispatched in, and `mail.To(guest).Locale("el")` chooses another while it is built. So a
+mail view's `str`, `menu`, `form`, `localdate` and `localroute`, and Laravel Go's own words
+and `<html lang>` in its layout, are in the guest's language without passing it to each
+call; on a site with locales, an email sent while a page renders is in the page's language.
+A form's confirmation is built in the submission's language. Pannier's emails to editors
+(submissions, alerts, account emails) write their text in each recipient's admin language
+instead.
+
 ## For developers
 
 Pannier's SMTP transport works without the admin, in your own `bootstrap/app.go`:

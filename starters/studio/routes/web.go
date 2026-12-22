@@ -10,24 +10,17 @@ import (
 	"github.com/panniercms/pannier/starters/studio/handlers"
 )
 
-// Web registers the site's pages. Each exists in every language: English
-// at /services/websites, any other under its code, such as
-// /de/services/websites, which is where content.Pannier's Site puts
-// records' _url, so canonical and hreflang links lead here.
+// Web registers the site's pages. Each exists in every language:
+// LocalizedRoutes registers them once per locale, English at
+// /services/websites and any other under its code, such as
+// /de/services/websites, named de.service, which is where content.Pannier's
+// Site puts records' _url, so canonical and hreflang links lead here. A
+// handler reads the page's language with pannier.LocaleOf(r).
 func Web(route *routing.Router, cfg *config.Config) {
-	reg := content.Pannier.Registry()
-	for _, code := range reg.LocaleCodes() {
-		prefix, name := "", ""
-		if code != reg.DefaultLocale() {
-			prefix, name = "/"+code, "."+code
-		}
-		home := prefix
-		if home == "" {
-			home = "/"
-		}
-		route.Get(home, handlers.Home).Name("home" + name)
-		route.Get(prefix+"/services/{slug}", handlers.Service).Name("service" + name)
-	}
+	content.Pannier.LocalizedRoutes(route, func(route *routing.Router) {
+		route.Get("/", handlers.Home).Name("home")
+		route.Get("/services/{slug}", handlers.Service).Name("service")
+	})
 	// Pages are at their path from the root, such as /about, so they
 	// are the fallback: a route like /{path...} would hide the files in
 	// public/, which are served before the fallback. An address that is not

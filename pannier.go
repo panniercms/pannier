@@ -39,6 +39,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -71,6 +72,7 @@ import (
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/commands"
 	"github.com/panniercms/pannier/internal/dashboard"
+	"github.com/panniercms/pannier/internal/datefmt"
 	"github.com/panniercms/pannier/internal/doctor"
 	"github.com/panniercms/pannier/internal/jobs"
 	"github.com/panniercms/pannier/internal/labels"
@@ -330,7 +332,13 @@ type Passkeys struct {
 type Pannier struct {
 	cfg   Config
 	store *store.Store
-	admin *adminui.Handlers
+	// localized are the names of the routes LocalizedRoutes registered,
+	// as the default locale has them (routes.go).
+	routeMu sync.Mutex
+	// appLocale is Laravel Go's default language, for pannier:doctor.
+	appLocale string
+	localized map[string]bool
+	admin     *adminui.Handlers
 	// after runs the AfterWrite hooks after the commit (hooks.go).
 	after *event.Dispatcher
 	// comments notifies of new comments after the commit (notifications.go).
@@ -833,10 +841,29 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		// and exact rules with force before them (ADR 0033).
 		app.Middleware(func(m *laravel.Middleware) { m.Global.Append(serveRedirects{g}) })
 	}
+	g.appLocale = app.Config().App.Locale
+	if len(g.Registry().Locales()) > 0 {
+		// Laravel Go's own default is English, whatever the site's is: a job
+		// or an email that sets no language would read English on a Greek
+		// site. APP_LOCALE, when set, is the site's word.
+		if app.Env().String("APP_LOCALE", "") == "" && app.Config().App.Locale == "en" {
+			app.Config().App.Locale = g.defaultLocale()
+		}
+		g.appLocale = app.Config().App.Locale
+		// A page of the site is in the language of its address, for
+		// Pannier's view functions and Laravel Go's own text (locale.go).
+		app.Middleware(func(m *laravel.Middleware) { m.Global.Append(siteLanguage{g}) })
+		// localdate and i18n.FormatDate write a locale outside
+		// i18n/formats.json in English: say so once.
+		for _, code := range g.Registry().LocaleCodes() {
+			if !datefmt.Has(code) {
+				slog.Warn("pannier: dates in this locale are written in English, as Pannier has no date names for it (i18n/formats.json)", "locale", code)
+			}
+		}
+	}
 	if g.menusName != "" || g.stringsName != "" {
 		// The menu view function marks the page being rendered, so it
-		// needs to know which page that is; both it and str read in the
-		// page's language.
+		// needs to know which page that is.
 		app.Middleware(func(m *laravel.Middleware) { m.Web.Append(keepRequest{}) })
 	}
 	if g.stringsName != "" {

@@ -38,7 +38,7 @@ type IndexPage struct {
 func Index(r *web.Request) *web.Response {
 	page := r.Page(10)
 	tag := r.URL.Query().Get("tag")
-	locale := site.Locale(r)
+	locale := pannier.LocaleOf(r)
 	// In the page's locale, so a tag is matched by its name in that language.
 	q := pannier.From(r).Site().Collection("articles").Locale(locale)
 	if tag != "" {
@@ -153,7 +153,7 @@ type ShowPage struct {
 // maps, which need no generation step; both are first-class.
 func Show(r *web.Request) *web.Response {
 	reader, preview := site.Reader(r)
-	locale := site.Locale(r)
+	locale := pannier.LocaleOf(r)
 	article, err := pannier.Of[content.Article](reader).
 		Locale(locale).
 		Where("slug", pannier.Eq, r.PathValue("slug")).

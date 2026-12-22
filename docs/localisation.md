@@ -304,6 +304,147 @@ none, nothing below appears.
   localized field with its language: "Slug (Français)" for `slug.fr`.
 - **Duplicate** copies every locale, adding " (copy)" to each title.
 
+## Pages in each language
+
+A site's pages in each locale live where `pannier.Config.Site` puts them: the default
+locale's at `Site.URL`, every other under its code (`/el/rooms/oak`) or at the address
+`Site.Locales` gives it (`"el": "https://example.gr"`). Records' `_url`, canonical and
+`hreflang` links follow ([seo.md](seo.md)). The design is in
+[ADR 0055](adr/0055-what-rebuilding-a-real-site-found.md), sections 1 to 3 and its note of
+2026-12-22.
+
+### The current language
+
+Pannier's language for a page is Laravel Go's current language: `lang.WithLocale(ctx,
+"el")` sets it and `lang.Locale(ctx)` reads it ([Laravel Go's
+localization](https://github.com/laravel/go-framework/blob/v0.5.0/docs/localization.md)). On a site with
+locales, Pannier's global middleware sets it for every page of the site to the locale of the
+page's address, host and path, so the page's `str`, `menu`, `form` and `localdate`, Laravel
+Go's own messages and `{{htmlLang}}` are all in it. It runs in the global stack after
+Laravel Go's own middleware and before the application's (an application's
+`Options.Middleware` changes the stacks after Pannier has), so every web route, the
+fallback and a 404 page see it, and a middleware or handler of the application that calls
+`lang.WithLocale` afterwards wins. The admin, the API, the media files and Pannier's own
+routes (the draft view, form posts) are left alone. The language comes from the address
+alone, never a header or a cookie, so a cache keyed by the address stays right; Pannier
+adds no `Vary`.
+
+`str`, `menu`, `form`, `Content.String` and `Content.Menu` read, first to last:
+
+1. a locale given to the function (`{{menu "footer" "el"}}`, `{{with form .form "el"}}`,
+   `MenuIn`, `StringIn`);
+2. the current language;
+3. the default locale.
+
+`pannier.LocaleOf(ctx)` is the site's locale of the current language. Codes match whatever
+their case and with `-` or `_` (`pt_BR` is `pt-BR`); a language with a region the site lacks
+reads its base language (`de-AT` is `de` on a site with `de`); a base language the site has
+only with a region reads the first of the site's locales with it (`pt` is `pt-BR`), as
+Laravel Go matches a browser's languages; and a language that is none of the site's reads
+the default locale rather than failing, since `APP_LOCALE` may be any language. A locale
+given to a function that is none of the site's is still an error naming `locale`, so a typo
+fails in tests.
+
+| Where | The current language | `LocaleOf` |
+| --- | --- | --- |
+| A page of the site | its address's locale (or what the application set after) | that locale |
+| The admin | `APP_LOCALE` (the editor's interface language is `i18n.WithLanguage`) | `APP_LOCALE`'s locale, else the default |
+| The REST API | `APP_LOCALE` | the same |
+| A job, a workflow | the language it was dispatched in; from the admin, the API or a command, `APP_LOCALE` | that locale, else the default |
+| A command | `APP_LOCALE` | the same |
+| A queued email | the language it was queued in, or `mail.To(…).Locale("el")` | that locale |
+| A form's confirmation | the submission's locale | that locale |
+
+`i18n.WithLanguage` is the editor's interface language ([translating.md](translating.md));
+the two never set each other. On a site with locales `APP_LOCALE` is the site's default locale
+unless you set it (Laravel Go's own default is `en`); set it only when jobs and commands
+should read another. `pannier:doctor` says which language they have.
+
+A booking email in the guest's language, from anywhere:
+
+```go
+err := mail.To(guest).Locale(booking.Locale).Queue(ctx, mails.Confirmation{Booking: booking})
+// or, in a job of your own:
+ctx = lang.WithLocale(ctx, booking.Locale)
+went, err := pannier.SendMailOnce(ctx, delivery) // its view's str, menu and localdate read Greek
+```
+
+### Routes in each language
+
+`LocalizedRoutes` registers a group of routes once for each locale, where `Site` puts that
+locale's pages:
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	content.Pannier.LocalizedRoutes(route, func(route *routing.Router) {
+		route.Get("/", handlers.Home).Name("home")
+		route.Get("/rooms/{slug}", handlers.Room).Name("room")
+		route.Get("/book/stay/{reference}", handlers.BookingPage).Name("book.stay")
+	})
+	route.Fallback(handlers.Page)
+}
+```
+
+- The default locale's routes are as written: `/rooms/{slug}`, named `room`.
+- A locale under a path gets it before them and its code before their names:
+  `/el/rooms/{slug}`, named `el.room`; its home page is `/el`.
+- A locale on a host of its own gets that host (Laravel Go's `Domain`) and the same paths,
+  named `el.room`. Routes with a domain win over those without one. (A path locale's routes
+  have no domain, so on a site with both, `example.gr/de/…` reaches the German route.)
+- A site without locales registers them once.
+
+A handler reads the page's locale with `pannier.LocaleOf(r)`. To link to a route in a
+language, `pannier.RouteName(ctx, locale, name)` gives `el.room` for a route
+`LocalizedRoutes` registered and `name` for any other (and for the default locale), so it
+works with every URL function of Laravel Go; `""` is the current language:
+
+```go
+link, err := urls.SignedRoute(ctx, pannier.RouteName(ctx, booking.Locale, "book.stay"), "reference", ref)
+```
+
+In a view, `{{localroute "room" "slug" .slug}}` is `route` in the view's language. With
+`Site.TrailingSlash`, a request with the slash reaches the same route, and `localroute`
+writes it (`/el/rooms/oak/`), as Pannier's `route` does.
+
+### Dates in each language
+
+`i18n.FormatDate(locale, t, style)` writes a date as the browser's `Intl` writes it in that
+locale, and `{{localdate}}` in the view's language:
+
+```html
+<time datetime="{{.arrival}}">{{localdate .arrival "day"}}</time>   {{/* Fri 22 May; Παρ 22 Μαΐ */}}
+{{localdate .published "long" "el"}}                                 {{/* 22 Μαΐου 2026 */}}
+```
+
+| Style | `i18n.` | English (en-GB) | Greek |
+| --- | --- | --- | --- |
+| `short` | `DateShort` | 22/05/2026 | 22/5/26 |
+| `medium` (the default) | `DateMedium` | 22 May 2026 | 22 Μαΐ 2026 |
+| `long` | `DateLong` | 22 May 2026 | 22 Μαΐου 2026 |
+| `full` | `DateFull` | Friday, 22 May 2026 | Παρασκευή 22 Μαΐου 2026 |
+| `day` | `DateDay` | Fri 22 May | Παρ 22 Μαΐ |
+| `month` | `DateMonth` | May 2026 | Μάιος 2026 |
+| `time` | `TimeShort` | 14:30 | 2:30 μ.μ. |
+
+Each style takes its month and weekday names as `Intl` writes them in it, so a long date
+in Greek, Polish, Czech, Russian or Ukrainian has the month in the genitive ("22 maja
+2026") and `month` has it in the nominative ("maj 2026").
+
+- **Which locales.** The admin's 14 languages and 20 regions most often paired with them
+  (`i18n/formats.json`, which `admin/scripts/formats.mjs` writes from Node's `Intl`). A locale
+  is matched in any case and with `_`, then by its base language (`de-LU` is `de`); one
+  outside the file is written in English (`en`), which Pannier logs once at start-up for
+  each such locale of the site.
+- **Time zones.** A moment is written in its own location: a date field's value
+  (`"2026-05-22"`) reads as midnight UTC, a date-time's (RFC 3339) in its own offset, and a
+  `time.Time` in its location. Pannier has no site time zone: to write a moment in one, call
+  `t.In(loc)` first.
+- **Values.** `localdate` takes a `time.Time`, a date field's value or a date-time's; `nil`,
+  `""` and a zero time give `""`. Another value, or a style that is none of the seven, fails
+  the render with an error naming the styles. `i18n.FormatDate` writes an unknown style as
+  `medium`.
+- Laravel Go's `date` view function (a Go layout, English names) stays as it is.
+
 ## Generated types
 
 OpenAPI gets a `Locale` schema (the codes), a `locale` parameter on reads and writes

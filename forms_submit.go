@@ -162,7 +162,8 @@ func (g *Pannier) formMessages() internalforms.Messages {
 
 // formFunc is the form view function: {{with form .form "el"}}{{template
 // "pannier::form" .}}{{end}} renders a page's form, by ID, slug or an
-// expanded record, in a language. A form not published renders nothing.
+// expanded record, in the language given, else in the view's language
+// (LocaleOf). A form not published renders nothing.
 // It counts the copies of each form in one render, so a form shown twice
 // on a page gets its own ids, errors and confirmation in each place; the
 // page renders its forms in the same order after a submit, so each copy
@@ -180,7 +181,7 @@ func (g *Pannier) formFunc(ctx context.Context) func(v any, locale ...string) (*
 		if key == "" {
 			return nil, nil
 		}
-		d, err := g.Forms().Definition(ctx, key, firstOf(locale))
+		d, err := g.Forms().Definition(ctx, key, g.localeOr(ctx, locale))
 		if errors.Is(err, store.ErrNotFound) {
 			return nil, nil
 		} else if err != nil {

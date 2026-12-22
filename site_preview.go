@@ -350,7 +350,7 @@ func (g *Pannier) renderEditBar(r *web.Request, user *accounts.User, rec pageRec
 		data.Switch = text("server.editBar.viewPublished")
 		data.SwitchURL = PreviewPath + "/exit?path=" + url.QueryEscape(path)
 	case c.Drafts && (status == store.StatusChanged || status == store.StatusDraft) && g.signer != nil:
-		link, err := g.OpenPreview(r, p, c.Name, rec.id, g.contextLocale(r))
+		link, err := g.OpenPreview(r, p, c.Name, rec.id, g.requestLocale(r.Host, r.URL.Path))
 		if err == nil {
 			data.Switch = text("server.editBar.viewDraft")
 			data.SwitchURL = PreviewPath + "?token=" + url.QueryEscape(link.Token) + "&path=" + url.QueryEscape(path)

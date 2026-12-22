@@ -259,7 +259,7 @@ if err != nil {
 
 ### View functions
 
-Pannier adds six functions to every view. Their names and behaviour are public API.
+Pannier adds these functions to every view. Their names and behaviour are public API.
 
 | Function | Gives |
 | --- | --- |
@@ -269,8 +269,14 @@ Pannier adds six functions to every view. Their names and behaviour are public A
 | `{{srcset .cover "card" "card_2x"}}` | a `srcset` of its variants, by width |
 | `{{focal .cover}}` | its focal point as a CSS `object-position`, such as `30% 65%` |
 | `{{seo .SEO}}` | the head tags for search engines and shared links, from a record's `_seo` or `Content.SEOPage`; see [seo.md](seo.md) |
-| `{{range menu "main"}}` | the entries of the menu with that key, in the page's language, with `Current` and `Active` for the page being rendered; see [menus.md](menus.md) |
-| `{{str "read_more"}}` | a site string in the page's language, its placeholders filled from name and value pairs: `{{str "by_author" "author" .name}}`; see [strings.md](strings.md) |
+| `{{range menu "main"}}` | the entries of the menu with that key, in the view's language, with `Current` and `Active` for the page being rendered; see [menus.md](menus.md) |
+| `{{str "read_more"}}` | a site string in the view's language, its placeholders filled from name and value pairs: `{{str "by_author" "author" .name}}`; see [strings.md](strings.md) |
+| `{{localdate .arrival "day"}}` | a date in the view's language, in one of seven styles; see [localisation.md](localisation.md#dates-in-each-language) |
+| `{{localroute "room" "slug" .slug}}` | `route`, to the route `LocalizedRoutes` registered for the view's language; see [localisation.md](localisation.md#routes-in-each-language) |
+
+The view's language is `pannier.LocaleOf(ctx)`: on a page, the locale of its address; in a
+job or an email, Laravel Go's current language
+([localisation.md](localisation.md#the-current-language)).
 
 A media field must be expanded. An empty one gives `""`, so a view may use the functions
 outside a `{{with}}`. A file Pannier cannot resize (an SVG, a PDF) has no variants and
@@ -280,10 +286,13 @@ up in a test rather than as a broken image.
 ### In Go
 
 - `cms.Site().Menu(r, "main")` returns a menu's entries (`[]menus.Item`, from
-  `pannier/menus`) in the request's language, and `MenuIn(ctx, key, locale)` in another; `item.Active(r.Request)`
+  `pannier/menus`) in the current language (`pannier.LocaleOf`), and `MenuIn(ctx, key, locale)` in another; `item.Active(r.Request)`
   says whether the entry or one under it is the current page ([menus.md](menus.md)).
-- `cms.Site().String(r, "read_more")` returns a site string in the request's language,
+- `cms.Site().String(r, "read_more")` returns a site string in the current language,
   `StringIn(ctx, name, locale)` in another, read once per request ([strings.md](strings.md)).
+- `pannier.LocaleOf(ctx)` is the site's locale of the current language,
+  `pannier.RouteName(ctx, locale, name)` a route's name in a locale, and `i18n.FormatDate`
+  writes a date in one ([localisation.md](localisation.md#pages-in-each-language)).
 - `pannier.MediaOf(record["cover"])` returns a `pannier.Media` with `Variant(preset)`
   (`URL`, `Width`, `Height`), `Srcset(presets...)` and `ObjectPosition()`.
 - `richtext.HTMLWith(doc, richtext.Options{ImagePreset: "content", Srcset: []string{"content",

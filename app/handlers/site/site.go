@@ -10,7 +10,6 @@ import (
 	"context"
 	"errors"
 	"html/template"
-	"strings"
 	"time"
 
 	"go.laravel.com/web"
@@ -31,19 +30,6 @@ func Reader(r *web.Request) (reader *pannier.Content, preview bool) {
 	return pannier.From(r).Reader(r)
 }
 
-// Locale returns the locale of the page's address: the default locale's
-// pages are at /articles/…, the others' under their code, such as
-// /el/articles/…, which is where Pannier's _url puts them.
-func Locale(r *web.Request) string {
-	reg := pannier.From(r).Registry()
-	for _, code := range reg.LocaleCodes() {
-		if code != reg.DefaultLocale() && strings.HasPrefix(r.URL.Path, "/"+code+"/") {
-			return code
-		}
-	}
-	return reg.DefaultLocale()
-}
-
 // Locales returns every locale's code, for pages that exist in all of
 // them.
 func Locales(r *web.Request) []string {
@@ -60,10 +46,6 @@ type Layout struct {
 	Settings store.Record
 	// Preview says the page shows working copies.
 	Preview bool
-	// ArticlesRoute names the route of the articles list in the page's locale,
-	// such as articles.index.fr, for links to it: an article's tags are
-	// localized, so a French tag lists French articles.
-	ArticlesRoute string
 }
 
 // Lang is the page's language, for <html lang>.
@@ -82,11 +64,7 @@ func NewLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
 	}
-	articles := "articles.index"
-	if code := Locale(r); code != pannier.From(r).Registry().DefaultLocale() {
-		articles += "." + code
-	}
-	return Layout{SEO: meta, Settings: settings, Preview: preview, ArticlesRoute: articles}, nil
+	return Layout{SEO: meta, Settings: settings, Preview: preview}, nil
 }
 
 // ViewFuncs are the sample site's own view functions, beside Laravel Go's

@@ -21,18 +21,18 @@ func TestFormats(t *testing.T) {
 		{"xx", "Dec 8, 2026", "1,290.50"},
 	} {
 		f := formatFor(c.locale)
-		if got := f.date("2026-12-08"); got != c.day {
+		if got := f.Day("2026-12-08"); got != c.day {
 			t.Errorf("%s: date = %q, want %q", c.locale, got, c.day)
 		}
-		if got := f.number("1290.5", 2); got != c.number {
+		if got := f.Number("1290.5", 2); got != c.number {
 			t.Errorf("%s: number = %q, want %q", c.locale, got, c.number)
 		}
 	}
 	en := formatFor("en")
-	if got := en.instant(time.Date(2026, 12, 18, 14, 32, 0, 0, time.UTC)); got != "Dec 18, 2026, 2:32\u202fPM UTC" {
+	if got := en.Instant(time.Date(2026, 12, 18, 14, 32, 0, 0, time.UTC)); got != "Dec 18, 2026, 2:32\u202fPM UTC" {
 		t.Errorf("instant = %q", got)
 	}
-	if got := formatFor("de").instant(time.Date(2026, 12, 18, 9, 5, 0, 0, time.UTC)); got != "18.12.2026, 09:05 UTC" {
+	if got := formatFor("de").Instant(time.Date(2026, 12, 18, 9, 5, 0, 0, time.UTC)); got != "18.12.2026, 09:05 UTC" {
 		t.Errorf("de instant = %q", got)
 	}
 	for in, want := range map[string]string{"-12345": "-12,345", "7": "7", "0.5": "0.50", "": "0.00"} {
@@ -40,11 +40,11 @@ func TestFormats(t *testing.T) {
 		if want == "0.50" || want == "0.00" {
 			places = 2
 		}
-		if got := en.number(in, places); got != want {
+		if got := en.Number(in, places); got != want {
 			t.Errorf("number(%q) = %q, want %q", in, got, want)
 		}
 	}
-	if got := en.date("not a day"); got != "not a day" {
+	if got := en.Day("not a day"); got != "not a day" {
 		t.Errorf("a value that is not a day: %q", got)
 	}
 }

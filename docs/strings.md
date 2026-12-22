@@ -84,9 +84,10 @@ title, err := pannier.From(r).Site().String(r, "tag_title", "tag", name)
 french, err := pannier.From(r).Site().StringIn(ctx, "read_more", "fr")
 ```
 
-`String` reads in the language of the request's address (as the `menu` view function
-does: `Site.Locales` and the path's prefix), or the default language when `ctx` is not a
-request; `StringIn` names the language. A name that is not declared is an error, so a typo
+`String` reads in the current language: on a page, the locale of its address; in a job or
+a queued email, the language it was dispatched in (`lang.WithLocale`); the default locale
+when that is none of the site's ([localisation.md](localisation.md#the-current-language)).
+`StringIn` names the language. A name that is not declared is an error, so a typo
 fails a test rather than showing an empty space.
 
 **One read per request.** With `sitestrings.Collection()` among the collections, Pannier

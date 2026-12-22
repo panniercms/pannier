@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -115,21 +116,17 @@ func (g *Pannier) checkForm(ctx context.Context, e *store.Event) error {
 	for k, v := range e.Values {
 		values[k] = v
 	}
-	if e.Locale == schema.AllLocales {
-		// A write of every locale at once: check the default's list here,
-		// the others' on publish.
-		if m, ok := values[internalforms.FieldFields].(map[string]any); ok {
-			values[internalforms.FieldFields] = m[g.Registry().DefaultLocale()]
-		}
-	}
 	publish := e.Op == version.Published
-	problems := internalforms.CheckForm(values, publish, g.formsCfg.MaxFileSize)
+	// A write of every locale at once, and a publish, hold each localized
+	// field by locale: check the default's here, the others' below.
+	one := g.inDefaultLocale(e.Collection, values)
+	problems := internalforms.CheckForm(one, publish, g.formsCfg.MaxFileSize)
 	if e.ID != "" {
 		used, err := g.usedNames(ctx, e.ID)
 		if err != nil {
 			return err
 		}
-		problems = append(problems, internalforms.CheckNames(values, used)...)
+		problems = append(problems, internalforms.CheckNames(one, used)...)
 	}
 	if len(problems) == 0 && g.Registry().Collection(internalforms.Name).Field(internalforms.FieldFields).Localized {
 		if m := g.checkLocales(ctx, e, values, publish); !m.IsZero() {
@@ -140,6 +137,29 @@ func (g *Pannier) checkForm(ctx context.Context, e *store.Event) error {
 		return store.NewInvalidError(problems)
 	}
 	return nil
+}
+
+// inDefaultLocale returns values with the default locale's value of each
+// localized field of c that holds one per locale, as a version's snapshot
+// does. A field that holds a single value, one locale's, is kept.
+func (g *Pannier) inDefaultLocale(c *schema.Collection, values map[string]any) map[string]any {
+	reg := g.Registry()
+	out := maps.Clone(values)
+	for name, v := range values {
+		if f := c.Field(name); f == nil || !f.Localized {
+			continue
+		}
+		byLocale, ok := v.(map[string]any)
+		if b, is := v.(store.ByLocale); is {
+			byLocale, ok = b, true
+		}
+		// A rich text document is an object too, but not keyed by locales.
+		if !ok || len(byLocale) == 0 || !slices.ContainsFunc(reg.LocaleCodes(), func(code string) bool { _, has := byLocale[code]; return has }) {
+			continue
+		}
+		out[name] = byLocale[reg.DefaultLocale()]
+	}
+	return out
 }
 
 // checkLocales compares a locale's list of fields with the default
@@ -175,7 +195,7 @@ func (g *Pannier) checkLocales(ctx context.Context, e *store.Event, values map[s
 	if err != nil {
 		return i18n.Message{}
 	}
-	byLocale, _ := all[internalforms.FieldFields].(map[string]any)
+	byLocale, _ := all[internalforms.FieldFields].(store.ByLocale)
 	base := internalforms.Items(byLocale[def])
 	for _, l := range reg.Locales() {
 		if l.Code == def || byLocale[l.Code] == nil {

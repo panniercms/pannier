@@ -35,18 +35,6 @@ import (
 	"github.com/panniercms/pannier/store"
 )
 
-// Locale returns the language of the page's address: the default
-// language's pages are at /services/…, the others' under their code.
-func Locale(r *web.Request) string {
-	reg := pannier.From(r).Registry()
-	for _, code := range reg.LocaleCodes() {
-		if code != reg.DefaultLocale() && (r.URL.Path == "/"+code || strings.HasPrefix(r.URL.Path, "/"+code+"/")) {
-			return code
-		}
-	}
-	return reg.DefaultLocale()
-}
-
 // Language is a link in the language switcher.
 type Language struct {
 	Code, Label, URL string
@@ -87,7 +75,7 @@ type Layout struct {
 func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	cms := pannier.From(r)
 	reg := cms.Registry()
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	settings, err := cms.Site().Single("settings").Locale(locale).Expand("logo").Get(r)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
@@ -191,7 +179,7 @@ type NotFoundPage struct {
 // NotFound renders the 404 page in the language of the address. The
 // fallback route sends every path that is not a page here too.
 func NotFound(r *web.Request) *web.Response {
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	title, err := text(r, "not_found_title")
 	if err != nil {
 		return web.Fail(err)
@@ -388,5 +376,5 @@ func contrast(colour string) string {
 // fill its placeholders, a name and a value each. Templates use
 // {{str "name"}} instead.
 func text(r *web.Request, name string, args ...any) (string, error) {
-	return pannier.From(r).Site().StringIn(r, name, Locale(r), args...)
+	return pannier.From(r).Site().StringIn(r, name, pannier.LocaleOf(r), args...)
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/urls"
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/store"
@@ -137,4 +138,43 @@ func TestArticlesAreLocalized(t *testing.T) {
 		AssertSee(`<a href="` + en + `">Notes on the Analytical Engine</a>`).
 		// The draft article's entry is not on the site.
 		AssertDontSee("What we learned from a moth")
+}
+
+// Each locale's article routes come from LocalizedRoutes (ADR 0055, section
+// 3): a record's _url is the address its localized route builds, in each
+// locale, and the handler reads the page's locale with pannier.LocaleOf.
+func TestArticleRoutesInEveryLocale(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": "local"}))
+	plan, err := store.PlanMigration(client.Context(), content.Pannier.Registry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := plan.Apply(client.Context(), false); err != nil {
+		t.Fatal(err)
+	}
+	client.Command("db:seed").AssertSuccessful()
+	ctx := client.Context()
+	for _, locale := range content.Pannier.Registry().LocaleCodes() {
+		list, err := pannier.From(ctx).Site().Collection("articles").Locale(locale).Fields("slug", "_url").Where("_locales", pannier.Any, locale).List(ctx)
+		if err != nil || len(list.Items) == 0 {
+			t.Fatalf("%s: %v, %v", locale, list, err)
+		}
+		for _, a := range list.Items {
+			built, err := urls.Route(ctx, pannier.RouteName(ctx, locale, "articles.show"), "slug", a["slug"])
+			if err != nil || built != a["_url"] {
+				t.Errorf("%s: the route builds %q, %v; _url is %q", locale, built, err, a["_url"])
+			}
+			client.Get(a["_url"].(string)).AssertOK().AssertSee(`<html lang="` + locale + `"`)
+		}
+	}
+	// The default locale's names are as written; the others' start with
+	// their code.
+	for _, name := range []string{"articles.index", "articles.show", "fr.articles.index", "de.articles.show", "es.articles.show"} {
+		if !urls.Has(ctx, name) {
+			t.Errorf("no route %s", name)
+		}
+	}
+	if urls.Has(ctx, "articles.index.fr") || urls.Has(ctx, "fr.pages.show") {
+		t.Error("a route keeps its old name, or a route outside LocalizedRoutes was localized")
+	}
 }

@@ -86,7 +86,7 @@ func (l *Languages) Render(tag string, m i18n.Message) string {
 // RenderIn is Render with the dates written in the format locale
 // (FormatLocale), as the admin writes them for the reader.
 func (l *Languages) RenderIn(tag, format string, m i18n.Message) string {
-	dates := formatFor(format).dates
+	dates := messageDates(format)
 	c := l.catalogueOf(tag)
 	if c == nil {
 		return i18n.RenderFormatted(m, nil, nil, l.labelsIn(tag), dates)

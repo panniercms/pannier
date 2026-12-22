@@ -53,17 +53,17 @@ func (g *Pannier) isTree(collection string) bool {
 // --- Reading a menu -----------------------------------------------------------
 
 // Menu returns the entries of the menu with key, as this content's reader
-// sees them, in the language of the request ctx is (the locale whose
-// address, host and path, it is on), or the default language when ctx is
-// not a request. A key that no menu has gives no entries and no error, so
-// a template does not fail while an editor renames a menu.
+// sees them, in ctx's language (LocaleOf: on a page, the locale of its
+// address; in a job, the one it was dispatched in), or the default language
+// when that is none of the site's. A key that no menu has gives no entries
+// and no error, so a template does not fail while an editor renames a menu.
 //
 //	items, err := pannier.From(r).Site().Menu(r, "main")
 //	for _, it := range items {
 //		if it.Active(r.Request) { … }
 //	}
 func (c *Content) Menu(ctx context.Context, key string) ([]menus.Item, error) {
-	return c.MenuIn(ctx, key, c.g.contextLocale(ctx))
+	return c.MenuIn(ctx, key, c.g.localeOf(ctx))
 }
 
 // MenuIn is Menu in the language locale.
@@ -107,30 +107,15 @@ func requestOf(ctx context.Context) *http.Request {
 	return r
 }
 
-// contextLocale returns the locale of the request ctx is or carries, else
-// the default locale ("" without locales).
-func (g *Pannier) contextLocale(ctx context.Context) string {
-	if r := requestOf(ctx); r != nil && r.URL != nil {
-		return g.requestLocale(r.Host, r.URL.Path)
-	}
-	return g.defaultLocale()
-}
-
 // menuFunc is the menu view function: {{range menu "main"}} lists the
 // entries of the menu with that key as the site's visitors see them, in the
-// page's language, or in the locale a second argument names.
+// view's language (LocaleOf), or in the locale a second argument names.
 func (g *Pannier) menuFunc(ctx context.Context) func(key string, locale ...string) ([]menus.Link, error) {
 	return func(key string, locale ...string) ([]menus.Link, error) {
 		if g.menusName == "" {
 			return nil, errors.New("pannier: the menu view function needs menus.Collection() in Config.Collections")
 		}
-		code := ""
-		if len(locale) > 0 {
-			code = locale[0]
-		} else {
-			code = g.contextLocale(ctx)
-		}
-		items, err := g.Site().MenuIn(ctx, key, code)
+		items, err := g.Site().MenuIn(ctx, key, g.localeOr(ctx, locale))
 		if err != nil {
 			return nil, err
 		}

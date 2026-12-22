@@ -67,8 +67,9 @@ func (g *Pannier) stringHooks() []store.Option {
 // --- Reading strings ----------------------------------------------------------
 
 // String returns the site string name as this content's reader sees it, in
-// the language of the request ctx is (the locale whose address, host and
-// path, it is on), or the default language when ctx is not a request:
+// ctx's language (LocaleOf: on a page, the locale of its address; in a job,
+// the one it was dispatched in; set another with lang.WithLocale), or the
+// default language when that is none of the site's:
 // what an editor wrote in that language, else in the languages it falls
 // back to, else the default from Go. args fill the string's placeholders,
 // a name and a value each:
@@ -78,7 +79,7 @@ func (g *Pannier) stringHooks() []store.Option {
 // In a request, the strings are read once per language and reader, however
 // many a page shows. A name that is not a declared string is an error.
 func (c *Content) String(ctx context.Context, name string, args ...any) (string, error) {
-	return c.StringIn(ctx, name, c.g.contextLocale(ctx), args...)
+	return c.StringIn(ctx, name, c.g.localeOf(ctx), args...)
 }
 
 // StringIn is String in the language locale.

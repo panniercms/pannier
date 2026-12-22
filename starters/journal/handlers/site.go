@@ -27,21 +27,10 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 )
-
-// Locale returns the language of the page's address: the default
-// language's pages are at /articles/…, the others' under their code.
-func Locale(r *web.Request) string {
-	reg := pannier.From(r).Registry()
-	for _, code := range reg.LocaleCodes() {
-		if code != reg.DefaultLocale() && (r.URL.Path == "/"+code || strings.HasPrefix(r.URL.Path, "/"+code+"/")) {
-			return code
-		}
-	}
-	return reg.DefaultLocale()
-}
 
 // reader returns who a page reads content as (pannier.Reader). Visitors get
 // the site's own reader, which sees what is published. The draft view an
@@ -105,7 +94,7 @@ type FeedLink struct{ URL, Title string }
 func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	cms := pannier.From(r)
 	reg := cms.Registry()
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	settings, err := cms.Site().Single("settings").Locale(locale).Get(r)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
@@ -175,14 +164,15 @@ func (l Layout) Path(path string) string {
 	return l.pagePath(l.prefix + path)
 }
 
-// Date writes a date-time as "9 December 2026", with the month in the
-// page's language. It takes a field's value or a time.
+// Date writes a date-time as a long date in the page's language, such as
+// "December 9, 2026" or "9. Dezember 2026" (i18n.FormatDate). It takes a
+// field's value or a time.
 func (l Layout) Date(v any) string {
 	t, ok := asTime(v)
 	if !ok {
 		return ""
 	}
-	return formatDate(t, l.Locale)
+	return i18n.FormatDate(l.Locale, t.UTC(), i18n.DateLong)
 }
 
 // ISODate writes a date-time for a <time datetime> attribute.
@@ -314,7 +304,7 @@ type NotFoundPage struct {
 // NotFound renders the 404 page in the language of the address. The
 // routes send every path that matches nothing here too.
 func NotFound(r *web.Request) *web.Response {
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	title, err := text(r, "not_found_title")
 	if err != nil {
 		return web.Fail(err)
@@ -343,7 +333,7 @@ func NotFound(r *web.Request) *web.Response {
 // gets the site's WebSite and Organization without asking.
 func seoPage(r *web.Request, title, description string, things ...any) (*seo.Meta, error) {
 	cms := pannier.From(r)
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	path := r.URL.RequestURI()
 	if locale != cms.Registry().DefaultLocale() {
 		path = strings.TrimPrefix(path, "/"+locale)

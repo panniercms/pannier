@@ -85,7 +85,9 @@ and its template renders it with the `form` view function and the `pannier::form
 ```
 
 `form` takes the form's ID (or slug, or an expanded record) and a locale, and returns a
-`*forms.Form`, or nothing when the form is not published. From Go,
+`*forms.Form`, or nothing when the form is not published. Without a locale it renders the
+form in the view's language: on a page, the locale of its address
+([localisation.md](localisation.md#the-current-language)). From Go,
 `pannier.From(r).Forms().Get(r, "contact", "fr")` does the same.
 
 A page can show the same form more than once, such as a newsletter form in the page and

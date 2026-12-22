@@ -110,14 +110,14 @@
 <body{{with .Settings.brand_colour}} style="--accent: {{.}}"{{end}}>
     <header class="masthead">
         <div class="wrap">
-            <a class="name" href="{{route .ArticlesRoute}}">{{.Settings.site_name | default "Pannier"}}</a>
+            <a class="name" href="{{localroute "articles.index"}}">{{.Settings.site_name | default "Pannier"}}</a>
             {{with .Settings.tagline}}<p class="tagline">{{.}}</p>{{end}}
             {{/* The menu with the key "main" (ADR 0040), edited in the admin under
                  Menus: in the page's language, without entries whose page is not
                  published. An entry with entries under it opens a list. */}}
             <nav aria-label="{{str "site_menu"}}">
                 <ul>
-                    <li><a href="{{route .ArticlesRoute}}">{{str "articles"}}</a></li>
+                    <li><a href="{{localroute "articles.index"}}">{{str "articles"}}</a></li>
                     {{range menu "main"}}
                     <li>
                         {{if .Children}}

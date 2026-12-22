@@ -154,11 +154,15 @@ func percent(f float64) string {
 //	{{focal .cover}}                          its focal point as a CSS object-position
 //	{{seo ._seo}}                             every head tag of a page (ADR 0033, docs/seo.md)
 //	{{jsonld .Person}}                        structured data of package seo's types, in a <script>
-//	{{range menu "main"}}                     a menu's entries for the page's language (ADR 0040, docs/menus.md)
+//	{{range menu "main"}}                     a menu's entries in the view's language (ADR 0040, docs/menus.md)
 //	{{breadcrumbs ._breadcrumbs}}             a tree page's breadcrumbs as a <nav> (ADR 0040, docs/trees.md)
-//	{{str "read_more"}}                       a site string in the page's language (ADR 0040, docs/strings.md)
+//	{{str "read_more"}}                       a site string in the view's language (ADR 0040, docs/strings.md)
+//	{{localdate .arrival "day"}}              a date in the view's language (ADR 0055, docs/localisation.md)
+//	{{localroute "room" "slug" .slug}}        route, to the route LocalizedRoutes registered for the view's language
 //	<h1{{editable .Article "title"}}>         marks a field for click-to-edit in the preview (ADR 0032, docs/preview.md)
 //
+// The view's language is LocaleOf(ctx): on a page, the locale of its
+// address; in a job or an email, Laravel Go's current language (ADR 0055).
 // A media item must be expanded; an empty one gives "". A preset name that
 // is not one of the application's image presets fails the render, so a typo
 // shows up in tests rather than as a broken image.
@@ -171,6 +175,8 @@ func (g *Pannier) viewFuncs(ctx context.Context) template.FuncMap {
 		"richtext":    g.richtextFunc,
 		"breadcrumbs": breadcrumbsFunc,
 		"form":        g.formFunc(ctx),
+		"localdate":   g.localdateFunc(ctx),
+		"localroute":  g.localrouteFunc(ctx),
 		"editable":    g.editableFunc(ctx),
 		"variant": func(v any, preset string) (string, error) {
 			m, ok, err := g.mediaArg("variant", v, preset)

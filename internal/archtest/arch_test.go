@@ -103,7 +103,9 @@ func isAllowedInternal(pkg string) bool {
 	// internal/forms holds what forms are made of without a database or
 	// HTTP (ADR 0034); the store imports it, and package forms names its
 	// types (ADR 0054, step 6). It is core itself.
-	return strings.HasSuffix(pkg, "/internal/brand") || strings.HasSuffix(pkg, "/internal/forms") || strings.HasSuffix(pkg, "/internal/redirects") ||
+	// internal/datefmt writes dates from i18n's formats.json, with no
+	// database or HTTP (ADR 0055, section 2).
+	return strings.HasSuffix(pkg, "/internal/brand") || strings.HasSuffix(pkg, "/internal/datefmt") || strings.HasSuffix(pkg, "/internal/forms") || strings.HasSuffix(pkg, "/internal/redirects") ||
 		strings.HasSuffix(pkg, "/internal/sitestrings") || strings.HasSuffix(pkg, "/internal/background") ||
 		strings.HasSuffix(pkg, "/internal/webhooks") || strings.HasSuffix(pkg, "/internal/netguard")
 }

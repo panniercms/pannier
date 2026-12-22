@@ -67,7 +67,7 @@ func AuthorFeed(r *web.Request) *web.Response {
 // feed writes the feed of the newest articles filter keeps (every one
 // when it is nil), titled "site: of" when of is given.
 func feed(r *web.Request, filter func(*pannier.Query) *pannier.Query, of string) *web.Response {
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	q := pannier.From(r).Site().Collection("articles").
 		Locale(locale).
 		Expand("author").

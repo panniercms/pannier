@@ -57,7 +57,13 @@ func NewAppWith(t *testing.T, configure func(*pannier.Config), options laravel.O
 		configure(&cfg)
 	}
 	cms := pannier.MustNew(cfg)
+	return NewAppFor(t, cms, options, env), cms
+}
 
+// NewAppFor is NewAppWith for a Pannier the test made, so that routes in
+// options can use it, as a site's routes/web.go uses its content.Pannier.
+func NewAppFor(t *testing.T, cms *pannier.Pannier, options laravel.Options, env map[string]string) *laraveltest.Client {
+	t.Helper()
 	url := os.Getenv("PANNIER_TEST_DATABASE_URL")
 	if url == "" {
 		url = "sqlite::memory:"
@@ -89,7 +95,7 @@ func NewAppWith(t *testing.T, configure func(*pannier.Config), options laravel.O
 	if err := plan.Apply(client.Context(), false); err != nil {
 		t.Fatal(err)
 	}
-	return client, cms
+	return client
 }
 
 // TokenPattern matches an API token in pannier:token's output.

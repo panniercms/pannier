@@ -1021,6 +1021,16 @@ Done so far:
   seeds follow. The starters' seeds load the same records and checksums.
 - Laravel Go v0.5.0 ([ADR 0001](docs/adr/0001-laravel-go-at-the-edges.md), note of 2026-12-22):
   emails take the context, and per-address limits count an IPv6 network as one client.
+- The current language, dates and routes in a second language
+  ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md), sections 1 to 3, as its
+  note of 2026-12-22 changed them): Laravel Go's `lang.Locale` set for a page of the site
+  from its address by global middleware, read by `str`, `menu`, `form`, `Content.String`
+  and `Content.Menu`, and `pannier.LocaleOf`; a form's confirmation in the submission's
+  language; `i18n.FormatDate`, its seven styles and `{{localdate}}` from
+  `i18n/formats.json` (Node's Intl, 34 tags, checked against Intl for every day of two
+  years); `LocalizedRoutes`, `RouteName` and `{{localroute}}`. The reference app and the
+  Journal and Studio starters use them and drop their month tables and per-locale route
+  loops, every address answering as before.
 - Two independent reviews of what is new since 0.5.1 (2026-12-22): security (a download that
   left no record, a scanner's timeout, a slow list check) and the upgrade itself, on four
   real sites (a server now waits for its migrations, `migrated.go`; the guide corrected).

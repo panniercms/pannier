@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
@@ -35,7 +36,7 @@ var cardFields = []string{
 // what their cards show, newest first.
 func cards(r *web.Request) *pannier.Query {
 	return pannier.From(r).Site().Collection("articles").
-		Locale(Locale(r)).
+		Locale(pannier.LocaleOf(r)).
 		Expand("cover", "author", "author.photo", "tags").
 		Fields(cardFields...).
 		Sort("-date")
@@ -86,7 +87,7 @@ type Topic struct {
 // how many published articles each has, leaving out those with none.
 func topics(r *web.Request, counts bool) ([]Topic, error) {
 	result, err := pannier.From(r).Site().Collection("tags").
-		Locale(Locale(r)).
+		Locale(pannier.LocaleOf(r)).
 		Fields("id", "name", "slug", "_url", "description").
 		Sort("name").
 		Limit(100).
@@ -179,7 +180,7 @@ func Home(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	cms := pannier.From(r)
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	if data.Home, err = cms.Site().Single("settings").Locale(locale).
 		Expand("home_why_image", "home_quote_image").Fields("home_picks", "home_why_image", "home_why_link", "home_quote_image", "home_quote_link").Get(r); err != nil && !errors.Is(err, store.ErrNotFound) {
 		return web.Fail(err)
@@ -241,7 +242,7 @@ func picks(r *web.Request, ids any) ([]store.Record, error) {
 func stats(r *web.Request) (Stats, []store.Record, error) {
 	var s Stats
 	var timeline []store.Record
-	q := pannier.From(r).Site().Collection("articles").Locale(Locale(r)).
+	q := pannier.From(r).Site().Collection("articles").Locale(pannier.LocaleOf(r)).
 		Fields("title", "_url", "standfirst", "body", "year", "tags.name", "tags._url").Expand("tags")
 	for a, err := range q.All(r) {
 		if err != nil {
@@ -423,7 +424,7 @@ func Tag(r *web.Request) *web.Response {
 
 func findTag(r *web.Request) (store.Record, error) {
 	return pannier.From(r).Site().Collection("tags").
-		Locale(Locale(r)).
+		Locale(pannier.LocaleOf(r)).
 		Where("slug", pannier.Eq, r.PathValue("slug")).
 		First(r)
 }
@@ -470,7 +471,7 @@ type AuthorCard struct {
 // leaving out those who have published none.
 func authorCards(r *web.Request) ([]AuthorCard, error) {
 	authors, err := pannier.From(r).Site().Collection("authors").
-		Locale(Locale(r)).
+		Locale(pannier.LocaleOf(r)).
 		Expand("photo").
 		Sort("name").
 		Limit(100).
@@ -481,7 +482,7 @@ func authorCards(r *web.Request) ([]AuthorCard, error) {
 	var out []AuthorCard
 	for _, a := range authors.Items {
 		latest, err := pannier.From(r).Site().Collection("articles").
-			Locale(Locale(r)).
+			Locale(pannier.LocaleOf(r)).
 			Where("author", pannier.Eq, a["id"]).
 			Fields("title", "_url").
 			Sort("-date").
@@ -538,7 +539,7 @@ type AuthorPage struct {
 // articles.
 func Author(r *web.Request) *web.Response {
 	author, err := pannier.From(r).Site().Collection("authors").
-		Locale(Locale(r)).
+		Locale(pannier.LocaleOf(r)).
 		Where("slug", pannier.Eq, r.PathValue("slug")).
 		Expand("photo").
 		First(r)
@@ -598,7 +599,7 @@ func person(r *web.Request, author store.Record) seo.Thing {
 			p.Image = u
 		}
 	}
-	page := seo.Thing{"@type": "ProfilePage", "url": p.URL, "mainEntity": p, "inLanguage": Locale(r)}
+	page := seo.Thing{"@type": "ProfilePage", "url": p.URL, "mainEntity": p, "inLanguage": pannier.LocaleOf(r)}
 	if lang := Lang(author, "bio"); lang != "" {
 		page["inLanguage"] = lang
 	}
@@ -653,7 +654,7 @@ type ArticlePage struct {
 // ?preview to see the working copy, as the admin's Preview button does.
 func Article(r *web.Request) *web.Response {
 	c, preview := reader(r)
-	locale := Locale(r)
+	locale := pannier.LocaleOf(r)
 	article, err := pannier.Of[content.Article](c).
 		Locale(locale).
 		Where("slug", pannier.Eq, r.PathValue("slug")).
@@ -735,7 +736,7 @@ type ArchiveMonth struct {
 // Archive lists every published article, by year and month.
 func Archive(r *web.Request) *web.Response {
 	data := ArchivePage{}
-	q := pannier.From(r).Site().Collection("articles").Locale(Locale(r)).
+	q := pannier.From(r).Site().Collection("articles").Locale(pannier.LocaleOf(r)).
 		Fields("title", "_url", "date").Sort("-date")
 	for a, err := range q.All(r) {
 		if err != nil {
@@ -752,7 +753,7 @@ func Archive(r *web.Request) *web.Response {
 		y := &data.Years[len(data.Years)-1]
 		id := t.Format("2006-01")
 		if n := len(y.Months); n == 0 || y.Months[n-1].ID != id {
-			y.Months = append(y.Months, ArchiveMonth{ID: id, Name: monthName(t.Month(), Locale(r))})
+			y.Months = append(y.Months, ArchiveMonth{ID: id, Name: i18n.FormatDate(pannier.LocaleOf(r), t, i18n.DateMonth)})
 		}
 		m := &y.Months[len(y.Months)-1]
 		m.Articles = append(m.Articles, a)
@@ -829,7 +830,7 @@ func Search(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	cms := pannier.From(r)
-	meta, err := cms.Site().SEOPage(r, seo.Page{Title: title, Locale: Locale(r), NoIndex: true})
+	meta, err := cms.Site().SEOPage(r, seo.Page{Title: title, Locale: pannier.LocaleOf(r), NoIndex: true})
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -862,7 +863,7 @@ type PagePage struct {
 func Page(r *web.Request) *web.Response {
 	c, preview := reader(r)
 	page, err := c.Collection("pages").
-		Locale(Locale(r)).
+		Locale(pannier.LocaleOf(r)).
 		Expand("sections.image", "sections.images.image", "sections.articles", "sections.articles.cover", "sections.articles.author", "sections.articles.tags").
 		Draft(preview).
 		AtPath(r, r.PathValue("path"))

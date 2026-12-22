@@ -627,3 +627,60 @@ language and no routes per language.
 - **Section 2 (`localdate`, `i18n.FormatDate`) and section 3 (`LocalizedRoutes`, `RouteName`,
   `localroute`) stay as accepted**, reading `LocaleOf`.
 - **Section 1's public names** are then `pannier.LocaleOf` alone.
+
+## Note, 2026-12-22: sections 1 to 3, as built
+
+Sections 1 to 3 are built as the note above changed them, with these choices and
+differences:
+
+- **Where the language is set.** `siteLanguage` is appended to Laravel Go's global stack by
+  Pannier's `Register`, so it runs after Laravel Go's own global middleware and before every
+  middleware the application adds (Laravel Go applies `Options.Middleware` after packages),
+  every web route, the fallback and a 404. A middleware or handler of the application that
+  calls `lang.WithLocale` afterwards wins; one it prepends to the global stack runs first and
+  is replaced on a page of the site. It leaves alone the admin, `/api`, `/storage`, the draft
+  view and form posts, and is not installed on a site without locales.
+- **Matching.** `pt` on the context is `pt-BR` on a site with `pt-BR` (the first of the
+  site's locales with that language), as Laravel Go's `PreferredLocale` matches; `de-AT` is
+  `de`; a language that is none of the site's is the default. A locale given to `menu`,
+  `form`, `MenuIn` or `StringIn` that is none of the site's stays an error naming `locale`;
+  one that matches after normalizing (`pt_br`) is used.
+- **Jobs and commands** that set no language read `APP_LOCALE` through `lang.Locale`, where
+  0.5 read the default locale. Laravel Go's own default is `en`, which would have turned the
+  background emails of a site in Greek first into English on upgrading. So on a site with
+  locales Pannier sets Laravel Go's default to the site's default locale when `APP_LOCALE` is
+  not set; when it is, it is honoured, and `pannier:doctor` warns if it is another locale.
+- **`LocaleOf` panics without an application**, as `From` does; Pannier's own reads (a
+  `Content` used with a plain context in a test) fall back to the default.
+- **A form's confirmation** is sent with `mail.To(…).Locale(sub.Locale)`. Found on the way,
+  not fixed here: on a site with `forms.Localized`, a form with a confirmation cannot be
+  published, since the publish's check reads its fields by locale.
+- **Dates.** The data is `i18n/formats.json` (52 KB), as written; the code is in
+  `internal/datefmt`, which `i18n` and the admin both call, so `i18n` exports only
+  `FormatDate`, `DateStyle` and its seven names and stays standard library only (tags are
+  normalized by hand instead of with `golang.org/x/text/language`). `formats.mjs` checks
+  each style's pattern and names against `Intl` for every day of 2009 and 2026 before it
+  writes, and writes `i18n/testdata/dates.json`, Intl's output for 14 sample moments in
+  every style, which Go's test compares `FormatDate` with. V8's `format` writes a space
+  where `formatToParts` has a narrow no-break space (before AM and PM, inside `a. m.`):
+  the styles take `format`'s, what a page shows; the admin's existing fields are unchanged,
+  and the server messages' dates were checked identical for every tag. `FormatDate` writes
+  an unknown style as `medium`; `localdate` refuses one, naming the styles. On a site
+  without locales, `localdate` reads `lang.Locale` (`APP_LOCALE`).
+- **Routes.** `LocalizedRoutes` records the names the default locale's pass added (from the
+  router's table), so `RouteName` localizes only those; `""` is the current language, and a
+  locale that is none of the site's gives the plain name. The default locale's routes and a
+  path locale's carry no domain, so a site that has a host locale and path locales answers
+  `example.gr/de/…` too (in Greek, the host's language); restricting them to the default's
+  host would break `localhost`. Laravel Go's kernel trims a trailing slash before routing,
+  so `Site.TrailingSlash` changes no route, only what `localroute` writes.
+- **The starters** ship English only. Their route tables (`route:list`) and a crawl of every
+  page from the home pages and sitemap were compared before and after, also with German
+  added: the same addresses, statuses and redirects; route names change as listed in the
+  CHANGELOG. The Journal's dates follow `Intl`'s English (`December 9, 2026`, it wrote
+  `9 December 2026`) and its archive's month headings are `month` (`December 2026`).
+- **A bug found on the way, fixed.** A form on a site with `forms.Localized` could not be
+  published with a confirmation to its sender: a publish holds each localized field by
+  locale, and the check read none of the form's questions there. The other checks of its
+  questions were passed over at a publish for the same reason; they run now, for the
+  default locale's list, and every other locale's is compared with it.

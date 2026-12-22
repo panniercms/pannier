@@ -276,6 +276,38 @@ other changes, among them: a query outside a transaction is run once more when t
 connection drops, so a write of your own that must not happen twice needs a transaction or a
 unique index.
 
+## Languages, dates and routes (0.6)
+
+From 0.6 Pannier's language is Laravel Go's current language
+([localisation.md](localisation.md#pages-in-each-language)). A site that does nothing gets
+the same pages, with two differences on a site with locales: a page's `{{htmlLang}}` and
+Laravel Go's own messages are in the page's language rather than `APP_LOCALE`'s, and
+`{{form .form}}` without a locale renders the page's language's form rather than the
+default's.
+
+**If you set `APP_LOCALE`**, check that it is your site's default locale. A job, a workflow or
+a command that sets no language is in `APP_LOCALE`'s, where 0.5 read the default locale, so
+a site in Greek first with `APP_LOCALE=en` would write its jobs' emails in English. Without
+`APP_LOCALE` it is the default locale, as before. `pannier:doctor` says which it is, under
+"default language".
+
+**What a site can delete:**
+
+- **Its own language from the path.** A `locale(r)` that looks at `/el/…` is
+  `pannier.LocaleOf(r)`.
+- **Its own `{{tr .Locale "name"}}`** over `Site().StringIn` in emails: send the email with
+  `mail.To(guest).Locale(booking.Locale)`, or from a job under `lang.WithLocale`, and the mail
+  view's `{{str}}`, `{{menu}}` and `{{form}}` read that language.
+- **Tables of month and day names**: `{{localdate .arrival "day"}}` or
+  `i18n.FormatDate(locale, t, i18n.DateLong)`.
+- **Routes registered once per locale** (`route.Prefix("/el").Name("el.")`, or a loop over
+  `LocaleCodes`): one `content.Pannier.LocalizedRoutes(route, func(route *routing.Router) {
+  … })`. Its routes in other locales are named with the code first (`el.room`); link to them
+  with `{{localroute "room" "slug" .slug}}` or `pannier.RouteName(ctx, locale, "room")`. A
+  site made from the Journal or Studio before 0.6 named them `article.de`; its copy keeps
+  working until it moves, and then `route "article.de"` becomes `localroute "article"`. A
+  route registered both ways stops the site at start-up, naming it.
+
 ## Rolling back
 
 Keep the previous binary until you are sure. To go back, stop the site, put the previous

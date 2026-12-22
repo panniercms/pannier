@@ -347,6 +347,25 @@ func TestLocalizedFormsKeepTheirStructureInStep(t *testing.T) {
 	client.AssertDatabaseHas(store.SubmissionsTable, db.Values{"locale": "el"})
 }
 
+// A publish holds a localized form's questions by language, and checks
+// them as a save does.
+func TestALocalizedFormIsCheckedWhenPublished(t *testing.T) {
+	client, _ := newApp(t, formSite(true), nil)
+	api := client.WithToken(testkit.Token(t, client, "ada@example.com", "admin"))
+	id := publishContact(t, api, map[string]any{"send_confirmation": true, "confirmation_to": "email"})
+	greek := contactFields()
+	greek[0].(map[string]any)["label"] = "Το όνομά σας"
+	api.PatchJSON("/api/v1/forms/"+id+"?locale=el", map[string]any{"title": "Επικοινωνία", "fields": greek, "_publish": true}).AssertOK()
+	client.PostJSON("/api/v1/forms/contact/submissions?locale=el", validAnswers()).AssertCreated()
+	// The confirmation still needs an email question of the form.
+	noEmail := []any{contactFields()[0]}
+	api.PatchJSON("/api/v1/forms/"+id, map[string]any{"fields": noEmail}).AssertUnprocessable()
+	// English loses a question that Greek keeps: a save may, a publish not.
+	api.PatchJSON("/api/v1/forms/"+id, map[string]any{"fields": contactFields()[:4]}).AssertOK()
+	api.PostJSON("/api/v1/forms/"+id+"/publish", nil).AssertUnprocessable().
+		AssertJSONPath("errors.fields.0", "The Ελληνικά fields must match the English ones: privacy is not in English.")
+}
+
 func TestSubmissionsNeedTheirOwnPermission(t *testing.T) {
 	client, _ := newApp(t, formSite(false), nil)
 	admin := client.WithToken(testkit.Token(t, client, "ada@example.com", "admin"))

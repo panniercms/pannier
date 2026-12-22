@@ -46,6 +46,7 @@ func (g *Pannier) doctorChecks() []doctor.Check {
 		{Title: "live preview", Run: g.checkPreviewDoctor},
 		{Title: "redirects", Run: g.checkRedirects},
 		{Title: "missing pages", Run: g.checkMissingPages},
+		{Title: "language", Run: g.checkLanguage},
 		{Title: "forms", Run: g.checkFormsDoctor},
 		{Title: "page trees", Run: doctor.Trees},
 		{Title: "rules", Run: doctor.Rules},
@@ -75,6 +76,26 @@ func (g *Pannier) doctorEnv(context.Context) *doctor.Env {
 		Translations: g.translations, AppLabels: g.appLabels(),
 		SeedPublished: g.seedPublished,
 	}
+}
+
+// checkLanguage says which language jobs, commands and emails that set none
+// are written in (ADR 0055): warned about when APP_LOCALE makes it another
+// than the site's default.
+func (g *Pannier) checkLanguage(*doctor.Env) []doctor.Result {
+	const name = "default language"
+	def := g.defaultLocale()
+	if def == "" {
+		return []doctor.Result{doctor.OK(name, "%s; the site has no locales", g.appLocale)}
+	}
+	code, ok := g.siteLocale(g.appLocale)
+	switch {
+	case !ok:
+		return []doctor.Result{doctor.Warn(name, fmt.Sprintf("APP_LOCALE is %s, which is none of the site's locales", g.appLocale), "set APP_LOCALE to "+def+", or remove it")}
+	case code != def:
+		return []doctor.Result{doctor.Warn(name, fmt.Sprintf("APP_LOCALE is %s, and the site's default locale is %s: jobs, commands and emails that set no language are written in %s", g.appLocale, def, code),
+			"set APP_LOCALE to "+def+", or remove it, unless that is meant")}
+	}
+	return []doctor.Result{doctor.OK(name, "%s, for jobs, commands and emails that set none", def)}
 }
 
 // checkSearchEngines says whether search engines may index the site and

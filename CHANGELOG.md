@@ -41,6 +41,16 @@ release may break the public API; a patch release never does. See
   `pannier.Form`'s embedded definition is the field `Definition`, not `FormDefinition`;
   the promoted fields (`form.Slug` …) do not change. Neither `app/` nor the starters used
   these.
+- **The current language is Laravel Go's** ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md),
+  sections 1 to 3). On a site with locales, a page of the site sets Laravel Go's language
+  (`lang.Locale`) to the locale of its address, so its `htmlLang` and Laravel Go's own
+  messages (validation, pagination) are in the page's language rather than `APP_LOCALE`'s.
+  Outside a page, `str`, `menu`, `form`, `Content.String` and `Content.Menu` read the language
+  a job was dispatched in, or an email is sent in, rather than always the default locale. A
+  site that does not set `APP_LOCALE` has its default locale there, so its jobs and emails
+  stay as they were; one that sets it to another of its locales gets that language in them,
+  and `pannier:doctor` says so
+  ([docs/upgrading.md](docs/upgrading.md#languages-dates-and-routes-06)).
 - On a site that lists `Locales`, even one (the starters do), a media item's versions hold `alt` and `caption` as objects keyed
   by locale, as a localized field's are, and name what changed `alt.en` or `caption.de`
   rather than `alt` (`GET /api/v1/media/{id}/versions`, Activity). Older versions read as
@@ -50,6 +60,27 @@ release may break the public API; a patch release never does. See
 
 ### Added
 
+- The current language, dates and routes in a second language
+  ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md), sections 1 to 3;
+  [docs/localisation.md](docs/localisation.md#pages-in-each-language)):
+  - `pannier.LocaleOf(ctx)`: the site's locale of Laravel Go's current language
+    (`lang.WithLocale`, `mail.To(…).Locale("el")`), matched with `-` or `_` in any case, the
+    default when it is none of the site's. A job, a workflow and a queued email keep the
+    language they were started in, so a mail view's `str`, `menu` and `form` read the guest's
+    language without passing it to each call.
+  - `i18n.FormatDate(locale, t, style)` and `i18n.DateStyle` (`DateShort`, `DateMedium`,
+    `DateLong`, `DateFull`, `DateDay`, `DateMonth`, `TimeShort`), and the view function
+    `{{localdate .arrival "day"}}`: dates as the browser's Intl writes them in 34 languages
+    and regions, a Greek, Polish, Czech, Russian or Ukrainian long date with its month in
+    the genitive and `month` in the nominative. A locale outside them is written in English,
+    which Pannier logs once at start-up.
+  - `(*Pannier).LocalizedRoutes(route, register)` registers a group of routes once per
+    locale where `Site` puts its pages (`/el/rooms/{slug}` named `el.room`, or on a locale's
+    own host), `pannier.RouteName(ctx, locale, name)` names one in a language for
+    `urls.Route` and `urls.SignedRoute`, and `{{localroute "room" "slug" .slug}}` links to it
+    in the view's language, in the site's form with `Site.TrailingSlash`.
+  - A form's confirmation is built in the submission's language, Laravel Go's words and
+    `<html lang>` in its layout too.
 - A seed of a site's own content
   ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md), [docs/starters.md](docs/starters.md#a-sites-own-content)).
   `pannier.Seed{Own: true}` marks it: its media need alt text but no free licence,
@@ -136,6 +167,23 @@ release may break the public API; a patch release never does. See
   commands to run, instead of starting and failing on most pages; it serves once they have
   run, without a restart. `pannier:doctor` reports it as a failure. Migrate before the new
   version takes visitors ([docs/upgrading.md](docs/upgrading.md#steps)).
+- `{{form .form}}` without a locale renders the form in the page's language, where it took
+  the default's: on `/fr/contact` the French form, posting with `?locale=fr`.
+- The reference app and the Journal and Studio starters register their pages with
+  `LocalizedRoutes` and read the page's language with `LocaleOf`; every address answers as
+  before. **Routes renamed:** the reference app's `articles.index.fr` and `articles.show.fr`
+  are `fr.articles.index` and `fr.articles.show` (and the same for `de` and `es`); the
+  Journal's `home.de`, `articles.de`, `article.de`, `tags.de`, `tag.de`, `tag.feed.de`,
+  `authors.de`, `author.de`, `author.feed.de`, `archive.de`, `search.de`, `page.de` and
+  `feed.de` are `de.home`, `de.articles` and so on, and Studio's `home.de` and `service.de`
+  are `de.home` and `de.service`, for any language a site adds. A site made from a starter
+  keeps its own routes until it moves to the helper. The Journal drops its month tables and
+  writes its dates with `i18n.FormatDate`: English dates read "December 9, 2026" (they read
+  "9 December 2026"), another language's in its own words, and the archive's month headings
+  "December 2026".
+- The admin's date formats moved from `internal/adminui/formats.json` to `i18n/formats.json`,
+  widened with the seven styles; the admin's dates and the server messages' read the same
+  as before (`admin/scripts/formats.mjs`, `make update-golden`).
 - Pannier's limits per client address (sign-in, passkeys, "Forgot password?", form
   submissions, new missing pages) count an IPv6 `/64` network as one client, as Laravel Go's
   own do since v0.5.0. IPv4 is still per address. What is recorded (the audit log's and
@@ -219,6 +267,9 @@ release may break the public API; a patch release never does. See
 
 ### Fixed
 
+- A form in several languages (`forms.Localized`) can be published with a confirmation to its
+  sender. The publish read none of its questions, so it refused the confirmation and passed
+  over the other checks of the questions.
 - `pannier:restore` no longer asks for migrations this build does not have, when going back
   from a newer version.
 - A many-to-many field given a very long list of IDs is checked in time that grows with the

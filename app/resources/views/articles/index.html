@@ -2,7 +2,7 @@
 
 {{define "content"}}
 <h1>{{if .Tag}}{{str "tagged" "tag" .Tag}}{{else}}{{str "articles"}}{{end}}</h1>
-{{if .Tag}}<p class="meta"><a href="{{route .ArticlesRoute}}">{{str "all_articles"}}</a></p>{{end}}
+{{if .Tag}}<p class="meta"><a href="{{localroute "articles.index"}}">{{str "all_articles"}}</a></p>{{end}}
 
 <ul class="cards">
     {{range .Articles.Items}}
@@ -20,7 +20,7 @@
                 {{with or .date ._first_published_at}} · <time datetime="{{.}}">{{date "2 January 2006" (moment .)}}</time>{{end}}
             </p>
             {{with .tags}}
-                <ul class="tags">{{range .}}<li><a href="{{route $.ArticlesRoute "tag" .name}}">{{.name}}</a></li>{{end}}</ul>
+                <ul class="tags">{{range .}}<li><a href="{{localroute "articles.index" "tag" .name}}">{{.name}}</a></li>{{end}}</ul>
             {{end}}
         </li>
     {{else}}

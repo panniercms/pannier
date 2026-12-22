@@ -287,6 +287,12 @@ starters/journal/
   README.md, CREDITS.md
 ```
 
+**Languages.** A starter registers its pages with `content.Pannier.LocalizedRoutes`, so a
+language a site adds to `Locales` gets every page under its code (`/de/articles`, named
+`de.articles`), reads the page's language with `pannier.LocaleOf(r)`, and writes dates with
+`{{localdate}}` or `i18n.FormatDate` rather than tables of month names
+([localisation.md](localisation.md#pages-in-each-language)).
+
 Run it in place while you work on it, against the checkout:
 
 ```sh

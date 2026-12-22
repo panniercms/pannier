@@ -15,7 +15,7 @@
             {{with .Status}} · {{.}}{{end}}
         </p>
         {{with .Tags.Values}}
-            <ul class="tags">{{range .}}<li><a href="{{route $.ArticlesRoute "tag" .Name}}">{{.Name}}</a></li>{{end}}</ul>
+            <ul class="tags">{{range .}}<li><a href="{{localroute "articles.index" "tag" .Name}}">{{.Name}}</a></li>{{end}}</ul>
         {{end}}
     </header>
 
@@ -29,5 +29,5 @@
     <div class="prose"{{editable . "body"}}>{{richtext .Body "content"}}</div>
 </article>
 {{end}}
-<p class="meta"><a href="{{route .ArticlesRoute}}">{{str "all_articles"}}</a></p>
+<p class="meta"><a href="{{localroute "articles.index"}}">{{str "all_articles"}}</a></p>
 {{end}}

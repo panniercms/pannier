@@ -44,8 +44,8 @@ once.
 | `content/content.go` | The collections (settings, authors, tags, articles, pages), the page blocks, the site strings with their English defaults, image sizes, languages and where each record lives on the site |
 | `content/types_gen.go` | Go types for the collections; `make types` writes it again after a change |
 | `handlers/` | The pages (below), the feeds and the 404 page |
-| `handlers/messages.go` | Month names, for dates in a language you add |
-| `routes/web.go` | Each page: `/articles`, and `/de/articles` for a language you add |
+| `handlers/messages.go` | The site strings Go reads; dates are written in the page's language by Pannier |
+| `routes/web.go` | Each page, once for every language: `/articles`, and `/de/articles` (named `de.articles`) for a language you add |
 | `handlers/theme.go` | Which theme a page wears, its font, the sidebar and the article's "On this page" links |
 | `resources/views/` | The templates, shared by every theme; `home/` has a home page per theme; `partials/` holds the card, post, picture, byline, topics, authors, chips, pagination, sidebar, search box and newsletter |
 | `public/themes/` | `base.css`, the rules every theme shares, and one file per theme: its colours, radii and font for light and dark, and its own sections |
@@ -128,9 +128,9 @@ Signal 11 KB), 10–11 KB together gzipped, and one font: Manrope 32 KB, Geologi
    `go run . pannier:seed journal --forget` to keep some as your own. `pannier:doctor` warns
    in production while published demo content remains.
 4. **Languages.** The site is in English only. To add a language, list it in `Locales` in
-   `content/content.go` and its month names in `handlers/messages.go`, then run
-   `go run . pannier:migrate` and write its site strings in the admin. Its pages are served
-   under its code (`/de/articles`), with a language switcher and hreflang links.
+   `content/content.go`, then run `go run . pannier:migrate` and write its site strings in
+   the admin. Its pages are served under its code (`/de/articles`), with a language switcher
+   and hreflang links, and its dates in its own words.
 5. **The seed.** Once your content is in, delete `seed/` and the `Seeds` line in
    `content/content.go`.
 

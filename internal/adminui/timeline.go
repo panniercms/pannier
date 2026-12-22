@@ -225,10 +225,10 @@ func barCard(lb labeller, c *schema.Collection, fields []*schema.Field, item sto
 			if f.Kind == schema.KindDecimal {
 				places = f.Places
 			}
-			entry["value"] = format.number(digits, places)
+			entry["value"] = format.Number(digits, places)
 		case schema.KindDate:
 			s, _ := v.(string)
-			entry["value"] = format.date(s)
+			entry["value"] = format.Day(s)
 		case schema.KindDateTime:
 			entry["instant"], entry["value"] = rangeValue(v), rangeValue(v)
 		case schema.KindRelation, schema.KindRelations:

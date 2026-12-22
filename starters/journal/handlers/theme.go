@@ -88,7 +88,7 @@ func sidebar(r *web.Request, about bool) (*Sidebar, error) {
 	if s.Topics, err = topics(r, true); err != nil {
 		return nil, err
 	}
-	newest, err := pannier.From(r).Site().Collection("articles").Locale(Locale(r)).
+	newest, err := pannier.From(r).Site().Collection("articles").Locale(pannier.LocaleOf(r)).
 		Expand("cover").Fields("title", "_url", "date", "cover").Sort("-date").Limit(3).List(r)
 	if err != nil {
 		return nil, err

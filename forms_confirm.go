@@ -29,7 +29,7 @@ import (
 // per address and 100 an hour per form, and none goes for spam.
 
 // sendConfirmation sends a submission's confirmation, in the sender's
-// language, from the form version it answered.
+// language (the submission's locale), from the form version it answered.
 func (g *Pannier) sendConfirmation(ctx context.Context, id string, row store.SubmissionMail, sub store.Submission) error {
 	locale := sub.Locale
 	if locale == "" {
@@ -47,7 +47,10 @@ func (g *Pannier) sendConfirmation(ctx context.Context, id string, row store.Sub
 	}
 	lang := g.admin.Languages.Resolve(locale, "", "").Tag
 	email := g.confirmationEmail(ctx, &d, sub, lang)
-	if err := mail.To(mail.Addr(row.Recipient)).Send(ctx, email); err != nil {
+	// The email is built in the submission's language (Laravel Go's current
+	// language), so its view's str, menu and form, and Laravel Go's own
+	// words and htmlLang in the mail layout, are in it too.
+	if err := mail.To(mail.Addr(row.Recipient)).Locale(locale).Send(ctx, email); err != nil {
 		return err
 	}
 	return g.store.MailResult(ctx, id, nil, true)
