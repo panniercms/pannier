@@ -748,8 +748,8 @@ func (h *Handlers) login(r *web.Request) *web.Response {
 		return h.failForm(r, err)
 	}
 	email := strings.ToLower(strings.TrimSpace(form.Email))
-	accountKey := "pannier-sign-in:" + email + "|" + r.IP()
-	addressKey := "pannier-sign-in-ip:" + r.IP()
+	accountKey := "pannier-sign-in:" + email + "|" + r.IPNetwork()
+	addressKey := "pannier-sign-in-ip:" + r.IPNetwork()
 	emailKey := "pannier-sign-in-email:" + email
 	// In this order, so an address already refused does not spend the
 	// email address's attempts, which its owner shares.

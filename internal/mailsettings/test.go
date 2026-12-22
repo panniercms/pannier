@@ -27,7 +27,7 @@ type TestEmail struct {
 }
 
 // Build returns the message, rendered with Laravel Go's mail layout.
-func (m TestEmail) Build() mail.Message {
+func (m TestEmail) Build(ctx context.Context) mail.Message {
 	return mail.Message{
 		Subject: brand.Name + " test email from " + m.Site,
 		View:    brand.Slug + "::mails.test",

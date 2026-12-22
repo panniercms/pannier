@@ -155,8 +155,8 @@ func (j SendPreArrival) Handle(ctx context.Context) error {
 type PreArrival struct{ Confirmation }
 
 // Build renders the email.
-func (p PreArrival) Build() mail.Message {
-	m := p.Confirmation.Build()
+func (p PreArrival) Build(ctx context.Context) mail.Message {
+	m := p.Confirmation.Build(ctx)
 	m.Subject, m.View, m.Data = p.Subject, "mails.pre-arrival", p
 	return m
 }
@@ -228,7 +228,7 @@ type Arrival struct {
 func (Arrivals) Pounds(amount string) string { return Confirmation{}.Pounds(amount) }
 
 // Build renders the report.
-func (a Arrivals) Build() mail.Message {
+func (a Arrivals) Build(ctx context.Context) mail.Message {
 	subject := fmt.Sprintf("Arrivals %s: %d", a.Day.Format("Mon 2 Jan"), len(a.Guests))
 	if len(a.Guests) == 1 {
 		subject = fmt.Sprintf("Arrivals %s: 1 booking", a.Day.Format("Mon 2 Jan"))

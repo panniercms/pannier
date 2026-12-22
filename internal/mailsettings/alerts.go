@@ -400,7 +400,7 @@ type AlertEmail struct {
 }
 
 // Build renders mails/alert.
-func (e AlertEmail) Build() mail.Message {
+func (e AlertEmail) Build(ctx context.Context) mail.Message {
 	return mail.Message{Subject: e.Subject, View: brand.Slug + "::mails.alert", Data: e}
 }
 

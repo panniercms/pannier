@@ -216,7 +216,7 @@ func (h *Handlers) passkeySignIn(r *web.Request) *web.Response {
 		return web.Abort(http.StatusBadRequest)
 	}
 	// Taken before the answer is checked, atomically, as a password's is.
-	addressKey := "pannier-sign-in-ip:" + r.IP()
+	addressKey := "pannier-sign-in-ip:" + r.IPNetwork()
 	if _, err := rate.Attempt(r, addressKey, signInPerAddress); err != nil {
 		var tooMany *rate.TooManyAttemptsError
 		if errors.As(err, &tooMany) {

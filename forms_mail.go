@@ -155,7 +155,7 @@ func (g *Pannier) sendSubmissionMail(ctx context.Context, id string) error {
 		for _, addr := range grp.to {
 			recipients = append(recipients, mail.Addr(addr))
 		}
-		m := email.Build()
+		m := email.Build(ctx)
 		m.ReplyTo = replyTo
 		if err := mail.To(recipients...).Send(ctx, builtMessage{m}); err != nil {
 			return err
@@ -167,7 +167,7 @@ func (g *Pannier) sendSubmissionMail(ctx context.Context, id string) error {
 // builtMessage is a mail.Message that is already built.
 type builtMessage struct{ m mail.Message }
 
-func (b builtMessage) Build() mail.Message { return b.m }
+func (b builtMessage) Build(ctx context.Context) mail.Message { return b.m }
 
 type languageGroup struct {
 	lang string

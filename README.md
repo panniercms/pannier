@@ -214,7 +214,7 @@ go get github.com/panniercms/pannier@latest
 # Before Pannier's first release is tagged, clone this repository next to your
 # application instead and point the module path at it:
 #   go mod edit -require=github.com/panniercms/pannier@v0.0.0 -replace=github.com/panniercms/pannier=../pannier
-go get go.laravel.com@v0.4.0 && go mod tidy
+go get go.laravel.com@v0.5.0 && go mod tidy
 go run . key:generate          # writes .env with APP_KEY
 ```
 

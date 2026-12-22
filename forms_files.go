@@ -134,7 +134,7 @@ func (g *Pannier) submitLimits(r *web.Request) *web.Request {
 	limits := noFiles(r.Limits())
 	if d := g.submitForm(r); d != nil && d.HasFiles() && d.Open(clock.Now(r)) {
 		onWeb := r.Route().Name == brand.Slug+".forms.submit"
-		if !onWeb || !g.overSubmissionLimit(r, d.ID, r.IP()) {
+		if !onWeb || !g.overSubmissionLimit(r, d.ID, r.IPNetwork()) {
 			limits = g.formLimits(r.Limits(), d)
 		}
 	}
@@ -223,7 +223,7 @@ func (g *Pannier) beforeSubmitBody(r *web.Request, p access.Principal, toPage bo
 // countSubmission counts a submission against the forms' rate limits, and
 // returns the visitor's 429.
 func (g *Pannier) countSubmission(r *web.Request, formID string, messages internalforms.Messages, chain []string) error {
-	if err := g.limitSubmission(r, formID, r.IP()); err != nil {
+	if err := g.limitSubmission(r, formID, r.IPNetwork()); err != nil {
 		var tooMany *rate.TooManyAttemptsError
 		if errors.As(err, &tooMany) {
 			minutes := max(1, int(math.Ceil(tooMany.RetryAfter.Minutes())))

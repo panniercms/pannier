@@ -283,7 +283,7 @@ func NewConfirmation(b, settings store.Record) Confirmation {
 }
 
 // Build renders the email.
-func (c Confirmation) Build() mail.Message {
+func (c Confirmation) Build(ctx context.Context) mail.Message {
 	var replyTo []mail.Address
 	if c.Email != "" {
 		// Answers go to the house, whatever address the mailer sends from.

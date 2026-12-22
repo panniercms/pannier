@@ -921,9 +921,9 @@ Chosen by the owner on 2026-12-20 and 2026-12-21:
 
   Their public names are in
   [ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md), accepted on 2026-12-21.
-  A view's language, dates and routes in a second language wait for Laravel Go's own
-  translation and localization release, announced for the week of 2026-12-21, so that their
-  names fit it; the rest is built first.
+  A view's language, dates and routes in a second language waited for Laravel Go's
+  localization, released in v0.5.0 on 2026-12-22; the ADR's note of that day says what it
+  changes.
 
 Planned for 0.7: payment models, a second payment on one record, partial refunds and
 providers without a list ([ADR 0050](docs/adr/0050-applications.md), note of 2026-12-20).
@@ -1014,6 +1014,8 @@ Done so far:
   the file dialog's language switcher, fallbacks and **Copy from …**; search, links, rich
   text images, `_seo`, the alt text check, AI alt text, the agents' tools, backups and
   seeds follow. The starters' seeds load the same records and checksums.
+- Laravel Go v0.5.0 ([ADR 0001](docs/adr/0001-laravel-go-at-the-edges.md), note of 2026-12-22):
+  emails take the context, and per-address limits count an IPv6 network as one client.
 
 ## 0.5 (released 2026-12-20)
 

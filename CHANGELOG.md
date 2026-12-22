@@ -10,6 +10,11 @@ release may break the public API; a patch release never does. See
 
 ### Breaking
 
+- **Laravel Go v0.5.0.** `go get github.com/panniercms/pannier` brings it. A mailable's
+  `Build` and a notification's `Messages` take a `context.Context` first, so a site's own
+  emails do not compile until they do; `forms.SubmissionEmail.Build` and
+  `forms.ConfirmationEmail.Build` take it too
+  ([docs/upgrading.md](docs/upgrading.md#emails-take-the-context-06)).
 - **A route `Path` that ends with `/`** (`"/rooms/{slug}/"`, `"{_path}/"`) stops the site at
   start-up. Before, it was an undocumented way to give pages a trailing slash: write the path
   without it and set `Site.TrailingSlash: true`
@@ -127,6 +132,10 @@ release may break the public API; a patch release never does. See
 
 ### Changed
 
+- Pannier's limits per client address (sign-in, passkeys, "Forgot password?", form
+  submissions, new missing pages) count an IPv6 `/64` network as one client, as Laravel Go's
+  own do since v0.5.0. IPv4 is still per address. What is recorded (the audit log's and
+  submissions' addresses) does not change.
 - A list whose first page holds every record it matches no longer counts them in a second
   query: `total` is the page's length. Lists by IDs, such as the sitemap's, are one query.
 - The media library's search matches captions too, and alt text in every locale.

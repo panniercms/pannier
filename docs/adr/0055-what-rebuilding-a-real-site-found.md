@@ -604,3 +604,26 @@ written, with these differences and choices:
 - **Found in review.** A read of every language (`?locale=*`) gave each image in rich text an
   object of texts, so a page rendered from it lost its images' alt text. A document is one
   language's: its images' files have that language's texts, along its fallback chain.
+
+## Note, 2026-12-22: Laravel Go v0.5.0 and sections 1 to 3 (proposed)
+
+**For the owner to agree before it is built.** Laravel Go v0.5.0 has a current language on the
+context: `lang.WithLocale(ctx, "el")` sets it, `lang.Locale(ctx)` reads it (`APP_LOCALE` when
+none was set), and queued jobs, workflows and queued emails keep it. It has no dates in a
+language and no routes per language.
+
+- **Section 1 changes: no `pannier.WithLocale`.** Two current languages on one context would
+  disagree. A site uses `lang.WithLocale`, or `mail.To(…).Locale("el")`, and Pannier's `str`,
+  `menu`, `form` and `Content.String` read Laravel Go's. For a request, Pannier's middleware
+  sets it from the page's address, so Laravel Go's own messages and `htmlLang` are in the
+  page's language too, and a site that sets another afterwards wins. The admin and the API
+  are left alone. The order is otherwise section 1's: a locale given to the function, the
+  context's, the default. A current language that is not one of the site's locales gives the
+  default locale rather than an error, since `APP_LOCALE` may be any language. Codes are
+  matched with `-` or `_` (`pt-BR`, `pt_BR`).
+- `pannier.LocaleOf(ctx)` stays: the content locale of the current language.
+- **The risk section 1 names goes away:** a queued email is built in the language it was
+  queued in.
+- **Section 2 (`localdate`, `i18n.FormatDate`) and section 3 (`LocalizedRoutes`, `RouteName`,
+  `localroute`) stay as accepted**, reading `LocaleOf`.
+- **Section 1's public names** are then `pannier.LocaleOf` alone.

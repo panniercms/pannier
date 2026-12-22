@@ -121,3 +121,22 @@ The upgrade, done with the `upgrading-laravel-go` skill, needed one change:
 commands and batch assertions. Precognition, authentication events and
 `auth.AttemptThrottled` may replace parts of Pannier's own code later; each is a change of
 its own, not part of this upgrade.
+
+## Note, 2026-12-22: upgraded to v0.5.0
+
+Pannier now pins v0.5.0, taken the day it was tagged; read `go.laravel.com@v0.5.0/docs`.
+What the upgrade needed:
+
+- **Emails take the context.** `Build(ctx)` on Pannier's own emails, the forms' public ones
+  and the starters'. `Input.Mismatches` and notifications are not used.
+- **IPv6 limits.** Pannier's own per-address limits use `r.IPNetwork()`, as Laravel Go's do
+  now, so one line's `/64` network is one client. The addresses recorded are still the
+  exact ones, masked by `Config.AuditIPs`.
+- **A query is retried once after a lost connection**, outside a transaction. Checked: the
+  payment checkouts and the emails kept once are written in transactions or under a key that
+  refuses a second row, and a repeated insert elsewhere is refused by its ID.
+- **Localization** (`lang`, `__`, `transChoice`, `htmlLang`, the `Translations` option) is new.
+  It replaces nothing in Pannier: site strings and content are edited in the admin, and the
+  admin's own words have their catalogues. Its current language, which jobs and emails
+  carry, bears on ADR 0055, sections 1 to 3; see the note there.
+- **The AI SDK** is not used: `internal/ai` stays (ADR 0053).

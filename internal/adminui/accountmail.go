@@ -54,32 +54,36 @@ func (e AccountEmail) message(view string) mail.Message {
 type InvitationEmail struct{ AccountEmail }
 
 // Build renders mails/invitation.
-func (m InvitationEmail) Build() mail.Message { return m.message("invitation") }
+func (m InvitationEmail) Build(ctx context.Context) mail.Message { return m.message("invitation") }
 
 // ResetPasswordEmail carries a link to choose a new password.
 type ResetPasswordEmail struct{ AccountEmail }
 
 // Build renders mails/reset-password.
-func (m ResetPasswordEmail) Build() mail.Message { return m.message("reset-password") }
+func (m ResetPasswordEmail) Build(ctx context.Context) mail.Message {
+	return m.message("reset-password")
+}
 
 // PasswordChangedEmail tells someone their password was changed.
 type PasswordChangedEmail struct{ AccountEmail }
 
 // Build renders mails/password-changed.
-func (m PasswordChangedEmail) Build() mail.Message { return m.message("password-changed") }
+func (m PasswordChangedEmail) Build(ctx context.Context) mail.Message {
+	return m.message("password-changed")
+}
 
 // EmailChangedEmail tells the old address that the account's address was
 // changed.
 type EmailChangedEmail struct{ AccountEmail }
 
 // Build renders mails/email-changed.
-func (m EmailChangedEmail) Build() mail.Message { return m.message("email-changed") }
+func (m EmailChangedEmail) Build(ctx context.Context) mail.Message { return m.message("email-changed") }
 
 // DeactivatedEmail tells someone their account was deactivated.
 type DeactivatedEmail struct{ AccountEmail }
 
 // Build renders mails/deactivated.
-func (m DeactivatedEmail) Build() mail.Message { return m.message("deactivated") }
+func (m DeactivatedEmail) Build(ctx context.Context) mail.Message { return m.message("deactivated") }
 
 // MailReady reports whether Pannier can email people (ADR 0038, section 6):
 // the default mailer is not log, and when it is the pannier mailer, a

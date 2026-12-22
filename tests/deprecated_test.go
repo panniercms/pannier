@@ -246,10 +246,10 @@ func TestDeprecatedFormsNamesStillWork(t *testing.T) {
 
 	// The emails render the same views, and the export writes the same JSON.
 	answers := []pannier.SubmissionAnswer{{Label: "Name", Value: "Ada"}}
-	if v := (pannier.ConfirmationEmail{Subject: "Thanks", Answers: answers}).Build().View; v != "pannier::mails.confirmation" {
+	if v := (pannier.ConfirmationEmail{Subject: "Thanks", Answers: answers}).Build(t.Context()).View; v != "pannier::mails.confirmation" {
 		t.Errorf("ConfirmationEmail view = %q", v)
 	}
-	if v := (pannier.SubmissionEmail{Subject: "New", Answers: answers}).Build().View; v != "pannier::mails.submission" {
+	if v := (pannier.SubmissionEmail{Subject: "New", Answers: answers}).Build(t.Context()).View; v != "pannier::mails.submission" {
 		t.Errorf("SubmissionEmail view = %q", v)
 	}
 	export := pannier.PersonExport{Email: "ada@example.com", Submissions: []pannier.PersonSubmission{{FormTitle: "Contact", FormSlug: "contact"}}}

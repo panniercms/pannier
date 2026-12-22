@@ -297,7 +297,9 @@ func (f transportFunc) Send(ctx context.Context, e *mail.Email) error { return f
 
 type testMailable struct{}
 
-func (testMailable) Build() mail.Message { return mail.Message{Subject: "Hello", Text: "Hi"} }
+func (testMailable) Build(ctx context.Context) mail.Message {
+	return mail.Message{Subject: "Hello", Text: "Hi"}
+}
 
 func TestProviderConnectionsFromTheAdmin(t *testing.T) {
 	client := mailApp(t, nil)

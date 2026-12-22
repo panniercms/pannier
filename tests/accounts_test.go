@@ -339,6 +339,21 @@ func TestSignInIsThrottledPerAddress(t *testing.T) {
 		AssertTooManyRequests()
 }
 
+// One line has a whole IPv6 /64 network, so its addresses count as one
+// client; another network does not.
+func TestSignInIsThrottledPerIPv6Network(t *testing.T) {
+	client := newClient(t)
+	try := func(ip, email string) *webtest.Response {
+		return client.NewBrowser().WithIP(ip).From("/admin/login").
+			PostJSON("/admin/login", map[string]any{"email": email, "password": "not-the-password"})
+	}
+	for i := range 20 {
+		try(fmt.Sprintf("2001:db8:1:2::%x", i+1), fmt.Sprintf("guess%d@example.com", i)).AssertUnprocessable()
+	}
+	try("2001:db8:1:2:ffff::1", "someone@example.com").AssertTooManyRequests()
+	try("2001:db8:1:3::1", "someone@example.com").AssertUnprocessable()
+}
+
 // A slow guess spread over many addresses is limited per email address too
 // (ADR 0038, note of 2026-12-11): 10 attempts in 15 minutes from anywhere,
 // keyed by the address typed, whether or not an account has it, with the

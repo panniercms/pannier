@@ -311,7 +311,7 @@ func (h *Handlers) forgot(r *web.Request) *web.Response {
 	if err != nil {
 		return h.failForm(r, err)
 	}
-	if _, err := rate.Attempt(r, "pannier-forgot-ip:"+r.IP(), forgotPerIP); err != nil {
+	if _, err := rate.Attempt(r, "pannier-forgot-ip:"+r.IPNetwork(), forgotPerIP); err != nil {
 		var tooMany *rate.TooManyAttemptsError
 		if !errors.As(err, &tooMany) {
 			return web.Fail(err)

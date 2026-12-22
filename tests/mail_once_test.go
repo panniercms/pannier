@@ -23,7 +23,9 @@ import (
 // note is an email about a record, for SendMailOnce's tests.
 type note struct{ Says string }
 
-func (n note) Build() mail.Message { return mail.Message{Subject: "A note", Text: n.Says} }
+func (n note) Build(ctx context.Context) mail.Message {
+	return mail.Message{Subject: "A note", Text: n.Says}
+}
 
 // keepUnsent puts an email back as kept and not sent, as if its job had
 // stopped after the mailer failed.
@@ -227,7 +229,7 @@ func TestMailIsHandedToTheMailerByOneRunAtATime(t *testing.T) {
 // otherRecipients is an email that names recipients of its own.
 type otherRecipients struct{ to, cc, bcc string }
 
-func (o otherRecipients) Build() mail.Message {
+func (o otherRecipients) Build(ctx context.Context) mail.Message {
 	m := mail.Message{Subject: "A note", Text: "Hello"}
 	if o.to != "" {
 		m.To = []mail.Address{mail.Addr(o.to, "")}

@@ -1,6 +1,7 @@
 package forms
 
 import (
+	"context"
 	"html/template"
 	"time"
 
@@ -34,7 +35,7 @@ type Answer struct {
 }
 
 // Build renders pannier::mails.submission.
-func (e SubmissionEmail) Build() mail.Message {
+func (e SubmissionEmail) Build(ctx context.Context) mail.Message {
 	return mail.Message{Subject: e.Subject, View: brand.Slug + "::mails.submission", Data: e}
 }
 
@@ -52,7 +53,7 @@ type ConfirmationEmail struct {
 }
 
 // Build renders pannier::mails.confirmation.
-func (e ConfirmationEmail) Build() mail.Message {
+func (e ConfirmationEmail) Build(ctx context.Context) mail.Message {
 	return mail.Message{Subject: e.Subject, View: brand.Slug + "::mails.confirmation", Data: e}
 }
 

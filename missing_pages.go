@@ -99,7 +99,7 @@ func (g *Pannier) noteMissing(r *web.Request) {
 	if g.redirectsByLocale() {
 		locale = g.requestLocale(r.Host, path)
 	}
-	hit := missingpages.Hit{At: clock.Now(r), Client: r.IP()}
+	hit := missingpages.Hit{At: clock.Now(r), Client: r.IPNetwork()}
 	hit.ReferrerHost, hit.ReferrerPath = g.missingReferrer(r)
 	g.missing.Add(missingpages.Key{Path: path, Locale: locale}, hit)
 }

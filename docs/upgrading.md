@@ -238,6 +238,22 @@ field, or add the `enctype`, the file input and the files script from Pannier's 
 Backups are format 2 from 0.6 and hold the forms' files; keep a 0.5 binary's backups,
 which 0.6 restores, but a 0.5 binary cannot restore a backup made by 0.6.
 
+## Emails take the context (0.6)
+
+Pannier 0.6 needs Laravel Go v0.5.0, where an email's `Build` and a notification's
+`Messages` take the context first. The build names each one:
+
+```go
+func (c Confirmation) Build(ctx context.Context) mail.Message { … }
+```
+
+Add the argument and the `context` import; a test that calls `Build` itself passes
+`client.Context()`. Laravel Go's
+[upgrade guide](https://github.com/laravel/go-framework/blob/v0.5.0/docs/upgrade.md) lists its
+other changes, among them: a query outside a transaction is run once more when the database
+connection drops, so a write of your own that must not happen twice needs a transaction or a
+unique index.
+
 ## Rolling back
 
 Keep the previous binary until you are sure. To go back, stop the site, put the previous
