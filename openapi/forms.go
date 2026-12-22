@@ -220,10 +220,9 @@ func formPaths(basePath string) Object {
 		"responses":   responses("204", nil, "401", "403", "404")}
 	file := Object{"name": "file", "in": "path", "required": true, "description": "The file's ID, from the submission's files.", "schema": Object{"type": "string", "format": "uuid"}}
 	download := Object{"operationId": "downloadSubmissionFile", "summary": "Download a file a visitor sent", "tags": tags, "parameters": []Object{id, file},
-		"description": "Needs read on its form's submissions. Sent as an attachment with the type judged when it was sent, X-Content-Type-Options: nosniff and a sandbox Content-Security-Policy; Range requests work. Recorded in the audit log (submission.file_downloaded) for each download that starts at the first byte. The file comes from a stranger: Pannier never opens it.",
+		"description": "Needs read on its form's submissions. Sent as an attachment with the type judged when it was sent, X-Content-Type-Options: nosniff and a sandbox Content-Security-Policy. Always the whole file: a Range is ignored. Each download is recorded in the audit log (submission.file_downloaded). The file comes from a stranger: Pannier never opens it.",
 		"responses": Object{
 			"200": Object{"description": "The file.", "content": Object{"application/octet-stream": Object{"schema": Object{"type": "string", "format": "binary"}}}},
-			"206": Object{"description": "Part of the file, for a Range request."},
 			"401": Object{"description": "No valid token.", "content": Object{"application/json": Object{"schema": ref("Error")}}},
 			"403": Object{"description": "The token may not read this form's submissions.", "content": Object{"application/json": Object{"schema": ref("Error")}}},
 			"404": Object{"description": "No such submission, no such file of it, or the file is not on the disk.", "content": Object{"application/json": Object{"schema": ref("Error")}}},

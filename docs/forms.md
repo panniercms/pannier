@@ -234,8 +234,9 @@ SHA-256. Download one, with `read` on the form's submissions, from
 `/admin/submissions/{id}/files/{file}`. It comes as an attachment with the type judged when
 it was sent, `X-Content-Type-Options: nosniff`, a sandbox Content-Security-Policy,
 `Cache-Control: private, no-store` and `Cross-Origin-Resource-Policy: same-origin`, and each
-download that starts at the first byte is recorded as `submission.file_downloaded` (its
-ID and size, never its name). In Go, `pannier.From(ctx).Forms().OpenFile(ctx,
+download is recorded as `submission.file_downloaded` (its ID and size, never its name). It
+is always the whole file: a `Range` is ignored, so no part of one is taken without a
+record. In Go, `pannier.From(ctx).Forms().OpenFile(ctx,
 submissionID, fileID)` opens a stored file for your own code, with no permission check.
 
 **In `pannier::form`** a form with a file field posts `multipart/form-data`. Each file
@@ -297,8 +298,11 @@ var ClamAVHook = pannier.Hook{
 		if address == "" {
 			return nil
 		}
+		// For all the files together: a form may take up to 25.
+		ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
 		for _, f := range e.Files {
-			found, err := scanFile(ctx, address, f) // INSTREAM, with a 10-second timeout
+			found, err := scanFile(ctx, address, f) // INSTREAM
 			if err != nil {
 				return store.MarkSpam("scanner unavailable")
 			}
@@ -319,7 +323,8 @@ reference app). Add the hook to `Config.Hooks`. Then:
 
 - **An infected file** is refused on its field with "This file cannot be accepted…", in
   the visitor's language (`Event.Form.Locale`); nothing is stored.
-- **When clamd cannot answer** in 10 seconds, or cannot be reached, the submission is kept
+- **When clamd cannot answer** for all of a submission's files in 10 seconds, or cannot be
+  reached, the submission is kept
   as spam with the reason "scanner unavailable": it sends no email, its files wait on the
   private disk, and an editor sees why. The hook runs inside the submission's
   transaction, so on SQLite it holds the write lock while it waits: keep the timeout

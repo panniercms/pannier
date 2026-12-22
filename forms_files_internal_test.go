@@ -71,17 +71,6 @@ func TestAnApplicationWithAPublicFormsDiskDoesNotStart(t *testing.T) {
 	}
 }
 
-func TestOnlyADownloadFromTheFirstByteIsRecorded(t *testing.T) {
-	for rng, want := range map[string]bool{
-		"": true, "bytes=0-": true, "bytes=0-99": true, "bytes=00-9": true, "bytes=0-9,20-29": true,
-		"bytes=10-": false, "bytes=-500": false, "bytes=1-9": false, "items=0-1": true,
-	} {
-		if got := fromStart(rng); got != want {
-			t.Errorf("fromStart(%q) = %v, want %v", rng, got, want)
-		}
-	}
-}
-
 func TestUploadsAreTakenOutOfTheAnswers(t *testing.T) {
 	cv, a, b := &web.Upload{Name: "cv.pdf", Size: 3}, &web.Upload{Name: "a.jpg", Size: 1}, &web.Upload{Name: "b.jpg", Size: 2}
 	answers, files := uploadsOf(map[string]any{

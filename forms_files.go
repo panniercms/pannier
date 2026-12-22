@@ -10,7 +10,6 @@ import (
 	"math"
 	"net/http"
 	"slices"
-	"strings"
 
 	"go.laravel.com/config"
 	"go.laravel.com/rate"
@@ -312,9 +311,9 @@ func uploadsOf(input map[string]any) (map[string]any, []internalforms.Upload) {
 // downloadSubmissionFile answers a download of a file of a submission, for
 // p, who needs read on its form's submissions: an attachment, with the
 // type judged when it was sent, nosniff, a sandbox CSP, no caching and
-// same-origin CORP. submission.file_downloaded is recorded for each
-// response that starts at the first byte, so resuming a download is not
-// recorded again.
+// same-origin CORP. submission.file_downloaded is recorded for each one. A
+// part of a file is never sent, as a Range asks for: the parts would add up
+// to the file, or to all of it but a byte, with no record that says so.
 func (g *Pannier) downloadSubmissionFile(r *web.Request, p access.Principal, submissionID, fileID string) (*web.Response, error) {
 	f, err := g.store.SubmissionFileFor(r, p, submissionID, fileID)
 	if err != nil {
@@ -331,7 +330,9 @@ func (g *Pannier) downloadSubmissionFile(r *web.Request, p access.Principal, sub
 	if !exists {
 		return nil, store.ErrSubmissionFileMissing
 	}
-	if fromStart(r.Header.Get("Range")) {
+	r.Header.Del("Range")
+	r.Header.Del("If-Range")
+	if r.Method != http.MethodHead {
 		if err := g.store.RecordFileDownload(r, p, f); err != nil {
 			return nil, err
 		}
@@ -341,22 +342,6 @@ func (g *Pannier) downloadSubmissionFile(r *web.Request, p access.Principal, sub
 	res.Header.Set("Cache-Control", "private, no-store")
 	res.Header.Set("Cross-Origin-Resource-Policy", "same-origin")
 	return res, nil
-}
-
-// fromStart reports whether a request with the Range header rng gets the
-// file from its first byte: no range, or one that starts at 0.
-func fromStart(rng string) bool {
-	rng = strings.TrimSpace(rng)
-	if rng == "" {
-		return true
-	}
-	spec, ok := strings.CutPrefix(rng, "bytes=")
-	if !ok {
-		return true // Not a range Pannier serves: the whole file goes.
-	}
-	first, _, _ := strings.Cut(spec, ",")
-	start, _, _ := strings.Cut(strings.TrimSpace(first), "-")
-	return strings.TrimLeft(start, "0") == "" && start != ""
 }
 
 // OpenFile opens a file a visitor sent with a submission, for the

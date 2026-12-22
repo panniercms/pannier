@@ -2,10 +2,12 @@ package schema_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
@@ -323,5 +325,19 @@ func TestNormalizeList(t *testing.T) {
 		if _, err := f.Normalize(raw); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+// Finding the duplicates in a long list costs what reading it does, not
+// its square: anyone who may write the field chooses its length.
+func TestRelationsWithManyIDsAreQuick(t *testing.T) {
+	f := schema.Relations("rooms", "rooms", schema.MaxItems(3))
+	ids := make([]any, 60000)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("0193f2a0-0000-7000-8000-%012x", i)
+	}
+	start := time.Now()
+	if _, err := f.Normalize(ids); err == nil || time.Since(start) > time.Second {
+		t.Errorf("60,000 IDs took %s, %v; want a quick refusal", time.Since(start), err)
 	}
 }

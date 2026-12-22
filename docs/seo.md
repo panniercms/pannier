@@ -207,7 +207,8 @@ SEO: &schema.SEO{Image: "photo.image"}, // photo is a relation to photos
 
 The target is read as the site reads it: a photograph that is not published, or has no
 image, gives no share image and no error. Its image follows the page's locale when the
-field is localized, and brings its alt text. Pannier reads every target of a list, or of
+field is localized, and brings its alt text. A share image is public: naming one says that image
+is, even when the target's collection is not one visitors can read. Pannier reads every target of a list, or of
 a sitemap file, in one more query, not one per record. The path goes through one
 relation field (not a relations field), and neither the relation nor the target's field
 may be private; the application refuses to start otherwise. `seo_image` and the route's

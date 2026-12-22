@@ -342,11 +342,17 @@ func TestDownloadsNeedReadOnTheFormsSubmissions(t *testing.T) {
 	if n := downloads(); n != 1 {
 		t.Fatalf("one download recorded %d events", n)
 	}
-	// A resumed download is not recorded again; one from the first byte is.
-	hr.WithHeader("Range", "bytes=10-").Get(path).AssertStatus(http.StatusPartialContent)
-	hr.WithHeader("Range", "bytes=0-9").Get(path).AssertStatus(http.StatusPartialContent)
-	if n := downloads(); n != 2 {
-		t.Fatalf("after two ranges: %d events", n)
+	// A part of a file is never sent, whatever range is asked for: each
+	// answer is the whole file, and recorded. Else the parts, or all but
+	// the first byte, could be taken with no record of a download.
+	whole := hr.Get(path).AssertOK().Body
+	for i, rng := range []string{"bytes=0-9", "bytes=10-", "bytes=1-", "bytes=-1000000", "bytes=1-,0-0", "items=0-1"} {
+		if res := hr.WithHeader("Range", rng).Get(path).AssertOK(); res.Body != whole || len(whole) < 20 {
+			t.Errorf("Range: %s gave %d of %d bytes", rng, len(res.Body), len(whole))
+		}
+		if n := downloads(); n != i+3 {
+			t.Fatalf("after Range: %s: %d events, want %d", rng, n, i+3)
+		}
 	}
 	var rows []struct {
 		Data string `db:"data"`

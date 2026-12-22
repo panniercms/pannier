@@ -215,6 +215,8 @@ release may break the public API; a patch release never does. See
 
 ### Fixed
 
+- A many-to-many field given a very long list of IDs is checked in time that grows with the
+  list, not with its square.
 - Roles: a permission's note (such as AI's "Full access does not include it.") sits level with
   its checkbox instead of below its line.
 - `expand` through blocks: a path that only some block types have, such as

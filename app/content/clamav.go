@@ -41,15 +41,18 @@ var ClamAVHook = pannier.Hook{
 	BeforeWrite: scanFiles,
 }
 
-// clamdTimeout bounds one scan. On SQLite the transaction holds the
-// write lock while the hook runs, so it stays short.
-const clamdTimeout = 10 * time.Second
+// clamdTimeout bounds the scan of a submission, all its files together: a
+// form may take up to 25. On SQLite the transaction holds the write lock
+// while the hook runs, so it stays short. A variable for the tests.
+var clamdTimeout = 10 * time.Second
 
 func scanFiles(ctx context.Context, e *store.Event) error {
 	address := os.Getenv("CLAMD_ADDRESS")
 	if address == "" || len(e.Files) == 0 {
 		return nil
 	}
+	ctx, cancel := context.WithTimeout(ctx, clamdTimeout)
+	defer cancel()
 	for _, f := range e.Files {
 		found, err := scanFile(ctx, address, f)
 		if err != nil {
@@ -70,8 +73,6 @@ func scanFiles(ctx context.Context, e *store.Event) error {
 // scanFile sends f to clamd with INSTREAM and reports whether clamd found
 // something in it.
 func scanFile(ctx context.Context, address string, f store.SubmittedFile) (bool, error) {
-	ctx, cancel := context.WithTimeout(ctx, clamdTimeout)
-	defer cancel()
 	network, addr, ok := strings.Cut(address, ":")
 	if !ok || (network != "unix" && network != "tcp") {
 		return false, fmt.Errorf("clamav: CLAMD_ADDRESS is unix:<path> or tcp:<host>:<port>, not %q", address)

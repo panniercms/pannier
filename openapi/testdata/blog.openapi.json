@@ -29882,7 +29882,7 @@
     },
     "/api/v1/submissions/{id}/files/{file}": {
       "get": {
-        "description": "Needs read on its form's submissions. Sent as an attachment with the type judged when it was sent, X-Content-Type-Options: nosniff and a sandbox Content-Security-Policy; Range requests work. Recorded in the audit log (submission.file_downloaded) for each download that starts at the first byte. The file comes from a stranger: Pannier never opens it.",
+        "description": "Needs read on its form's submissions. Sent as an attachment with the type judged when it was sent, X-Content-Type-Options: nosniff and a sandbox Content-Security-Policy. Always the whole file: a Range is ignored. Each download is recorded in the audit log (submission.file_downloaded). The file comes from a stranger: Pannier never opens it.",
         "operationId": "downloadSubmissionFile",
         "parameters": [
           {
@@ -29916,9 +29916,6 @@
               }
             },
             "description": "The file."
-          },
-          "206": {
-            "description": "Part of the file, for a Range request."
           },
           "401": {
             "content": {

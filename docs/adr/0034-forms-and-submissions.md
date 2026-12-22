@@ -1782,3 +1782,18 @@ What differs from the note of 2026-12-20:
   the definition still gives a front end `max_size` in bytes. A site whose
   `Forms.MaxFileSize` is not a whole number of megabytes rounds up in the form's check, and
   its own limit still applies to each file.
+
+## Note, 2026-12-22: the security review of 0.6
+
+An independent review of what is new since 0.5.1 found two things here, both fixed:
+
+- **A file could be downloaded without a record.** The download was recorded only when the
+  first range asked for began at the first byte, so `bytes=-1000000`, or everything but the
+  first byte, left none. A `Range` is ignored now: each answer is the whole file, at most
+  `MaxFileSize`, and is recorded.
+- **The ClamAV recipe's timeout was per file**, so a submission of 25 files could hold its
+  transaction, and SQLite's write lock, for 250 seconds. It is for all of them together.
+
+Left as it is: on PostgreSQL, submissions of one form that commit at the same moment may pass
+`FileBytesPerFormDay` by what they hold between them, which the rate limits bound. A lock on
+the form would hold every other submission of it while a scanner runs.

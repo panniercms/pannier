@@ -521,13 +521,15 @@ func (f *Field) normalize(raw any) (any, *problem) {
 			return nil, &problem{rule: "relations"}
 		}
 		ids := make([]string, 0, len(items))
+		seen := make(map[string]bool, len(items))
 		for _, item := range items {
 			s, ok := item.(string)
 			if !ok || !looksLikeID(strings.TrimSpace(s)) {
 				return nil, &problem{rule: "relations"}
 			}
 			s = strings.ToLower(strings.TrimSpace(s))
-			if !slices.Contains(ids, s) {
+			if !seen[s] {
+				seen[s] = true
 				ids = append(ids, s)
 			}
 		}
