@@ -430,15 +430,31 @@ func TestTheGoTypesAreUpToDate(t *testing.T) {
 	client.Command("pannier:generate --go ../../content/types_gen.go --check").AssertSuccessful()
 }
 
-// The home page is at /, as the routes have it, and every link and
-// canonical address says so: none ends in a slash but the root.
+// The site has one form, with or without a trailing slash
+// (Site.TrailingSlash), and every link and canonical address is in it, so
+// no link costs a visitor a 301. The form is read from a page's _url, so
+// the test holds in either mode. The home page is at /, as the routes
+// have it; files (a path whose last segment has a dot) have one form.
 func TestHomeLinksMatchTheRoutes(t *testing.T) {
 	client := tests.Seeded(t)
+	ctx := client.Context()
+	article, err := pannier.From(ctx).Site().Collection("articles").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	address, _ := article["_url"].(string)
+	slash := strings.HasSuffix(address, "/")
 	for _, path := range []string{"/", "/articles", "/nowhere"} {
 		res := client.Get(path)
 		for _, m := range regexp.MustCompile(`href="([^"]+)"`).FindAllStringSubmatch(res.Body, -1) {
-			if p, ok := internal(m[1]); ok && p != "/" && strings.HasSuffix(strings.Split(p, "?")[0], "/") {
-				t.Errorf("%s links to %s, with a trailing slash", path, m[1])
+			p, ok := internal(m[1])
+			bare := strings.Split(p, "?")[0]
+			last := bare[strings.LastIndex(bare, "/")+1:]
+			if !ok || bare == "/" || strings.Contains(last, ".") || strings.HasPrefix(bare, "/storage/") || strings.HasPrefix(bare, "/api/") {
+				continue
+			}
+			if strings.HasSuffix(bare, "/") != slash {
+				t.Errorf("%s links to %s, which is not in the site's form (%s)", path, m[1], address)
 			}
 		}
 	}

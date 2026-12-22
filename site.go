@@ -46,6 +46,12 @@ type Site struct {
 	// Routes gives the collections whose records are pages, by collection
 	// name, and the path of each record.
 	Routes map[string]Route
+	// TrailingSlash ends every page's path with a slash, /our-story/, as
+	// WordPress does. Without it, paths have none, /our-story. Either way,
+	// a request for a page in the other form is sent to this one with a
+	// 301. A path whose last segment has a dot, such as /feed.xml, is a
+	// file and is left as it is. See docs/seo.md#trailing-slashes.
+	TrailingSlash bool
 
 	// Index says whether search engines may index the site. It defaults
 	// to true only when APP_ENV is production, so a staging site stays
@@ -223,6 +229,8 @@ func checkSite(reg *schema.Registry, site Site) (map[string]*route, error) {
 			return nil, fmt.Errorf("%s needs a Path or a Func", where)
 		case !strings.HasPrefix(r.Path, "/") && !strings.HasPrefix(r.Path, "{"+schema.PathKey+"}"):
 			return nil, fmt.Errorf("%s: the path %q must start with /", where, r.Path)
+		case r.Path != "/" && strings.HasSuffix(r.Path, "/"):
+			return nil, fmt.Errorf("%s: the path %q ends with a slash; give it without one and set Site.TrailingSlash instead", where, r.Path)
 		}
 		rt := &route{collection: c, noSitemap: r.NoSitemap, title: r.Title, description: r.Description, image: r.Image}
 		rest := r.Path
@@ -429,9 +437,11 @@ func (g *Pannier) localeBase(locale string) string {
 // absolute returns path on the site of locale, or "" when either is
 // missing. A path that is already absolute is kept.
 //
-// Paths have no trailing slash, except the root of a host: the home page
-// of a locale under a path, such as /el, is https://example.com/el, as the
+// The path is given the site's form (pagePath): without Site.TrailingSlash
+// it has no trailing slash, except the root of a host, so the home page of
+// a locale under a path, such as /el, is https://example.com/el, as the
 // site's routes have it, and https://example.gr/ on a host of its own.
+// With it, every page's path ends with one: https://example.com/el/.
 func (g *Pannier) absolute(locale, path string) string {
 	if path == "" {
 		return ""
@@ -446,7 +456,8 @@ func (g *Pannier) absolute(locale, path string) string {
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
 	}
-	if home := path == "/" || strings.HasPrefix(path, "/?") || strings.HasPrefix(path, "/#"); home && hasPath(base) {
+	path = g.pagePath(path)
+	if home := path == "/" || strings.HasPrefix(path, "/?") || strings.HasPrefix(path, "/#"); home && hasPath(base) && !g.cfg.Site.TrailingSlash {
 		return base + path[1:]
 	}
 	return base + path

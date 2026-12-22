@@ -44,8 +44,10 @@ var Pannier = pannier.MustNew(pannier.Config{
   [trees.md](trees.md).
 
 Pannier refuses to start on a placeholder that names no field or the wrong kind, a path
-without a leading `/`, a brace without its pair, a route with both or neither of `Path`
-and `Func`, a URL that is not absolute, and a `Locales` key that is not a locale.
+without a leading `/`, a path that ends with `/` (other than `/` itself: set
+[`TrailingSlash`](#trailing-slashes) instead), a brace without its pair, a route with both
+or neither of `Path` and `Func`, a URL that is not absolute, and a `Locales` key that is
+not a locale.
 
 ### `_url`
 
@@ -69,6 +71,91 @@ locale's address.
 **Preview.** ADR 0032's preview templates will gain a `{path}` placeholder: the record's
 path from these routes, computed on the unsaved form. Preview is not built yet; the
 editor's search-result preview already works out the unsaved form's URL the same way.
+
+## Trailing slashes
+
+A site has one form for its pages' addresses: without a trailing slash, `/our-story`, as
+Pannier writes them by default, or with one, `/our-story/`, as WordPress does:
+
+```go
+Site: pannier.Site{
+	URL: os.Getenv("SITE_URL"),
+	// TrailingSlash ends every page's path with a slash, /our-story/. Without it,
+	// paths have none, /our-story. Either way, a request for a page in the other
+	// form is sent to this one with a 301.
+	TrailingSlash: true,
+}
+```
+
+**What it changes: every address Pannier writes for a page.** `_url` (REST, the local API,
+generated types), tree pages and `_breadcrumbs`, `_seo.canonical` and the `hreflang`
+alternates, Open Graph's `og:url`, `SEOPage`'s canonical and alternates (the slash goes
+before the query: `/articles/?page=2`, so a view that passes `r.URL.RequestURI()` needs no
+change), JSON-LD, sitemap entries, `llms.txt`, menu links to records, the targets of
+redirects, preview's `{path}` and the edit bar's links. A locale's home under a path is
+`https://example.com/el/`; the root of a host is `https://example.com/` in either form.
+Templates' `{{route "rooms.show" .slug}}` and `{{url "/rooms"}}` give `/rooms/orchard/` and
+`/rooms/`: Pannier's `route` and `url` replace Laravel Go's while the option is on, and
+leave Pannier's own routes (named `pannier.…`) and other sites' addresses alone.
+
+**What does not change:** the API (`/api/…`), the admin, media and `/storage` files,
+Pannier's own routes (`/pannier/preview`, form posts, calendar feeds, the payments
+webhook), `robots.txt`, the sitemap and `llms.txt` files, and **any path whose last segment
+has a dot**, which is a file: `/feed.xml`, `/files/menu.pdf`. A slug cannot hold a dot, so
+no page made from a slug is taken for a file; a text placeholder holding one is. Redirect
+rules keep their stored form, `from` and a path `to` without the slash, and
+`GET /api/v1/seo/redirects` lists them so; they match either form.
+
+**The other form, with a 301.** In both modes, a `GET` or `HEAD` of a page in the other
+form (`/our-story` with the option, `/our-story/` without it, `/our-story//` in either) is
+answered with a `301` to the site's form, the query kept as sent, cached for a day like a
+permanent redirect. Only an HTML page that answered `200` is redirected: a JSON route, a
+feed, a file, a redirect, a `304` (which carries no type) or a 404 is left alone, so an
+application's own routes that are not pages need no list of exceptions. A 404 goes on to
+the [redirects](#redirects), which match either form and answer in the site's form, so an
+old address costs one hop. Pannier decides from the answer's status and
+`Content-Type`, after the application answered, without reading its body: a stream or a
+file in the site's form is passed on untouched, and one in the other form is replaced
+without being made. The page in the other form is rendered and thrown away, which after a
+move is only old links and crawlers; the session's flash data (a form's errors after a
+post that redirected to it) is kept for the page in the site's form.
+
+Never off the site: a path a browser reads as another host (`//host/`, `/\host/`, or
+their percent-encoded forms) is not redirected. A directory of static files keeps its
+slash, as Laravel Go serves it. A **signed link** (`urls.SignedRoute`) is left as it was
+sent, in either form: it is a private address rather than a page, its signature stays out
+of shared caches, and it verifies either way, since Laravel Go checks the path without the
+slash.
+
+**Switching the option on an existing site** changes every `_url`, canonical, sitemap
+entry and the ETags of API answers and sitemaps at once, with no write: no publish
+happens, so no automatic redirects are added, and none are needed, since the 301 sends the
+old form to the new one. A later publish compares paths without the slash, so the change
+of form is not taken for a move.
+
+Choose the form before the site opens if you can. Browsers and caches keep the `301` for a
+day, so for a day after switching, someone who had followed the other form may be sent back
+and forth between the two until their copy expires. Purge a CDN's cache when you switch.
+
+**What an application with its own routes does:**
+
+- Write its own links in the site's form, or build them with `route`, `url` or a record's
+  `_url`, which give it. A link written by hand (`href="/rooms"`) still works but costs the
+  visitor a 301.
+- Build a file's address under a page without doubling the slash:
+  `strings.TrimSuffix(path, "/") + "/feed.xml"`.
+- Give links that do something once, such as a confirmation link with its own token, in the
+  site's form, or sign them (`urls.SignedRoute`). In the other form the page runs, is thrown
+  away with any cookie it set, and runs again after the `301`.
+- Redirect after a form post to the site's form (`web.Redirect("/book/stay/" + ref + "/")`),
+  or accept the extra hop.
+- Leave alone what is not a page: its JSON routes, files and feeds are not touched.
+- A route `Path` never ends with `/`; the option adds it.
+- A headless front end reads `_url` with the slash and sets its own router to match
+  (Next.js `trailingSlash: true`, Astro `trailingSlash: "always"`); Pannier cannot
+  redirect for it.
+
+`pannier:doctor` says which form the site has.
 
 ## Search engine fields: `Collection.SEO`
 

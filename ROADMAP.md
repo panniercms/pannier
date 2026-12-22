@@ -966,6 +966,12 @@ Done so far:
 - The names deprecated in 0.5 removed from the root: menus, redirects, site strings,
   calendars and agents (27). A site on 0.4 goes through v0.5.1, where `go fix` rewrites
   them ([docs/upgrading.md](docs/upgrading.md#moved-names)).
+- Trailing slashes as a site option ([ADR 0033](docs/adr/0033-seo.md), note of
+  2026-12-20, section 1): `Site.TrailingSlash`, one function (`pagePath`) for every
+  address Pannier writes for a page, a `301` from the other form in both modes for HTML
+  pages that answer `200`, redirect targets in the site's form, Pannier's own `route` and
+  `url` view functions while it is on, a route `Path` ending in `/` refused, and a
+  `pannier:doctor` line. The log of missing pages (section 2) is next.
 
 ## 0.5 (released 2026-12-20)
 

@@ -36,9 +36,21 @@ release may break the public API; a patch release never does. See
 - `schema.MinItems` and `schema.MaxItems` on many-to-many fields, as on multi-selects: counted
   without duplicates, a 422 on the field, `minItems` and `maxItems` in OpenAPI, and the
   admin's picker says how many it takes and offers no more at the limit.
+- `Site.TrailingSlash`: every address Pannier writes for a page ends with a slash
+  (`https://example.com/our-story/`, as WordPress has it): `_url`, `_seo`, `hreflang`,
+  JSON-LD, sitemaps, `llms.txt`, menus, redirect targets, preview and the edit bar, and
+  templates' `route` and `url` while it is on. Turning it on changes every `_url` and the
+  ETags of API answers and sitemaps, and adds no redirect
+  ([docs/seo.md](docs/seo.md#trailing-slashes), [ADR 0033](docs/adr/0033-seo.md)).
 
 ### Changed
 
+- A page asked for in the other form than the site's is answered with a `301` to it: without
+  `Site.TrailingSlash`, `/our-story/` now redirects to `/our-story` instead of answering
+  `200` with the same page. Only HTML pages that answer `200` are redirected (not JSON,
+  feeds, files, the API, the admin or signed links), with the query kept; a redirect rule
+  answers in the site's form, in one hop. A route `Path` that ends with `/` is refused at
+  start-up. See [docs/upgrading.md](docs/upgrading.md#trailing-slashes-06).
 - `expand` follows three relations deep (`room.photo.image`), not two:
   `store.MaxExpandDepth` is 3.
 - `store.InvalidError`'s text names the first field and its message, and how many more

@@ -550,7 +550,7 @@ func (e *seoChecker) sameURL(ctx context.Context) error {
 			if title == "" {
 				title, _ = r["id"].(string)
 			}
-			e.add(seo.CheckSameURL, checkWarning, "", i18n.M("server.seo.check.sameURL", "page", title, "path", addressPath(e.url)))
+			e.add(seo.CheckSameURL, checkWarning, "", i18n.M("server.seo.check.sameURL", "page", title, "path", e.g.pagePath(addressPath(e.url))))
 			return nil
 		}
 	}
@@ -584,6 +584,11 @@ func (g *Pannier) matchRoute(rt *route, locale, address string) (map[string]stri
 	}
 	if rest == "" {
 		rest = "/"
+	}
+	if len(rest) > 1 {
+		// With Site.TrailingSlash the address ends with a slash, which the
+		// route's pattern has not; the last placeholder would never match.
+		rest = strings.TrimSuffix(rest, "/")
 	}
 	values := map[string]string{}
 	for i, part := range rt.parts {

@@ -156,6 +156,13 @@ func pathOf(u string) string {
 	return u
 }
 
+// under returns the path of a file under a page, such as its feed: the
+// page's path, with or without a trailing slash (Site.TrailingSlash), then
+// name.
+func under(pageURL, name string) string {
+	return strings.TrimSuffix(pathOf(pageURL), "/") + "/" + name
+}
+
 // Path returns a path of the site in the page's language: /articles, or
 // /de/articles on a German page.
 func (l Layout) Path(path string) string {

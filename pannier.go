@@ -735,6 +735,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	app.Views(brand.Slug, adminui.Views())
 	app.ViewFuncs(g.admin.ViewFuncs())
 	app.ViewFuncs(g.viewFuncs)
+	app.ViewFuncs(g.slashFuncs) // route and url, with Site.TrailingSlash
 	app.Assets(brand.Slug, admin.Assets())
 
 	app.Web(func(route *routing.Router, _ *config.Config) {
@@ -799,6 +800,14 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	var files api.SEOFiles
 	if len(g.routes) > 0 {
 		files = seoFiles{g}
+	}
+	if len(g.routes) > 0 || g.cfg.Site.TrailingSlash {
+		// A page asked for with or without a trailing slash, in the other
+		// form than the site's, is sent to the site's (trailing_slash.go).
+		app.Middleware(func(m *laravel.Middleware) {
+			m.Global.Append(siteForm{g})
+			m.Web.Append(keepFlash{g})
+		})
 	}
 	var rules api.Redirects
 	if g.redirectsName != "" {

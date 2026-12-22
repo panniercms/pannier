@@ -343,7 +343,8 @@ func (g *Pannier) renderEditBar(r *web.Request, user *accounts.User, rec pageRec
 			}
 		}
 	}
-	path := r.URL.RequestURI()
+	// The page's path in the site's form: the kernel trimmed the slash.
+	path := g.pagePath(r.URL.RequestURI())
 	switch {
 	case viewing:
 		data.Switch = text("server.editBar.viewPublished")

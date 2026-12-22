@@ -812,7 +812,9 @@ func (g *Pannier) moves(ctx context.Context, c *schema.Collection, id, locale st
 		if from == "" || to == "" || kept[from] {
 			continue
 		}
-		moves = append(moves, adminui.Move{Locale: code, From: from, To: to})
+		// Shown to the editor in the site's form (Site.TrailingSlash); the
+		// redirect publishing adds is stored without the slash.
+		moves = append(moves, adminui.Move{Locale: code, From: g.pagePath(from), To: g.pagePath(to)})
 	}
 	return moves, nil
 }

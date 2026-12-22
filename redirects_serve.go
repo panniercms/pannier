@@ -340,7 +340,9 @@ func (g *Pannier) answerRedirect(ctx context.Context, host, path, rawQuery, loca
 			// Not published (or gone): the page stays a 404 until it is back.
 			return nil, err
 		}
-		target = joinRest(address, hit.Rest)
+		// The page's address with a prefix rule's kept rest, in the
+		// site's form.
+		target = g.pageAddress(joinRest(address, hit.Rest))
 	}
 	// Follow a chain of exact rules, so the answer is the last address.
 	seen := map[*internalredirects.Rule]bool{rule: true}
@@ -370,6 +372,12 @@ func (g *Pannier) answerRedirect(ctx context.Context, host, path, rawQuery, loca
 			break
 		}
 		target = following.To
+	}
+	if strings.HasPrefix(target, "/") {
+		// A path on the site is in the site's form (Site.TrailingSlash),
+		// so the visitor gets one hop, not two. An address is kept as
+		// written; a page's (to_record) is its _url, in the form already.
+		target = g.pagePath(target)
 	}
 	if rawQuery != "" && !strings.Contains(rule.From, "?") && !strings.Contains(target, "?") {
 		target += "?" + rawQuery

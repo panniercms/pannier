@@ -337,7 +337,7 @@ func list(r *web.Request, q *pannier.Query, data ListPage, seoTitle string) *web
 		return web.Fail(err)
 	}
 	if data.Topic != nil {
-		data.Feed = FeedLink{URL: pathOf(data.Topic.URL) + "/feed.xml", Title: data.Topic.Name}
+		data.Feed = FeedLink{URL: under(data.Topic.URL, "feed.xml"), Title: data.Topic.Name}
 	}
 	if data.Theme != "signal" {
 		if data.Sidebar, err = sidebar(r, false); err != nil {
@@ -572,7 +572,7 @@ func Author(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if url, _ := author["_url"].(string); url != "" {
-		data.Feed = FeedLink{URL: pathOf(url) + "/feed.xml", Title: name}
+		data.Feed = FeedLink{URL: under(url, "feed.xml"), Title: name}
 	}
 	return web.View("author", data)
 }

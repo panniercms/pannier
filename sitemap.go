@@ -501,6 +501,11 @@ func w3cTime(t time.Time) string {
 func (g *Pannier) sitemapTag(parts ...string) string {
 	h := sha256.New()
 	_, _ = fmt.Fprintf(h, "%s\x00%v\x00%d\x00%v\x00%s\x00%s\x00", g.siteURL, g.indexed, g.cfg.Site.SitemapSize, g.cfg.Site.SitemapImages, g.cfg.Site.XDefault, strings.Join(g.Registry().LocaleCodes(), ","))
+	if g.cfg.Site.TrailingSlash {
+		// Every URL ends with a slash. Written only when on, so the tags
+		// of a site without it stay as they were.
+		h.Write([]byte("trailing-slash\x00"))
+	}
 	for _, code := range g.Registry().LocaleCodes() {
 		_, _ = fmt.Fprintf(h, "%s=%s\x00", code, g.localeBase(code))
 	}

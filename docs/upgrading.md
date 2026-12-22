@@ -196,6 +196,27 @@ names, the limits and the like) are internal now. A `Form`'s embedded definition
 field `Definition` (it was `FormDefinition`); `form.Slug` and the other promoted fields read
 as before.
 
+## Trailing slashes (0.6)
+
+From 0.6 a page asked for in the other form than the site's is sent to the site's with a
+`301` ([seo.md](seo.md#trailing-slashes)). A site without `Site.TrailingSlash` keeps its
+addresses, `/our-story`, but `/our-story/` no longer answers `200` with the same page: it
+redirects to `/our-story`. Most sites have nothing to do. Check three things:
+
+- **Links your templates write by hand** with a trailing slash (`href="/rooms/"`) still
+  work, at the cost of a hop; write them without it, or build them with `route`, `url` or a
+  record's `_url`. Run your tests: a test that asks for `/x/` and expects `200` now gets
+  `301`.
+- **A route `Path` that ends with `/`** (other than `/`) stops the site at start-up with a
+  message; write it without the slash, and set `Site.TrailingSlash` if your site's
+  addresses end with one.
+- **A site moved from WordPress**, whose old addresses end with `/`: set
+  `Site.TrailingSlash: true` to keep them. Every `_url`, canonical and sitemap entry then
+  ends with a slash, with no write and no redirect to add.
+
+Only HTML pages that answer `200` are redirected; JSON routes, feeds, files, the API, the
+admin and media files are not.
+
 ## Rolling back
 
 Keep the previous binary until you are sure. To go back, stop the site, put the previous

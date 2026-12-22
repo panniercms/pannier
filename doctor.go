@@ -88,6 +88,11 @@ func (g *Pannier) checkSearchEngines(e *doctor.Env) []doctor.Result {
 	for _, name := range slices.Sorted(maps.Keys(g.routes)) {
 		results = append(results, doctor.OK("route "+name, "%s", g.routes[name].describe()))
 	}
+	if g.cfg.Site.TrailingSlash {
+		results = append(results, doctor.OK("trailing slashes", "on: pages are at /our-story/, and /our-story answers with a 301 to it"))
+	} else {
+		results = append(results, doctor.OK("trailing slashes", "off: pages are at /our-story, and /our-story/ answers with a 301 to it"))
+	}
 	if off := g.checksOff(); len(off) > 0 {
 		results = append(results, doctor.OK("editor checks", "turned off: %s", strings.Join(off, ", ")))
 	}
