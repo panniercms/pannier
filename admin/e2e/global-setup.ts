@@ -143,7 +143,9 @@ export default async function globalSetup(_config: FullConfig) {
     run('pannier:migrate', '-n');
     // Before db:seed, so the seeder's own development admin is not made.
     run('pannier:user', admin.email, '--name', admin.name, '--role', 'admin', '--password', admin.password);
-    run('db:seed');
+    // The sample submissions' emails go out as they are written, as with the
+    // app's .env.example, so the email log has rows.
+    execFileSync(binary, ['db:seed'], { cwd: work, env: { ...env, QUEUE_CONNECTION: 'sync' }, stdio: 'pipe' });
     // Two notifications for the admin (ADR 0042): someone else deactivates
     // and reactivates an editor, so the bell, its panel and the page have
     // items to show.

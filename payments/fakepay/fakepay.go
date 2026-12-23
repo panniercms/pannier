@@ -1,6 +1,6 @@
 // Package fakepay is a pretend payment provider, so a site takes payments
 // with no account anywhere: in development, in tests and in the starters
-// (docs/payments.md). It stands where a real provider's servers and
+// (docs/payments.md). It is experimental, as package payments is. It stands where a real provider's servers and
 // library would, and behaves as they do on the points that matter to the
 // site:
 //

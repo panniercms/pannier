@@ -6,6 +6,10 @@
 // itself, its account and its library stay the application's (Provider).
 // Pannier takes no money and stores no card data.
 //
+// The package is experimental: its names, Provider's above all, may change in
+// any minor release, after 1.0 too, until the CHANGELOG says otherwise
+// (ADR 0056).
+//
 // How a payment goes:
 //
 //  1. A payable record is created held (Collection's Held status): a

@@ -9,6 +9,10 @@ never; a refund that succeeds while the site's transaction rolls back; a payment
 open while the record changed. Because the package is part of Pannier, an upgrade reaches
 the fixes.
 
+**It is experimental.** Its names, `payments.Provider` above all, may change in any minor
+release, after 1.0 too, until the CHANGELOG says otherwise
+([ADR 0056](adr/0056-what-1-0-promises.md)). The records it writes stay readable.
+
 **What it does not do.** Pannier takes no money, stores no card data and ships no real
 provider: your site talks to your provider through an adapter of six methods
 ([below](#the-provider)), over the provider's own library, which stays your site's

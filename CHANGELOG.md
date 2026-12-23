@@ -46,6 +46,8 @@ what it does not promise becomes private. The starters need no change for it.
   | `pannier:token --notify-expiring` | `pannier:tokens notify` |
   | `PUT /api/v1/releases/{id}/schedule` | `POST` |
 
+- **Package `payments` is marked experimental**: it may change in any minor release, after 1.0
+  too, until the CHANGELOG says otherwise. Nothing in it changes with this.
 - **The names 0.6 deprecated are gone** from the root package, now in `seo`, `webhooks` and
   `forms`: run `go fix -inline ./...` on 0.6 first ([docs/upgrading.md](docs/upgrading.md)).
 

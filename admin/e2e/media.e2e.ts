@@ -89,18 +89,22 @@ test('a search typed just before a file opens does not ask to leave it', async (
 });
 
 test('the arrow keys move between files', async ({ page }) => {
+    // Two uploads of its own, searched for: tests beside this one upload too,
+    // and would come before the first file on the page.
+    const name = `arrows-${Date.now()}`;
     await page.goto('/admin/media');
-    // An upload of its own, so there are two files at least.
-    const name = `arrows-${Date.now()}.png`;
-    await page.locator('input[type="file"]').first().setInputFiles({ name, mimeType: 'image/png', buffer: png });
-    await expect(page.getByRole('dialog', { name })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
-    // Then the first file on the page: tests beside this one upload too,
-    // into folders the top level also lists, so the upload need not stay
-    // first.
+    for (const file of [`${name}-a.png`, `${name}-b.png`]) {
+        await page
+            .locator('input[type="file"]')
+            .first()
+            .setInputFiles({ name: file, mimeType: 'image/png', buffer: png });
+        await expect(page.getByRole('dialog', { name: file })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+    }
+    await page.goto(`/admin/media?search=${name}`);
+    await expect(page.locator('[data-media-id]')).toHaveCount(2);
     const tile = page.locator('[data-media-id]').first();
-    await expect(tile).toBeVisible();
     await tile.click();
     const first = page.getByRole('dialog');
     await expect(first).toBeVisible();
