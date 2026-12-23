@@ -8,6 +8,10 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+## [0.6.1] - 2026-12-23
+
+Starters: what changed in them since v0.6.0 is `git diff v0.6.0 v0.6.1 -- starters/`.
+
 Fixes for what building [panniercms.com](https://panniercms.com) with 0.6.0 found. Nothing
 to change in a site.
 
