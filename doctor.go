@@ -13,13 +13,13 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 
-	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/adminui"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/commands"
 	"github.com/panniercms/pannier/internal/doctor"
+	"github.com/panniercms/pannier/internal/gogen"
 )
 
 // pannier:doctor and the admin's System page run these checks

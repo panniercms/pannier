@@ -16,8 +16,8 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/doctor"
+	"github.com/panniercms/pannier/internal/gogen"
 	"github.com/panniercms/pannier/internal/mailsettings"
 	"github.com/panniercms/pannier/internal/testdb"
 	"github.com/panniercms/pannier/schema"

@@ -6,8 +6,8 @@ import (
 
 	"github.com/panniercms/pannier/internal/fixture"
 	"github.com/panniercms/pannier/internal/golden"
+	"github.com/panniercms/pannier/internal/tsgen"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/tsgen"
 )
 
 func TestTypesMatchGolden(t *testing.T) {

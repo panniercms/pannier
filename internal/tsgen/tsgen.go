@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/panniercms/pannier/internal/brand"
-	"github.com/panniercms/pannier/openapi"
+	"github.com/panniercms/pannier/internal/openapi"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
 )

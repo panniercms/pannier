@@ -4,8 +4,8 @@ package fixture
 import (
 	"github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/internal/menus"
+	"github.com/panniercms/pannier/internal/openapi"
 	"github.com/panniercms/pannier/internal/redirects"
-	"github.com/panniercms/pannier/openapi"
 	"github.com/panniercms/pannier/schema"
 )
 

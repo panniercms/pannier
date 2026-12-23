@@ -20,12 +20,12 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
-	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/cli"
+	"github.com/panniercms/pannier/internal/gogen"
+	"github.com/panniercms/pannier/internal/tsgen"
 	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/tsgen"
 )
 
 // migrateCommand creates Pannier's own tables and brings collection tables

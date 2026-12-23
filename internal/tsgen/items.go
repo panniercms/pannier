@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/panniercms/pannier/openapi"
+	"github.com/panniercms/pannier/internal/openapi"
 	"github.com/panniercms/pannier/schema"
 )
 

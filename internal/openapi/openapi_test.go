@@ -8,7 +8,7 @@ import (
 
 	"github.com/panniercms/pannier/internal/fixture"
 	"github.com/panniercms/pannier/internal/golden"
-	"github.com/panniercms/pannier/openapi"
+	"github.com/panniercms/pannier/internal/openapi"
 	"github.com/panniercms/pannier/schema"
 )
 

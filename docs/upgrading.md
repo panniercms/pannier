@@ -84,7 +84,11 @@ marked deprecated, and the release after removes it. The CHANGELOG lists each mo
 Deprecated. Go rewrites your code for you:
 
 **Do not skip a release that moves names.** `go fix` rewrites an old name only while Pannier
-still has it. The names of 0.5 are gone in 0.6, so a site on 0.4 goes to v0.5.1 first, runs
+still has it. The names of 0.6 are gone in 0.7, so a site on 0.6 runs the commands below on
+v0.6.2, and then goes to 0.7: `go fix -inline -diff ./...` exits with 1 while old names are
+left.
+
+In the same way, the names of 0.5 are gone in 0.6, so a site on 0.4 goes to v0.5.1 first, runs
 the commands below, and then goes to 0.6. Straight from 0.4 to 0.6, the build names each old
 name as undefined, and you rewrite them by hand from the table. On 0.5.1, finish there
 first too: while `go fix -inline -diff ./...` exits with 1, old names are left.
@@ -129,30 +133,30 @@ it once more so the import joins Pannier's group.
 | `pannier.DefaultAgentMaxUpload` | `agents.DefaultMaxUpload` | 0.5, old name removed in 0.6 |
 | `pannier.DefaultAgentMaxResult` | `agents.DefaultMaxResult` | 0.5, old name removed in 0.6 |
 | `pannier.DefaultAgentCallTimeout` | `agents.DefaultCallTimeout` | 0.5, old name removed in 0.6 |
-| `pannier.SEO` | `seo.Meta` | 0.6 |
-| `pannier.SiteSEO` | `seo.SiteMeta` | 0.6 |
-| `pannier.SEOMeta` | `seo.MetaTag` | 0.6 |
-| `pannier.SEOPage` (`Site().SEOPage(r, pannier.SEOPage{…})`) | `seo.Page` (`Site().SEOPage(r, seo.Page{…})`) | 0.6 |
-| `pannier.SEOImage`, `SEOAlternate`, `SEOOpenGraph`, `SEOTwitter` | `seo.Image`, `seo.Alternate`, `seo.OpenGraph`, `seo.Twitter` | 0.6 |
-| `pannier.SEOChecks` (a variable) | `seo.Checks` | 0.6 |
-| `pannier.CheckTitle`, `CheckDuplicateTitle`, `CheckDuplicateDescription`, `CheckDescription`, `CheckShareImage`, `CheckAltText`, `CheckHidden`, `CheckCanonical`, `CheckURLChange`, `CheckSameURL` | the same names in `seo` (`seo.CheckTitle` …) | 0.6 |
-| `pannier.WebhooksConfig` (`Config.Webhooks: pannier.WebhooksConfig{…}`) | `webhooks.Config` (`Config.Webhooks: webhooks.Config{…}`) | 0.6 |
-| `pannier.DeclaredWebhook`, `DeclaredSync` | `webhooks.Declared`, `webhooks.DeclaredSync` | 0.6 |
-| `pannier.Webhook`, `WebhookAttempt`, `WebhookMessage`, `WebhookMessageQuery` | `webhooks.Webhook`, `webhooks.Attempt`, `webhooks.Message`, `webhooks.MessageQuery` | 0.6 |
-| `pannier.WebhookInput`, `WebhookHeader`, `WebhookTestResult`, `PassResult` | `webhooks.Input`, `webhooks.Header`, `webhooks.TestResult`, `webhooks.PassResult` | 0.6 |
-| `pannier.WebhookFailed`, `WebhookDisabled` (events) | `webhooks.Failed`, `webhooks.Disabled` (the same events: a listener under either name hears them) | 0.6 |
-| `pannier.WebhookEvents`, `WebhookFamilies`, `RotationOverlaps` (variables) | `webhooks.Events`, `webhooks.Families`, `webhooks.RotationOverlaps` | 0.6 |
-| `pannier.WebhooksDeliverTask`, `WebhooksPruneTask` | `webhooks.DeliverTask`, `webhooks.PruneTask` (same values) | 0.6 |
-| `pannier.MaxWebhookHeaders`, `MaxWebhookConcurrency`, `DefaultRotationOverlap` | `webhooks.MaxHeaders`, `webhooks.MaxConcurrency`, `webhooks.DefaultRotationOverlap` | 0.6 |
-| `pannier.Forms(…)`, `FormsOption`, `LocalizedForms` (a variable) | `forms.Collection(…)`, `forms.CollectionOption`, `forms.Localized` | 0.6 |
-| `pannier.FormsCollection`, `FormDefinition` | `forms.Name`, `forms.Definition` | 0.6 |
-| `pannier.FormsConfig` (`Config.Forms: pannier.FormsConfig{…}`), `FormRateLimits` | `forms.Config` (`Config.Forms: forms.Config{…}`), `forms.RateLimits` | 0.6 |
-| `pannier.Form`, `FormField` | `forms.Form`, `forms.Control` | 0.6 |
-| `pannier.Captcha` (the interface) | `forms.CaptchaProvider` | 0.6 |
-| `pannier.Turnstile`, `HCaptcha`, `ReCAPTCHA`, `CaptchaError`, `TurnstileVerifyURL`, `HCaptchaVerifyURL`, `ReCAPTCHAVerifyURL` | the same names in `forms` (`forms.Turnstile` …) | 0.6 |
-| `pannier.ConfirmationEmail`, `SubmissionEmail`, `SubmissionAnswer` | `forms.ConfirmationEmail`, `forms.SubmissionEmail`, `forms.Answer` | 0.6 |
-| `pannier.PersonExport`, `PersonSubmission` | `forms.PersonExport`, `forms.PersonSubmission` | 0.6 |
-| `pannier.DefaultFormsPath`, `DefaultFormMaxBody`, `FormsPruneTask` | `forms.DefaultPath`, `forms.DefaultMaxBody`, `forms.PruneTask` (same value) | 0.6 |
+| `pannier.SEO` | `seo.Meta` | 0.6, old name removed in 0.7 |
+| `pannier.SiteSEO` | `seo.SiteMeta` | 0.6, old name removed in 0.7 |
+| `pannier.SEOMeta` | `seo.MetaTag` | 0.6, old name removed in 0.7 |
+| `pannier.SEOPage` (`Site().SEOPage(r, pannier.SEOPage{…})`) | `seo.Page` (`Site().SEOPage(r, seo.Page{…})`) | 0.6, old name removed in 0.7 |
+| `pannier.SEOImage`, `SEOAlternate`, `SEOOpenGraph`, `SEOTwitter` | `seo.Image`, `seo.Alternate`, `seo.OpenGraph`, `seo.Twitter` | 0.6, old name removed in 0.7 |
+| `pannier.SEOChecks` (a variable) | `seo.Checks` | 0.6, old name removed in 0.7 |
+| `pannier.CheckTitle`, `CheckDuplicateTitle`, `CheckDuplicateDescription`, `CheckDescription`, `CheckShareImage`, `CheckAltText`, `CheckHidden`, `CheckCanonical`, `CheckURLChange`, `CheckSameURL` | the same names in `seo` (`seo.CheckTitle` …) | 0.6, old name removed in 0.7 |
+| `pannier.WebhooksConfig` (`Config.Webhooks: pannier.WebhooksConfig{…}`) | `webhooks.Config` (`Config.Webhooks: webhooks.Config{…}`) | 0.6, old name removed in 0.7 |
+| `pannier.DeclaredWebhook`, `DeclaredSync` | `webhooks.Declared`, `webhooks.DeclaredSync` | 0.6, old name removed in 0.7 |
+| `pannier.Webhook`, `WebhookAttempt`, `WebhookMessage`, `WebhookMessageQuery` | `webhooks.Webhook`, `webhooks.Attempt`, `webhooks.Message`, `webhooks.MessageQuery` | 0.6, old name removed in 0.7 |
+| `pannier.WebhookInput`, `WebhookHeader`, `WebhookTestResult`, `PassResult` | `webhooks.Input`, `webhooks.Header`, `webhooks.TestResult`, `webhooks.PassResult` | 0.6, old name removed in 0.7 |
+| `pannier.WebhookFailed`, `WebhookDisabled` (events) | `webhooks.Failed`, `webhooks.Disabled` (the same events: a listener under either name hears them) | 0.6, old name removed in 0.7 |
+| `pannier.WebhookEvents`, `WebhookFamilies`, `RotationOverlaps` (variables) | `webhooks.Events`, `webhooks.Families`, `webhooks.RotationOverlaps` | 0.6, old name removed in 0.7 |
+| `pannier.WebhooksDeliverTask`, `WebhooksPruneTask` | `webhooks.DeliverTask`, `webhooks.PruneTask` (same values) | 0.6, old name removed in 0.7 |
+| `pannier.MaxWebhookHeaders`, `MaxWebhookConcurrency`, `DefaultRotationOverlap` | `webhooks.MaxHeaders`, `webhooks.MaxConcurrency`, `webhooks.DefaultRotationOverlap` | 0.6, old name removed in 0.7 |
+| `pannier.Forms(…)`, `FormsOption`, `LocalizedForms` (a variable) | `forms.Collection(…)`, `forms.CollectionOption`, `forms.Localized` | 0.6, old name removed in 0.7 |
+| `pannier.FormsCollection`, `FormDefinition` | `forms.Name`, `forms.Definition` | 0.6, old name removed in 0.7 |
+| `pannier.FormsConfig` (`Config.Forms: pannier.FormsConfig{…}`), `FormRateLimits` | `forms.Config` (`Config.Forms: forms.Config{…}`), `forms.RateLimits` | 0.6, old name removed in 0.7 |
+| `pannier.Form`, `FormField` | `forms.Form`, `forms.Control` | 0.6, old name removed in 0.7 |
+| `pannier.Captcha` (the interface) | `forms.CaptchaProvider` | 0.6, old name removed in 0.7 |
+| `pannier.Turnstile`, `HCaptcha`, `ReCAPTCHA`, `CaptchaError`, `TurnstileVerifyURL`, `HCaptchaVerifyURL`, `ReCAPTCHAVerifyURL` | the same names in `forms` (`forms.Turnstile` …) | 0.6, old name removed in 0.7 |
+| `pannier.ConfirmationEmail`, `SubmissionEmail`, `SubmissionAnswer` | `forms.ConfirmationEmail`, `forms.SubmissionEmail`, `forms.Answer` | 0.6, old name removed in 0.7 |
+| `pannier.PersonExport`, `PersonSubmission` | `forms.PersonExport`, `forms.PersonSubmission` | 0.6, old name removed in 0.7 |
+| `pannier.DefaultFormsPath`, `DefaultFormMaxBody`, `FormsPruneTask` | `forms.DefaultPath`, `forms.DefaultMaxBody`, `forms.PruneTask` (same value) | 0.6, old name removed in 0.7 |
 
 **Site strings need `gofmt -r` first (on 0.5).** `go fix` cannot rewrite a call inside another call
 it rewrites, as in `pannier.Strings(pannier.String(…), …)`. While a package has one, it

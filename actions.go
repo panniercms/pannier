@@ -17,7 +17,7 @@ import (
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/actions"
-	"github.com/panniercms/pannier/openapi"
+	"github.com/panniercms/pannier/internal/openapi"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"

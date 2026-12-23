@@ -5,8 +5,8 @@ import (
 	"go/format"
 	"testing"
 
-	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/fixture"
+	"github.com/panniercms/pannier/internal/gogen"
 	"github.com/panniercms/pannier/internal/golden"
 	"github.com/panniercms/pannier/schema"
 )
@@ -19,7 +19,7 @@ func TestTypesMatchGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	golden.AssertFile(t, "../internal/fixture/blog/types_gen.go", out)
+	golden.AssertFile(t, "../fixture/blog/types_gen.go", out)
 }
 
 func TestOutputIsFormattedAndDeterministic(t *testing.T) {

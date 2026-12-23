@@ -11,9 +11,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/doctor"
+	"github.com/panniercms/pannier/internal/gogen"
 )
 
 // goPackageOf returns the package a Go file at path belongs to: that of the

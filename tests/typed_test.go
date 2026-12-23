@@ -21,9 +21,9 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/forms"
-	"github.com/panniercms/pannier/gogen"
 	"github.com/panniercms/pannier/internal/fixture"
 	typed "github.com/panniercms/pannier/internal/fixture/blog"
+	"github.com/panniercms/pannier/internal/gogen"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/store"
 )

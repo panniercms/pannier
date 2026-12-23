@@ -124,7 +124,7 @@ drop-test-postgres: ## Drop the PostgreSQL test database named by POSTGRES_TEST_
 
 .PHONY: update-golden
 update-golden: ## Rewrite generator golden files after an intended change
-	go test ./openapi ./tsgen ./gogen ./seo -update
+	go test ./internal/openapi ./internal/tsgen ./internal/gogen ./seo -update
 	go test . -run TestSEOHeadGolden -update
 	@# The agents' tool list, as MCP clients see it (ADR 0039).
 	go test ./tests -run TestAgentToolsListAndDescribe -update

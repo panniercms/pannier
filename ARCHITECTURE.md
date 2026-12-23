@@ -543,6 +543,6 @@ See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
   as package `tests` importing Pannier like an application would; their shared helpers are in
   `internal/testkit`. The few that need a hook from `export_test.go` stay beside the code, as do
   the internal tests (`package pannier`).
-- Golden files in `openapi/testdata` and `tsgen/testdata` pin the generated output
+- Golden files in `internal/openapi/testdata` and `internal/tsgen/testdata` pin the generated output
   (`make update-golden`). The Go types' golden file is `internal/fixture/blog/types_gen.go`,
   a package the local API's tests compile and read records into.
