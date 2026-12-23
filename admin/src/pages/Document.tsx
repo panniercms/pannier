@@ -3301,7 +3301,8 @@ function Editor({
                                                     mayCompareVersions &&
                                                     viewing !== saved &&
                                                     viewed &&
-                                                    viewed.op !== 'delete' && (
+                                                    // A publish has the values of the save under it.
+                                                    isSave(viewed) && (
                                                         <Link
                                                             href={withCompare(
                                                                 paths.document(collection.name, record.id),

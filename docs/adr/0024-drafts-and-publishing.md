@@ -261,3 +261,13 @@ side by side.
   as tall as its text, rows that line up, and the hatch for what one side lacks.
 
 The owner accepted these decisions on 2026-12-15, to ship in 0.1.
+
+## Note, 2026-12-23: every version has a row in History (accepted)
+
+A publish used to show on the save it published, first without its number, then (0.6.1) with
+it. Both times the owner read the list as missing versions: the numbers at the start of the
+rows went from v5 to v7. Now each version has a row of its own, a publish as one line. What
+the older rule guarded against, a newest row that reads as newer than what is live, is said
+by the marks: **Live** is on the publish the site shows, **Draft** on the newest save until
+it is published, and no other row has one. The comparison's menus still list saves only, as
+a publish has the values of the save under it.

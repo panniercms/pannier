@@ -1,10 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Columns2, X } from 'lucide-react';
+import { Columns2, EyeOff, Globe, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import { historyCauseKey, historyEventKey } from '@/lib/activity';
 import { aiTaskNames, modelLabel } from '@/lib/ai';
-import { versionRows, type VersionRow } from '@/lib/versions';
+import { liveEntry } from '@/lib/versions';
 import { draftInfo, overdue, scheduleText, statusTitle } from '@/lib/drafts';
 import { display, formatDate, timeAgo } from '@/lib/format';
 import { formatList, formatLocale, formatNumber, t } from '@/lib/i18n';
@@ -652,8 +652,6 @@ function entryText(v: HistoryEntry, fieldLabel: (name: string) => string): strin
         : t(`history.op.${v.op}`);
 }
 
-// HistoryView lists every version by day. The one on view, or the latest
-// save, is selected; the one the site shows is marked Live.
 // CompareLiveButton starts comparing the draft with the live version.
 function CompareLiveButton({ onClick }: { onClick: () => void }) {
     return (
@@ -668,6 +666,11 @@ function CompareLiveButton({ onClick }: { onClick: () => void }) {
     );
 }
 
+// HistoryView lists every version by day, each in a row of its own so no
+// number seems to be missing: a save with who made it and what it changed, a
+// publish as one line. The publish the site shows is marked Live, and the
+// latest save Draft until it is published; without drafts it is Current. The
+// one on view, or the latest save, is selected.
 function HistoryView({
     collection,
     record,
@@ -680,17 +683,15 @@ function HistoryView({
     onCompareLive,
 }: DetailsRailProps) {
     const published = collection.drafts ? (draftInfo(record)._published_version ?? null) : null;
-    // A publish is an event on the save it published, not a version of its
-    // own (ADR 0024, note of 2026-12-15), so the newest row is never one
-    // that reads as newer than what is live.
-    const groups: { day: string; entries: VersionRow[] }[] = [];
-    for (const row of versionRows(history)) {
-        const day = dayLabel(row.entry.createdAt);
+    const live = published === null ? 0 : liveEntry(history, published);
+    const groups: { day: string; entries: HistoryEntry[] }[] = [];
+    for (const v of history) {
+        const day = dayLabel(v.createdAt);
         const last = groups[groups.length - 1];
         if (last && last.day === day) {
-            last.entries.push(row);
+            last.entries.push(v);
         } else {
-            groups.push({ day, entries: [row] });
+            groups.push({ day, entries: [v] });
         }
     }
     const changesOnly = history.some((v) => v.changesOnly);
@@ -704,55 +705,69 @@ function HistoryView({
                             {g.day}
                         </p>
                         <ol>
-                            {g.entries.map(({ entry: v, events }) => {
+                            {g.entries.map((v) => {
                                 const selected = viewing > 0 ? v.number === viewing : v.number === saved;
-                                const className = `flex gap-3 rounded-md px-2 py-2 transition-colors ${
+                                const event = v.op === 'publish' || v.op === 'unpublish';
+                                const className = `flex gap-3 rounded-md px-2 transition-colors ${event ? 'py-1.5' : 'py-2'} ${
                                     selected ? 'bg-accent-soft' : v.changesOnly ? '' : 'hover:bg-hover'
                                 }`;
-                                const content = (
+                                const number = (
+                                    <span
+                                        className={`w-10 shrink-0 text-[15px] leading-5 font-semibold tracking-tight tabular-nums ${
+                                            selected ? 'text-accent-text' : 'text-fg'
+                                        }`}
+                                    >
+                                        {/* i18n-ignore: version number */}v{v.number}
+                                    </span>
+                                );
+                                const liveBadge = v.number === live && !deleted && (
+                                    <span title={t('history.liveTitle')} className="inline-flex">
+                                        <Badge tone="success">{t('history.live')}</Badge>
+                                    </span>
+                                );
+                                const EventIcon = v.op === 'publish' ? Globe : EyeOff;
+                                const content = event ? (
                                     <>
-                                        <span
-                                            className={`w-10 shrink-0 text-[15px] leading-5 font-semibold tracking-tight tabular-nums ${
-                                                selected ? 'text-accent-text' : 'text-fg'
-                                            }`}
-                                        >
-                                            {/* i18n-ignore: version number */}v{v.number}
+                                        {number}
+                                        <span className="flex min-w-0 flex-1 items-start gap-1.5 text-[12px] leading-5 text-muted">
+                                            <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <EventIcon className="size-3.5" aria-hidden />
+                                            </span>
+                                            <span className="min-w-0 flex-1" title={formatDate(v.createdAt)}>
+                                                {t(historyEventKey(v), {
+                                                    actor: v.actor,
+                                                    when: timeAgo(v.createdAt),
+                                                    release: v.cause?.releaseTitle ?? '',
+                                                })}
+                                            </span>
+                                            {liveBadge}
                                         </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        {number}
                                         <span className="min-w-0 flex-1 text-[13px] leading-5">
                                             <span className="flex items-center gap-1.5">
                                                 <Avatar name={v.actor} kind={v.actorKind} size="sm" />
-                                                <span className="truncate font-medium">{historyActor(v)}</span>
-                                                {v.number === saved && !deleted && (
+                                                <span className="min-w-0 flex-1 truncate font-medium">
+                                                    {historyActor(v)}
+                                                </span>
+                                                {v.number === saved && !deleted && !collection.drafts && (
                                                     <Badge tone="accent">{t('history.current')}</Badge>
                                                 )}
-                                                {v.number === published && !deleted && (
-                                                    <span title={t('history.liveTitle')} className="inline-flex">
-                                                        <Badge tone="success">{t('history.live')}</Badge>
-                                                    </span>
-                                                )}
+                                                {v.number === saved &&
+                                                    !deleted &&
+                                                    collection.drafts &&
+                                                    v.number !== published && (
+                                                        <span title={t('drafts.title.draft')} className="inline-flex">
+                                                            <Badge tone="warning">{t('drafts.status.draft')}</Badge>
+                                                        </span>
+                                                    )}
+                                                {liveBadge}
                                             </span>
                                             <span className="mt-0.5 block truncate text-[12px] text-muted">
                                                 {entryText(v, fieldLabel)}
                                             </span>
-                                            {events.map((e) => (
-                                                <span
-                                                    key={e.number}
-                                                    className="mt-0.5 block text-[12px] text-muted"
-                                                    title={formatDate(e.createdAt)}
-                                                >
-                                                    {/* Its number, so none seems to be missing between two rows. */}
-                                                    <span className="tabular-nums">
-                                                        {/* i18n-ignore: version number */}v{e.number}
-                                                    </span>
-                                                    {/* i18n-ignore: separator */}
-                                                    {' · '}
-                                                    {t(historyEventKey(e), {
-                                                        actor: e.actor,
-                                                        when: timeAgo(e.createdAt),
-                                                        release: e.cause?.releaseTitle ?? '',
-                                                    })}
-                                                </span>
-                                            ))}
                                             <span
                                                 className="mt-0.5 block text-[12px] text-subtle"
                                                 title={formatDate(v.createdAt)}
@@ -781,7 +796,7 @@ function HistoryView({
                                             </Link>
                                         )}
                                         {/* Beside the link, not in it: a link holds no button. */}
-                                        {v.number === published && !deleted && onCompareLive && (
+                                        {v.number === live && !deleted && onCompareLive && (
                                             <div className="ps-15 pb-1">
                                                 <CompareLiveButton onClick={onCompareLive} />
                                             </div>

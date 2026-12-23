@@ -80,8 +80,16 @@ export function useVersionValues(url: string | null): VersionLoad {
     return load?.url === url ? load.load : { state: 'loading' };
 }
 
-// VersionRow is a version of a record as History and the comparison's
-// version menus list it (ADR 0024, note of 2026-12-15): a save (a create,
+// liveEntry is the number of the row in History that is marked Live: the
+// newest publish, which is the one the site shows, or the published save
+// itself when the history does not reach back to its publish. history is
+// newest first.
+export function liveEntry(history: readonly HistoryEntry[], published: number): number {
+    return history.find((v) => v.op === 'publish')?.number ?? published;
+}
+
+// VersionRow is a version of a record as the comparison's version menus
+// list it (ADR 0024, note of 2026-12-15): a save (a create,
 // an edit or a delete), with the publishes and unpublishes that followed
 // it as events on it, newest first. A publish adds a version number of its
 // own, but it publishes the save before it, so listing it as a version of

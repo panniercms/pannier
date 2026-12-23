@@ -256,18 +256,27 @@ test('a version shown read-only compares with the draft', async ({ page }) => {
     await expect(heads(page)).toContainText(/v1.*Draft/);
 });
 
-test('History lists a publish on the version it published', async ({ page }) => {
+test('History gives every version a row, and marks what is live and what is a draft', async ({ page }) => {
     const { url } = await changedArticle(page);
     await page.goto(url);
     await settle(page);
     await page.getByRole('tab', { name: 'History', exact: true }).click();
     const history = page.getByRole('tabpanel');
-    // v1 was created and published; v2 is that publish: a line of v1's with
-    // its number, not a version with a row of its own.
-    await expect(history.locator('li').filter({ hasText: /^v2/ })).toHaveCount(0);
-    const v1 = history.locator('li').filter({ hasText: /^v1/ });
-    await expect(v1).toContainText('Live');
-    await expect(v1).toContainText(/v2 · Published by E2E Admin/);
+    // v1 was created, v2 published it, v3 changed it and is not published:
+    // none is missing, the publish is what is live, and v3 is the draft.
+    const row = (n: number) => history.locator('li li').filter({ hasText: new RegExp(`^v${n}`) });
+    await expect(history.locator('li li')).toHaveText([/^v3/, /^v2/, /^v1/]);
+    await expect(row(3).getByText('Draft', { exact: true })).toBeVisible();
+    await expect(row(2)).toContainText(/Published by E2E Admin/);
+    await expect(row(2).getByText('Live', { exact: true })).toBeVisible();
+    await expect(row(1)).not.toContainText('Live');
+    await expect(row(1)).not.toContainText('Draft');
+    await shot(page, 'history-rows');
+    // A publish opens as any version does.
+    await row(2).getByRole('link').click();
+    await expect(page).toHaveURL(/\/versions\/2(#|$)/);
+    await expect(page.getByRole('link', { name: 'Back to current' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Compare with the current draft' })).toHaveCount(0);
 });
 
 test('narrow screens show one column, each change inline', async ({ page }) => {

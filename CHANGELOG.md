@@ -18,6 +18,13 @@ release may break the public API; a patch release never does. See
   the same seed points to was kept, as still in use; it is now tried again once the other is
   gone.
 
+### Changed
+
+- **History gives every version a row of its own.** A publish used to be a line inside the
+  save it published, so the numbers seemed to skip from v5 to v7. It is now one line with its
+  number. **Live** marks the publish the site shows, and **Draft** the newest change until it
+  is published.
+
 ### Starter sites
 
 - **Fernhallow House has a new look.** A photograph across the screen with the dates to book

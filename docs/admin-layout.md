@@ -273,9 +273,14 @@ heads say what is compared: the older version on the start side ("v1 · Live · 
 …") and the newer, usually the draft, on the end side ("Draft · Your working copy · saved
 as v3 just now by …"), with a small arrow between them. Each head opens a menu of the
 versions (the draft, then each save, with what happened, by whom and when), so any two can
-be compared; the older one always goes on the start side. A publish is not a version of
-its own there, nor in History: it shows on the save it published ("Published by … 7 min.
-ago"), which carries the Live mark.
+be compared; the older one always goes on the start side. A publish is not listed
+there, as it has the values of the save it published, which carries the Live mark.
+
+**History gives every version a row**, so no number seems to be missing. A save says who
+made it and what it changed; a publish or unpublish is one line ("v8 Published by … just
+now"). The publish the site shows is marked **Live**, and the newest save **Draft** until
+it is published. Older rows have no mark. A collection without drafts marks its newest
+save **Current**.
 
 **Every change is marked where it is**, by colour and by an icon and a word: Changed,
 Added, Removed, Moved ("was at 5"). Fields, blocks, list items and the fields inside them

@@ -1122,6 +1122,10 @@ Done so far:
   adds and orders, in English, French and German, with bookings and emails in the guest's
   language. It found two faults in `pannier:seed`, both fixed: a second run rewrote records
   in several languages, and `--fresh` kept records an earlier one linked to.
+- The live demo is online at demo.panniercms.com (2026-12-23), starting afresh every hour:
+  github.com/panniercms/demo.
+- History gives every version a row of its own, with Live and Draft marks (ADR 0024, note of
+  2026-12-23): the owner twice read a publish shown inside its save as a missing version.
 - panniercms.com is live (2026-12-23), built with Pannier: github.com/panniercms/website.
 - A tutorial, `docs/first-site.md`, followed step by step from an empty directory.
 - First impression: the README rewritten and checked by doing what it says, with
