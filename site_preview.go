@@ -16,7 +16,7 @@ import (
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/preview"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Live preview on a site the application renders itself (ADR 0032): the

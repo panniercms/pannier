@@ -222,8 +222,7 @@ _, err = writer.DeleteLocale(r, id, "de")
 ```
 
 `Locale("*")` reads and writes every locale, with each localized field a
-`store.ByLocale`. The store has `CreateIn`, `UpdateIn` and `DeleteLocale`, and
-`ReadOptions` and `ListOptions` take `Locale` and `NoFallback`.
+`store.ByLocale`, its values by locale code.
 
 ## In the admin
 

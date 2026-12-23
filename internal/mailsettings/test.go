@@ -10,12 +10,12 @@ import (
 	"go.laravel.com/mail"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
+	"github.com/panniercms/pannier/internal/mailer"
 	"github.com/panniercms/pannier/internal/maillog"
-	"github.com/panniercms/pannier/mailer"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // TestTimeout is how long the admin's test may take in all.
@@ -187,7 +187,7 @@ func (t *Tester) test(ctx context.Context, role string, in *Input, to string) (T
 		switch tr := transport.(type) {
 		case *mailer.SMTP:
 			trace := &mailer.Trace{}
-			err := tr.SendTrace(ctx, rendered, trace)
+			err := mailer.SendTrace(ctx, tr, rendered, trace)
 			for _, step := range trace.Steps {
 				res.Steps = append(res.Steps, testStep(step))
 			}

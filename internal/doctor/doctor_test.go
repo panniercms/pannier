@@ -24,10 +24,10 @@ import (
 	"github.com/panniercms/pannier/internal/adminui"
 	"github.com/panniercms/pannier/internal/buildinfo"
 	"github.com/panniercms/pannier/internal/labels"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testdb"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // testEnv returns an environment over a fresh test database (SQLite, or

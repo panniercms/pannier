@@ -12,9 +12,9 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // The figures of the home page's widgets (ADR 0022, ADR 0047): how much was saved and published

@@ -6,10 +6,10 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	internalmenus "github.com/panniercms/pannier/internal/menus"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
-	"github.com/panniercms/pannier/store"
 )
 
 // computed gives records their computed system keys, _url and _seo

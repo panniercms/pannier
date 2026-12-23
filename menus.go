@@ -8,9 +8,9 @@ import (
 	"go.laravel.com/web"
 
 	internalmenus "github.com/panniercms/pannier/internal/menus"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Menus (ADR 0040, phase 3): what reads and renders the collection

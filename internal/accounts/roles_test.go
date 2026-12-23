@@ -9,7 +9,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/testdb"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // A role changed without a version, as grantPublishAndPreview once did, gets

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
-	"github.com/panniercms/pannier/store"
 )
 
 // Structured data (ADR 0033, section 9, phase 5). A record of a collection

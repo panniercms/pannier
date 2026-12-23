@@ -12,7 +12,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/calendar"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // The 0.3 final review, medium 4: a feed's role must read the fields its

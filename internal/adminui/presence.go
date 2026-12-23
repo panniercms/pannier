@@ -12,8 +12,8 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/presence"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Presence (ADR 0028): each open editor posts a heartbeat, and learns who

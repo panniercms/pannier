@@ -19,8 +19,8 @@ import (
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/doctor"
 	"github.com/panniercms/pannier/internal/preview"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Preview configures live preview (ADR 0032): where the admin's preview

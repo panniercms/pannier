@@ -9,7 +9,7 @@ import (
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
 	"github.com/panniercms/pannier/internal/mailsvc"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // The mail part of the local API (ADR 0035, section 7), for an
@@ -108,6 +108,12 @@ func (m *MailService) Status(ctx context.Context) (MailStatus, error) {
 // MailTestResult is a test email's steps, as the Mail tool shows them.
 type MailTestResult = mailsettings.TestResult
 
+// MailTestStep is a step of a test email, such as connecting or signing in.
+type MailTestStep = mailsettings.TestStep
+
+// MailTestLine is a line of a test's conversation with the mail server.
+type MailTestLine = mailsettings.TestLine
+
 // Test sends a test email to to through the saved settings and returns the
 // same steps the admin shows. It needs @mail update and is recorded as
 // mail.test_sent, without the address.
@@ -126,6 +132,9 @@ func (m *MailService) Test(ctx context.Context, to string) (MailTestResult, erro
 
 // MailLogEntry is a row of the email log.
 type MailLogEntry = maillog.Entry
+
+// MailRecipient is a recipient of a row of the email log.
+type MailRecipient = maillog.Recipient
 
 // MailLogPage is a page of the email log and how many rows the query
 // selects.

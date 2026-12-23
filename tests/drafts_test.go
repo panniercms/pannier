@@ -16,7 +16,7 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	tasknames "github.com/panniercms/pannier/internal/tasks"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // Drafts, publishing and scheduled publishing over the API (ADR 0024).

@@ -10,7 +10,7 @@ import (
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/mailsettings"
 	"github.com/panniercms/pannier/internal/notifications"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Notifications in the admin (ADR 0042). Pannier's own listeners turn its

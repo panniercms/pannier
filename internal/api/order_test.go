@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // orderedVersion writes version.Version's keys by hand; this keeps it in

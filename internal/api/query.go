@@ -10,7 +10,7 @@ import (
 
 	"go.laravel.com/validation"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // The query string of a list or show request (ADR 0023):

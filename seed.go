@@ -32,10 +32,10 @@ import (
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
 	internalredirects "github.com/panniercms/pannier/internal/redirects"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Seed is content an application registers in Config.Seeds (ADR 0037):

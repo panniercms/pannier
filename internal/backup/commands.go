@@ -25,15 +25,15 @@ import (
 	lschema "go.laravel.com/schema"
 	"go.laravel.com/storage"
 
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/buildinfo"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/presence"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Backup and restore (ADR 0027): pannier:backup writes the database, the

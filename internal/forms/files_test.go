@@ -294,7 +294,7 @@ func TestValidateWithFilesChecksRequiredCountSizeAndType(t *testing.T) {
 	c := forms.Check{Messages: forms.DefaultMessages, Chain: []string{"en"}, Now: time.Now()}
 	limits := forms.FileLimits{MaxFileSize: 20 << 20, MaxUpload: 25 << 20}
 	errorsOf := func(input map[string]any, files ...forms.Upload) map[string][]string {
-		_, _, errs := d.ValidateWithFiles(input, files, c, limits)
+		_, _, errs := forms.ValidateWithFiles(d, input, files, c, limits)
 		return errs.Map()
 	}
 	want := func(got map[string][]string, field, msg string) {
@@ -320,11 +320,11 @@ func TestValidateWithFilesChecksRequiredCountSizeAndType(t *testing.T) {
 	want(errorsOf(nil, pdf, uploadOf(t, "name", "x.pdf", samples.PDF())), "name", "This answer is not valid.")
 	want(errorsOf(nil, pdf, uploadOf(t, "other", "x.pdf", samples.PDF())), "other", "This form has no field named other.")
 	// All files over MaxUpload.
-	_, _, errs := d.ValidateWithFiles(nil, []forms.Upload{pdf, uploadOf(t, "photos", "a.jpg", jpeg)}, c, forms.FileLimits{MaxFileSize: 1 << 20, MaxUpload: 100})
+	_, _, errs := forms.ValidateWithFiles(d, nil, []forms.Upload{pdf, uploadOf(t, "photos", "a.jpg", jpeg)}, c, forms.FileLimits{MaxFileSize: 1 << 20, MaxUpload: 100})
 	want(errs.Map(), "cv", "The files are too large: at most 100 B in all.")
 
 	// Accepted, in the order sent, with the values without the files.
-	values, accepted, errs := d.ValidateWithFiles(map[string]any{"name": "Ada"}, []forms.Upload{uploadOf(t, "photos", "a.jpg", jpeg), pdf}, c, limits)
+	values, accepted, errs := forms.ValidateWithFiles(d, map[string]any{"name": "Ada"}, []forms.Upload{uploadOf(t, "photos", "a.jpg", jpeg), pdf}, c, limits)
 	if len(errs) > 0 {
 		t.Fatal(errs.Map())
 	}
@@ -339,11 +339,11 @@ func TestValidateWithFilesChecksRequiredCountSizeAndType(t *testing.T) {
 func TestValidateWithFilesKeepsTheReasonOverAFieldsOwnMessage(t *testing.T) {
 	d := fileForm(map[string]any{"_type": "form_file", "name": "cv", "label": "CV", "required": true, "accept": []any{"pdf"}, "error_message": "Attach your CV."})
 	c := forms.Check{Messages: forms.DefaultMessages, Chain: []string{"en"}}
-	_, _, errs := d.ValidateWithFiles(nil, nil, c, forms.FileLimits{})
+	_, _, errs := forms.ValidateWithFiles(d, nil, nil, c, forms.FileLimits{})
 	if got := errs.Map()["cv"]; len(got) != 1 || got[0] != "Attach your CV." {
 		t.Fatalf("no file: %v", got)
 	}
-	_, _, errs = d.ValidateWithFiles(nil, []forms.Upload{uploadOf(t, "cv", "cv.exe", samples.PDF())}, c, forms.FileLimits{})
+	_, _, errs = forms.ValidateWithFiles(d, nil, []forms.Upload{uploadOf(t, "cv", "cv.exe", samples.PDF())}, c, forms.FileLimits{})
 	if got := errs.Map()["cv"]; len(got) != 1 || !strings.Contains(got[0], ".exe") {
 		t.Fatalf("a refused file: %v", got)
 	}

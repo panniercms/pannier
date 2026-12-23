@@ -12,10 +12,10 @@ import (
 	"go.laravel.com/session"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/audit"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // Deactivation and signing out everywhere (ADR 0038, sections 4 and 5).

@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Comments (ADR 0031, phase 3a): threads on a record, each optionally

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // The view functions every view gets (ADR 0030), rendered through

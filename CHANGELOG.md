@@ -29,10 +29,20 @@ what it does not promise becomes private. The starters need no change for it.
   `SavePreviewValues`, the job `DeliverWebhooks`, and the names of the scheduled tasks
   (`PublishDueTask`, `forms.PruneTask`, `webhooks.DeliverTask`, `calendars.FetchTask` and the
   others). The commands that do the same work by hand stay.
+- **Packages `store`, `audit`, `version` and `mailer` keep what sites use.** Their code is
+  under `internal/`; the packages stay where they were and name the errors, options, records,
+  events, image presets and transports, so code that uses those does not change. A name that
+  is gone was the engine's: its tables, migrations, limits and functions such as
+  `version.Append`. If your site used one, [say so](https://github.com/panniercms/pannier/issues).
 - **Packages `openapi`, `gogen` and `tsgen` are private.** `pannier:generate` and
   `Pannier.OpenAPI` are how a site uses them.
 - **The names 0.6 deprecated are gone** from the root package, now in `seo`, `webhooks` and
   `forms`: run `go fix -inline ./...` on 0.6 first ([docs/upgrading.md](docs/upgrading.md)).
+
+### Added
+
+- `Content.Media()`, with `List`, `Get`, `Folders`, `Update`, `Delete` and `Versions`;
+  `Versions` on a query; and `Content.Submit`, for a form filled in by code.
 
 ## [0.6.2] - 2026-12-23
 

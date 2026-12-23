@@ -1,0 +1,2817 @@
+Every name a site can use (ADR 0056). Update: go test ./internal/publicapi -update
+access: const AI untyped string = "@ai"
+access: const Admin access.Role = "admin"
+access: const AllCollections untyped string = "*"
+access: const Approve access.Action = "approve"
+access: const Audit untyped string = "@audit"
+access: const CalendarFeeds untyped string = "@calendar-feeds"
+access: const CalendarImports untyped string = "@calendar-imports"
+access: const Calendars untyped string = "@calendars"
+access: const Create access.Action = "create"
+access: const Dashboard untyped string = "@dashboard"
+access: const Delete access.Action = "delete"
+access: const Editor access.Role = "editor"
+access: const FieldHidden access.FieldState = "hidden"
+access: const FieldReadOnly access.FieldState = "read"
+access: const Guest access.PrincipalKind = "guest"
+access: const Jobs untyped string = "@jobs"
+access: const Mail untyped string = "@mail"
+access: const Media untyped string = "@media"
+access: const MediaFolders untyped string = "@media-folders"
+access: const OwnSuffix untyped string = ":own"
+access: const Preview access.Action = "preview"
+access: const Public access.Role = "public"
+access: const Publish access.Action = "publish"
+access: const ReachAll access.Reach = 2
+access: const ReachNone access.Reach = 0
+access: const ReachOwn access.Reach = 1
+access: const Read access.Action = "read"
+access: const RecordActions untyped string = "@actions"
+access: const Releases untyped string = "@releases"
+access: const Roles untyped string = "@roles"
+access: const Run access.Action = "run"
+access: const Submissions untyped string = "@submissions"
+access: const System access.PrincipalKind = "system"
+access: const Token access.PrincipalKind = "token"
+access: const Update access.Action = "update"
+access: const Use access.Action = "use"
+access: const User access.PrincipalKind = "user"
+access: const Users untyped string = "@users"
+access: const Viewer access.Role = "viewer"
+access: const Webhooks untyped string = "@webhooks"
+access: const Workflows untyped string = "@workflows"
+access: func ActionIDOf(subject string) string
+access: func ActionLabel(id string) i18n.Label
+access: func ActionText(a access.Action) any
+access: func Allow(m i18n.Message) access.Decision
+access: func DefaultRoles() []access.RoleDef
+access: func Deny(m i18n.Message) access.Decision
+access: func GuestPrincipal() access.Principal
+access: func IsFormSubmissions(subject string) bool
+access: func IsOneAction(subject string) bool
+access: func IsRecordActions(subject string) bool
+access: func IsSubmissions(subject string) bool
+access: func MergeFields(a access.FieldRules, b access.FieldRules) access.FieldRules
+access: func NewPolicy(roles ...access.RoleDef) access.Policy
+access: func NormalizeScopes(permissions map[string][]access.Action) map[string][]access.Action
+access: func Own(a access.Action) access.Action
+access: func OwnRefusal(role string, action access.Action, subject string, owner string) i18n.Message
+access: func Owned(a access.Action) (access.Action, bool)
+access: func OwnerID(ref string) string
+access: func OwnerRef(userID string) string
+access: func Owns(pr access.Principal) string
+access: func PublicAllows(action access.Action, subject string) string
+access: func PublicRefusal(action access.Action, subject string) i18n.Message
+access: func PublicRole() access.RoleDef
+access: func RecordActionOf(id string) string
+access: func Scoped(a access.Authorizer) access.Authorizer
+access: func SetActionLabel(id string, label string)
+access: func SubjectText(subject string) any
+access: func SubmissionsOf(formID string) string
+access: func SystemPrincipal(name string) access.Principal
+access: method (*Scopes) Allows(action access.Action, subject string) bool
+access: method (*Scopes) HidesPrivate(subject string) bool
+access: method (*Scopes) Reaches(action access.Action, subject string) access.Reach
+access: method (AuthorizerFunc) Decide(ctx context.Context, p access.Principal, action access.Action, subject string) access.Decision
+access: method (FieldRules) State(path string) access.FieldState
+access: method (Policy) Decide(_ context.Context, pr access.Principal, action access.Action, subject string) access.Decision
+access: method (Policy) DecideLocale(_ context.Context, pr access.Principal, action access.Action, subject string, locale access.ContentLocale) access.Decision
+access: method (Policy) DecideOwn(pr access.Principal, action access.Action, subject string) access.Decision
+access: method (Policy) FieldsFor(pr access.Principal, subject string, viaPublic bool, published bool) (access.FieldRules, string)
+access: method (Policy) OwnGranted(subject string) bool
+access: method (Policy) Role(name access.Role) (access.RoleDef, bool)
+access: method (Policy) Roles() []access.RoleDef
+access: method (RoleDef) Allows(action access.Action, subject string) bool
+access: method (RoleDef) Covers(other access.RoleDef) bool
+access: method (RoleDef) Normalize() access.RoleDef
+access: method (RoleDef) Reaches(action access.Action, subject string) access.Reach
+access: type Action string
+access: type Authorizer interface
+access: type Authorizer interface, Decide(ctx context.Context, p access.Principal, action access.Action, subject string) access.Decision
+access: type AuthorizerFunc func(ctx context.Context, p access.Principal, action access.Action, subject string) access.Decision
+access: type ContentLocale struct
+access: type ContentLocale struct, Code string
+access: type ContentLocale struct, Label string
+access: type Decision struct
+access: type Decision struct, Allowed bool
+access: type Decision struct, HidePrivate bool
+access: type Decision struct, Reason string
+access: type Decision struct, Text i18n.Message
+access: type Decision struct, ViaPublic bool
+access: type FieldAuthorizer interface
+access: type FieldAuthorizer interface, DecideFields(ctx context.Context, p access.Principal, subject string) access.FieldRules
+access: type FieldRules map[string]access.FieldState
+access: type FieldState string
+access: type LocaleAuthorizer interface
+access: type LocaleAuthorizer interface, DecideLocale(ctx context.Context, p access.Principal, action access.Action, subject string, locale access.ContentLocale) access.Decision
+access: type Policy struct
+access: type Principal struct
+access: type Principal struct, ID string
+access: type Principal struct, Kind access.PrincipalKind
+access: type Principal struct, Name string
+access: type Principal struct, Role access.Role
+access: type Principal struct, Scopes *access.Scopes
+access: type Principal struct, User string
+access: type PrincipalKind string
+access: type Reach int
+access: type RecordAuthorizer interface
+access: type RecordAuthorizer interface, DecideRecords(ctx context.Context, p access.Principal, action access.Action, subject string) (*schema.Rule, access.Decision)
+access: type Role string
+access: type RoleDef struct
+access: type RoleDef struct, Description string
+access: type RoleDef struct, Fields map[string]access.FieldRules
+access: type RoleDef struct, Label string
+access: type RoleDef struct, Locales []string
+access: type RoleDef struct, Name access.Role
+access: type RoleDef struct, Permissions map[string][]access.Action
+access: type RoleDef struct, Super bool
+access: type Scopes struct
+access: type Scopes struct, Agent bool
+access: type Scopes struct, Permissions map[string][]access.Action
+access: type Scopes struct, Private []string
+access: var AIActions []access.Action
+access: var Actions []access.Action
+access: var CalendarActions []access.Action
+access: var DashboardActions []access.Action
+access: var JobActions []access.Action
+access: var MailActions []access.Action
+access: var OwnActions []access.Action
+access: var ReleaseActions []access.Action
+access: var RunActions []access.Action
+access: var SubmissionActions []access.Action
+access: var Unrestricted access.Decision
+access: var WebhookActions []access.Action
+access: var WorkflowActions []access.Action
+agents: const DefaultCallTimeout time.Duration = 30000000000
+agents: const DefaultCallsPerMinute untyped int = 120
+agents: const DefaultMaxResult untyped int = 262144
+agents: const DefaultMaxUpload untyped int = 10485760
+agents: const DefaultPath untyped string = "/mcp"
+agents: const DefaultWritesPerDay untyped int = 500
+agents: const DefaultWritesPerMinute untyped int = 30
+agents: type Config struct
+agents: type Config struct, CallTimeout time.Duration
+agents: type Config struct, CallsPerMinute int
+agents: type Config struct, MaxResult int
+agents: type Config struct, MaxUpload int64
+agents: type Config struct, Origins []string
+agents: type Config struct, Path string
+agents: type Config struct, WritesPerDay int
+agents: type Config struct, WritesPerMinute int
+audit: const API audit.Via = "api"
+audit: const Action audit.Via = "action"
+audit: const Admin audit.Via = "admin"
+audit: const Agent audit.Via = "agent"
+audit: const CLI audit.Via = "cli"
+audit: const IPFull audit.IPMode = "full"
+audit: const IPOff audit.IPMode = "off"
+audit: const IPTruncated audit.IPMode = "truncated"
+audit: const Job audit.Via = "job"
+audit: const Release audit.Via = "release"
+audit: const Schedule audit.Via = "schedule"
+audit: const System audit.Via = "system"
+audit: const Workflow audit.Via = "workflow"
+audit: func BackgroundOrigin(ctx context.Context) (audit.Origin, bool)
+audit: func OriginOf(ctx context.Context) (audit.Origin, bool)
+audit: func WithOrigin(ctx context.Context, o audit.Origin) context.Context
+audit: method (IPMode) Valid() bool
+audit: type IPMode string
+audit: type Origin struct
+audit: type Origin struct, ActionBy *access.Principal
+audit: type Origin struct, ActionID string
+audit: type Origin struct, Client string
+audit: type Origin struct, Host string
+audit: type Origin struct, IP string
+audit: type Origin struct, Job string
+audit: type Origin struct, JobID string
+audit: type Origin struct, Note string
+audit: type Origin struct, Release string
+audit: type Origin struct, RequestID string
+audit: type Origin struct, UserAgent string
+audit: type Origin struct, Via audit.Via
+audit: type Via string
+calendars: const FeedPath untyped string = "/calendars/{token}"
+calendars: type Block struct
+calendars: type Block struct, Collection string
+calendars: type Block struct, End string
+calendars: type Block struct, Lane string
+calendars: type Block struct, Source string
+calendars: type Block struct, SourceID string
+calendars: type Block struct, Start string
+forms: const ConfirmMessage untyped string = "message"
+forms: const ConfirmRedirect untyped string = "redirect"
+forms: const DefaultDisk untyped string = "local"
+forms: const DefaultFileBytesPerFormDay untyped int = 1073741824
+forms: const DefaultMaxBody untyped int = 65536
+forms: const DefaultMaxFileSize untyped int = 20971520
+forms: const DefaultMaxUpload untyped int = 26214400
+forms: const DefaultPath untyped string = "/forms"
+forms: const DisplayCheckboxes untyped string = "checkboxes"
+forms: const DisplayDropdown untyped string = "dropdown"
+forms: const DisplayRadio untyped string = "radio"
+forms: const FileDOCX untyped string = "docx"
+forms: const FileJPEG untyped string = "jpeg"
+forms: const FileODT untyped string = "odt"
+forms: const FilePDF untyped string = "pdf"
+forms: const FilePNG untyped string = "png"
+forms: const FileText untyped string = "text"
+forms: const FileWebP untyped string = "webp"
+forms: const HCaptchaVerifyURL untyped string = "https://api.hcaptcha.com/siteverify"
+forms: const MsgAtLeast untyped string = "atLeast"
+forms: const MsgAtMost untyped string = "atMost"
+forms: const MsgCaptchaFailed untyped string = "captchaFailed"
+forms: const MsgCaptchaInvisible untyped string = "captchaInvisible"
+forms: const MsgCaptchaLabel untyped string = "captchaLabel"
+forms: const MsgCaptchaMissing untyped string = "captchaMissing"
+forms: const MsgCaptchaScript untyped string = "captchaScript"
+forms: const MsgCaptchaUnavailable untyped string = "captchaUnavailable"
+forms: const MsgCharactersLimit untyped string = "charactersLimit"
+forms: const MsgChoose untyped string = "choose"
+forms: const MsgClosed untyped string = "closed"
+forms: const MsgConsent untyped string = "consent"
+forms: const MsgDate untyped string = "date"
+forms: const MsgDateFrom untyped string = "dateFrom"
+forms: const MsgDateUntil untyped string = "dateUntil"
+forms: const MsgDecimals untyped string = "decimals"
+forms: const MsgEmail untyped string = "email"
+forms: const MsgFileAgain untyped string = "fileAgain"
+forms: const MsgFileBudget untyped string = "fileBudget"
+forms: const MsgFileCount untyped string = "fileCount"
+forms: const MsgFileHelp untyped string = "fileHelp"
+forms: const MsgFileHelpMany untyped string = "fileHelpMany"
+forms: const MsgFileName untyped string = "fileName"
+forms: const MsgFileRefused untyped string = "fileRefused"
+forms: const MsgFileRequired untyped string = "fileRequired"
+forms: const MsgFileSize untyped string = "fileSize"
+forms: const MsgFileType untyped string = "fileType"
+forms: const MsgFilesTotal untyped string = "filesTotal"
+forms: const MsgHoneypotLabel untyped string = "honeypotLabel"
+forms: const MsgInvalid untyped string = "invalid"
+forms: const MsgMax untyped string = "max"
+forms: const MsgMore untyped string = "more"
+forms: const MsgNotInPast untyped string = "notInPast"
+forms: const MsgNumber untyped string = "number"
+forms: const MsgOrigin untyped string = "origin"
+forms: const MsgProblem untyped string = "problem"
+forms: const MsgProblemCount untyped string = "problemCount"
+forms: const MsgRequired untyped string = "required"
+forms: const MsgRequiredMark untyped string = "requiredMark"
+forms: const MsgSelectPrompt untyped string = "selectPrompt"
+forms: const MsgSend untyped string = "send"
+forms: const MsgSubmitted untyped string = "submitted"
+forms: const MsgSummaryItem untyped string = "summaryItem"
+forms: const MsgThanks untyped string = "thanks"
+forms: const MsgTick untyped string = "tick"
+forms: const MsgTooMany untyped string = "tooMany"
+forms: const MsgUnknown untyped string = "unknown"
+forms: const MsgWhole untyped string = "whole"
+forms: const Name untyped string = "forms"
+forms: const ReCAPTCHAVerifyURL untyped string = "https://www.google.com/recaptcha/api/siteverify"
+forms: const StatusClosed untyped string = "closed"
+forms: const StatusOpen untyped string = "open"
+forms: const TurnstileVerifyURL untyped string = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+forms: const TypeCheckbox untyped string = "checkbox"
+forms: const TypeConsent untyped string = "consent"
+forms: const TypeDate untyped string = "date"
+forms: const TypeEmail untyped string = "email"
+forms: const TypeFile untyped string = "file"
+forms: const TypeMessage untyped string = "message"
+forms: const TypeNumber untyped string = "number"
+forms: const TypeSelect untyped string = "select"
+forms: const TypeText untyped string = "text"
+forms: const TypeTextarea untyped string = "textarea"
+forms: func Collection(options ...forms.CollectionOption) *schema.Collection
+forms: method (*CaptchaError) Error() string
+forms: method (*CaptchaError) Unwrap() error
+forms: method (*Definition) Compile() *schema.Collection
+forms: method (*Definition) ConfirmationAddress(values map[string]any) string
+forms: method (*Definition) Emails(values map[string]any) []string
+forms: method (*Definition) Encode(values map[string]any) ([]byte, error)
+forms: method (*Definition) Field(name string) *forms.Field
+forms: method (*Definition) FirstEmail() string
+forms: method (*Definition) HasFiles() bool
+forms: method (*Definition) Open(now time.Time) bool
+forms: method (*Definition) Questions() []forms.Field
+forms: method (*Definition) Sensitive(name string) bool
+forms: method (*Definition) Settle(now time.Time)
+forms: method (*Definition) UploadLimit(maxFile int64, maxUpload int64) (bytes int64, files int)
+forms: method (*Definition) Validate(input map[string]any, check forms.Check) (map[string]any, forms.Errors)
+forms: method (*Errors) Add(field string, message string)
+forms: method (*Form) Button() string
+forms: method (*Form) CaptchaID() string
+forms: method (*Form) CaptchaInvisible() bool
+forms: method (*Form) CaptchaScript() string
+forms: method (*Form) FieldID(name string) string
+forms: method (*Form) FieldLabel(name string) string
+forms: method (*Form) FilesScript() string
+forms: method (*Form) FilesTooLarge() string
+forms: method (*Form) FirstError(errs validation.Errors) string
+forms: method (*Form) MaxUpload() int64
+forms: method (*Form) ProblemCount(errs validation.Errors) string
+forms: method (*Form) Text(key string, params ...any) string
+forms: method (ConfirmationEmail) Build(ctx context.Context) mail.Message
+forms: method (Control) AutoComplete() string
+forms: method (Control) Checked() bool
+forms: method (Control) ChosenBefore(flash string) bool
+forms: method (Control) DateMax() string
+forms: method (Control) DateMin() string
+forms: method (Control) Describedby(hasError bool) string
+forms: method (Control) FileHelp() string
+forms: method (Control) FileMaxSize() int64
+forms: method (Control) FileTooLarge() string
+forms: method (Control) FileTooMany() string
+forms: method (Control) InputMode() string
+forms: method (Control) InputType() string
+forms: method (Control) IsBox() bool
+forms: method (Control) IsChoice() bool
+forms: method (Control) IsLong() bool
+forms: method (Control) IsMessage() bool
+forms: method (Control) IsText() bool
+forms: method (Control) Limit() string
+forms: method (Control) OptionID(i int) string
+forms: method (Control) Shown() string
+forms: method (Control) Text(key string, params ...any) string
+forms: method (Control) TextHTML() template.HTML
+forms: method (Errors) Count() int
+forms: method (Errors) Map() map[string][]string
+forms: method (Errors) Summary(m forms.Messages, chain []string) string
+forms: method (Field) Asks() bool
+forms: method (Field) IsFile() bool
+forms: method (Field) Multiple() bool
+forms: method (HCaptcha) Field() string
+forms: method (HCaptcha) Provider() string
+forms: method (HCaptcha) PublicKey() string
+forms: method (HCaptcha) Verify(ctx context.Context, token string, ip string) (bool, error)
+forms: method (Messages) Text(chain []string, key string, params ...any) string
+forms: method (Messages) With(more forms.Messages) forms.Messages
+forms: method (ReCAPTCHA) Field() string
+forms: method (ReCAPTCHA) Provider() string
+forms: method (ReCAPTCHA) PublicKey() string
+forms: method (ReCAPTCHA) Verify(ctx context.Context, token string, ip string) (bool, error)
+forms: method (SubmissionEmail) Build(ctx context.Context) mail.Message
+forms: method (Turnstile) Field() string
+forms: method (Turnstile) Provider() string
+forms: method (Turnstile) PublicKey() string
+forms: method (Turnstile) Verify(ctx context.Context, token string, ip string) (bool, error)
+forms: type Answer struct
+forms: type Answer struct, Label string
+forms: type Answer struct, Value string
+forms: type Captcha struct
+forms: type Captcha struct, Field string
+forms: type Captcha struct, Provider string
+forms: type Captcha struct, SiteKey string
+forms: type CaptchaError struct
+forms: type CaptchaError struct, Err error
+forms: type CaptchaError struct, Provider string
+forms: type CaptchaError struct, Reason string
+forms: type CaptchaProvider interface
+forms: type CaptchaProvider interface, Field() string
+forms: type CaptchaProvider interface, Provider() string
+forms: type CaptchaProvider interface, PublicKey() string
+forms: type CaptchaProvider interface, Verify(ctx context.Context, token string, ip string) (bool, error)
+forms: type Check struct
+forms: type Check struct, Chain []string
+forms: type Check struct, Messages forms.Messages
+forms: type Check struct, Now time.Time
+forms: type CollectionOption struct
+forms: type Config struct
+forms: type Config struct, Captcha forms.CaptchaProvider
+forms: type Config struct, Disk string
+forms: type Config struct, IPs audit.IPMode
+forms: type Config struct, MaxBody int64
+forms: type Config struct, MaxFileSize int64
+forms: type Config struct, MaxUpload int64
+forms: type Config struct, Messages forms.Messages
+forms: type Config struct, Origins []string
+forms: type Config struct, Path string
+forms: type Config struct, RateLimits forms.RateLimits
+forms: type Config struct, SpamRetention time.Duration
+forms: type ConfirmEmail struct
+forms: type ConfirmEmail struct, Body *forms.RichText
+forms: type ConfirmEmail struct, Field string
+forms: type ConfirmEmail struct, IncludeValues bool
+forms: type ConfirmEmail struct, Subject string
+forms: type Confirmation struct
+forms: type Confirmation struct, Message *forms.RichText
+forms: type Confirmation struct, Type string
+forms: type Confirmation struct, URL string
+forms: type ConfirmationEmail struct
+forms: type ConfirmationEmail struct, Answers []forms.Answer
+forms: type ConfirmationEmail struct, Body template.HTML
+forms: type ConfirmationEmail struct, Footer string
+forms: type ConfirmationEmail struct, Subject string
+forms: type Control struct
+forms: type Control struct, Bag string
+forms: type Control struct, ErrorID string
+forms: type Control struct, Field forms.Field
+forms: type Control struct, HelpID string
+forms: type Control struct, ID string
+forms: type Definition struct
+forms: type Definition struct, AsksCaptcha bool
+forms: type Definition struct, Captcha *forms.Captcha
+forms: type Definition struct, ClosedMessage *forms.RichText
+forms: type Definition struct, ClosesAt *time.Time
+forms: type Definition struct, Confirm *forms.ConfirmEmail
+forms: type Definition struct, Confirmation forms.Confirmation
+forms: type Definition struct, Fields []forms.Field
+forms: type Definition struct, Honeypot string
+forms: type Definition struct, ID string
+forms: type Definition struct, Locale string
+forms: type Definition struct, Notifications []forms.Notification
+forms: type Definition struct, Retention int
+forms: type Definition struct, Slug string
+forms: type Definition struct, Status string
+forms: type Definition struct, SubmitLabel string
+forms: type Definition struct, SubmitURL string
+forms: type Definition struct, Title string
+forms: type Definition struct, Version int64
+forms: type Errors []forms.Problem
+forms: type Field struct
+forms: type Field struct, Accept []string
+forms: type Field struct, AcceptTypes string
+forms: type Field struct, Autocomplete string
+forms: type Field struct, Decimals int
+forms: type Field struct, Default bool
+forms: type Field struct, Display string
+forms: type Field struct, ErrorMessage string
+forms: type Field struct, Help string
+forms: type Field struct, Label string
+forms: type Field struct, Max any
+forms: type Field struct, MaxFiles int
+forms: type Field struct, MaxLength int
+forms: type Field struct, MaxSize int64
+forms: type Field struct, Min any
+forms: type Field struct, Name string
+forms: type Field struct, NotInPast bool
+forms: type Field struct, Options []forms.Option
+forms: type Field struct, Placeholder string
+forms: type Field struct, Required bool
+forms: type Field struct, Sensitive bool
+forms: type Field struct, Text *forms.RichText
+forms: type Field struct, Type string
+forms: type Form struct
+forms: type Form struct, Action string
+forms: type Form struct, Anchor string
+forms: type Form struct, Bag string
+forms: type Form struct, Closed bool
+forms: type Form struct, Definition forms.Definition
+forms: type Form struct, Fields []forms.Control
+forms: type Form struct, Idempotency string
+forms: type Form struct, Instance int
+forms: type Form struct, Key string
+forms: type HCaptcha struct
+forms: type HCaptcha struct, Secret string
+forms: type HCaptcha struct, SiteKey string
+forms: type Messages map[string]map[string]string
+forms: type Notification struct
+forms: type Notification struct, IncludeValues bool
+forms: type Notification struct, Key string
+forms: type Notification struct, ReplyToSubmitter bool
+forms: type Notification struct, Subject string
+forms: type Notification struct, To []string
+forms: type Option struct
+forms: type Option struct, Label string
+forms: type Option struct, Value string
+forms: type PersonExport struct
+forms: type PersonExport struct, Email string
+forms: type PersonExport struct, Emails []any
+forms: type PersonExport struct, ExportedAt time.Time
+forms: type PersonExport struct, Submissions []forms.PersonSubmission
+forms: type PersonSubmission struct
+forms: type PersonSubmission struct, FormSlug string
+forms: type PersonSubmission struct, FormTitle string
+forms: type PersonSubmission struct, Submission store.Submission
+forms: type Problem struct
+forms: type Problem struct, Field string
+forms: type Problem struct, Messages []string
+forms: type RateLimits struct
+forms: type RateLimits struct, AddressHour int
+forms: type RateLimits struct, ConfirmationsPerAddressHour int
+forms: type RateLimits struct, ConfirmationsPerFormHour int
+forms: type RateLimits struct, FileBytesPerFormDay int64
+forms: type RateLimits struct, PerAddressHour int
+forms: type RateLimits struct, PerAddressMinute int
+forms: type RateLimits struct, PerFormHour int
+forms: type ReCAPTCHA struct
+forms: type ReCAPTCHA struct, MinScore float64
+forms: type ReCAPTCHA struct, Secret string
+forms: type ReCAPTCHA struct, SiteKey string
+forms: type RichText struct
+forms: type RichText struct, Doc *richtext.Node
+forms: type RichText struct, HTML template.HTML
+forms: type SubmissionEmail struct
+forms: type SubmissionEmail struct, Answers []forms.Answer
+forms: type SubmissionEmail struct, Button string
+forms: type SubmissionEmail struct, Footer string
+forms: type SubmissionEmail struct, Heading string
+forms: type SubmissionEmail struct, Intro string
+forms: type SubmissionEmail struct, NoValues string
+forms: type SubmissionEmail struct, Page string
+forms: type SubmissionEmail struct, Subject string
+forms: type SubmissionEmail struct, URL string
+forms: type Turnstile struct
+forms: type Turnstile struct, Secret string
+forms: type Turnstile struct, SiteKey string
+forms: var DefaultMessages forms.Messages
+forms: var Localized forms.CollectionOption
+i18n: const DateDay i18n.DateStyle = "day"
+i18n: const DateFull i18n.DateStyle = "full"
+i18n: const DateLong i18n.DateStyle = "long"
+i18n: const DateMedium i18n.DateStyle = "medium"
+i18n: const DateMonth i18n.DateStyle = "month"
+i18n: const DateShort i18n.DateStyle = "short"
+i18n: const TimeShort i18n.DateStyle = "time"
+i18n: func Count(v any) (int64, bool)
+i18n: func Decode(data []byte) (i18n.Message, error)
+i18n: func Encode(m i18n.Message) ([]byte, error)
+i18n: func English(m i18n.Message) string
+i18n: func EnglishPlural(n int64) string
+i18n: func Fill(text string, params map[string]any, render func(i18n.Message) string) string
+i18n: func FormatDate(locale string, t time.Time, style i18n.DateStyle) string
+i18n: func Has(key string) bool
+i18n: func Keys() []string
+i18n: func LanguageOf(ctx context.Context) string
+i18n: func M(key string, pairs ...any) i18n.Message
+i18n: func MessageOf(v any) (i18n.Message, bool)
+i18n: func PluralRule(tag string) i18n.Plural
+i18n: func Render(m i18n.Message, lookup i18n.Lookup, plural i18n.Plural) string
+i18n: func RenderFormatted(m i18n.Message, lookup i18n.Lookup, plural i18n.Plural, labels i18n.Labels, dates i18n.Dates) string
+i18n: func RenderWith(m i18n.Message, lookup i18n.Lookup, plural i18n.Plural, labels i18n.Labels) string
+i18n: func Text(key string) (i18n.Forms, bool)
+i18n: func WithLanguage(ctx context.Context, tag string) context.Context
+i18n: method (*Problems) Add(field string, m i18n.Message)
+i18n: method (Date) String() string
+i18n: method (Label) InSentence() i18n.Label
+i18n: method (Label) String() string
+i18n: method (Message) IsZero() bool
+i18n: method (Message) String() string
+i18n: method (Problems) All() iter.Seq2[string, []string]
+i18n: method (Problems) Messages(field string) []string
+i18n: type Date string
+i18n: type DateStyle string
+i18n: type Dates func(d i18n.Date) string
+i18n: type FieldMessage struct
+i18n: type FieldMessage struct, Field string
+i18n: type FieldMessage struct, Message i18n.Message
+i18n: type Forms map[string]string
+i18n: type Label struct
+i18n: type Label struct, Builtin string
+i18n: type Label struct, Key string
+i18n: type Label struct, Lower bool
+i18n: type Label struct, Text string
+i18n: type Labels func(l i18n.Label) (string, bool)
+i18n: type Lookup func(key string) (i18n.Forms, bool)
+i18n: type Message struct
+i18n: type Message struct, Key string
+i18n: type Message struct, Params map[string]any
+i18n: type Plural func(n int64) string
+i18n: type Problems []i18n.FieldMessage
+i18n: type Sentences []i18n.Message
+mailer: const AuthAuto mailer.Auth = "auto"
+mailer: const AuthCRAMMD5 mailer.Auth = "cram-md5"
+mailer: const AuthLogin mailer.Auth = "login"
+mailer: const AuthNone mailer.Auth = "none"
+mailer: const AuthPlain mailer.Auth = "plain"
+mailer: const MailgunEU untyped string = "eu"
+mailer: const MailgunUS untyped string = "us"
+mailer: const NoEncryption mailer.Encryption = "none"
+mailer: const StartTLS mailer.Encryption = "starttls"
+mailer: const TLS mailer.Encryption = "tls"
+mailer: func Logged(name string, t mail.Transport) mail.Transport
+mailer: func NewSecret(value string) mailer.Secret
+mailer: method (*Mailgun) Send(ctx context.Context, email *mail.Email) error
+mailer: method (*Postmark) Send(ctx context.Context, email *mail.Email) error
+mailer: method (*SMTP) Send(ctx context.Context, email *mail.Email) error
+mailer: method (*SMTPError) Error() string
+mailer: method (*SMTPError) Permanent() bool
+mailer: method (*SMTPError) Unwrap() error
+mailer: method (Auth) Valid() bool
+mailer: method (Encryption) DefaultPort() int
+mailer: method (Encryption) Valid() bool
+mailer: method (Secret) Format(f fmt.State, _ rune)
+mailer: method (Secret) GoString() string
+mailer: method (Secret) IsSet() bool
+mailer: method (Secret) LogValue() slog.Value
+mailer: method (Secret) MarshalJSON() ([]byte, error)
+mailer: method (Secret) MarshalText() ([]byte, error)
+mailer: method (Secret) Reveal() string
+mailer: method (Secret) String() string
+mailer: type Auth string
+mailer: type Encryption string
+mailer: type Logger interface
+mailer: type Logger interface, LogSend(ctx context.Context, connection string, email *mail.Email, send func(ctx context.Context) error) error
+mailer: type Mailgun struct
+mailer: type Mailgun struct, Domain string
+mailer: type Mailgun struct, Key mailer.Secret
+mailer: type Mailgun struct, Region string
+mailer: type Postmark struct
+mailer: type Postmark struct, MessageStream string
+mailer: type Postmark struct, Token mailer.Secret
+mailer: type SMTP struct
+mailer: type SMTP struct, Auth mailer.Auth
+mailer: type SMTP struct, ConnectTimeout time.Duration
+mailer: type SMTP struct, Encryption mailer.Encryption
+mailer: type SMTP struct, HELO string
+mailer: type SMTP struct, Host string
+mailer: type SMTP struct, Password mailer.Secret
+mailer: type SMTP struct, Port int
+mailer: type SMTP struct, PublicOnly bool
+mailer: type SMTP struct, ReplyTimeout time.Duration
+mailer: type SMTP struct, RootCAs *x509.CertPool
+mailer: type SMTP struct, Timeout time.Duration
+mailer: type SMTP struct, Username string
+mailer: type SMTPError struct
+mailer: type SMTPError struct, Code int
+mailer: type SMTPError struct, Enhanced string
+mailer: type SMTPError struct, Kind string
+mailer: type SMTPError struct, Message string
+mailer: type SMTPError struct, Refused []string
+mailer: type SMTPError struct, Stage string
+mailer: type Secret struct
+menus: const Key untyped string = "_menu"
+menus: const Name untyped string = "menus"
+menus: func Collection(options ...menus.Option) *schema.Collection
+menus: method (Item) Active(r *http.Request) bool
+menus: method (Item) Current(r *http.Request) bool
+menus: type Item struct
+menus: type Item struct, Children []menus.Item
+menus: type Item struct, Label string
+menus: type Item struct, NewTab bool
+menus: type Item struct, URL string
+menus: type Link struct
+menus: type Link struct, Active bool
+menus: type Link struct, Children []menus.Link
+menus: type Link struct, Current bool
+menus: type Link struct, Label string
+menus: type Link struct, NewTab bool
+menus: type Link struct, URL string
+menus: type Option struct
+menus: var Localized menus.Option
+pannier: const ActionDanger pannier.ActionTone = "danger"
+pannier: const ActionDefault pannier.ActionTone = ""
+pannier: const ActionPrimary pannier.ActionTone = "primary"
+pannier: const All pannier.Op = "all"
+pannier: const Any pannier.Op = "any"
+pannier: const BreadcrumbsKey untyped string = "_breadcrumbs"
+pannier: const Contains pannier.Op = "contains"
+pannier: const DefaultAuditRetention time.Duration = 31536000000000000
+pannier: const Eq pannier.Op = "eq"
+pannier: const Gt pannier.Op = "gt"
+pannier: const Gte pannier.Op = "gte"
+pannier: const In pannier.Op = "in"
+pannier: const Lt pannier.Op = "lt"
+pannier: const Lte pannier.Op = "lte"
+pannier: const MailLogFailed untyped string = "failed"
+pannier: const MailLogLogged untyped string = "logged"
+pannier: const MailLogNotSent untyped string = "not_sent"
+pannier: const MailLogRetrying untyped string = "retrying"
+pannier: const MailLogSent untyped string = "sent"
+pannier: const Name untyped string = "Pannier"
+pannier: const Ne pannier.Op = "ne"
+pannier: const Nin pannier.Op = "nin"
+pannier: const None pannier.Op = "none"
+pannier: const Null pannier.Op = "null"
+pannier: const PathKey untyped string = "_path"
+pannier: const PreviewPath untyped string = "/pannier/preview"
+pannier: const SEOKey untyped string = "_seo"
+pannier: const SettingChoice pannier.WidgetSettingKind = "choice"
+pannier: const SettingLink pannier.WidgetSettingKind = "link"
+pannier: const SettingNumber pannier.WidgetSettingKind = "number"
+pannier: const SettingText pannier.WidgetSettingKind = "text"
+pannier: const Starts pannier.Op = "starts"
+pannier: const URLKey untyped string = "_url"
+pannier: const WidgetFull pannier.WidgetSize = "full"
+pannier: const WidgetMedium pannier.WidgetSize = "medium"
+pannier: const WidgetSmall pannier.WidgetSize = "small"
+pannier: const WidgetWide pannier.WidgetSize = "wide"
+pannier: func DateOf(t time.Time) pannier.Date
+pannier: func From(ctx context.Context) *pannier.Pannier
+pannier: func GiveUpMail(ctx context.Context, key string) error
+pannier: func GiveUpMailAbout(ctx context.Context, about string) error
+pannier: func Language(ctx context.Context) string
+pannier: func LocaleOf(ctx context.Context) string
+pannier: func MarshalBlock(key string, blockType string, fields any) ([]byte, error)
+pannier: func MediaOf(v any) (pannier.Media, bool)
+pannier: func MustNew(cfg pannier.Config) *pannier.Pannier
+pannier: func New(cfg pannier.Config) (*pannier.Pannier, error)
+pannier: func Of[T pannier.Typed](c *pannier.Content) *pannier.TypedQuery[T]
+pannier: func ParseDate(s string) (pannier.Date, error)
+pannier: func RouteName(ctx context.Context, locale string, name string) string
+pannier: func SendMailOnce(ctx context.Context, d pannier.MailDelivery) (bool, error)
+pannier: func UploadedFile(u *web.Upload) store.MediaFile
+pannier: method (*Content) Can(ctx context.Context, action access.Action, subject string) bool
+pannier: method (*Content) Collection(name string) *pannier.Query
+pannier: method (*Content) Mail() *pannier.MailService
+pannier: method (*Content) Media() *pannier.MediaService
+pannier: method (*Content) Menu(ctx context.Context, key string) ([]menus.Item, error)
+pannier: method (*Content) MenuIn(ctx context.Context, key string, locale string) ([]menus.Item, error)
+pannier: method (*Content) PagePath(path string) string
+pannier: method (*Content) Principal() access.Principal
+pannier: method (*Content) Releases() *pannier.ReleaseService
+pannier: method (*Content) SEOPage(ctx context.Context, p seo.Page) (*seo.Meta, error)
+pannier: method (*Content) Single(name string) *pannier.SingleQuery
+pannier: method (*Content) String(ctx context.Context, name string, args ...any) (string, error)
+pannier: method (*Content) StringIn(ctx context.Context, name string, locale string, args ...any) (string, error)
+pannier: method (*Content) Submit(ctx context.Context, form string, answers map[string]any) (store.Submission, error)
+pannier: method (*Content) System(name string) *pannier.Content
+pannier: method (*Content) Upload(ctx context.Context, f store.MediaFile, values map[string]any) (store.Record, error)
+pannier: method (*Content) Webhooks() *pannier.WebhookService
+pannier: method (*Content) Workflows() *pannier.WorkflowService
+pannier: method (*Date) UnmarshalJSON(data []byte) error
+pannier: method (*Decimal) UnmarshalJSON(data []byte) error
+pannier: method (*FormsService) Definition(ctx context.Context, key string, locale string) (*forms.Definition, error)
+pannier: method (*FormsService) Get(ctx context.Context, key string, locale ...string) (*forms.Form, error)
+pannier: method (*FormsService) OpenFile(ctx context.Context, submissionID string, fileID string) (io.ReadCloser, error)
+pannier: method (*Link) Href() string
+pannier: method (*Link) Text() string
+pannier: method (*MailError) Error() string
+pannier: method (*MailLogQuery) Between(since time.Time, until time.Time) *pannier.MailLogQuery
+pannier: method (*MailLogQuery) Get(ctx context.Context) (pannier.MailLogPage, error)
+pannier: method (*MailLogQuery) Limit(n int) *pannier.MailLogQuery
+pannier: method (*MailLogQuery) Mailable(name string) *pannier.MailLogQuery
+pannier: method (*MailLogQuery) Offset(n int) *pannier.MailLogQuery
+pannier: method (*MailLogQuery) Recipient(email string) *pannier.MailLogQuery
+pannier: method (*MailLogQuery) Status(statuses ...string) *pannier.MailLogQuery
+pannier: method (*MailService) Log() *pannier.MailLogQuery
+pannier: method (*MailService) Status(ctx context.Context) (pannier.MailStatus, error)
+pannier: method (*MailService) Test(ctx context.Context, to string) (pannier.MailTestResult, error)
+pannier: method (*MediaService) Delete(ctx context.Context, id string) error
+pannier: method (*MediaService) Folders(ctx context.Context) ([]store.Record, error)
+pannier: method (*MediaService) Get(ctx context.Context, id string, opts ...store.ReadOptions) (store.Record, error)
+pannier: method (*MediaService) List(ctx context.Context, q store.MediaQuery) (store.Page, error)
+pannier: method (*MediaService) Update(ctx context.Context, id string, values map[string]any) (store.Record, error)
+pannier: method (*MediaService) Versions(ctx context.Context, id string) ([]version.Version, error)
+pannier: method (*Pannier) As(p access.Principal) *pannier.Content
+pannier: method (*Pannier) CalendarBlocks(ctx context.Context, collection string, from string, to string) ([]calendars.Block, error)
+pannier: method (*Pannier) Editable(ctx context.Context, record any, path ...string) (template.HTMLAttr, error)
+pannier: method (*Pannier) Forms() *pannier.FormsService
+pannier: method (*Pannier) LocalizedRoutes(route *routing.Router, register func(route *routing.Router))
+pannier: method (*Pannier) Mail() *pannier.MailService
+pannier: method (*Pannier) OpenAPI() map[string]any
+pannier: method (*Pannier) Payments() pannier.Payments
+pannier: method (*Pannier) Public() *pannier.Content
+pannier: method (*Pannier) Reader(r *web.Request) (*pannier.Content, bool)
+pannier: method (*Pannier) RecordMoved(ctx context.Context, collection string, id string, before map[string]string, after map[string]string) error
+pannier: method (*Pannier) Register(app *laravel.Registrar) error
+pannier: method (*Pannier) Registry() *schema.Registry
+pannier: method (*Pannier) RunAction(ctx context.Context, p access.Principal, collection string, recordID string, id string, input map[string]any) (string, error)
+pannier: method (*Pannier) Site() *pannier.Content
+pannier: method (*Pannier) SiteSEO(ctx context.Context, locale string) (seo.SiteMeta, error)
+pannier: method (*Pannier) System(name string) *pannier.Content
+pannier: method (*Pannier) Viewer(ctx context.Context) *pannier.Content
+pannier: method (*Pannier) Webhooks() *pannier.WebhookService
+pannier: method (*Query) All(ctx context.Context) iter.Seq2[store.Record, error]
+pannier: method (*Query) Approve(ctx context.Context, id string, in store.ReviewInput) (store.DocumentReview, error)
+pannier: method (*Query) AtPath(ctx context.Context, path string) (store.Record, error)
+pannier: method (*Query) CancelSchedule(ctx context.Context, id string, action store.ScheduleAction) error
+pannier: method (*Query) Comment(ctx context.Context, id string, in store.CommentInput) (store.Thread, error)
+pannier: method (*Query) Comments(ctx context.Context, id string, tq ...store.ThreadsQuery) ([]store.Thread, error)
+pannier: method (*Query) Create(ctx context.Context, values map[string]any, opts ...store.CreateOptions) (store.Record, error)
+pannier: method (*Query) Delete(ctx context.Context, id string) error
+pannier: method (*Query) DeleteComment(ctx context.Context, id string, comment string) error
+pannier: method (*Query) DeleteLocale(ctx context.Context, id string, locale string) (store.Record, error)
+pannier: method (*Query) Draft(draft bool) *pannier.Query
+pannier: method (*Query) Duplicate(ctx context.Context, id string, opts ...store.DuplicateOptions) ([]store.Record, error)
+pannier: method (*Query) EditComment(ctx context.Context, id string, comment string, in store.CommentInput) (store.Thread, error)
+pannier: method (*Query) Expand(paths ...string) *pannier.Query
+pannier: method (*Query) Fallback(fallback bool) *pannier.Query
+pannier: method (*Query) Fields(names ...string) *pannier.Query
+pannier: method (*Query) First(ctx context.Context) (store.Record, error)
+pannier: method (*Query) Get(ctx context.Context, id string) (store.Record, error)
+pannier: method (*Query) Limit(n int) *pannier.Query
+pannier: method (*Query) List(ctx context.Context) (pannier.Page, error)
+pannier: method (*Query) Locale(code string) *pannier.Query
+pannier: method (*Query) MoveStage(ctx context.Context, id string, in store.MoveInput) (store.DocumentReview, error)
+pannier: method (*Query) Offset(n int) *pannier.Query
+pannier: method (*Query) Publish(ctx context.Context, id string, opts ...store.PublishOptions) (store.Record, error)
+pannier: method (*Query) Release(id string) *pannier.Query
+pannier: method (*Query) ReopenThread(ctx context.Context, id string, thread string) (store.Thread, error)
+pannier: method (*Query) Reply(ctx context.Context, id string, thread string, in store.CommentInput) (store.Thread, error)
+pannier: method (*Query) RequestChanges(ctx context.Context, id string, in store.ReviewInput) (store.DocumentReview, error)
+pannier: method (*Query) ResolveThread(ctx context.Context, id string, thread string) (store.Thread, error)
+pannier: method (*Query) Restore(ctx context.Context, id string, n int64) (store.Record, error)
+pannier: method (*Query) Review(ctx context.Context, id string) (store.DocumentReview, error)
+pannier: method (*Query) Schedule(ctx context.Context, id string, in store.ScheduleInput) ([]store.Schedule, error)
+pannier: method (*Query) Search(text string) *pannier.Query
+pannier: method (*Query) Sort(field string) *pannier.Query
+pannier: method (*Query) Unpublish(ctx context.Context, id string) (store.Record, error)
+pannier: method (*Query) Update(ctx context.Context, id string, values map[string]any) (store.Record, error)
+pannier: method (*Query) Versions(ctx context.Context, id string) ([]version.Version, error)
+pannier: method (*Query) Where(path string, op pannier.Op, values ...any) *pannier.Query
+pannier: method (*Query) WithdrawReview(ctx context.Context, id string, review string) (store.DocumentReview, error)
+pannier: method (*Ref) UnmarshalJSON(data []byte) error
+pannier: method (*ReleaseService) Add(ctx context.Context, id string, in store.ReleaseItemInput) (store.ReleaseDetail, error)
+pannier: method (*ReleaseService) Create(ctx context.Context, in store.ReleaseInput) (store.Release, error)
+pannier: method (*ReleaseService) Delete(ctx context.Context, id string) error
+pannier: method (*ReleaseService) Get(ctx context.Context, id string) (store.ReleaseDetail, error)
+pannier: method (*ReleaseService) List(ctx context.Context, q store.ReleasesQuery) ([]store.Release, error)
+pannier: method (*ReleaseService) Of(ctx context.Context, collection string, id string) ([]store.ReleaseDetail, error)
+pannier: method (*ReleaseService) Publish(ctx context.Context, id string, revision int64) (store.ReleaseDetail, error)
+pannier: method (*ReleaseService) Remove(ctx context.Context, id string, collection string, record string, revision int64) (store.ReleaseDetail, error)
+pannier: method (*ReleaseService) Revert(ctx context.Context, id string, revision int64, include []string) (store.RevertResult, error)
+pannier: method (*ReleaseService) Schedule(ctx context.Context, id string, at time.Time, revision int64) (store.ReleaseDetail, error)
+pannier: method (*ReleaseService) Unschedule(ctx context.Context, id string) (store.ReleaseDetail, error)
+pannier: method (*ReleaseService) Update(ctx context.Context, id string, in store.ReleaseInput) (store.Release, error)
+pannier: method (*ReleaseService) UpdateItem(ctx context.Context, id string, collection string, record string, how store.ReleaseResolve, revision int64) (store.ReleaseDetail, error)
+pannier: method (*SingleQuery) Draft(draft bool) *pannier.SingleQuery
+pannier: method (*SingleQuery) Expand(paths ...string) *pannier.SingleQuery
+pannier: method (*SingleQuery) Fallback(fallback bool) *pannier.SingleQuery
+pannier: method (*SingleQuery) Fields(names ...string) *pannier.SingleQuery
+pannier: method (*SingleQuery) Get(ctx context.Context) (store.Record, error)
+pannier: method (*SingleQuery) Locale(code string) *pannier.SingleQuery
+pannier: method (*SingleQuery) Update(ctx context.Context, values map[string]any) (store.Record, error)
+pannier: method (*TypedQuery) All(ctx context.Context) iter.Seq2[T, error]
+pannier: method (*TypedQuery) AtPath(ctx context.Context, path string) (T, error)
+pannier: method (*TypedQuery) CancelSchedule(ctx context.Context, id string, action store.ScheduleAction) error
+pannier: method (*TypedQuery) Create(ctx context.Context, values map[string]any) (T, error)
+pannier: method (*TypedQuery) Delete(ctx context.Context, id string) error
+pannier: method (*TypedQuery) Draft(draft bool) *pannier.TypedQuery[T]
+pannier: method (*TypedQuery) Expand(paths ...string) *pannier.TypedQuery[T]
+pannier: method (*TypedQuery) Fields(names ...string) *pannier.TypedQuery[T]
+pannier: method (*TypedQuery) First(ctx context.Context) (T, error)
+pannier: method (*TypedQuery) Get(ctx context.Context, id string) (T, error)
+pannier: method (*TypedQuery) Limit(n int) *pannier.TypedQuery[T]
+pannier: method (*TypedQuery) List(ctx context.Context) (pannier.TypedPage[T], error)
+pannier: method (*TypedQuery) Locale(code string) *pannier.TypedQuery[T]
+pannier: method (*TypedQuery) Offset(n int) *pannier.TypedQuery[T]
+pannier: method (*TypedQuery) Publish(ctx context.Context, id string, opts ...store.PublishOptions) (T, error)
+pannier: method (*TypedQuery) Restore(ctx context.Context, id string, n int64) (T, error)
+pannier: method (*TypedQuery) Schedule(ctx context.Context, id string, in store.ScheduleInput) ([]store.Schedule, error)
+pannier: method (*TypedQuery) Search(text string) *pannier.TypedQuery[T]
+pannier: method (*TypedQuery) Sort(field string) *pannier.TypedQuery[T]
+pannier: method (*TypedQuery) Unpublish(ctx context.Context, id string) (T, error)
+pannier: method (*TypedQuery) Update(ctx context.Context, id string, values map[string]any) (T, error)
+pannier: method (*TypedQuery) Where(path string, op pannier.Op, values ...any) *pannier.TypedQuery[T]
+pannier: method (*WebhookService) Attempts(ctx context.Context, messageID string) ([]webhooks.Attempt, error)
+pannier: method (*WebhookService) Create(ctx context.Context, in webhooks.Input) (webhooks.Webhook, string, error)
+pannier: method (*WebhookService) Delete(ctx context.Context, id string) error
+pannier: method (*WebhookService) Get(ctx context.Context, id string) (webhooks.Webhook, error)
+pannier: method (*WebhookService) List(ctx context.Context) ([]webhooks.Webhook, error)
+pannier: method (*WebhookService) Messages(ctx context.Context, webhookID string, q webhooks.MessageQuery) ([]webhooks.Message, int, error)
+pannier: method (*WebhookService) Pause(ctx context.Context, id string) (webhooks.Webhook, error)
+pannier: method (*WebhookService) Redeliver(ctx context.Context, messageID string) (webhooks.TestResult, error)
+pannier: method (*WebhookService) Resume(ctx context.Context, id string, discard bool) (webhooks.Webhook, error)
+pannier: method (*WebhookService) RotateSecret(ctx context.Context, id string, overlap time.Duration) (string, error)
+pannier: method (*WebhookService) Test(ctx context.Context, id string) (webhooks.TestResult, error)
+pannier: method (*WebhookService) Update(ctx context.Context, id string, in webhooks.Input) (webhooks.Webhook, error)
+pannier: method (*WorkflowService) Create(ctx context.Context, in store.WorkflowInput) (store.Workflow, error)
+pannier: method (*WorkflowService) Delete(ctx context.Context, id string) error
+pannier: method (*WorkflowService) Get(ctx context.Context, id string) (store.Workflow, error)
+pannier: method (*WorkflowService) List(ctx context.Context) ([]store.Workflow, error)
+pannier: method (*WorkflowService) Update(ctx context.Context, id string, in store.WorkflowInput) (store.Workflow, error)
+pannier: method (*WorkflowService) Waiting(ctx context.Context) ([]store.WaitingReview, error)
+pannier: method (ActionInput) Bool(name string) bool
+pannier: method (ActionInput) String(name string) string
+pannier: method (Changed) EventName() string
+pannier: method (Date) In(loc *time.Location) time.Time
+pannier: method (Date) IsZero() bool
+pannier: method (Date) MarshalJSON() ([]byte, error)
+pannier: method (Date) String() string
+pannier: method (Decimal) MarshalJSON() ([]byte, error)
+pannier: method (Decimal) Rat() (*big.Rat, bool)
+pannier: method (Decimal) String() string
+pannier: method (Media) ObjectPosition() string
+pannier: method (Media) Srcset(presets ...string) string
+pannier: method (Media) Variant(preset string) pannier.Variant
+pannier: method (MediaChanged) EventName() string
+pannier: method (Page) HasMore() bool
+pannier: method (Page) Pages() int
+pannier: method (Ref) Expanded() bool
+pannier: method (Ref) IsZero() bool
+pannier: method (Ref) MarshalJSON() ([]byte, error)
+pannier: method (Ref) String() string
+pannier: method (Refs) IDs() []string
+pannier: method (Refs) MarshalJSON() ([]byte, error)
+pannier: method (Refs) Values() []*T
+pannier: method (ScheduleFailed) EventName() string
+pannier: method (Seed) ActorName() string
+pannier: method (SendSubmissionMail) Failed(ctx context.Context, err error) error
+pannier: method (SendSubmissionMail) Handle(ctx context.Context) error
+pannier: method (SendSubmissionMail) JobOptions() queue.Options
+pannier: method (Submitted) EventName() string
+pannier: method (TypedPage) HasMore() bool
+pannier: method (TypedPage) Pages() int
+pannier: method (WidgetSettings) Int(name string) int
+pannier: method (WidgetSettings) String(name string) string
+pannier: type AIConfig struct
+pannier: type AIConfig struct, Private []string
+pannier: type Action struct
+pannier: type Action struct, Ask func(ctx context.Context, c *pannier.Content, rec store.Record) string
+pannier: type Action struct, Bulk bool
+pannier: type Action struct, Collection string
+pannier: type Action struct, Confirm string
+pannier: type Action struct, Done string
+pannier: type Action struct, Fields []*schema.Field
+pannier: type Action struct, ID string
+pannier: type Action struct, Icon string
+pannier: type Action struct, Label string
+pannier: type Action struct, Run func(ctx context.Context, c *pannier.Content, rec store.Record, in pannier.ActionInput) (pannier.ActionResult, error)
+pannier: type Action struct, Tone pannier.ActionTone
+pannier: type Action struct, When func(ctx context.Context, c *pannier.Content, rec store.Record) bool
+pannier: type ActionInput map[string]any
+pannier: type ActionResult struct
+pannier: type ActionResult struct, Message string
+pannier: type ActionTone string
+pannier: type Breadcrumb struct
+pannier: type Breadcrumb struct, ID string
+pannier: type Breadcrumb struct, Title string
+pannier: type Breadcrumb struct, URL string
+pannier: type Breakpoint struct
+pannier: type Breakpoint struct, Height int
+pannier: type Breakpoint struct, Name string
+pannier: type Breakpoint struct, Width int
+pannier: type Changed struct
+pannier: type Changed struct, Actor access.Principal
+pannier: type Changed struct, ChangedFields []string
+pannier: type Changed struct, ChangesetID string
+pannier: type Changed struct, Collection string
+pannier: type Changed struct, ID string
+pannier: type Changed struct, Op version.Op
+pannier: type Changed struct, Previous store.Record
+pannier: type Changed struct, Record store.Record
+pannier: type Changed struct, Release string
+pannier: type Changed struct, RestoredFrom int64
+pannier: type Changed struct, Schedule *store.Schedule
+pannier: type Changed struct, Version int64
+pannier: type Config struct
+pannier: type Config struct, AI pannier.AIConfig
+pannier: type Config struct, APIVersion string
+pannier: type Config struct, Actions []pannier.Action
+pannier: type Config struct, AdminLanguage string
+pannier: type Config struct, AdminLanguages []string
+pannier: type Config struct, AdminPath string
+pannier: type Config struct, AdminTranslations fs.FS
+pannier: type Config struct, Agents *agents.Config
+pannier: type Config struct, AuditIPs audit.IPMode
+pannier: type Config struct, AuditRetention time.Duration
+pannier: type Config struct, Authorization func(roles access.Authorizer) access.Authorizer
+pannier: type Config struct, Collections []*schema.Collection
+pannier: type Config struct, DefaultLocale string
+pannier: type Config struct, Forms forms.Config
+pannier: type Config struct, Hooks []pannier.Hook
+pannier: type Config struct, ImageEncoder store.ImageEncoder
+pannier: type Config struct, ImageMaxPixels int
+pannier: type Config struct, ImagePresets []store.ImagePreset
+pannier: type Config struct, ImageWorkers int
+pannier: type Config struct, Locales []schema.Locale
+pannier: type Config struct, Mail pannier.MailConfig
+pannier: type Config struct, MediaDisk string
+pannier: type Config struct, MediaMaxSize int64
+pannier: type Config struct, MediaTypes []string
+pannier: type Config struct, Passkeys pannier.Passkeys
+pannier: type Config struct, Payments pannier.Payments
+pannier: type Config struct, Preview pannier.Preview
+pannier: type Config struct, PublicMaxAge time.Duration
+pannier: type Config struct, PublicRateLimit int
+pannier: type Config struct, Seeds []pannier.Seed
+pannier: type Config struct, Site pannier.Site
+pannier: type Config struct, TokenRateLimit int
+pannier: type Config struct, Webhooks webhooks.Config
+pannier: type Config struct, Widgets []pannier.Widget
+pannier: type Config struct, Workflows []any
+pannier: type Content struct
+pannier: type Date struct
+pannier: type Date struct, Day int
+pannier: type Date struct, Month time.Month
+pannier: type Date struct, Year int
+pannier: type Decimal string
+pannier: type Drafted struct
+pannier: type Drafted struct, FirstPublishedAt *time.Time
+pannier: type Drafted struct, PublishedAt *time.Time
+pannier: type Drafted struct, PublishedVersion *int64
+pannier: type Drafted struct, Schedule *pannier.ScheduleSummary
+pannier: type Drafted struct, Status string
+pannier: type FormsService struct
+pannier: type Hook struct
+pannier: type Hook struct, AfterWrite func(ctx context.Context, e store.Event)
+pannier: type Hook struct, BeforeCommit func(ctx context.Context, e store.Event) error
+pannier: type Hook struct, BeforeWrite func(ctx context.Context, e *store.Event) error
+pannier: type Hook struct, Collection string
+pannier: type Hook struct, Name string
+pannier: type Hook struct, Ops []version.Op
+pannier: type InviteAccepted struct
+pannier: type InviteAccepted struct, LinkID string
+pannier: type InviteAccepted struct, UserID string
+pannier: type Link struct
+pannier: type Link struct, Collection string
+pannier: type Link struct, Fragment string
+pannier: type Link struct, ID string
+pannier: type Link struct, Label string
+pannier: type Link struct, NewTab bool
+pannier: type Link struct, ResolvedLabel *string
+pannier: type Link struct, ResolvedURL *string
+pannier: type Link struct, State string
+pannier: type Link struct, Type string
+pannier: type Link struct, URL string
+pannier: type MailConfig struct
+pannier: type MailConfig struct, LogRetention time.Duration
+pannier: type MailConfig struct, MaxPerHour int
+pannier: type MailConfig struct, Offer []string
+pannier: type MailDelivery struct
+pannier: type MailDelivery struct, About string
+pannier: type MailDelivery struct, Basis string
+pannier: type MailDelivery struct, Check func(ctx context.Context) error
+pannier: type MailDelivery struct, Key string
+pannier: type MailDelivery struct, Make func() (mail.Mailable, error)
+pannier: type MailDelivery struct, To mail.Address
+pannier: type MailError struct
+pannier: type MailError struct, Reason string
+pannier: type MailFailed struct
+pannier: type MailFailed struct, Connection string
+pannier: type MailFailed struct, Err error
+pannier: type MailFailed struct, Final bool
+pannier: type MailFailed struct, ID string
+pannier: type MailFailed struct, Mailable string
+pannier: type MailLogEntry struct
+pannier: type MailLogEntry struct, Attempts int
+pannier: type MailLogEntry struct, Connection string
+pannier: type MailLogEntry struct, CreatedAt time.Time
+pannier: type MailLogEntry struct, DeleteAfter *time.Time
+pannier: type MailLogEntry struct, Error *string
+pannier: type MailLogEntry struct, FromAddress string
+pannier: type MailLogEntry struct, ID string
+pannier: type MailLogEntry struct, JobID *string
+pannier: type MailLogEntry struct, Mailable string
+pannier: type MailLogEntry struct, ProviderID *string
+pannier: type MailLogEntry struct, RawRecips string
+pannier: type MailLogEntry struct, Recipients []maillog.Recipient
+pannier: type MailLogEntry struct, SentAt *time.Time
+pannier: type MailLogEntry struct, Source *string
+pannier: type MailLogEntry struct, Status string
+pannier: type MailLogEntry struct, Subject string
+pannier: type MailLogEntry struct, UpdatedAt time.Time
+pannier: type MailLogPage struct
+pannier: type MailLogPage struct, Items []maillog.Entry
+pannier: type MailLogPage struct, Total int
+pannier: type MailLogQuery struct
+pannier: type MailRecipient struct
+pannier: type MailRecipient struct, Email string
+pannier: type MailRecipient struct, Type string
+pannier: type MailSent struct
+pannier: type MailSent struct, Connection string
+pannier: type MailSent struct, ID string
+pannier: type MailSent struct, Mailable string
+pannier: type MailSent struct, ProviderID string
+pannier: type MailService struct
+pannier: type MailStatus struct
+pannier: type MailStatus struct, Connection string
+pannier: type MailStatus struct, Host string
+pannier: type MailStatus struct, LastSent *time.Time
+pannier: type MailStatus struct, Locked map[string]string
+pannier: type MailStatus struct, Mailer string
+pannier: type MailStatus struct, Managed bool
+pannier: type MailStatus struct, RecentFailures int
+pannier: type MailStatus struct, SetUp bool
+pannier: type MailTestLine struct
+pannier: type MailTestLine struct, Client bool
+pannier: type MailTestLine struct, Text string
+pannier: type MailTestResult struct
+pannier: type MailTestResult struct, Advice string
+pannier: type MailTestResult struct, Code int
+pannier: type MailTestResult struct, Conversation []mailsettings.TestLine
+pannier: type MailTestResult struct, Error string
+pannier: type MailTestResult struct, Host string
+pannier: type MailTestResult struct, Kind string
+pannier: type MailTestResult struct, Mailer string
+pannier: type MailTestResult struct, Message string
+pannier: type MailTestResult struct, OK bool
+pannier: type MailTestResult struct, Port int
+pannier: type MailTestResult struct, Status int
+pannier: type MailTestResult struct, Steps []mailsettings.TestStep
+pannier: type MailTestStep struct
+pannier: type MailTestStep struct, Accepted []string
+pannier: type MailTestStep struct, Address string
+pannier: type MailTestStep struct, CertExpires *time.Time
+pannier: type MailTestStep struct, Code int
+pannier: type MailTestStep struct, Enhanced string
+pannier: type MailTestStep struct, Host string
+pannier: type MailTestStep struct, Kind string
+pannier: type MailTestStep struct, Mechanism string
+pannier: type MailTestStep struct, OK bool
+pannier: type MailTestStep struct, Refused []string
+pannier: type MailTestStep struct, Reply string
+pannier: type MailTestStep struct, Size int
+pannier: type MailTestStep struct, Stage string
+pannier: type MailTestStep struct, TLSVersion string
+pannier: type MailTestStep struct, Username string
+pannier: type Media struct
+pannier: type Media struct, Alt string
+pannier: type Media struct, Caption string
+pannier: type Media struct, Filename string
+pannier: type Media struct, FocalPoint *store.FocalPoint
+pannier: type Media struct, Height int
+pannier: type Media struct, ID string
+pannier: type Media struct, MimeType string
+pannier: type Media struct, Size int64
+pannier: type Media struct, URL string
+pannier: type Media struct, Variants map[string]pannier.Variant
+pannier: type Media struct, Width int
+pannier: type MediaChanged struct
+pannier: type MediaChanged struct, Actor access.Principal
+pannier: type MediaChanged struct, ChangedFields []string
+pannier: type MediaChanged struct, ChangesetID string
+pannier: type MediaChanged struct, ID string
+pannier: type MediaChanged struct, Item store.Record
+pannier: type MediaChanged struct, Op version.Op
+pannier: type MediaChanged struct, Previous store.Record
+pannier: type MediaChanged struct, Version int64
+pannier: type MediaService struct
+pannier: type Meta struct
+pannier: type Meta struct, CreatedAt time.Time
+pannier: type Meta struct, CreatedBy *string
+pannier: type Meta struct, ID string
+pannier: type Meta struct, Owner *string
+pannier: type Meta struct, UpdatedAt time.Time
+pannier: type Meta struct, UpdatedBy *string
+pannier: type Meta struct, Version int64
+pannier: type Op string
+pannier: type Page struct
+pannier: type Page struct, Items []store.Record
+pannier: type Page struct, Limit int
+pannier: type Page struct, Offset int
+pannier: type Page struct, Total int
+pannier: type Pannier struct
+pannier: type Passkeys struct
+pannier: type Passkeys struct, Origins []string
+pannier: type Passkeys struct, RPID string
+pannier: type PasswordReset struct
+pannier: type PasswordReset struct, LinkID string
+pannier: type PasswordReset struct, UserID string
+pannier: type Payments interface
+pannier: type Payments interface, PaymentsParts() pannier.PaymentsParts
+pannier: type PaymentsParts struct
+pannier: type PaymentsParts struct, Check func(*schema.Registry) error
+pannier: type PaymentsParts struct, Hooks []pannier.Hook
+pannier: type PaymentsParts struct, Migrations []db.Migration
+pannier: type PaymentsParts struct, Routes func(*routing.Router, *config.Config)
+pannier: type PaymentsParts struct, Schedule func(context.Context, *schedule.Schedule)
+pannier: type PaymentsParts struct, Workflows []any
+pannier: type Preview struct
+pannier: type Preview struct, Breakpoints []pannier.Breakpoint
+pannier: type Preview struct, EditBar *bool
+pannier: type Preview struct, URL string
+pannier: type Preview struct, URLs map[string]string
+pannier: type PreviewLink struct
+pannier: type PreviewLink struct, Expires time.Time
+pannier: type PreviewLink struct, Origin string
+pannier: type PreviewLink struct, Token string
+pannier: type PreviewLink struct, URL string
+pannier: type Query struct
+pannier: type Ref struct
+pannier: type Ref struct, ID string
+pannier: type Ref struct, Value *T
+pannier: type Refs []pannier.Ref[T]
+pannier: type ReleaseService struct
+pannier: type Reverse struct
+pannier: type Reverse struct, Items pannier.Refs[T]
+pannier: type Reverse struct, More string
+pannier: type Reverse struct, Total int
+pannier: type Route struct
+pannier: type Route struct, Description func(ctx context.Context, in pannier.RouteInput) string
+pannier: type Route struct, Func func(ctx context.Context, in pannier.RouteInput) (string, error)
+pannier: type Route struct, Image func(ctx context.Context, in pannier.RouteInput) string
+pannier: type Route struct, NoSitemap bool
+pannier: type Route struct, Path string
+pannier: type Route struct, Title func(ctx context.Context, in pannier.RouteInput) string
+pannier: type RouteInput struct
+pannier: type RouteInput struct, Collection string
+pannier: type RouteInput struct, Content *pannier.Content
+pannier: type RouteInput struct, Locale string
+pannier: type RouteInput struct, Record store.Record
+pannier: type ScheduleFailed struct
+pannier: type ScheduleFailed struct, Action store.ScheduleAction
+pannier: type ScheduleFailed struct, Collection string
+pannier: type ScheduleFailed struct, ID string
+pannier: type ScheduleFailed struct, Reason string
+pannier: type ScheduleFailed struct, SetBy access.Principal
+pannier: type ScheduleFailed struct, Text i18n.Message
+pannier: type ScheduleSummary struct
+pannier: type ScheduleSummary struct, Error string
+pannier: type ScheduleSummary struct, PublishAt *time.Time
+pannier: type ScheduleSummary struct, UnpublishAt *time.Time
+pannier: type ScheduleSummary struct, Version int64
+pannier: type Seed struct
+pannier: type Seed struct, Files fs.FS
+pannier: type Seed struct, Name string
+pannier: type Seed struct, Own bool
+pannier: type SendSubmissionMail struct
+pannier: type SendSubmissionMail struct, ID string
+pannier: type SingleQuery struct
+pannier: type Site struct
+pannier: type Site struct, AutoRedirects *bool
+pannier: type Site struct, Checks map[string]bool
+pannier: type Site struct, Index *bool
+pannier: type Site struct, Locales map[string]string
+pannier: type Site struct, MaxRegexRedirects int
+pannier: type Site struct, NoLLMsTxt bool
+pannier: type Site struct, NoMissingPages bool
+pannier: type Site struct, Robots []string
+pannier: type Site struct, Routes map[string]pannier.Route
+pannier: type Site struct, SitemapImages bool
+pannier: type Site struct, SitemapMaxAge time.Duration
+pannier: type Site struct, SitemapSize int
+pannier: type Site struct, TrailingSlash bool
+pannier: type Site struct, URL string
+pannier: type Site struct, XDefault string
+pannier: type Submitted struct
+pannier: type Submitted struct, Form store.FormRef
+pannier: type Submitted struct, Submission store.Submission
+pannier: type Typed interface
+pannier: type Typed interface, CollectionName() string
+pannier: type TypedPage struct
+pannier: type TypedPage struct, Items []T
+pannier: type TypedPage struct, Limit int
+pannier: type TypedPage struct, Offset int
+pannier: type TypedPage struct, Total int
+pannier: type TypedQuery struct
+pannier: type UserDeactivated struct
+pannier: type UserDeactivated struct, UserID string
+pannier: type UserInvited struct
+pannier: type UserInvited struct, LinkID string
+pannier: type UserReactivated struct
+pannier: type UserReactivated struct, UserID string
+pannier: type Variant struct
+pannier: type Variant struct, Height int
+pannier: type Variant struct, URL string
+pannier: type Variant struct, Width int
+pannier: type WebhookService struct
+pannier: type Widget struct
+pannier: type Widget struct, Allowed func(ctx context.Context, c *pannier.Content, s pannier.WidgetSettings) bool
+pannier: type Widget struct, Description string
+pannier: type Widget struct, ID string
+pannier: type Widget struct, Load func(ctx context.Context, c *pannier.Content, s pannier.WidgetSettings) (pannier.WidgetView, error)
+pannier: type Widget struct, Multiple bool
+pannier: type Widget struct, Settings []pannier.WidgetSetting
+pannier: type Widget struct, Size pannier.WidgetSize
+pannier: type Widget struct, Sizes []pannier.WidgetSize
+pannier: type Widget struct, Title string
+pannier: type WidgetFigure struct
+pannier: type WidgetFigure struct, Label string
+pannier: type WidgetFigure struct, Link string
+pannier: type WidgetFigure struct, Note string
+pannier: type WidgetFigure struct, Value any
+pannier: type WidgetFigures []pannier.WidgetFigure
+pannier: type WidgetItem struct
+pannier: type WidgetItem struct, Link string
+pannier: type WidgetItem struct, Meta string
+pannier: type WidgetItem struct, Title string
+pannier: type WidgetLink struct
+pannier: type WidgetLink struct, Label string
+pannier: type WidgetLink struct, Link string
+pannier: type WidgetLinks []pannier.WidgetLink
+pannier: type WidgetList struct
+pannier: type WidgetList struct, Empty string
+pannier: type WidgetList struct, Items []pannier.WidgetItem
+pannier: type WidgetList struct, More string
+pannier: type WidgetList struct, MoreLink string
+pannier: type WidgetOption struct
+pannier: type WidgetOption struct, Label string
+pannier: type WidgetOption struct, Value string
+pannier: type WidgetSetting struct
+pannier: type WidgetSetting struct, Default any
+pannier: type WidgetSetting struct, Kind pannier.WidgetSettingKind
+pannier: type WidgetSetting struct, Label string
+pannier: type WidgetSetting struct, Max int
+pannier: type WidgetSetting struct, MaxLength int
+pannier: type WidgetSetting struct, Min int
+pannier: type WidgetSetting struct, Multiline bool
+pannier: type WidgetSetting struct, Name string
+pannier: type WidgetSetting struct, Options []pannier.WidgetOption
+pannier: type WidgetSetting struct, Required bool
+pannier: type WidgetSettingKind string
+pannier: type WidgetSettings map[string]any
+pannier: type WidgetSize string
+pannier: type WidgetText struct
+pannier: type WidgetText struct, Link string
+pannier: type WidgetText struct, LinkText string
+pannier: type WidgetText struct, Text string
+pannier: type WidgetView interface
+pannier: type WidgetView interface, view() (map[string]any, error)
+pannier: type WorkflowService struct
+pannier: var DefaultBreakpoints []pannier.Breakpoint
+pannier: var EventNames []string
+pannier: var SharePreset store.ImagePreset
+payments/fakepay: const Captured untyped string = "captured"
+payments/fakepay: const GiveUpAfter time.Duration = 259200000000000
+payments/fakepay: const SignatureHeader untyped string = "Fakepay-Signature"
+payments/fakepay: const Succeeded untyped string = "payment.succeeded"
+payments/fakepay: const Tolerance time.Duration = 300000000000
+payments/fakepay: func DeliverPending(ctx context.Context) error
+payments/fakepay: func Refund(ctx context.Context, paymentID string, amount string, key string) (payments.Refund, error)
+payments/fakepay: func Retrieve(ctx context.Context, id string) (fakepay.Payment, error)
+payments/fakepay: func Secret(ctx context.Context) ([]byte, error)
+payments/fakepay: func Signature(secret []byte, body []byte, at time.Time) string
+payments/fakepay: func VerifyEvent(ctx context.Context, body []byte, signature string) (fakepay.Event, error)
+payments/fakepay: method (DeliverWebhook) Handle(ctx context.Context) error
+payments/fakepay: method (DeliverWebhook) JobName() string
+payments/fakepay: method (DeliverWebhook) JobOptions() queue.Options
+payments/fakepay: method (Package) ExpireCheckout(ctx context.Context, id string) error
+payments/fakepay: method (Package) NewCheckout(ctx context.Context, c payments.Checkout) (id string, page string, err error)
+payments/fakepay: method (Package) Payment(ctx context.Context, id string) (payments.Payment, error)
+payments/fakepay: method (Package) Recent(ctx context.Context, since time.Time) ([]payments.Payment, error)
+payments/fakepay: method (Package) Refund(ctx context.Context, paymentID string, amount string, key string) (payments.Refund, error)
+payments/fakepay: method (Package) Register(app *laravel.Registrar) error
+payments/fakepay: method (Package) VerifyWebhook(r *http.Request) (payments.Event, error)
+payments/fakepay: method (Page) Price() string
+payments/fakepay: type Checkout struct
+payments/fakepay: type Checkout struct, Amount string
+payments/fakepay: type Checkout struct, Collection string
+payments/fakepay: type Checkout struct, Currency string
+payments/fakepay: type Checkout struct, Description string
+payments/fakepay: type Checkout struct, Expires time.Time
+payments/fakepay: type Checkout struct, Failure string
+payments/fakepay: type Checkout struct, ID string
+payments/fakepay: type Checkout struct, Merchant string
+payments/fakepay: type Checkout struct, Record string
+payments/fakepay: type Checkout struct, Site string
+payments/fakepay: type Checkout struct, Status string
+payments/fakepay: type Checkout struct, Success string
+payments/fakepay: type Checkout struct, Webhook string
+payments/fakepay: type DeliverWebhook struct
+payments/fakepay: type DeliverWebhook struct, Payment string
+payments/fakepay: type Event struct
+payments/fakepay: type Event struct, Data fakepay.Payment
+payments/fakepay: type Event struct, ID string
+payments/fakepay: type Event struct, Type string
+payments/fakepay: type Package struct
+payments/fakepay: type Page struct
+payments/fakepay: type Page struct, Checkout fakepay.Checkout
+payments/fakepay: type Page struct, Closed bool
+payments/fakepay: type Payment struct
+payments/fakepay: type Payment struct, Amount string
+payments/fakepay: type Payment struct, CapturedAt time.Time
+payments/fakepay: type Payment struct, Checkout string
+payments/fakepay: type Payment struct, Collection string
+payments/fakepay: type Payment struct, Currency string
+payments/fakepay: type Payment struct, ID string
+payments/fakepay: type Payment struct, Record string
+payments/fakepay: type Payment struct, Site string
+payments/fakepay: type Payment struct, Status string
+payments/fakepay: var ErrNoPayment error
+payments/fakepay: var ErrSignature error
+payments: const Captured untyped string = "captured"
+payments: const Grace time.Duration = 120000000000
+payments: const PaymentSucceeded untyped string = "payment.succeeded"
+payments: const ReconcileAfter time.Duration = 604800000000000
+payments: const ReconcileTask untyped string = "pannier payments reconciled"
+payments: const RefundFailed untyped string = "failed"
+payments: const RefundPending untyped string = "pending"
+payments: const RefundSucceeded untyped string = "succeeded"
+payments: const Refunded payments.RefundState = "refunded"
+payments: const Refunding payments.RefundState = "refunding"
+payments: const SweepTask untyped string = "pannier payments sweep"
+payments: const Unrefundable payments.RefundState = "failed"
+payments: const WebhookRoute untyped string = "pannier.payments.webhook"
+payments: func From(ctx context.Context) (*payments.Payments, error)
+payments: func MustNew(cfg payments.Config) *payments.Payments
+payments: func New(cfg payments.Config) (*payments.Payments, error)
+payments: func Reconcile(ctx context.Context) error
+payments: func RefundDecided(ctx context.Context, paymentID string) (bool, error)
+payments: func RefundKey(paymentID string) string
+payments: func Sweep(ctx context.Context) (#rv1 error)
+payments: func Webhook(r *web.Request) *web.Response
+payments: method (*Collection) GiveUp(ctx context.Context, id string, revision int) error
+payments: method (*Collection) OpenCheckout(ctx context.Context, id string, revision int, co payments.Checkout) (string, error)
+payments: method (*Collection) RecordCheckout(ctx context.Context, id string, record store.Record, amount string) error
+payments: method (*Collection) RefundPayment(ctx context.Context, record store.Record, note string) error
+payments: method (*Collection) Settle(ctx context.Context, id string) (string, error)
+payments: method (*Collection) State(ctx context.Context, record store.Record) (payments.State, error)
+payments: method (*Payments) Collection(name string) *payments.Collection
+payments: method (*Payments) PaymentsParts() pannier.PaymentsParts
+payments: method (*Payments) Provider() payments.Provider
+payments: method (Hold) Handle(run *workflow.Run) (string, error)
+payments: method (Hold) WorkflowName() string
+payments: method (State) Unresolved() bool
+payments: type Checkout struct
+payments: type Checkout struct, Amount string
+payments: type Checkout struct, CancelURL string
+payments: type Checkout struct, Collection string
+payments: type Checkout struct, Currency string
+payments: type Checkout struct, Description string
+payments: type Checkout struct, Expires time.Time
+payments: type Checkout struct, Merchant string
+payments: type Checkout struct, Record string
+payments: type Checkout struct, Revision int
+payments: type Checkout struct, Site string
+payments: type Checkout struct, SuccessURL string
+payments: type Checkout struct, Webhook string
+payments: type Collection struct
+payments: type Collection struct, AmountDue string
+payments: type Collection struct, Check func(ctx context.Context, record store.Record) error
+payments: type Collection struct, Confirmed string
+payments: type Collection struct, Currency string
+payments: type Collection struct, GaveUpNote string
+payments: type Collection struct, Held string
+payments: type Collection struct, HoldExpires string
+payments: type Collection struct, HoldFor time.Duration
+payments: type Collection struct, Name string
+payments: type Collection struct, Paid string
+payments: type Collection struct, PaymentRef string
+payments: type Collection struct, Reference string
+payments: type Collection struct, RefundRef string
+payments: type Collection struct, RefusedNote string
+payments: type Collection struct, Released string
+payments: type Collection struct, Revision string
+payments: type Collection struct, Status string
+payments: type Config struct
+payments: type Config struct, Collections []*payments.Collection
+payments: type Config struct, Provider payments.Provider
+payments: type Config struct, Site string
+payments: type Config struct, WebhookPath string
+payments: type Event struct
+payments: type Event struct, ID string
+payments: type Event struct, Payment payments.Payment
+payments: type Event struct, Type string
+payments: type Hold struct
+payments: type Hold struct, Collection string
+payments: type Hold struct, RecordID string
+payments: type Payment struct
+payments: type Payment struct, Amount string
+payments: type Payment struct, CapturedAt time.Time
+payments: type Payment struct, Checkout string
+payments: type Payment struct, Collection string
+payments: type Payment struct, Currency string
+payments: type Payment struct, Event string
+payments: type Payment struct, ID string
+payments: type Payment struct, Record string
+payments: type Payment struct, Site string
+payments: type Payment struct, Status string
+payments: type Payments struct
+payments: type Provider interface
+payments: type Provider interface, ExpireCheckout(ctx context.Context, id string) error
+payments: type Provider interface, NewCheckout(ctx context.Context, c payments.Checkout) (id string, url string, err error)
+payments: type Provider interface, Payment(ctx context.Context, id string) (payments.Payment, error)
+payments: type Provider interface, Recent(ctx context.Context, since time.Time) ([]payments.Payment, error)
+payments: type Provider interface, Refund(ctx context.Context, paymentID string, amount string, key string) (payments.Refund, error)
+payments: type Provider interface, VerifyWebhook(r *http.Request) (payments.Event, error)
+payments: type Refund struct
+payments: type Refund struct, ID string
+payments: type Refund struct, Status string
+payments: type RefundState string
+payments: type State struct
+payments: type State struct, LatestRefunded bool
+payments: type State struct, OwnRefund payments.RefundState
+payments: type State struct, Refund payments.RefundState
+payments: type State struct, Undecided bool
+payments: type State struct, Unheard bool
+payments: var ErrCheckoutPaid error
+payments: var ErrNoPayment error
+payments: var ErrNotItsPayment error
+payments: var ErrNotPayable error
+payments: var ErrRefundNotMade error
+payments: var ErrRefundWithoutID error
+payments: var ErrRefunded error
+redirects: const DefaultMaxRegex untyped int = 200
+redirects: const MissingPagesMaxRows untyped int = 5000
+redirects: const MissingPagesPerAddress untyped int = 10
+redirects: const MissingPagesPerMinute untyped int = 60
+redirects: const MissingPagesRetention time.Duration = 7776000000000000
+redirects: const Name untyped string = "redirects"
+redirects: func Collection() *schema.Collection
+redirects: func WithoutAuto(ctx context.Context) context.Context
+richtext: const MaxCaption untyped int = 500
+richtext: const MaxDepth untyped int = 20
+richtext: const MaxNodes untyped int = 50000
+richtext: func Decode(value any) (*richtext.Node, error)
+richtext: func FromMarkdown(text string, image func(src string) (string, error)) (*richtext.Node, error)
+richtext: func FromText(text string) *richtext.Node
+richtext: func HTML(doc *richtext.Node) template.HTML
+richtext: func HTMLWith(doc *richtext.Node, opts richtext.Options) template.HTML
+richtext: func ImageAlt(attrs map[string]any) (string, bool)
+richtext: func Images(doc *richtext.Node) []richtext.Image
+richtext: func IsEmpty(doc *richtext.Node) bool
+richtext: func Markdown(doc *richtext.Node) string
+richtext: func Normalize(doc *richtext.Node) (*richtext.Node, error)
+richtext: func Parse(data []byte) (*richtext.Node, error)
+richtext: func SafeURL(href string) bool
+richtext: func Text(doc *richtext.Node) string
+richtext: method (*Error) Error() string
+richtext: method (Image) Alt() (string, bool)
+richtext: method (Image) Media() string
+richtext: type Error struct
+richtext: type Error struct, Message string
+richtext: type Error struct, Path string
+richtext: type Image struct
+richtext: type Image struct, Node *richtext.Node
+richtext: type Image struct, Path string
+richtext: type Mark struct
+richtext: type Mark struct, Attrs map[string]any
+richtext: type Mark struct, Type string
+richtext: type Node struct
+richtext: type Node struct, Attrs map[string]any
+richtext: type Node struct, Content []*richtext.Node
+richtext: type Node struct, Marks []richtext.Mark
+richtext: type Node struct, Text string
+richtext: type Node struct, Type string
+richtext: type Options struct
+richtext: type Options struct, ImagePreset string
+richtext: type Options struct, Sizes string
+richtext: type Options struct, Srcset []string
+richtext: var MarkTypes []string
+richtext: var NodeTypes []string
+schema: const AllLocales untyped string = "*"
+schema: const AuditName untyped string = "audit"
+schema: const BreadcrumbsKey untyped string = "_breadcrumbs"
+schema: const CalendarsName untyped string = "calendars"
+schema: const ChangesOnly schema.HistoryMode = "changes"
+schema: const CollectionKey untyped string = "_collection"
+schema: const Content schema.CollectionKind = ""
+schema: const Create schema.Mode = 0
+schema: const CreatedAtKey untyped string = "_created_at"
+schema: const CreatedByKey untyped string = "_created_by"
+schema: const Data schema.CollectionKind = "data"
+schema: const DecimalDigits untyped int = 18
+schema: const DefaultFeedRole untyped string = "viewer"
+schema: const DefaultMaxItems untyped int = 100
+schema: const DefaultReverseLimit untyped int = 10
+schema: const DefaultReverseSort untyped string = "-_created_at"
+schema: const DefaultTitleTemplate untyped string = "{title} · {site}"
+schema: const DefaultTreeDepth untyped int = 5
+schema: const FullHistory schema.HistoryMode = "full"
+schema: const KeyField untyped string = "_key"
+schema: const KindBlocks schema.Kind = "blocks"
+schema: const KindBoolean schema.Kind = "boolean"
+schema: const KindColor schema.Kind = "color"
+schema: const KindDate schema.Kind = "date"
+schema: const KindDateTime schema.Kind = "datetime"
+schema: const KindDecimal schema.Kind = "decimal"
+schema: const KindEmail schema.Kind = "email"
+schema: const KindGroup schema.Kind = "group"
+schema: const KindInteger schema.Kind = "integer"
+schema: const KindJSON schema.Kind = "json"
+schema: const KindLink schema.Kind = "link"
+schema: const KindLongText schema.Kind = "longtext"
+schema: const KindMedia schema.Kind = "media"
+schema: const KindMultiSelect schema.Kind = "multiselect"
+schema: const KindRelation schema.Kind = "relation"
+schema: const KindRelations schema.Kind = "relations"
+schema: const KindReverse schema.Kind = "reverse"
+schema: const KindRichText schema.Kind = "richtext"
+schema: const KindSelect schema.Kind = "select"
+schema: const KindSlug schema.Kind = "slug"
+schema: const KindText schema.Kind = "text"
+schema: const KindURL schema.Kind = "url"
+schema: const LinkDraft untyped string = "draft"
+schema: const LinkLabelKey untyped string = "_label"
+schema: const LinkMedia schema.LinkKind = "media"
+schema: const LinkMissing untyped string = "missing"
+schema: const LinkRecord schema.LinkKind = "record"
+schema: const LinkRecordKey untyped string = "_record"
+schema: const LinkStateKey untyped string = "_state"
+schema: const LinkURL schema.LinkKind = "url"
+schema: const LinkURLKey untyped string = "_url"
+schema: const MaxFallbackHops untyped int = 3
+schema: const MaxLinkFragment untyped int = 200
+schema: const MaxLinkLabel untyped int = 200
+schema: const MaxLinkURL untyped int = 2048
+schema: const MaxListBytes untyped int = 1048576
+schema: const MaxLocaleLength untyped int = 35
+schema: const MaxMaxItems untyped int = 1000
+schema: const MaxReverseLimit untyped int = 50
+schema: const MaxRuleDepth untyped int = 4
+schema: const MaxTreeDepth untyped int = 10
+schema: const MediaFolderMaxDepth untyped int = 8
+schema: const MediaFolderNameMax untyped int = 100
+schema: const MediaName untyped string = "media"
+schema: const NoFallback untyped string = "-"
+schema: const OwnerKey untyped string = "_owner"
+schema: const ParentField untyped string = "parent"
+schema: const PathKey untyped string = "_path"
+schema: const ReleasesName untyped string = "releases"
+schema: const ReverseItemsKey untyped string = "items"
+schema: const ReverseMoreKey untyped string = "more"
+schema: const ReverseTotalKey untyped string = "total"
+schema: const SEOCanonical untyped string = "seo_canonical"
+schema: const SEODescription untyped string = "seo_description"
+schema: const SEOImage untyped string = "seo_image"
+schema: const SEOKey untyped string = "_seo"
+schema: const SEOName untyped string = "seo"
+schema: const SEONoFollow untyped string = "seo_nofollow"
+schema: const SEONoIndex untyped string = "seo_noindex"
+schema: const SEOSection untyped string = "Search engines"
+schema: const SEOSocialDescription untyped string = "seo_social_description"
+schema: const SEOSocialHandle untyped string = "seo_social_handle"
+schema: const SEOSocialTitle untyped string = "seo_social_title"
+schema: const SEOTitle untyped string = "seo_title"
+schema: const SEOTitleTemplate untyped string = "seo_title_template"
+schema: const SEOVerification untyped string = "seo_verification"
+schema: const SubmissionsName untyped string = "submissions"
+schema: const TableView schema.ViewKind = "table"
+schema: const TimelineView schema.ViewKind = "timeline"
+schema: const ToneAccent schema.Tone = "accent"
+schema: const ToneDanger schema.Tone = "danger"
+schema: const ToneNeutral schema.Tone = "neutral"
+schema: const ToneStrong schema.Tone = "strong"
+schema: const ToneSuccess schema.Tone = "success"
+schema: const ToneWarning schema.Tone = "warning"
+schema: const TypeField untyped string = "_type"
+schema: const URLKey untyped string = "_url"
+schema: const Update schema.Mode = 1
+schema: const UpdatedAtKey untyped string = "_updated_at"
+schema: const UpdatedByKey untyped string = "_updated_by"
+schema: const VersionKey untyped string = "_version"
+schema: const WebhooksName untyped string = "webhooks"
+schema: const WorkflowsName untyped string = "workflows"
+schema: func Accept(types ...string) schema.Option
+schema: func ActionIcon(icon string) bool
+schema: func All(field string, ids ...string) *schema.Rule
+schema: func AllowImages(f *schema.Field)
+schema: func And(rules ...*schema.Rule) *schema.Rule
+schema: func Any(field string, ids ...string) *schema.Rule
+schema: func BarText(pattern string) schema.TimelineOption
+schema: func Blocks(name string, blocks []*schema.Block, options ...schema.Option) *schema.Field
+schema: func Boolean(name string, options ...schema.Option) *schema.Field
+schema: func CalendarFeeds(options ...schema.FeedOption) schema.TimelineOption
+schema: func CalendarImports(t *schema.TimelineSpec)
+schema: func CheckFunc(name string, check func(ctx context.Context, row schema.Row) error) schema.WriteRule
+schema: func Collapsed(f *schema.Field)
+schema: func Color(name string, options ...schema.Option) *schema.Field
+schema: func Contains(field string, text string) *schema.Rule
+schema: func Date(name string, options ...schema.Option) *schema.Field
+schema: func DateTime(name string, options ...schema.Option) *schema.Field
+schema: func Decimal(name string, places int, options ...schema.Option) *schema.Field
+schema: func Default(value any) schema.Option
+schema: func Email(name string, options ...schema.Option) *schema.Field
+schema: func Eq(field string, value any) *schema.Rule
+schema: func FeedDescription(pattern string) schema.FeedOption
+schema: func FeedRole(role string) schema.FeedOption
+schema: func FeedTitle(pattern string) schema.FeedOption
+schema: func FillPattern(pattern string, value func(field string) string) string
+schema: func Form(key string, fields []*schema.Field) (*schema.Collection, error)
+schema: func Group(name string, fields []*schema.Field, options ...schema.Option) *schema.Field
+schema: func GroupKey(group string) string
+schema: func Gt(field string, value any) *schema.Rule
+schema: func Gte(field string, value any) *schema.Rule
+schema: func Half(f *schema.Field)
+schema: func Help(text string) schema.Option
+schema: func In(field string, values ...any) *schema.Rule
+schema: func Indexed(f *schema.Field)
+schema: func Integer(name string, options ...schema.Option) *schema.Field
+schema: func JSON(name string, options ...schema.Option) *schema.Field
+schema: func KeepWhenHidden(f *schema.Field)
+schema: func Label(label string) schema.Option
+schema: func LaneNote(pattern string) schema.TimelineOption
+schema: func LaneSort(field string) schema.TimelineOption
+schema: func Lanes(field string) schema.TimelineOption
+schema: func Link(name string, options ...schema.Option) *schema.Field
+schema: func LinkKinds(kinds ...schema.LinkKind) schema.Option
+schema: func LinkRef(v any) string
+schema: func LinkTable(c *schema.Collection, f *schema.Field) string
+schema: func LinkTableOf(table string, f *schema.Field) string
+schema: func LinkTarget(v any) (kind schema.LinkKind, collection string, id string, ok bool)
+schema: func LocalesLinkTable(c *schema.Collection, f *schema.Field) string
+schema: func LocalesLinkTableOf(table string, f *schema.Field) string
+schema: func LocalesTable(c *schema.Collection) string
+schema: func LocalesTableOf(table string) string
+schema: func Localized(f *schema.Field)
+schema: func LongText(name string, options ...schema.Option) *schema.Field
+schema: func Lt(field string, value any) *schema.Rule
+schema: func Lte(field string, value any) *schema.Rule
+schema: func Many(f *schema.Field)
+schema: func Max(n int) schema.Option
+schema: func MaxItems(n int) schema.Option
+schema: func Media(name string, options ...schema.Option) *schema.Field
+schema: func MinItems(n int) schema.Option
+schema: func Ne(field string, value any) *schema.Rule
+schema: func NewRegistry(collections ...*schema.Collection) (*schema.Registry, error)
+schema: func NewRegistryWith(locales schema.LocaleSettings, collections ...*schema.Collection) (*schema.Registry, error)
+schema: func Nin(field string, values ...any) *schema.Rule
+schema: func NoOverlap(group string, start string, end string, options ...schema.OverlapOption) schema.WriteRule
+schema: func None(field string, ids ...string) *schema.Rule
+schema: func Not(rule *schema.Rule) *schema.Rule
+schema: func NotNull(field string) *schema.Rule
+schema: func Null(field string) *schema.Rule
+schema: func Operators(k schema.Kind) []string
+schema: func OptionTones(tones map[string]schema.Tone) schema.Option
+schema: func Or(rules ...*schema.Rule) *schema.Rule
+schema: func PageLayout(f *schema.Field)
+schema: func ParseLinkRef(s string) (collection string, id string, ok bool)
+schema: func PatternFields(pattern string) []string
+schema: func Private(f *schema.Field)
+schema: func PublishedTable(c *schema.Collection) string
+schema: func ReadLink(v any) map[string]any
+schema: func Relation(name string, target string, options ...schema.Option) *schema.Field
+schema: func Relations(name string, target string, options ...schema.Option) *schema.Field
+schema: func ReleaseTable(c *schema.Collection) string
+schema: func RenamedFrom(old string) schema.Option
+schema: func Required(f *schema.Field)
+schema: func RequiredWhen(rule *schema.Rule) schema.Option
+schema: func Reverse(name string, collection string, via string, options ...schema.Option) *schema.Field
+schema: func ReverseLimit(n int) schema.Option
+schema: func ReverseSort(sort string) schema.Option
+schema: func RichText(name string, options ...schema.Option) *schema.Field
+schema: func Section(title string) schema.Option
+schema: func Select(name string, options []string, more ...schema.Option) *schema.Field
+schema: func Sequence(name string, pattern string, options ...schema.Option) *schema.Field
+schema: func SetByActions(f *schema.Field)
+schema: func SetByCode(f *schema.Field)
+schema: func Sidebar(f *schema.Field)
+schema: func Slug(name string, source string, options ...schema.Option) *schema.Field
+schema: func Slugify(text string) string
+schema: func SplitFolderPath(path string) ([]string, error)
+schema: func Starts(field string, text string) *schema.Rule
+schema: func StoredLink(v any) map[string]any
+schema: func SystemColumn(key string) (string, bool)
+schema: func Tab(title string) schema.Option
+schema: func Targets(collections ...string) schema.Option
+schema: func Text(name string, options ...schema.Option) *schema.Field
+schema: func Timeline(start string, end string, options ...schema.TimelineOption) schema.View
+schema: func ToneBy(field string) schema.TimelineOption
+schema: func URL(name string, options ...schema.Option) *schema.Field
+schema: func Unique(f *schema.Field)
+schema: func Unless(rule *schema.Rule) schema.OverlapOption
+schema: func UploadFolder(path string) schema.Option
+schema: func UsedInCode(f *schema.Field)
+schema: func WalkItems(f *schema.Field, v any, prefix string, fn func(sf *schema.Field, item map[string]any, at string, path string))
+schema: func When(rule *schema.Rule) schema.Option
+schema: method (*Block) Field(name string) *schema.Field
+schema: method (*Block) PreviewURL() string
+schema: method (*Collection) ActionFields() []*schema.Field
+schema: method (*Collection) BlockHelp(b *schema.Block) i18n.Label
+schema: method (*Collection) BlockLabel(b *schema.Block) i18n.Label
+schema: method (*Collection) CalendarFeedsOf() *schema.FeedSpec
+schema: method (*Collection) CanIndex(f *schema.Field) bool
+schema: method (*Collection) CodeFields() []*schema.Field
+schema: method (*Collection) DefaultColumns() []string
+schema: method (*Collection) Depth() int
+schema: method (*Collection) Field(name string) *schema.Field
+schema: method (*Collection) FieldAddLabel(f *schema.Field) i18n.Label
+schema: method (*Collection) FieldHelp(f *schema.Field) i18n.Label
+schema: method (*Collection) FieldLabel(f *schema.Field) i18n.Label
+schema: method (*Collection) FieldNewLabel(f *schema.Field) i18n.Label
+schema: method (*Collection) GroupLabel() i18n.Label
+schema: method (*Collection) HiddenFields(values schema.Values) []string
+schema: method (*Collection) HiddenValues(record schema.Values) []string
+schema: method (*Collection) HistoryKept() schema.HistoryMode
+schema: method (*Collection) ImageFields() []schema.ItemField
+schema: method (*Collection) ImportsCalendars() bool
+schema: method (*Collection) InGroup(group string) *schema.Collection
+schema: method (*Collection) IsData() bool
+schema: method (*Collection) IsLocalized() bool
+schema: method (*Collection) ItemFields() []schema.ItemField
+schema: method (*Collection) ItemReferences() []schema.ItemField
+schema: method (*Collection) KeepsSnapshots() bool
+schema: method (*Collection) Labels() []schema.LabelText
+schema: method (*Collection) LaneOverlap() *schema.Overlap
+schema: method (*Collection) LinkFields() []schema.ItemField
+schema: method (*Collection) LocalizedFields() []*schema.Field
+schema: method (*Collection) OpeningView() schema.ViewKind
+schema: method (*Collection) OptionLabel(f *schema.Field, value string) i18n.Label
+schema: method (*Collection) PluralLabel() i18n.Label
+schema: method (*Collection) ReverseField(name string) *schema.Field
+schema: method (*Collection) ReverseFields() []*schema.Field
+schema: method (*Collection) SEOFields() []string
+schema: method (*Collection) SectionLabel(title string) i18n.Label
+schema: method (*Collection) SequenceCounter(f *schema.Field, t time.Time) string
+schema: method (*Collection) SequenceFields() []*schema.Field
+schema: method (*Collection) SingularLabel() i18n.Label
+schema: method (*Collection) TabLabel(title string) i18n.Label
+schema: method (*Collection) TimelineBarLabel() i18n.Label
+schema: method (*Collection) TimelineLaneLabel() i18n.Label
+schema: method (*Collection) TimelineOf() *schema.TimelineSpec
+schema: method (*Collection) TreeSlug() *schema.Field
+schema: method (*Collection) UsesTabs() bool
+schema: method (*Collection) Validate(input map[string]any, mode schema.Mode, current schema.Values) (schema.Values, i18n.Problems)
+schema: method (*Collection) ValidateDraft(input map[string]any, mode schema.Mode, current schema.Values) (schema.Values, i18n.Problems)
+schema: method (*Collection) ValidateLocale(input map[string]any, current schema.Values, required bool) (schema.Values, i18n.Problems)
+schema: method (*Collection) ValidateLocaleWith(input map[string]any, current schema.Values, required bool, check schema.LocaleCheck) (schema.Values, i18n.Problems)
+schema: method (*Collection) ValidateWith(input map[string]any, mode schema.Mode, current schema.Values, check schema.Check) (schema.Values, i18n.Problems)
+schema: method (*Collection) View(kind schema.ViewKind) *schema.View
+schema: method (*Collection) WithIcon(icon string) *schema.Collection
+schema: method (*FeedSpec) FeedRoleOf() string
+schema: method (*Field) Accepts(mimeType string) bool
+schema: method (*Field) AllowsLink(kind schema.LinkKind) bool
+schema: method (*Field) Block(name string) *schema.Block
+schema: method (*Field) Builtin() bool
+schema: method (*Field) Columnable() bool
+schema: method (*Field) HasColumn() bool
+schema: method (*Field) HasRules() bool
+schema: method (*Field) IsList() bool
+schema: method (*Field) ItemFieldsOf(item map[string]any) ([]*schema.Field, bool)
+schema: method (*Field) ItemLimit() int
+schema: method (*Field) Kinds() []schema.LinkKind
+schema: method (*Field) Limit() int
+schema: method (*Field) MaxLen() int
+schema: method (*Field) Normalize(raw any) (#rv1 any, #rv2 error)
+schema: method (*Field) ReadItems(v any) []map[string]any
+schema: method (*Field) RequiredWhenMessage() i18n.Message
+schema: method (*Field) SequenceValue(n int64, t time.Time) string
+schema: method (*Field) SortOrder() string
+schema: method (*Field) Sortable() bool
+schema: method (*Field) SubFields(name string) []*schema.Field
+schema: method (*Field) WhenMessage() i18n.Message
+schema: method (*Overlap) Fields() []string
+schema: method (*Registry) Chain(code string, fallback bool) []string
+schema: method (*Registry) Collection(name string) *schema.Collection
+schema: method (*Registry) Collections() []*schema.Collection
+schema: method (*Registry) DefaultLocale() string
+schema: method (*Registry) LinksTo(target string) []schema.LinkReference
+schema: method (*Registry) Locale(code string) (schema.Locale, bool)
+schema: method (*Registry) LocaleCodes() []string
+schema: method (*Registry) LocaleLabel(code string) string
+schema: method (*Registry) Locales() []schema.Locale
+schema: method (*Registry) MediaFields() []schema.Reference
+schema: method (*Registry) ReferencesTo(target string) []schema.Reference
+schema: method (*Registry) ReverseVia(f *schema.Field) *schema.Field
+schema: method (*Registry) RouteLinks(routed func(name string) bool)
+schema: method (*Registry) SiteSEO() *schema.Collection
+schema: method (*Rule) Holds(fields []*schema.Field, values schema.Values, rootFields []*schema.Field, rootValues schema.Values) bool
+schema: method (*Rule) MarshalJSON() ([]byte, error)
+schema: method (*Rule) UnmarshalJSON(data []byte) error
+schema: method (WriteRule) Func() func(ctx context.Context, row schema.Row) error
+schema: method (WriteRule) Name() string
+schema: method (WriteRule) Overlap() *schema.Overlap
+schema: type Block struct
+schema: type Block struct, Fields []*schema.Field
+schema: type Block struct, Help string
+schema: type Block struct, Label string
+schema: type Block struct, Name string
+schema: type Block struct, Preview string
+schema: type Block struct, RenamedFrom string
+schema: type Check struct
+schema: type Check struct, Draft bool
+schema: type Check struct, Stored bool
+schema: type Check struct, Views func(main schema.Values) []schema.Values
+schema: type Collection struct
+schema: type Collection struct, Columns []string
+schema: type Collection struct, DefaultView schema.ViewKind
+schema: type Collection struct, Drafts bool
+schema: type Collection struct, Fields []*schema.Field
+schema: type Collection struct, FirstTab string
+schema: type Collection struct, Group string
+schema: type Collection struct, History schema.HistoryMode
+schema: type Collection struct, Icon string
+schema: type Collection struct, Kind schema.CollectionKind
+schema: type Collection struct, Label string
+schema: type Collection struct, Name string
+schema: type Collection struct, Rules []schema.WriteRule
+schema: type Collection struct, SEO *schema.SEO
+schema: type Collection struct, Single bool
+schema: type Collection struct, Singular string
+schema: type Collection struct, SiteSEO *schema.SiteSEO
+schema: type Collection struct, TitleField string
+schema: type Collection struct, Tree bool
+schema: type Collection struct, TreeDepth int
+schema: type Collection struct, Views []schema.View
+schema: type CollectionKind string
+schema: type FeedOption func(*schema.FeedSpec)
+schema: type FeedSpec struct
+schema: type FeedSpec struct, Description string
+schema: type FeedSpec struct, Role string
+schema: type FeedSpec struct, Title string
+schema: type Field struct
+schema: type Field struct, Accept []string
+schema: type Field struct, Blocks []*schema.Block
+schema: type Field struct, Collapsed bool
+schema: type Field struct, Default any
+schema: type Field struct, Fields []*schema.Field
+schema: type Field struct, Half bool
+schema: type Field struct, Help string
+schema: type Field struct, Images bool
+schema: type Field struct, Indexed bool
+schema: type Field struct, KeepWhenHidden bool
+schema: type Field struct, Kind schema.Kind
+schema: type Field struct, Label string
+schema: type Field struct, LinkKinds []schema.LinkKind
+schema: type Field struct, Localized bool
+schema: type Field struct, MaxItems int
+schema: type Field struct, MaxLength int
+schema: type Field struct, MinItems int
+schema: type Field struct, Name string
+schema: type Field struct, Options []string
+schema: type Field struct, PageLayout bool
+schema: type Field struct, Places int
+schema: type Field struct, Private bool
+schema: type Field struct, ReadDefault any
+schema: type Field struct, RenamedFrom string
+schema: type Field struct, Required bool
+schema: type Field struct, RequiredWhen *schema.Rule
+schema: type Field struct, ReverseLimit int
+schema: type Field struct, ReverseSort string
+schema: type Field struct, Section string
+schema: type Field struct, Sequence string
+schema: type Field struct, SetByActions bool
+schema: type Field struct, SetByCode bool
+schema: type Field struct, Sidebar bool
+schema: type Field struct, Source string
+schema: type Field struct, Tab string
+schema: type Field struct, Target string
+schema: type Field struct, Targets []string
+schema: type Field struct, Tones map[string]schema.Tone
+schema: type Field struct, Unique bool
+schema: type Field struct, UploadFolder string
+schema: type Field struct, UsedInCode bool
+schema: type Field struct, Via string
+schema: type Field struct, When *schema.Rule
+schema: type HistoryMode string
+schema: type ItemField struct
+schema: type ItemField struct, Field *schema.Field
+schema: type ItemField struct, List *schema.Field
+schema: type ItemField struct, Path string
+schema: type Kind string
+schema: type LabelText struct
+schema: type LabelText struct, Builtin bool
+schema: type LabelText struct, Key string
+schema: type LabelText struct, Text string
+schema: type LinkKind string
+schema: type LinkReference struct
+schema: type LinkReference struct, Collection *schema.Collection
+schema: type LinkReference struct, ItemField schema.ItemField
+schema: type Locale struct
+schema: type Locale struct, Code string
+schema: type Locale struct, Fallback string
+schema: type Locale struct, Label string
+schema: type LocaleCheck struct
+schema: type LocaleCheck struct, Fallback schema.Values
+schema: type LocaleCheck struct, Stored bool
+schema: type LocaleSettings struct
+schema: type LocaleSettings struct, Default string
+schema: type LocaleSettings struct, Locales []schema.Locale
+schema: type Mode int
+schema: type Option func(f *schema.Field)
+schema: type Overlap struct
+schema: type Overlap struct, End string
+schema: type Overlap struct, Group string
+schema: type Overlap struct, Start string
+schema: type Overlap struct, Unless *schema.Rule
+schema: type OverlapOption func(*schema.Overlap)
+schema: type Reference struct
+schema: type Reference struct, Collection *schema.Collection
+schema: type Reference struct, Field *schema.Field
+schema: type Registry struct
+schema: type Row struct
+schema: type Row struct, Changed []string
+schema: type Row struct, Collection *schema.Collection
+schema: type Row struct, ID string
+schema: type Row struct, Mode schema.Mode
+schema: type Row struct, Previous schema.Values
+schema: type Row struct, Values schema.Values
+schema: type Rule struct
+schema: type Rule struct, And []*schema.Rule
+schema: type Rule struct, Field string
+schema: type Rule struct, Not *schema.Rule
+schema: type Rule struct, Op string
+schema: type Rule struct, Or []*schema.Rule
+schema: type Rule struct, Value any
+schema: type SEO struct
+schema: type SEO struct, Author string
+schema: type SEO struct, Description string
+schema: type SEO struct, Image string
+schema: type SEO struct, Published string
+schema: type SEO struct, Social bool
+schema: type SEO struct, Type string
+schema: type SiteSEO struct
+schema: type SiteSEO struct, Logo string
+schema: type SiteSEO struct, Name string
+schema: type SiteSEO struct, SameAs []string
+schema: type TimelineOption func(t *schema.TimelineSpec)
+schema: type TimelineSpec struct
+schema: type TimelineSpec struct, BarText string
+schema: type TimelineSpec struct, End string
+schema: type TimelineSpec struct, Feeds *schema.FeedSpec
+schema: type TimelineSpec struct, Imports bool
+schema: type TimelineSpec struct, LaneNote string
+schema: type TimelineSpec struct, LaneSort string
+schema: type TimelineSpec struct, Lanes string
+schema: type TimelineSpec struct, Start string
+schema: type TimelineSpec struct, ToneBy string
+schema: type Tone string
+schema: type Values = schema.Values
+schema: type View struct
+schema: type View struct, Kind schema.ViewKind
+schema: type View struct, Timeline *schema.TimelineSpec
+schema: type ViewKind string
+schema: type WriteRule struct
+schema: var ActionIcons []string
+schema: var AllLinkKinds []schema.LinkKind
+schema: var AuthorKeys []string
+schema: var Icons []string
+schema: var SystemColumns []string
+schema: var SystemFields []string
+schema: var Tones []schema.Tone
+seo: const CheckAltText untyped string = "alt_text"
+seo: const CheckCanonical untyped string = "canonical"
+seo: const CheckDescription untyped string = "description"
+seo: const CheckDuplicateDescription untyped string = "duplicate_description"
+seo: const CheckDuplicateTitle untyped string = "duplicate_title"
+seo: const CheckHidden untyped string = "hidden"
+seo: const CheckSameURL untyped string = "same_url"
+seo: const CheckShareImage untyped string = "share_image"
+seo: const CheckTitle untyped string = "title"
+seo: const CheckURLChange untyped string = "url_change"
+seo: const Context untyped string = "https://schema.org"
+seo: const TypeArticle untyped string = "Article"
+seo: const TypeBlogPosting untyped string = "BlogPosting"
+seo: const TypeNewsArticle untyped string = "NewsArticle"
+seo: const TypeWebPage untyped string = "WebPage"
+seo: func Document(things ...any) (json.RawMessage, error)
+seo: func JSONLD(things ...any) template.HTML
+seo: func Script(doc json.RawMessage) template.HTML
+seo: method (Article) MarshalJSON() ([]byte, error)
+seo: method (BreadcrumbList) MarshalJSON() ([]byte, error)
+seo: method (Meta) MarshalJSON() ([]byte, error)
+seo: method (Organization) MarshalJSON() ([]byte, error)
+seo: method (Person) MarshalJSON() ([]byte, error)
+seo: method (SiteMeta) MarshalJSON() ([]byte, error)
+seo: method (WebSite) MarshalJSON() ([]byte, error)
+seo: type Alternate struct
+seo: type Alternate struct, HrefLang string
+seo: type Alternate struct, URL string
+seo: type Article struct
+seo: type Article struct, Authors []seo.Person
+seo: type Article struct, DateModified time.Time
+seo: type Article struct, DatePublished time.Time
+seo: type Article struct, Description string
+seo: type Article struct, Headline string
+seo: type Article struct, ID string
+seo: type Article struct, Images []string
+seo: type Article struct, InLanguage string
+seo: type Article struct, Publisher *seo.Organization
+seo: type Article struct, Type string
+seo: type Article struct, URL string
+seo: type BreadcrumbList struct
+seo: type BreadcrumbList struct, Items []seo.Crumb
+seo: type Crumb struct
+seo: type Crumb struct, Name string
+seo: type Crumb struct, URL string
+seo: type Image struct
+seo: type Image struct, Alt string
+seo: type Image struct, Height int64
+seo: type Image struct, URL string
+seo: type Image struct, Width int64
+seo: type Meta struct
+seo: type Meta struct, Alternates []seo.Alternate
+seo: type Meta struct, Canonical string
+seo: type Meta struct, Description string
+seo: type Meta struct, Image *seo.Image
+seo: type Meta struct, JSONLD json.RawMessage
+seo: type Meta struct, Locale string
+seo: type Meta struct, OG seo.OpenGraph
+seo: type Meta struct, Robots string
+seo: type Meta struct, Title string
+seo: type Meta struct, Twitter seo.Twitter
+seo: type MetaTag struct
+seo: type MetaTag struct, Content string
+seo: type MetaTag struct, Name string
+seo: type OpenGraph struct
+seo: type OpenGraph struct, Description string
+seo: type OpenGraph struct, Locale string
+seo: type OpenGraph struct, SiteName string
+seo: type OpenGraph struct, Title string
+seo: type OpenGraph struct, Type string
+seo: type Organization struct
+seo: type Organization struct, ID string
+seo: type Organization struct, Logo string
+seo: type Organization struct, Name string
+seo: type Organization struct, SameAs []string
+seo: type Organization struct, URL string
+seo: type Page struct
+seo: type Page struct, Description string
+seo: type Page struct, Image string
+seo: type Page struct, JSONLD []any
+seo: type Page struct, Locale string
+seo: type Page struct, Locales []string
+seo: type Page struct, NoIndex bool
+seo: type Page struct, Path string
+seo: type Page struct, Title string
+seo: type Person struct
+seo: type Person struct, Description string
+seo: type Person struct, ID string
+seo: type Person struct, Image string
+seo: type Person struct, Name string
+seo: type Person struct, SameAs []string
+seo: type Person struct, URL string
+seo: type SiteMeta struct
+seo: type SiteMeta struct, Description string
+seo: type SiteMeta struct, Image *seo.Image
+seo: type SiteMeta struct, JSONLD json.RawMessage
+seo: type SiteMeta struct, Locale string
+seo: type SiteMeta struct, Locales []seo.Alternate
+seo: type SiteMeta struct, Logo *seo.Image
+seo: type SiteMeta struct, Name string
+seo: type SiteMeta struct, SameAs []string
+seo: type SiteMeta struct, SocialHandle string
+seo: type SiteMeta struct, TitleTemplate string
+seo: type SiteMeta struct, URL string
+seo: type SiteMeta struct, Verification []seo.MetaTag
+seo: type Thing map[string]any
+seo: type Twitter struct
+seo: type Twitter struct, Card string
+seo: type Twitter struct, Site string
+seo: type WebSite struct
+seo: type WebSite struct, Description string
+seo: type WebSite struct, ID string
+seo: type WebSite struct, InLanguage string
+seo: type WebSite struct, Name string
+seo: type WebSite struct, Publisher string
+seo: type WebSite struct, URL string
+seo: var Checks []string
+seo: var Types []string
+sitestrings: const Name untyped string = "strings"
+sitestrings: func Collection(list ...sitestrings.Entry) *schema.Collection
+sitestrings: func String(name string, value string, options ...schema.Option) sitestrings.Entry
+sitestrings: type Entry struct
+sitestrings: var Long schema.Option
+store: const Approve store.Verdict = "approve"
+store: const Destructive store.Risk = 2
+store: const FallbackKey untyped string = "_fallback"
+store: const FirstPublishedAtKey untyped string = "_first_published_at"
+store: const FitCover store.Fit = "cover"
+store: const FitWithin store.Fit = "within"
+store: const FormatAVIF store.ImageFormat = "avif"
+store: const FormatAuto store.ImageFormat = ""
+store: const FormatJPEG store.ImageFormat = "jpeg"
+store: const FormatPNG store.ImageFormat = "png"
+store: const FormatWebP store.ImageFormat = "webp"
+store: const MediaRoot untyped string = "root"
+store: const PublishedAtKey untyped string = "_published_at"
+store: const Refused store.Risk = 3
+store: const ReleaseOpen store.ReleaseStatus = "open"
+store: const ReleasePublish store.ReleaseAction = "publish"
+store: const ReleasePublished store.ReleaseStatus = "published"
+store: const ReleaseReverted store.ReleaseStatus = "reverted"
+store: const ReleaseScheduled store.ReleaseStatus = "scheduled"
+store: const ReleaseUnpublish store.ReleaseAction = "unpublish"
+store: const RequestChanges store.Verdict = "request_changes"
+store: const ResolveKeep store.ReleaseResolve = "keep"
+store: const ResolveLatest store.ReleaseResolve = "latest"
+store: const Risky store.Risk = 1
+store: const Safe store.Risk = 0
+store: const SchedulePublish store.ScheduleAction = "publish"
+store: const ScheduleUnpublish store.ScheduleAction = "unpublish"
+store: func Conflict(message string) error
+store: func Deny(reason string) error
+store: func Invalid(field string, message string) error
+store: func MarkSpam(reason string) error
+store: func NewConflictError(m i18n.Message) *store.ConflictError
+store: func NewInvalidError(problems i18n.Problems) *store.InvalidError
+store: func OwnRule() *schema.Rule
+store: func PlanMigration(ctx context.Context, reg *schema.Registry) (store.Plan, error)
+store: func ReplaceBlocks(ctx context.Context, sourceID string, source string, collection string, lanesTable string, lane string, blocks []store.Block) error
+store: method (*ConflictError) Error() string
+store: method (*ConflictError) StatusCode() int
+store: method (*DeniedError) Error() string
+store: method (*DeniedError) StatusCode() int
+store: method (*FormError) Error() string
+store: method (*FormError) StatusCode() int
+store: method (*HookError) Error() string
+store: method (*HookError) Unwrap() error
+store: method (*InvalidError) Error() string
+store: method (*InvalidError) StatusCode() int
+store: method (*ReleaseBlockedError) Error() string
+store: method (*ReleaseBlockedError) StatusCode() int
+store: method (*RuleError) Error() string
+store: method (*RuleError) Unwrap() error
+store: method (Filter) Param() string
+store: method (ImageFormat) ContentType() string
+store: method (Plan) Apply(ctx context.Context, allowDestructive bool) error
+store: method (Plan) Destructive() bool
+store: method (Plan) Empty() bool
+store: method (Plan) Refused() bool
+store: method (Plan) String() string
+store: method (Risk) String() string
+store: method (Submission) FilesOf(name string) []store.SubmissionFile
+store: method (Submission) Record() store.Record
+store: method (Thread) Open() bool
+store: method (Workflow) Stage(key string) (store.Stage, int, bool)
+store: type Block struct
+store: type Block struct, Collection string
+store: type Block struct, End string
+store: type Block struct, Lane string
+store: type Block struct, Source string
+store: type Block struct, SourceID string
+store: type Block struct, Start string
+store: type ByLocale map[string]any
+store: type Comment struct
+store: type Comment struct, Author store.CommentAuthor
+store: type Comment struct, Body string
+store: type Comment struct, CreatedAt time.Time
+store: type Comment struct, EditedAt *time.Time
+store: type Comment struct, ID string
+store: type Comment struct, Mentions []store.Mention
+store: type Comment struct, ThreadID string
+store: type CommentAuthor struct
+store: type CommentAuthor struct, ID string
+store: type CommentAuthor struct, Kind access.PrincipalKind
+store: type CommentAuthor struct, Name string
+store: type CommentInput struct
+store: type CommentInput struct, Body string
+store: type CommentInput struct, Mentions []string
+store: type CommentInput struct, Path string
+store: type CommentInput struct, Quote string
+store: type CommentInput struct, Version int64
+store: type ConflictError struct
+store: type ConflictError struct, Message string
+store: type ConflictError struct, Text i18n.Message
+store: type CreateOptions struct
+store: type CreateOptions struct, IdempotencyKey string
+store: type CreateOptions struct, Owner string
+store: type DeniedError struct
+store: type DeniedError struct, Decision access.Decision
+store: type DocumentReview struct
+store: type DocumentReview struct, Approvals int
+store: type DocumentReview struct, Approved bool
+store: type DocumentReview struct, MovedAt *time.Time
+store: type DocumentReview struct, MovedBy *store.ReviewActor
+store: type DocumentReview struct, Needed int
+store: type DocumentReview struct, Next string
+store: type DocumentReview struct, Reviews []store.Review
+store: type DocumentReview struct, Stage string
+store: type DocumentReview struct, Version int64
+store: type DocumentReview struct, Workflow store.Workflow
+store: type DuplicateOptions struct
+store: type DuplicateOptions struct, CopyTitle func(locale string, title string) string
+store: type DuplicateOptions struct, Subpages bool
+store: type Event struct
+store: type Event struct, Changed []string
+store: type Event struct, ChangesetID string
+store: type Event struct, Collection *schema.Collection
+store: type Event struct, CopyOf string
+store: type Event struct, File *store.MediaFile
+store: type Event struct, Files []store.SubmittedFile
+store: type Event struct, Form *store.FormRef
+store: type Event struct, ID string
+store: type Event struct, Locale string
+store: type Event struct, Moves []store.PathMove
+store: type Event struct, Op version.Op
+store: type Event struct, Previous store.Record
+store: type Event struct, Principal access.Principal
+store: type Event struct, Reason string
+store: type Event struct, Record store.Record
+store: type Event struct, Release string
+store: type Event struct, RestoredFrom int64
+store: type Event struct, Schedule *store.Schedule
+store: type Event struct, Submission *store.Submission
+store: type Event struct, Values schema.Values
+store: type Event struct, Version int64
+store: type Filter struct
+store: type Filter struct, Op string
+store: type Filter struct, Path string
+store: type Filter struct, Values []string
+store: type Fit string
+store: type FocalPoint struct
+store: type FocalPoint struct, X float64
+store: type FocalPoint struct, Y float64
+store: type FormError struct
+store: type FormError struct, Errors forms.Errors
+store: type FormError struct, Message string
+store: type FormError struct, Status int
+store: type FormRef struct
+store: type FormRef struct, ID string
+store: type FormRef struct, Locale string
+store: type FormRef struct, Slug string
+store: type FormRef struct, Version int64
+store: type HookError struct
+store: type HookError struct, Err error
+store: type HookError struct, Hook string
+store: type HookError struct, Point string
+store: type ImageEncoder interface
+store: type ImageEncoder interface, Encode(w io.Writer, img image.Image, format store.ImageFormat) error
+store: type ImageFormat string
+store: type ImagePreset struct
+store: type ImagePreset struct, Fit store.Fit
+store: type ImagePreset struct, Format store.ImageFormat
+store: type ImagePreset struct, Height int
+store: type ImagePreset struct, Name string
+store: type ImagePreset struct, Quality int
+store: type ImagePreset struct, Width int
+store: type InvalidError struct
+store: type InvalidError struct, Errors validation.Errors
+store: type InvalidError struct, Problems i18n.Problems
+store: type LinkedRecord struct
+store: type LinkedRecord struct, Collection string
+store: type LinkedRecord struct, Field string
+store: type LinkedRecord struct, ID string
+store: type LinkedRecord struct, Title any
+store: type ListOptions struct
+store: type ListOptions struct, Draft bool
+store: type ListOptions struct, Expand []string
+store: type ListOptions struct, Fields []string
+store: type ListOptions struct, Filters []store.Filter
+store: type ListOptions struct, Limit int
+store: type ListOptions struct, Locale string
+store: type ListOptions struct, NoFallback bool
+store: type ListOptions struct, Offset int
+store: type ListOptions struct, Release string
+store: type ListOptions struct, Search string
+store: type ListOptions struct, Sort string
+store: type ListOptions struct, Status []string
+store: type MediaFile struct
+store: type MediaFile struct, ContentType string
+store: type MediaFile struct, Extension string
+store: type MediaFile struct, Name string
+store: type MediaFile struct, Open func() (io.ReadSeekCloser, error)
+store: type MediaFile struct, Size int64
+store: type MediaQuery struct
+store: type MediaQuery struct, Deep bool
+store: type MediaQuery struct, Folder string
+store: type MediaQuery struct, Limit int
+store: type MediaQuery struct, Locale string
+store: type MediaQuery struct, NoFallback bool
+store: type MediaQuery struct, Offset int
+store: type MediaQuery struct, Search string
+store: type MediaQuery struct, Sort string
+store: type MediaQuery struct, Type string
+store: type Mention struct
+store: type Mention struct, ID string
+store: type Mention struct, Name string
+store: type MoveInput struct
+store: type MoveInput struct, Expect int64
+store: type MoveInput struct, Stage string
+store: type Page struct
+store: type Page struct, Items []store.Record
+store: type Page struct, Limit int
+store: type Page struct, Offset int
+store: type Page struct, Total int
+store: type PathMove struct
+store: type PathMove struct, After map[string]string
+store: type PathMove struct, Before map[string]string
+store: type PathMove struct, ID string
+store: type Plan struct
+store: type Plan struct, Collections store.PlanCollections
+store: type Plan struct, Steps []store.Step
+store: type PlanCollections struct
+store: type PlanCollections struct, Added []string
+store: type PlanCollections struct, Changed []string
+store: type PlanCollections struct, Removed []string
+store: type PublishOptions struct
+store: type PublishOptions struct, Bypass string
+store: type PublishOptions struct, Expect int64
+store: type PublishOptions struct, Version int64
+store: type ReadOptions struct
+store: type ReadOptions struct, Draft bool
+store: type ReadOptions struct, Expand []string
+store: type ReadOptions struct, Fields []string
+store: type ReadOptions struct, Locale string
+store: type ReadOptions struct, NoFallback bool
+store: type ReadOptions struct, Release string
+store: type Record = store.Record
+store: type Release struct
+store: type Release struct, CreatedAt time.Time
+store: type Release struct, CreatedBy store.ReleaseActor
+store: type Release struct, Description string
+store: type Release struct, Error string
+store: type Release struct, ID string
+store: type Release struct, Items int
+store: type Release struct, PublishAt *time.Time
+store: type Release struct, PublishedAt *time.Time
+store: type Release struct, PublishedChangeset string
+store: type Release struct, RevertedChangeset string
+store: type Release struct, Revision int64
+store: type Release struct, Status store.ReleaseStatus
+store: type Release struct, Text i18n.Message
+store: type Release struct, Title string
+store: type Release struct, UpdatedAt time.Time
+store: type ReleaseAction string
+store: type ReleaseActor struct
+store: type ReleaseActor struct, ID string
+store: type ReleaseActor struct, Kind access.PrincipalKind
+store: type ReleaseActor struct, Name string
+store: type ReleaseBlockedError struct
+store: type ReleaseBlockedError struct, Problems []store.ReleaseProblem
+store: type ReleaseDetail struct
+store: type ReleaseDetail struct, Blockers []store.ReleaseProblem
+store: type ReleaseDetail struct, Hidden int
+store: type ReleaseDetail struct, Items []store.ReleaseItem
+store: type ReleaseDetail struct, Release store.Release
+store: type ReleaseDetail struct, Warnings []store.ReleaseProblem
+store: type ReleaseInput struct
+store: type ReleaseInput struct, Description string
+store: type ReleaseInput struct, Revision int64
+store: type ReleaseInput struct, Title string
+store: type ReleaseItem struct
+store: type ReleaseItem struct, Action store.ReleaseAction
+store: type ReleaseItem struct, AddedAt time.Time
+store: type ReleaseItem struct, AddedBy store.ReleaseActor
+store: type ReleaseItem struct, Base int64
+store: type ReleaseItem struct, ChangedSinceAdded bool
+store: type ReleaseItem struct, ChangedSincePublished bool
+store: type ReleaseItem struct, Collection string
+store: type ReleaseItem struct, Conflict bool
+store: type ReleaseItem struct, Latest int64
+store: type ReleaseItem struct, Live int64
+store: type ReleaseItem struct, Missing bool
+store: type ReleaseItem struct, Previous *int64
+store: type ReleaseItem struct, RecordID string
+store: type ReleaseItem struct, Title any
+store: type ReleaseItem struct, Version int64
+store: type ReleaseItemInput struct
+store: type ReleaseItemInput struct, Action store.ReleaseAction
+store: type ReleaseItemInput struct, Collection string
+store: type ReleaseItemInput struct, Expect int64
+store: type ReleaseItemInput struct, ID string
+store: type ReleaseItemInput struct, Revision int64
+store: type ReleaseProblem struct
+store: type ReleaseProblem struct, Code string
+store: type ReleaseProblem struct, Item string
+store: type ReleaseProblem struct, Linked *store.LinkedRecord
+store: type ReleaseProblem struct, Message string
+store: type ReleaseProblem struct, Text i18n.Message
+store: type ReleaseResolve string
+store: type ReleaseStatus string
+store: type ReleasesQuery struct
+store: type ReleasesQuery struct, Status []store.ReleaseStatus
+store: type RevertResult struct
+store: type RevertResult struct, Release store.ReleaseDetail
+store: type RevertResult struct, Skipped []string
+store: type Review struct
+store: type Review struct, Author store.ReviewActor
+store: type Review struct, Body string
+store: type Review struct, Collection string
+store: type Review struct, Counts bool
+store: type Review struct, CreatedAt time.Time
+store: type Review struct, ID string
+store: type Review struct, RecordID string
+store: type Review struct, Role string
+store: type Review struct, Verdict store.Verdict
+store: type Review struct, Version int64
+store: type ReviewActor struct
+store: type ReviewActor struct, ID string
+store: type ReviewActor struct, Kind access.PrincipalKind
+store: type ReviewActor struct, Name string
+store: type ReviewInput struct
+store: type ReviewInput struct, Body string
+store: type ReviewInput struct, Expect int64
+store: type ReviewInput struct, Verdict store.Verdict
+store: type Risk int
+store: type RuleError struct
+store: type RuleError struct, Err error
+store: type RuleError struct, Rule string
+store: type Schedule struct
+store: type Schedule struct, Action store.ScheduleAction
+store: type Schedule struct, ActorID string
+store: type Schedule struct, ActorKind access.PrincipalKind
+store: type Schedule struct, ActorName string
+store: type Schedule struct, At time.Time
+store: type Schedule struct, Collection string
+store: type Schedule struct, CreatedAt time.Time
+store: type Schedule struct, Error string
+store: type Schedule struct, FailedAt *time.Time
+store: type Schedule struct, RecordID string
+store: type Schedule struct, Text i18n.Message
+store: type Schedule struct, Version int64
+store: type ScheduleAction string
+store: type ScheduleInput struct
+store: type ScheduleInput struct, Expect int64
+store: type ScheduleInput struct, PublishAt *time.Time
+store: type ScheduleInput struct, UnpublishAt *time.Time
+store: type Stage struct
+store: type Stage struct, Approvals int
+store: type Stage struct, Approvers []string
+store: type Stage struct, Key string
+store: type Stage struct, Label string
+store: type Stage struct, Publishable bool
+store: type Stage struct, SelfApproval bool
+store: type Step struct
+store: type Step struct, Risk store.Risk
+store: type Step struct, Summary string
+store: type Submission struct
+store: type Submission struct, CreatedAt time.Time
+store: type Submission struct, Data map[string]any
+store: type Submission struct, DeleteAfter *time.Time
+store: type Submission struct, Files []store.SubmissionFile
+store: type Submission struct, FormID string
+store: type Submission struct, FormVersion int64
+store: type Submission struct, ID string
+store: type Submission struct, IP string
+store: type Submission struct, Locale string
+store: type Submission struct, Page string
+store: type Submission struct, SpamReason string
+store: type Submission struct, Status string
+store: type Submission struct, UpdatedAt time.Time
+store: type Submission struct, UpdatedBy string
+store: type Submission struct, UserAgent string
+store: type SubmissionFile struct
+store: type SubmissionFile struct, CreatedAt time.Time
+store: type SubmissionFile struct, Field string
+store: type SubmissionFile struct, ID string
+store: type SubmissionFile struct, Name string
+store: type SubmissionFile struct, SHA256 string
+store: type SubmissionFile struct, Size int64
+store: type SubmissionFile struct, Type string
+store: type SubmittedFile struct
+store: type SubmittedFile struct, Extension string
+store: type SubmittedFile struct, Field string
+store: type SubmittedFile struct, Name string
+store: type SubmittedFile struct, Open func() (io.ReadSeekCloser, error)
+store: type SubmittedFile struct, SHA256 string
+store: type SubmittedFile struct, Size int64
+store: type SubmittedFile struct, Type string
+store: type Thread struct
+store: type Thread struct, Collection string
+store: type Thread struct, Comments []store.Comment
+store: type Thread struct, ID string
+store: type Thread struct, Path string
+store: type Thread struct, Quote string
+store: type Thread struct, RecordID string
+store: type Thread struct, ResolvedAt *time.Time
+store: type Thread struct, ResolvedBy *store.CommentAuthor
+store: type Thread struct, Version int64
+store: type ThreadsQuery struct
+store: type ThreadsQuery struct, Path string
+store: type ThreadsQuery struct, Status string
+store: type Verdict string
+store: type WaitingReview struct
+store: type WaitingReview struct, Approval store.Stage
+store: type WaitingReview struct, Approvals int
+store: type WaitingReview struct, Collection string
+store: type WaitingReview struct, ID string
+store: type WaitingReview struct, MovedAt time.Time
+store: type WaitingReview struct, MovedBy *store.ReviewActor
+store: type WaitingReview struct, Needed int
+store: type WaitingReview struct, Stage store.Stage
+store: type WaitingReview struct, Title string
+store: type WaitingReview struct, Version int64
+store: type Workflow struct
+store: type Workflow struct, Collections []string
+store: type Workflow struct, CreatedAt time.Time
+store: type Workflow struct, ID string
+store: type Workflow struct, Label string
+store: type Workflow struct, Name string
+store: type Workflow struct, Stages []store.Stage
+store: type Workflow struct, UpdatedAt time.Time
+store: type WorkflowInput struct
+store: type WorkflowInput struct, Collections []string
+store: type WorkflowInput struct, Label string
+store: type WorkflowInput struct, Name string
+store: type WorkflowInput struct, Stages []store.Stage
+store: var ErrBlocksUnavailable error
+store: var ErrHookDepth error
+store: var ErrNotFound error
+store: var SubmissionFilesTable string
+store: var SubmissionsTable string
+version: const Created version.Op = "create"
+version: const Deleted version.Op = "delete"
+version: const Published version.Op = "publish"
+version: const Scheduled version.Op = "schedule"
+version: const Unpublished version.Op = "unpublish"
+version: const Unscheduled version.Op = "unschedule"
+version: const Updated version.Op = "update"
+version: method (Cause) IsZero() bool
+version: type AICause struct
+version: type AICause struct, Fields []string
+version: type AICause struct, Model string
+version: type AICause struct, Tasks []string
+version: type Cause struct
+version: type Cause struct, AI *version.AICause
+version: type Cause struct, CopyOf string
+version: type Cause struct, Release string
+version: type Cause struct, RemovedLocale string
+version: type Cause struct, RestoredFrom int64
+version: type Cause struct, Reverted bool
+version: type Cause struct, WithoutApproval bool
+version: type Op string
+version: type Version struct
+version: type Version struct, ActorID string
+version: type Version struct, ActorKind access.PrincipalKind
+version: type Version struct, ActorName string
+version: type Version struct, Cause version.Cause
+version: type Version struct, Changed []string
+version: type Version struct, ChangesetID string
+version: type Version struct, CreatedAt time.Time
+version: type Version struct, ID string
+version: type Version struct, Number int64
+version: type Version struct, Op version.Op
+version: type Version struct, Snapshot map[string]any
+version: type Version struct, Subject string
+version: type Version struct, SubjectID string
+webhook: const HeaderAttempt untyped string = "Pannier-Attempt"
+webhook: const HeaderEvent untyped string = "Pannier-Event"
+webhook: const HeaderID untyped string = "webhook-id"
+webhook: const HeaderSignature untyped string = "webhook-signature"
+webhook: const HeaderTimestamp untyped string = "webhook-timestamp"
+webhook: const HeaderWebhook untyped string = "Pannier-Webhook"
+webhook: const SecretBytes untyped int = 32
+webhook: const SecretPrefix untyped string = "whsec_"
+webhook: const Tolerance time.Duration = 300000000000
+webhook: func CheckSecret(secret string) error
+webhook: func NewSecret() string
+webhook: func Sign(secrets []string, id string, timestamp int64, body []byte) (string, error)
+webhook: func Verify(secret string, h http.Header, body []byte, now time.Time) error
+webhook: method (Event) Family() string
+webhook: type Actor struct
+webhook: type Actor struct, ID string
+webhook: type Actor struct, Kind string
+webhook: type Actor struct, Name string
+webhook: type CommentData struct
+webhook: type CommentData struct, Body *string
+webhook: type CommentData struct, Collection string
+webhook: type CommentData struct, CommentID string
+webhook: type CommentData struct, ID string
+webhook: type CommentData struct, Path string
+webhook: type CommentData struct, ThreadID string
+webhook: type Event struct
+webhook: type Event struct, Actor webhook.Actor
+webhook: type Event struct, ChangesetID *string
+webhook: type Event struct, Data json.RawMessage
+webhook: type Event struct, Format int
+webhook: type Event struct, ID string
+webhook: type Event struct, OccurredAt time.Time
+webhook: type Event struct, Site string
+webhook: type Event struct, Type string
+webhook: type MailFailedData struct
+webhook: type MailFailedData struct, ID string
+webhook: type MailFailedData struct, Mailable string
+webhook: type MailFailedData struct, Reason string
+webhook: type MediaData struct
+webhook: type MediaData struct, ChangedFields []string
+webhook: type MediaData struct, FolderID *string
+webhook: type MediaData struct, ID string
+webhook: type MediaData struct, Record json.RawMessage
+webhook: type MediaData struct, RecordOmitted string
+webhook: type MediaData struct, Version int64
+webhook: type RecordData struct
+webhook: type RecordData struct, ChangedFields []string
+webhook: type RecordData struct, Collection string
+webhook: type RecordData struct, ID string
+webhook: type RecordData struct, Locales []string
+webhook: type RecordData struct, Record json.RawMessage
+webhook: type RecordData struct, RecordOmitted string
+webhook: type RecordData struct, ReleaseID string
+webhook: type RecordData struct, RestoredFrom *int64
+webhook: type RecordData struct, Schedule *struct{Action string "json:\"action\""; At time.Time "json:\"at\""}
+webhook: type RecordData struct, Version int64
+webhook: type ReleaseItem struct
+webhook: type ReleaseItem struct, Action string
+webhook: type ReleaseItem struct, Collection string
+webhook: type ReleaseItem struct, ID string
+webhook: type ReleaseItem struct, Version int64
+webhook: type ReleasePublishedData struct
+webhook: type ReleasePublishedData struct, ID string
+webhook: type ReleasePublishedData struct, Items []webhook.ReleaseItem
+webhook: type ReleasePublishedData struct, Title string
+webhook: type ReviewData struct
+webhook: type ReviewData struct, Approved *bool
+webhook: type ReviewData struct, Body *string
+webhook: type ReviewData struct, Collection string
+webhook: type ReviewData struct, ID string
+webhook: type ReviewData struct, ReviewID *string
+webhook: type ReviewData struct, Stage string
+webhook: type ReviewData struct, Verdict *string
+webhook: type ReviewData struct, Version int64
+webhook: type ReviewData struct, Workflow string
+webhook: type ScheduleFailedData struct
+webhook: type ScheduleFailedData struct, Action string
+webhook: type ScheduleFailedData struct, Collection string
+webhook: type ScheduleFailedData struct, ID string
+webhook: type ScheduleFailedData struct, Message string
+webhook: type ScheduleFailedData struct, Reason string
+webhook: type SchemaAppliedData struct
+webhook: type SchemaAppliedData struct, Added []string
+webhook: type SchemaAppliedData struct, Changed []string
+webhook: type SchemaAppliedData struct, Removed []string
+webhook: type SubmissionData struct
+webhook: type SubmissionData struct, CreatedAt time.Time
+webhook: type SubmissionData struct, FormID string
+webhook: type SubmissionData struct, FormSlug string
+webhook: type SubmissionData struct, FormVersion int64
+webhook: type SubmissionData struct, ID string
+webhook: type SubmissionData struct, Locale string
+webhook: type SubmissionData struct, PreviousStatus string
+webhook: type SubmissionData struct, Reason string
+webhook: type SubmissionData struct, Status string
+webhook: type SubmissionData struct, Values map[string]any
+webhook: type SubmissionData struct, ValuesOmitted string
+webhook: var ErrSecret error
+webhook: var ErrSignature error
+webhook: var ErrTimestamp error
+webhook: var ErrTooOld error
+webhooks: const DefaultRotationOverlap time.Duration = 86400000000000
+webhooks: const MaxConcurrency untyped int = 8
+webhooks: const MaxHeaders untyped int = 10
+webhooks: method (Webhook) FailingSince() time.Time
+webhooks: method (Webhook) HeaderValues(ctx context.Context) (map[string]string, error)
+webhooks: method (Webhook) KeyState(ctx context.Context) string
+webhooks: method (Webhook) Secrets(ctx context.Context, now time.Time) ([]string, error)
+webhooks: method (Webhook) ShouldNotifyFailing(now time.Time) bool
+webhooks: method (Webhook) URLUnreadable() bool
+webhooks: type Attempt struct
+webhooks: type Attempt struct, Detail string
+webhooks: type Attempt struct, DurationMS int
+webhooks: type Attempt struct, Error string
+webhooks: type Attempt struct, ID string
+webhooks: type Attempt struct, MessageID string
+webhooks: type Attempt struct, Number int
+webhooks: type Attempt struct, Response *string
+webhooks: type Attempt struct, StartedAt time.Time
+webhooks: type Attempt struct, StatusCode *int
+webhooks: type Config struct
+webhooks: type Config struct, Concurrency int
+webhooks: type Config struct, Declared []webhooks.Declared
+webhooks: type Config struct, LogRetention time.Duration
+webhooks: type Config struct, MaxBodySize int
+webhooks: type Config struct, Timeout time.Duration
+webhooks: type Declared struct
+webhooks: type Declared struct, Collections []string
+webhooks: type Declared struct, Concurrency int
+webhooks: type Declared struct, Events []string
+webhooks: type Declared struct, HeaderEnv map[string]string
+webhooks: type Declared struct, IncludeDrafts bool
+webhooks: type Declared struct, IncludeRecord bool
+webhooks: type Declared struct, IncludeValues bool
+webhooks: type Declared struct, Locales []string
+webhooks: type Declared struct, Name string
+webhooks: type Declared struct, ReadsAs access.Role
+webhooks: type Declared struct, SecretEnv string
+webhooks: type Declared struct, URL string
+webhooks: type Declared struct, URLEnv string
+webhooks: type DeclaredSync struct
+webhooks: type DeclaredSync struct, Added int
+webhooks: type DeclaredSync struct, Removed int
+webhooks: type DeclaredSync struct, Rotated int
+webhooks: type DeclaredSync struct, Updated int
+webhooks: type Disabled struct
+webhooks: type Disabled struct, Reason string
+webhooks: type Disabled struct, Webhook string
+webhooks: type Failed struct
+webhooks: type Failed struct, Final bool
+webhooks: type Failed struct, Message string
+webhooks: type Failed struct, Reason string
+webhooks: type Failed struct, Webhook string
+webhooks: type Header struct
+webhooks: type Header struct, Name string
+webhooks: type Header struct, Value string
+webhooks: type Input struct
+webhooks: type Input struct, Collections []string
+webhooks: type Input struct, Concurrency int
+webhooks: type Input struct, Events []string
+webhooks: type Input struct, Headers []webhooks.Header
+webhooks: type Input struct, IncludeDrafts bool
+webhooks: type Input struct, IncludeRecord bool
+webhooks: type Input struct, IncludeValues bool
+webhooks: type Input struct, Locales []string
+webhooks: type Input struct, Name string
+webhooks: type Input struct, ReadsAs string
+webhooks: type Input struct, URL string
+webhooks: type Message struct
+webhooks: type Message struct, Attempts int
+webhooks: type Message struct, Body *string
+webhooks: type Message struct, CreatedAt time.Time
+webhooks: type Message struct, DeleteAfter time.Time
+webhooks: type Message struct, DeliveredAt *time.Time
+webhooks: type Message struct, EventID string
+webhooks: type Message struct, ID string
+webhooks: type Message struct, LastError string
+webhooks: type Message struct, LastStatus *int
+webhooks: type Message struct, NextAttemptAt *time.Time
+webhooks: type Message struct, Personal bool
+webhooks: type Message struct, ReadsAs string
+webhooks: type Message struct, RetryBase int
+webhooks: type Message struct, Status string
+webhooks: type Message struct, Subject string
+webhooks: type Message struct, SubjectID string
+webhooks: type Message struct, Test bool
+webhooks: type Message struct, Type string
+webhooks: type Message struct, UpdatedAt time.Time
+webhooks: type Message struct, WebhookID string
+webhooks: type Message struct, Withheld bool
+webhooks: type MessageQuery struct
+webhooks: type MessageQuery struct, Limit int
+webhooks: type MessageQuery struct, Offset int
+webhooks: type MessageQuery struct, Since time.Time
+webhooks: type MessageQuery struct, Status string
+webhooks: type MessageQuery struct, Type string
+webhooks: type MessageQuery struct, Until time.Time
+webhooks: type PassResult struct
+webhooks: type PassResult struct, Delivered int
+webhooks: type PassResult struct, Events int
+webhooks: type PassResult struct, Failed int
+webhooks: type PassResult struct, Messages int
+webhooks: type TestResult struct
+webhooks: type TestResult struct, Delivered bool
+webhooks: type TestResult struct, Detail string
+webhooks: type TestResult struct, DurationMS int
+webhooks: type TestResult struct, Error string
+webhooks: type TestResult struct, MessageID string
+webhooks: type TestResult struct, Response string
+webhooks: type TestResult struct, Status int
+webhooks: type Webhook struct
+webhooks: type Webhook struct, Collections []string
+webhooks: type Webhook struct, Concurrency int
+webhooks: type Webhook struct, CreatedAt time.Time
+webhooks: type Webhook struct, Declared bool
+webhooks: type Webhook struct, EnabledAt time.Time
+webhooks: type Webhook struct, Events []string
+webhooks: type Webhook struct, Format int
+webhooks: type Webhook struct, Headers []string
+webhooks: type Webhook struct, ID string
+webhooks: type Webhook struct, IncludeDrafts bool
+webhooks: type Webhook struct, IncludeRecord bool
+webhooks: type Webhook struct, IncludeValues bool
+webhooks: type Webhook struct, LastFailureAt *time.Time
+webhooks: type Webhook struct, LastSuccessAt *time.Time
+webhooks: type Webhook struct, Locales []string
+webhooks: type Webhook struct, MaskedURL string
+webhooks: type Webhook struct, Name string
+webhooks: type Webhook struct, PreviousUntil *time.Time
+webhooks: type Webhook struct, ReadsAs string
+webhooks: type Webhook struct, Reason string
+webhooks: type Webhook struct, ReasonData map[string]string
+webhooks: type Webhook struct, SecretSetAt time.Time
+webhooks: type Webhook struct, SiteURL string
+webhooks: type Webhook struct, Status string
+webhooks: type Webhook struct, URL string
+webhooks: type Webhook struct, UpdatedAt time.Time
+webhooks: var Events []string
+webhooks: var Families []string
+webhooks: var RotationOverlaps []time.Duration

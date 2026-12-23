@@ -28,12 +28,12 @@ import (
 	"go.laravel.com/storage"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/backup"
 	"github.com/panniercms/pannier/internal/buildinfo"
 	"github.com/panniercms/pannier/internal/missingpages"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // These tests run pannier:backup and pannier:restore against a real database:

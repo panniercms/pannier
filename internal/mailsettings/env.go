@@ -16,7 +16,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/mail"
 
-	"github.com/panniercms/pannier/mailer"
+	"github.com/panniercms/pannier/internal/mailer"
 )
 
 // The connection kinds Pannier can send through from its settings (ADR

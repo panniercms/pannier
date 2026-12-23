@@ -15,7 +15,7 @@ import (
 	"github.com/panniercms/pannier/internal/background"
 	"github.com/panniercms/pannier/internal/jobs"
 	"github.com/panniercms/pannier/internal/missingpages"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Background work (ADR 0050, section 6) is Laravel Go's: its queue, its

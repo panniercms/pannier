@@ -264,26 +264,15 @@ checked with the rule evaluator inside the write's transaction. The two cannot d
 
 - `access.RoleDef.Fields` (`map[string]access.FieldRules`) holds the rules;
   `access.FieldRules.State(path)` gives a path's state, its list's rule included.
-- `store.WithRoles` gives the store the roles whose rules it applies; Pannier passes the
-  roles stored in the database, so an application's own `Authorizer` cannot switch them
-  off.
-- `store.Store.FieldRulesFor` returns the rules for a principal writing a collection;
-  `store.Store.CheckRoleFields` checks a role as saving it does; `store.Store.RestoreVersion`
-  says which fields a restore kept.
+- The roles stored in the database set these rules, so an application's own `Authorizer`
+  cannot switch them off.
 - `access.Own(access.Update)` is `"update:own"`; `access.Owned` reads it back.
   `access.RoleDef.Reaches` and `access.Scopes.Reaches` say how far an action reaches
   (`access.ReachNone`, `ReachOwn`, `ReachAll`); `access.Policy.DecideOwn` allows an own
   grant that `Decide` refuses. `access.Principal.User` is the user a token acts for, and
   `access.Owns(p)` the owner reference a principal's records get.
-- `store.Store.Reach` returns a decision and the owner the records it reaches must have
-  ("" for all); `store.Store.Reaches` and `store.Store.CanRecord` decide for one record;
-  `store.Store.TransferRecords` and `store.Store.OwnedRecords` move and count a user's
-  records; `store.OwnRule` is the record rule.
-- `store.Store.View(ctx, p, collection)` returns everything above for one principal and
-  collection: the fields it may not change (`View.Fields`, each with its state, its reason,
-  and whether the role or the application decided it) and what each action reaches
-  (`View.Records`: none, own or all, and an application's rule). Code that serves records
-  outside the store uses it rather than pairing `store.HidesPrivate` with `Store.Can`.
+- `Content.Can(ctx, action, subject)` says whether an actor may do something, and every read
+  and write of the local API applies all of the above.
 
 ### Rules of your own: `FieldAuthorizer` and `RecordAuthorizer`
 

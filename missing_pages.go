@@ -21,17 +21,17 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/adminui"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/doctor"
 	"github.com/panniercms/pannier/internal/missingpages"
 	internalredirects "github.com/panniercms/pannier/internal/redirects"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/tasks"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // The log of missing pages (ADR 0033, note of 2026-12-20, section 2): the

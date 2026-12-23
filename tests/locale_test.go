@@ -23,11 +23,11 @@ import (
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/fakesmtp"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/sitestrings"
-	"github.com/panniercms/pannier/store"
 )
 
 // The current language (ADR 0055, section 1, and its note of 2026-12-22):

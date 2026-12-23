@@ -3,7 +3,7 @@ package pannier
 import (
 	"context"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Review workflows through the local API (ADR 0031, phase 3b). The site

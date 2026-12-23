@@ -19,14 +19,14 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/jobs"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // The fixes of the Jobs tool's second review (ADR 0050, phase 4 part 1;

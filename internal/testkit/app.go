@@ -18,8 +18,8 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Password is the password the tests give the users they create.

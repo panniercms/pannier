@@ -26,7 +26,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/api"
 	internalredirects "github.com/panniercms/pannier/internal/redirects"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Serving redirects (ADR 0033, phase 3). The rules live in memory: loaded

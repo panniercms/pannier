@@ -360,7 +360,7 @@ func matches(f *Field, op string, want, v any) bool {
 		}
 		return c >= 0
 	case "contains", "starts":
-		// As the delivery API's search does (store/fold.go): lower case,
+		// As the delivery API's search does (internal/store/fold.go): lower case,
 		// and σ for a final sigma, so "ΛΌΓΟΣ" contains "λόγος".
 		have, wantText := foldText(text(v)), foldText(text(want))
 		if op == "contains" {

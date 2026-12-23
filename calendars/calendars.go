@@ -10,7 +10,7 @@
 package calendars
 
 import (
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // FeedPath is where the feeds are served, under the API:

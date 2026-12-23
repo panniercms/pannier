@@ -24,8 +24,8 @@ import (
 	"github.com/panniercms/pannier/internal/fixture"
 	typed "github.com/panniercms/pannier/internal/fixture/blog"
 	"github.com/panniercms/pannier/internal/gogen"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/store"
 )
 
 // Typed records (ADR 0030, phase 3): the fixture's collections, read into

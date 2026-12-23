@@ -16,8 +16,8 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/doctor"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // A seed's imported calendar without an address (ADR 0055, section 4): a

@@ -221,7 +221,7 @@ func book(r *web.Request) *web.Response {
 - **`IdempotencyKey`**: a second create with the same key returns the record the first
   one made, rather than a second booking: a form submitted twice, or a request retried.
   Put a random key in the form (at most 200 characters). Keys are kept per collection in
-  `pannier_idempotency` for a day (`store.IdempotencyRetention`) and pruned daily. The key
+  `pannier_idempotency` for a day and pruned daily. The key
   is claimed before the record is written, so on PostgreSQL a second send waits for the
   first to commit and then gets its record. The same key with different values is a 409,
   so a key cannot be used to read someone else's record. Once the record is deleted, the

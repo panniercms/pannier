@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/mail"
 
 	"github.com/panniercms/pannier/internal/brand"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // SubmissionEmail is what pannier::mails.submission shows, the email that

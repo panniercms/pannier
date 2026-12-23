@@ -12,11 +12,11 @@ import (
 	"go.laravel.com/mail"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // The email log (ADR 0035, section 5): one row per email the pannier

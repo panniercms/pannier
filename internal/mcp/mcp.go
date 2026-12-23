@@ -22,9 +22,9 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/audit"
 )
 
 // Protocols are the MCP versions Pannier speaks, newest first: 2026-07-28,

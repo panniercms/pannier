@@ -15,11 +15,11 @@ import (
 	"go.laravel.com/webtest"
 
 	pannier "github.com/panniercms/pannier"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/forms"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/forms/samples"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/store"
 )
 
 // File uploads in forms (ADR 0034, phase 4), through the API and the

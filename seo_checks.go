@@ -12,10 +12,10 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/adminui"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
-	"github.com/panniercms/pannier/store"
 )
 
 // The editor's search engine checks (ADR 0033, section 6) are named by

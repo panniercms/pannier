@@ -23,8 +23,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
 
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/netguard"

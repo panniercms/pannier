@@ -13,7 +13,7 @@ import (
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/notifications"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Comments in the editor (ADR 0031, phase 3a). The details rail asks for a

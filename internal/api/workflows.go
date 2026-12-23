@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Review workflows (ADR 0031, phase 3b). Workflows need a token whose role

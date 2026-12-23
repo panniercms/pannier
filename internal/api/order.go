@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"slices"
 
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Records are Go maps, and encoding/json writes a map's keys in

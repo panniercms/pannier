@@ -13,9 +13,9 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier"
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // visits are what the two actions below run on: a check-in whose When

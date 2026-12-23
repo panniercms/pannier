@@ -14,13 +14,13 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/actions"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/openapi"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Record actions (ADR 0050, section 3): buttons an application declares on

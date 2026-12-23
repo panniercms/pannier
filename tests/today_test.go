@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/store"
 )
 
 // The Today widget (ADR 0050, phase 3, note of 2026-12-15): today on a

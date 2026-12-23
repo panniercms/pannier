@@ -13,10 +13,10 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
-	"github.com/panniercms/pannier/store"
 )
 
 // Search engine metadata (ADR 0033). Pannier stores what editors write in

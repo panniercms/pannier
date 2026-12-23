@@ -6,8 +6,8 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // versionValues answers the editor's "Compare with live" (ADR 0024, note

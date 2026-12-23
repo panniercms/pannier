@@ -12,7 +12,7 @@ import (
 	"github.com/panniercms/pannier/internal/doctor"
 	internalforms "github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/internal/mailsettings"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // checkFormsDoctor is pannier:doctor's look at the forms (ADR 0034): the

@@ -11,8 +11,8 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // NewServiceAccount describes a service account to create (ADR 0031,

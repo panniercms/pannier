@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/sitestrings"
-	"github.com/panniercms/pannier/store"
 )
 
 // A string added in Go after the strings were saved reads as its default

@@ -3,7 +3,7 @@ package forms
 import (
 	"time"
 
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	internalforms "github.com/panniercms/pannier/internal/forms"
 )
 

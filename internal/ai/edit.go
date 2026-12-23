@@ -10,9 +10,9 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Phase 2 of ADR 0053: Shorten, Rewrite and Fix spelling in the menu of a

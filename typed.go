@@ -11,8 +11,8 @@ import (
 	"reflect"
 	"time"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Typed records (ADR 0030, phase 3). pannier:generate --go writes a Go struct

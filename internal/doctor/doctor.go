@@ -26,8 +26,8 @@ import (
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/labels"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // The statuses of a result.

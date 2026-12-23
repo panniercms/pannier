@@ -9,7 +9,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/preview"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Preview tokens on the API (ADR 0032). A site checks a token, and reads

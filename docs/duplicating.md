@@ -15,7 +15,7 @@ project owner on 2026-12-09 as built; they follow the deprecation rules of
 A copy is made by the same create as a record an editor types in: the permission to
 create, validation, the `BeforeWrite` and `BeforeCommit` hooks, the database checks, the
 write and a version of its own (version 1, by the person who copied it), in one
-transaction (`store.Store.Duplicate`). In a collection with drafts the copy is a draft,
+transaction (`Duplicate` on a query of the local API). In a collection with drafts the copy is a draft,
 whatever the original's status; `Required` is checked when it is published, as for any
 draft. A localized record is copied in every locale. Someone who may not preview drafts
 copies the published copy.

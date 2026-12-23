@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/panniercms/pannier/internal/preview"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Click-to-edit (ADR 0032, phase 2): the data-pannier attributes a page puts

@@ -12,11 +12,11 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/panniercms/pannier"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/passkeytest"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // These tests cover ADR 0038's phase 2a through the admin, with answers

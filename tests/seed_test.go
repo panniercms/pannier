@@ -17,11 +17,11 @@ import (
 	"go.laravel.com/storage"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Seeds (ADR 0037): demo content as JSON and Markdown files, loaded by

@@ -19,9 +19,9 @@ import (
 	"go.laravel.com/workflow"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/payments"
 	"github.com/panniercms/pannier/payments/fakepay"
-	"github.com/panniercms/pannier/store"
 )
 
 // A record created held gets its hold's end and its process, which

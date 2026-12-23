@@ -14,7 +14,7 @@ const module = "github.com/panniercms/pannier"
 // core lists the packages that hold Pannier's logic. They may use Laravel
 // Go's database and validation packages, but nothing from its HTTP layer, so
 // they can be read, tested and reused without a running web application.
-var core = []string{"schema", "access", "version", "audit", "store", "internal/openapi", "internal/tsgen", "i18n", "internal/forms", "internal/redirects", "internal/sitestrings", "seo", "agents", "calendars", "webhooks", "internal/webhooks"}
+var core = []string{"schema", "access", "version", "internal/version", "audit", "internal/audit", "store", "internal/store", "internal/openapi", "internal/tsgen", "i18n", "internal/forms", "internal/redirects", "internal/sitestrings", "seo", "agents", "calendars", "webhooks", "internal/webhooks"}
 
 // allowedLaravel lists the go.laravel.com packages core may depend on,
 // directly or indirectly.
@@ -44,7 +44,7 @@ func TestCoreDoesNotDependOnTheHTTPLayer(t *testing.T) {
 				// Implementation details of the allowed packages.
 			case strings.HasPrefix(dep, "go.laravel.com") && !allowedLaravel[dep]:
 				t.Errorf("%s depends on %s. Core packages must not use Laravel Go's HTTP layer; move this code to the root package or internal/.", pkg, dep)
-			case dep == module+"/mailer":
+			case dep == module+"/mailer", dep == module+"/internal/mailer":
 				t.Errorf("%s depends on %s. Core packages do not send mail (ADR 0035); the root package and internal/ do.", pkg, dep)
 			case strings.HasPrefix(dep, module+"/internal/") && !isAllowedInternal(dep):
 				t.Errorf("%s depends on %s. Core packages must not import the HTTP edge (internal/api, internal/adminui, internal/accounts).", pkg, dep)
@@ -107,7 +107,10 @@ func isAllowedInternal(pkg string) bool {
 	// database or HTTP (ADR 0055, section 2).
 	// internal/openapi and internal/tsgen derive documents from the registry
 	// (ADR 0056); they are core themselves.
-	return strings.HasSuffix(pkg, "/internal/openapi") || strings.HasSuffix(pkg, "/internal/tsgen") || strings.HasSuffix(pkg, "/internal/brand") || strings.HasSuffix(pkg, "/internal/datefmt") || strings.HasSuffix(pkg, "/internal/forms") || strings.HasSuffix(pkg, "/internal/redirects") ||
+	// internal/store, internal/audit and internal/version are what the
+	// packages of the same names give sites a part of (ADR 0056).
+	return strings.HasSuffix(pkg, "/internal/store") || strings.HasSuffix(pkg, "/internal/audit") || strings.HasSuffix(pkg, "/internal/version") ||
+		strings.HasSuffix(pkg, "/internal/openapi") || strings.HasSuffix(pkg, "/internal/tsgen") || strings.HasSuffix(pkg, "/internal/brand") || strings.HasSuffix(pkg, "/internal/datefmt") || strings.HasSuffix(pkg, "/internal/forms") || strings.HasSuffix(pkg, "/internal/redirects") ||
 		strings.HasSuffix(pkg, "/internal/sitestrings") || strings.HasSuffix(pkg, "/internal/background") ||
 		strings.HasSuffix(pkg, "/internal/webhooks") || strings.HasSuffix(pkg, "/internal/netguard")
 }
@@ -123,7 +126,7 @@ func TestMailerStandsAlone(t *testing.T) {
 	for _, dep := range strings.Fields(string(out)) {
 		// The address guard (ADR 0045) is shared with webhooks and imports
 		// the standard library only.
-		if strings.HasPrefix(dep, module+"/") && dep != module+"/mailer" && dep != module+"/internal/netguard" {
+		if strings.HasPrefix(dep, module+"/") && dep != module+"/mailer" && dep != module+"/internal/mailer" && dep != module+"/internal/netguard" {
 			t.Errorf("mailer depends on %s. It may import Laravel Go's mail, internal/netguard and the standard library only.", dep)
 		}
 	}

@@ -16,16 +16,16 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/calendars"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/buildinfo"
 	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/doctor"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // Calendar sync (ADR 0050, note of 2026-12-15; docs/calendar-sync.md): the

@@ -8,10 +8,10 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/audit"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/webhooks"
 )
 

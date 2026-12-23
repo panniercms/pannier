@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/i18n"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // duplicate creates a copy of a record and opens it; with ?with=subpages,

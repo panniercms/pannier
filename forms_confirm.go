@@ -17,8 +17,8 @@ import (
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/i18n"
 	internalforms "github.com/panniercms/pannier/internal/forms"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/richtext"
-	"github.com/panniercms/pannier/store"
 )
 
 // The confirmation to the person who sent a form (ADR 0034, section 5). It

@@ -15,7 +15,7 @@ import (
 	"go.laravel.com/console"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // CommandLine names the actor of what the pannier: commands change, in

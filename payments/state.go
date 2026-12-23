@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/db"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // How a refund stands, as a page says it to the payer.

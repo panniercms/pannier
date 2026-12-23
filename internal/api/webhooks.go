@@ -6,7 +6,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Webhooks serves /api/v1/webhooks (ADR 0045, phase 4), so infrastructure

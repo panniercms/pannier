@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Localized many-to-many fields (ADR 0029) over HTTP, through the local API

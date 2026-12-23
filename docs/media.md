@@ -392,20 +392,18 @@ A rich text field with `schema.AllowImages` may hold images from the library; se
 
 ## In Go
 
-`Store.ListMedia`, `GetMedia`, `GetMediaItems` (several at once, by ID),
-`UploadMedia`, `UpdateMedia`, `DeleteMedia` and `MediaHistory` do the same with the
-same permission checks; `MediaQuery.Locale` and `NoFallback`, and a `store.ReadOptions`
-given to `GetMedia` and `GetMediaItems`, choose the texts' locale, and `UploadMedia` and
-`UpdateMedia` take `"alt"` and `"caption"` as one text (the default locale's) or an
-object keyed by locale; `MediaQuery.Folder` (an ID or `store.MediaRoot`) and `Deep` narrow
-a list to a folder. Folders have `MediaFolders`, `MediaFolder`, `CreateMediaFolder`,
-`UpdateMediaFolder`, `DeleteMediaFolder` (with `moveContents`), `MediaFolderHistory` and
-`MediaFolderCounts`. `MediaFolderAt` finds a folder by its path (`"Campaigns/Spring"`),
-making it when missing; `UploadMedia` (and `pannier.Content.Upload`) takes `"folder_path"`
-to do the same for one upload, or `"folder"`, an ID, but not both. `MoveMedia` moves up to `store.MediaMoveMax` (500) files into a folder
-(or the top level, with `nil`) in one transaction. `MediaVariant` returns a variant's file, making it if needed;
-`WarmVariants`, `PruneMedia` and `RefreshMedia` back the commands.
+`Content.Media()` reads and changes the library with the API's permission checks, and
+`Content.Upload` adds a file:
 
-A custom `store.MediaDisk` needs `WriteStream`, `ReadStream`, `Exists`, `Files` (every
-file under a directory, at any depth), `Delete`, `DeleteDirectory` and `URL`. Pannier
-adapts a Laravel Go `*storage.Disk` itself.
+```go
+media := cms.System("Gallery").Media()
+page, err := media.List(ctx, store.MediaQuery{Type: "image/", Folder: folderID, Limit: 24})
+item, err := media.Get(ctx, id, store.ReadOptions{Locale: "de"})
+_, err = media.Update(ctx, id, map[string]any{"alt": "The engine"})
+```
+
+`Update` and `Upload` take `"alt"` and `"caption"` as one text (the default locale's) or an
+object keyed by locale. `MediaQuery.Folder` (an ID or `store.MediaRoot`) and `Deep` narrow a
+list to a folder; `Folders` lists the folders with their paths. `Upload` takes
+`"folder_path"` (`"Campaigns/Spring"`), making the folder when missing, or `"folder"`, an ID,
+but not both. `Delete` removes an item no record uses, and `Versions` gives its history.

@@ -6,7 +6,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/console"
 
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/cli"
 )

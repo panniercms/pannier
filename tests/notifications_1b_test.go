@@ -14,10 +14,10 @@ import (
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/fakesmtp"
+	"github.com/panniercms/pannier/internal/mailer"
 	"github.com/panniercms/pannier/internal/mailsettings"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/mailer"
 )
 
 // These tests cover ADR 0042's phase 1b: accepted invitations, reset

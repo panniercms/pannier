@@ -8,13 +8,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Page trees (ADR 0040, docs/trees.md): _breadcrumbs, the breadcrumbs view
 // function, and the redirects for pages a move takes elsewhere. The paths
-// themselves are the store's (store/tree.go).
+// themselves are the store's (internal/store/tree.go).
 
 // PathKey and BreadcrumbsKey are the keys of a tree record's path and
 // breadcrumbs.

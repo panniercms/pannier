@@ -63,8 +63,8 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Config is how an application takes payments: its provider and the

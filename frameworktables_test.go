@@ -10,9 +10,9 @@ import (
 	lschema "go.laravel.com/schema"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // The 0.3 final review, high 1: two of Laravel Go's tables of different

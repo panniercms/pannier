@@ -12,10 +12,10 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/console"
 
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/cli"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // seedCommand loads the application's seeds (ADR 0037).

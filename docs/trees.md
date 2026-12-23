@@ -69,7 +69,7 @@ one per descendant: their content did not change, only where they appear.
   descendants in the same transaction, for the copy that changed: a save moves the working
   copies, publishing moves the published ones. A clash anywhere refuses the whole move.
   Moving a subtree of 200 pages takes a few milliseconds on SQLite and PostgreSQL.
-- `pannier:paths --rebuild` (`store.RebuildPaths`) fills the table again from the pages,
+- `pannier:paths --rebuild` fills the table again from the pages,
   after writing to a tree collection's table outside Pannier; `pannier:doctor` warns when a
   tree has pages but no paths. `pannier:migrate` fills it when a collection becomes a tree,
   and existing pages become pages at the top, at the paths they had.

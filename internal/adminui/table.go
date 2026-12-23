@@ -12,9 +12,9 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/internal/api"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // The collection page is a table of records (docs/admin-layout.md). Its

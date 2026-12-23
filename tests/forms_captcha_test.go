@@ -18,8 +18,8 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/admin"
 	"github.com/panniercms/pannier/forms"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/store"
 )
 
 // Captcha for forms (ADR 0034, phase 3). No test reaches a provider: the

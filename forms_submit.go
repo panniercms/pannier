@@ -20,12 +20,12 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/api"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/clock"
 	internalforms "github.com/panniercms/pannier/internal/forms"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // FormsService reads the site's forms (Pannier.Forms).

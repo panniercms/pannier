@@ -6,12 +6,12 @@ import (
 	"slices"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/adminui"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/clock"
 	internalforms "github.com/panniercms/pannier/internal/forms"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Find a person, export and erase (ADR 0034, section 7, phase 2), for the

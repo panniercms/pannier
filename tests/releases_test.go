@@ -9,15 +9,15 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/notifications"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/webhooks"
 )
 
 // These tests cover ADR 0031's releases through the REST API, the site's
 // reader, webhooks and notifications. The store's own tests cover the
-// rules (store/releases_test.go).
+// rules (internal/store/releases_test.go).
 
 func withDraftArticles(cfg *pannier.Config) {
 	for _, c := range cfg.Collections {

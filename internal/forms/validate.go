@@ -466,7 +466,7 @@ type FileLimits struct {
 // CheckFile on each. A file sent under a field that takes none is an
 // error on that key. A field's own error message replaces only its
 // "Choose a file.", so a refused file still says why.
-func (d *Definition) ValidateWithFiles(input map[string]any, files []Upload, check Check, limits FileLimits) (map[string]any, []Accepted, Errors) {
+func ValidateWithFiles(d *Definition, input map[string]any, files []Upload, check Check, limits FileLimits) (map[string]any, []Accepted, Errors) {
 	msg := func(key string, params ...any) string { return check.Messages.Text(check.Chain, key, params...) }
 	values, errs := d.Validate(input, check)
 	if limits.MaxFileSize <= 0 {

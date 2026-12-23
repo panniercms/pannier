@@ -11,8 +11,8 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/internal/version"
 	hooklog "github.com/panniercms/pannier/internal/webhooks"
-	"github.com/panniercms/pannier/version"
 	"github.com/panniercms/pannier/webhooks"
 )
 

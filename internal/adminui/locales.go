@@ -8,9 +8,9 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Content localisation in the admin (ADR 0029, phase 2). The content

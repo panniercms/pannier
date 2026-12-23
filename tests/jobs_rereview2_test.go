@@ -16,12 +16,12 @@ import (
 	"go.laravel.com/queue"
 	lschema "go.laravel.com/schema"
 
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/jobs"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // The fixes of the Jobs tool's third review (ADR 0050, phase 4 part 1;

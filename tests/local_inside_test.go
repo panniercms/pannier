@@ -9,9 +9,9 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // What sites used Pannier.Store() for (ADR 0056): the media library, a

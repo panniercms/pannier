@@ -10,8 +10,8 @@ import (
 	"go.laravel.com/schema"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/store"
 )
 
 // A table of something else in the queue table's place, such as a

@@ -14,7 +14,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 
 	"github.com/panniercms/pannier/internal/jsonbody"
 )

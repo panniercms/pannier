@@ -124,11 +124,11 @@ drop-test-postgres: ## Drop the PostgreSQL test database named by POSTGRES_TEST_
 
 .PHONY: update-golden
 update-golden: ## Rewrite generator golden files after an intended change
-	go test ./internal/openapi ./internal/tsgen ./internal/gogen ./seo -update
+	go test ./internal/openapi ./internal/tsgen ./internal/gogen ./internal/publicapi ./seo -update
 	go test . -run TestSEOHeadGolden -update
 	@# The agents' tool list, as MCP clients see it (ADR 0039).
 	go test ./tests -run TestAgentToolsListAndDescribe -update
-	go test ./mailer -run TestSMTPCredentialsAreHidden -update
+	go test ./internal/mailer -run TestSMTPCredentialsAreHidden -update
 	@# The English of the server's messages for the admin's catalogues, and
 	@# the browser's plural rules that Go's must match (ADR 0036).
 	go test ./i18n -run TestServerCatalogue -update

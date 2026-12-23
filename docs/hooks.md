@@ -217,7 +217,7 @@ REST API (whose messages stay English), jobs, commands and the local API
 
 A hook that writes with the `ctx` it was given runs the hooks of that write too, in the
 same transaction. A hook that writes to the collection that runs it would never stop, so
-Pannier refuses to nest deeper than `store.MaxHookDepth` (8): the write fails with an
+Pannier refuses to nest deeper than 8 levels: the write fails with an
 error that matches `store.ErrHookDepth` and names the chain, such as
 `echo → echo → … → echo`.
 

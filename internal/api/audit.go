@@ -16,8 +16,8 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/audit"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Origin puts where a request came from into its context, for the

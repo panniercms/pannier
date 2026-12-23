@@ -19,13 +19,13 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/fakesmtp"
+	"github.com/panniercms/pannier/internal/mailer"
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/mailer"
-	"github.com/panniercms/pannier/store"
 )
 
 // The email log (ADR 0035, phase 2): statuses through retries to a final

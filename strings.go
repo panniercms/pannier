@@ -10,9 +10,9 @@ import (
 	"go.laravel.com/web"
 
 	internalsitestrings "github.com/panniercms/pannier/internal/sitestrings"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Site strings (ADR 0040, phase 4): what reads and renders the collection

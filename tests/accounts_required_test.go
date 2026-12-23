@@ -10,7 +10,7 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/passkeytest"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // These tests cover requiring a second factor per role (ADR 0038, note of

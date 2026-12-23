@@ -6,8 +6,8 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // searchLimit is how many matches the command palette gets from each

@@ -17,9 +17,9 @@ import (
 	"go.laravel.com/rate"
 	"go.laravel.com/web"
 
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/qrcode"
 
 	"github.com/panniercms/pannier/internal/jsonbody"

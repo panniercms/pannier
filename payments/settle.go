@@ -12,8 +12,8 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier"
-	"github.com/panniercms/pannier/audit"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/audit"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // The names the payments write records as (pannier.Content.System): the

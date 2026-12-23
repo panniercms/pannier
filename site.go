@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
-	"github.com/panniercms/pannier/store"
 )
 
 // Site says where the site that shows the content lives, and where each

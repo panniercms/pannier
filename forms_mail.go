@@ -26,7 +26,7 @@ import (
 	"github.com/panniercms/pannier/internal/jobs"
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Editors' notifications of a submission (ADR 0034, section 5). The submit

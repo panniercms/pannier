@@ -10,9 +10,9 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testdb"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // newAdmin creates a user with the administrator role directly, without a

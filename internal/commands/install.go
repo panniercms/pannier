@@ -19,10 +19,10 @@ import (
 	"github.com/panniercms/pannier/internal/gogen"
 	"github.com/panniercms/pannier/internal/labels"
 	"github.com/panniercms/pannier/internal/notifications"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/tsgen"
 	"github.com/panniercms/pannier/internal/webhooksvc"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Install is what the commands read from the installation.

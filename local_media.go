@@ -3,8 +3,8 @@ package pannier
 import (
 	"context"
 
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // MediaService reads and changes the media library as one principal
@@ -33,6 +33,14 @@ func (s *MediaService) Get(ctx context.Context, id string, opts ...store.ReadOpt
 		return nil, err
 	}
 	return s.c.g.store.GetMedia(ctx, s.c.p, id, opts...)
+}
+
+// Folders returns every folder of the library, by path.
+func (s *MediaService) Folders(ctx context.Context) ([]store.Record, error) {
+	if err := s.c.canRead(false); err != nil {
+		return nil, err
+	}
+	return s.c.g.store.MediaFolders(ctx, s.c.p)
 }
 
 // Update changes an item's "alt", "caption", "filename", "folder" or

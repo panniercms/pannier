@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Forms is what the admin needs of the forms of ADR 0034 that the pannier

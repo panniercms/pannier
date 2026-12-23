@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/panniercms/pannier"
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/missingpages"
 )
 

@@ -10,8 +10,8 @@ import (
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/doctor"
 	"github.com/panniercms/pannier/internal/mailsettings"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/webhooksvc"
-	"github.com/panniercms/pannier/store"
 )
 
 // CacheTablesMigration is cacheTablesMigration, for the external tests,

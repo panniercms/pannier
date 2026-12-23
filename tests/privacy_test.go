@@ -10,10 +10,10 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier"
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/fakesmtp"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
-	"github.com/panniercms/pannier/store"
 )
 
 // Privacy and confirmations (ADR 0034, phase 2): Find a person with its

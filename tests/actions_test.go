@@ -11,9 +11,9 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Record actions (ADR 0050, section 3): declared in Go, run as the person

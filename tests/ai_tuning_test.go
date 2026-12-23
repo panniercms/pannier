@@ -7,8 +7,8 @@ import (
 
 	"go.laravel.com/webtest"
 
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/ai"
+	"github.com/panniercms/pannier/internal/audit"
 )
 
 // The reasoning setting, for an OpenAI-compatible service, and the speed,

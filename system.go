@@ -14,12 +14,12 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/adminui"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/buildinfo"
 	"github.com/panniercms/pannier/internal/doctor"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // The System page (internal/adminui/system.go): what this installation runs

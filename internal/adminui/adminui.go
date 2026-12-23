@@ -31,17 +31,17 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/admin"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/actions"
 	"github.com/panniercms/pannier/internal/ai"
 	"github.com/panniercms/pannier/internal/api"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/dashboard"
 	"github.com/panniercms/pannier/internal/mailsettings"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 //go:embed views

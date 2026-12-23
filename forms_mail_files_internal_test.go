@@ -6,7 +6,7 @@ import (
 	"time"
 
 	internalforms "github.com/panniercms/pannier/internal/forms"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // A notification names a file field's files with their sizes, never the

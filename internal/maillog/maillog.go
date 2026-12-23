@@ -29,9 +29,9 @@ import (
 	lschema "go.laravel.com/schema"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
-	"github.com/panniercms/pannier/mailer"
+	"github.com/panniercms/pannier/internal/mailer"
 )
 
 // The tables.

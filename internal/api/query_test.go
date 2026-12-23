@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 func TestParseFilters(t *testing.T) {

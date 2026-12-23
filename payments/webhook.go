@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // ErrNotPayable is OpenCheckout's answer for a record that takes no

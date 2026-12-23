@@ -7,12 +7,12 @@ import (
 
 	"go.laravel.com/date"
 
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/backup"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/commands"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // The scheduled tasks that keep the data in check: each has a name, which

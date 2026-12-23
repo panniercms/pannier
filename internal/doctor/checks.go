@@ -22,15 +22,15 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/admin"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/adminui"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/backup"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/buildinfo"
 	"github.com/panniercms/pannier/internal/cli"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Hooks lists the hooks in the order they run (ADR 0030), so the

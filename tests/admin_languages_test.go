@@ -12,7 +12,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/accounts"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // The admin's interface language (ADR 0036, phase 1). The catalogues come

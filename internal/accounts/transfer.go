@@ -6,8 +6,8 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/audit"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // TransferRecords gives every record the user with ID from owns to the

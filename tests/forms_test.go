@@ -21,13 +21,13 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/forms"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/fakesmtp"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Forms and submissions (ADR 0034, phase 1) through the API, the admin,

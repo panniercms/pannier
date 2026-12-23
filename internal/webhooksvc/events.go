@@ -10,9 +10,9 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/forms"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/internal/webhooks"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Webhooks' phase 3 events (ADR 0045): submissions (ADR 0034, section 6),

@@ -9,9 +9,9 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Comments (ADR 0031, phase 3a; ADR 0042, section 11). A comment that

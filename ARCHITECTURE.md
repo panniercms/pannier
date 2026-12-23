@@ -27,10 +27,18 @@ You add it to your own Laravel Go application, or start by copying `app/`.
 ```
 schema    Collections and fields, validation, slugs. No database, no HTTP.
 access    Roles as data, principals, and permission decisions with a reason.
-version   The append-only version table: append, list, read at a version or time.
-store     Reads and writes records. Permission check → validation → database
-          checks → write → version, in one transaction. Also plans and applies
-          schema changes to collection tables.
+internal/version The append-only version table: append, list, read at a
+          version or time.
+internal/audit Changesets, their origins and the events that are not changes.
+internal/store Reads and writes records. Permission check → validation →
+          database checks → write → version, in one transaction. Also plans
+          and applies schema changes to collection tables.
+store, version, audit, mailer
+          What sites use of the four packages of the same names under
+          internal/ (ADR 0056): aliases and nothing else. Pannier's own code
+          imports the internal ones. A name a site needs is added here, and
+          internal/publicapi fails while a public signature names a private
+          type or a public name changes.
 internal/openapi The OpenAPI 3.1 document, derived from the registry.
 internal/tsgen TypeScript types, derived from the registry.
 internal/gogen Go types for the local API (pannier:generate --go), derived from
@@ -42,7 +50,7 @@ internal/forms The forms of ADR 0034 without a database or HTTP: the
           published form's definition, compiling it to a schema and checking
           a submission, placeholders and the visitors' messages (package
           forms until ADR 0054, step 6). The store writes submissions
-          (store/submissions.go) to pannier_submissions, outside the
+          (internal/store/submissions.go) to pannier_submissions, outside the
           versions; the root package serves them (forms*.go).
 i18n      Messages as keys with parameters, and the English of the server's
           messages (ADR 0036). Standard library only; the admin translates them.
@@ -278,11 +286,11 @@ so an implementation that moves out of the root gets what it needs as values.
    becomes the 403 message. A role that holds update for its own records only
    (`"update:own"`, ADR 0043) is refused by the authorizer; the store then asks the roles
    (`access.Policy.DecideOwn`) and, inside the transaction, checks the stored record's
-   `_owner` against the record rule (`store/owner.go`) before anything else, with a 403
+   `_owner` against the record rule (`internal/store/owner.go`) before anything else, with a 403
    that names the owner.
 3. The collection validates the input (`schema.Collection.Validate`), normalising
    values and filling a slug from its source. Errors become a 422 with messages per field.
-   Before validation the store takes the writer's **field view** (`store/fields.go`,
+   Before validation the store takes the writer's **field view** (`internal/store/fields.go`,
    [ADR 0043](docs/adr/0043-field-and-record-permissions.md)): a value for a field the
    role hides is refused, hidden sub-fields of items get their stored values back by
    `_key`; once validated, a value that changes a read-only or hidden field (or a `When`
@@ -292,7 +300,7 @@ so an implementation that moves out of the root gets what it needs as values.
    order in [docs/hooks.md](docs/hooks.md#locks)), runs the `BeforeWrite` hooks (which may change the
    values, validated again, or stop the write), checks unique values and that related
    records exist, runs the collection's rules (`Collection.Rules`, ADR 0050:
-   `NoOverlap` locks its group first; `store/data.go`), writes the row, and calls
+   `NoOverlap` locks its group first; `internal/store/data.go`), writes the row, and calls
    `version.Append` with the changed fields and the full record, or no record for a
    collection whose history keeps changes only (`schema.ChangesOnly`). An update that names an older `_version` is refused. An update
    that changes nothing writes nothing. Then the `BeforeCommit` hooks run, still in the
@@ -323,7 +331,7 @@ update every record) writes both copies and appends a version whose only change 
 `_owner`.
 
 The admin goes through the same `store` calls, with a session instead of a token.
-A copy (`store.Duplicate`, `store/duplicate.go`; [docs/duplicating.md](docs/duplicating.md))
+A copy (`store.Duplicate`, `internal/store/duplicate.go`; [docs/duplicating.md](docs/duplicating.md))
 is the same create, called once per record copied in one transaction, with the input
 made from the original (the title marked in each locale's language by a function the
 caller passes, free `-copy` slugs, unique values left out) and `Event.CopyOf` set.
@@ -343,8 +351,8 @@ through the root package ([ADR 0030](docs/adr/0030-local-api-and-hooks.md),
 - `Content.Collection` returns a `*pannier.Query`, a copy-on-write value that builds a
   `store.ListOptions` (typed `Where` values are written as the text the store parses,
   once, in `query.go`) and calls `Store.List`, `Get` and the write methods. REST builds
-  the same options from the query string, so both share `store/filter.go` and
-  `store/expand.go`: same checks, limits, permissions and messages.
+  the same options from the query string, so both share `internal/store/filter.go` and
+  `internal/store/expand.go`: same checks, limits, permissions and messages.
 - Store errors carry `StatusCode()` (404, 422, 403, 409), a plain `int`, so the store
   still imports nothing from the HTTP layer and an application's `web.Fail(err)` gives
   the right status.
@@ -358,7 +366,7 @@ through the root package ([ADR 0030](docs/adr/0030-local-api-and-hooks.md),
   `richtext`, `variant`, `srcset`, `focal`, `seo` and `jsonld` with `app.ViewFuncs`.
   `richtext.HTMLWith` writes inline images from a preset's variant.
 - Computed keys ([ADR 0033](docs/adr/0033-seo.md), [docs/seo.md](docs/seo.md)): the
-  store asks a `store.Computer` (`store/computed.go`) which keys a collection computes
+  store asks a `store.Computer` (`internal/store/computed.go`) which keys a collection computes
   and which fields each needs, reads those fields too, and calls it after a top-level
   `Get` or `List`, never in a write. The root package's `computed.go` implements it:
   `_url` from `Config.Site` (`site.go`) and `_seo` from `Collection.SEO` and the site's
@@ -385,7 +393,7 @@ through the root package ([ADR 0030](docs/adr/0030-local-api-and-hooks.md),
   `sitestrings.Collection()` (package `sitestrings`; the glue in `strings.go`) is a
   localized single whose fields carry
   `schema.Field.ReadDefault`. The store fills a field's read default after a top-level
-  `Get` or `List` in one locale with fallback (`store/defaults.go`) and names `"default"`
+  `Get` or `List` in one locale with fallback (`internal/store/defaults.go`) and names `"default"`
   in `_fallback`; nothing is written. `str` and `Content.String` read the single once per
   request and reader, from a cache a web middleware puts in the request's context.
 - The current language ([ADR 0055](docs/adr/0055-what-rebuilding-a-real-site-found.md),
@@ -413,7 +421,7 @@ The reference app's `/articles`, `/articles/{slug}` and `/pages/{slug}` (in
   index, change a field's kind, drop column. Drops, and conversions that clear values,
   are destructive and need `--allow-destructive`; kind changes with no mapping are
   refused. Kind changes are found by comparing with the field shapes the planner
-  recorded in `pannier_schema` (`store/kinds_plan.go`).
+  recorded in `pannier_schema` (`internal/store/kinds_plan.go`).
 
 See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
 
@@ -422,16 +430,16 @@ See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
 - One table per collection, named after it. System columns: `id` (UUIDv7), `version`,
   `created_at`, `updated_at` (UTC), `created_by`, `updated_by`. A record shows them as
   `id`, `_version`, `_created_at`, `_updated_at`, `_created_by` and `_updated_by`
-  (`schema.SystemFields`, `store/columns.go`); version snapshots are stored with the column
-  names and read back with the keys (`clean` and `fromSnapshot` in `store/copies.go`).
+  (`schema.SystemFields`, `internal/store/columns.go`); version snapshots are stored with the column
+  names and read back with the keys (`clean` and `fromSnapshot` in `internal/store/copies.go`).
 - Field columns are always nullable. "Required" is a validation rule, so adding a
   required field never fails on existing rows.
 - A many-to-many field's links, and a multi-select's values (ADR 0041), are rows of a
   table per field, `<collection>__<field>` (`target_id` or `value`, and `position`;
-  `linkColumn` in `store/rows.go`), read into the record as an array; the snapshot holds
+  `linkColumn` in `internal/store/rows.go`), read into the record as an array; the snapshot holds
   the array.
 - A reverse field (ADR 0041, `schema.Reverse`) stores nothing: the registry keeps it out
-  of `Collection.Fields`, and reads compute it (`store/reverse.go`) with one grouped query
+  of `Collection.Fields`, and reads compute it (`internal/store/reverse.go`) with one grouped query
   per field and page.
 - `pannier_versions` holds one row per write to any subject (a collection record or a
   user): number, operation, actor, changeset ID, changed fields and a JSON snapshot.
@@ -445,7 +453,7 @@ See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
 - `pannier_comments` (ADR 0031, phase 3a) holds the comment threads on records: a thread is
   its first comment and the replies that name it in `thread_id`; the first comment keeps
   the anchor (a field path by item `_key`, a quote, a version) and the resolution. Every
-  write is a version under `pannier_comments` with the comment's ID. `store/comments.go`
+  write is a version under `pannier_comments` with the comment's ID. `internal/store/comments.go`
   writes them; `store.WithCommented` hands each new comment to the root package, whose
   own dispatcher notifies the mentioned and the participants after the commit
   (`notifications.go`, `internal/notifications/comments.go`).
@@ -458,14 +466,14 @@ See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
   URL or variant. A folder's path is worked out on read from the whole table (a few
   hundred rows at most), so renaming is one write. Every change to a folder is a version
   under `@media-folders` with the folder's ID; moving a file is a version of the file
-  under `@media` that changes `folder`. `store/media_folders.go` writes them.
+  under `@media` that changes `folder`. `internal/store/media_folders.go` writes them.
 - `pannier_workflows`, `pannier_workflow_states` and `pannier_reviews` (ADR 0031, phase 3b)
   hold the review workflows: a workflow's stages and collections as JSON; each record's
   stage, one row per record, for the save (`version`) it was given to, so a newer save is
   in the first stage without a write; and each approval or request for changes of a
   version, with the reviewer's role at the time. Every write is a version: under
   `pannier_workflows` with the workflow's ID, `pannier_workflow_states` with the record's ID
-  (as schedules are) and `pannier_reviews` with the review's ID. `store/workflows.go`
+  (as schedules are) and `pannier_reviews` with the review's ID. `internal/store/workflows.go`
   writes them and holds the publish gate that `Store.Publish` and scheduled publishes run
   before copying a version; a bypass reason is the changeset's note (`audit.Origin.Note`).
   `store.WithReviewed` hands review requests, approvals and requests for changes to the
@@ -483,35 +491,35 @@ See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
   by `(id, _release_id)`, one row per record and release holding the pinned save's
   default-locale values. It is derived from the items, so the planner creates it and
   rebuilds it from the pinned versions when the collection's columns change
-  (`store/releases_plan.go`), never converts it. A read through a release
+  (`internal/store/releases_plan.go`), never converts it. A read through a release
   (`ReadOptions.Release`) selects from a derived table under the published table's name:
   the published rows the release does not hold, `UNION ALL` its release rows; the
   records it holds are then read from their pinned versions, links and locales included
-  (`store/releases_preview.go`). Publishing runs `Store.publish`/`unpublish` per item in
+  (`internal/store/releases_preview.go`). Publishing runs `Store.publish`/`unpublish` per item in
   one transaction under a changeset whose row says `via: release` and names the release
   (`audit.Origin.Release`); a scheduled release is a `pannier_schedules` row with subject
-  `pannier_releases`, which `publishDue` dispatches to `store/releases_publish.go`.
+  `pannier_releases`, which `publishDue` dispatches to `internal/store/releases_publish.go`.
   `store.WithReleaseChanges` hands publishes, reverts and failures to the root package
   (`notifications.go`), which writes the `release.published` webhook and notifies.
 - A collection with localized fields (ADR 0029) keeps the default locale in its own
   columns and the other locales in `<collection>__locales` (and
   `<collection>__published__locales`): one row per record and locale, keyed by
   `(record_id, locale)`, with a nullable column per localized field. A `source` carries
-  a `localeView` (`store/locales.go`); a read in another locale selects from a derived
+  a `localeView` (`internal/store/locales.go`); a read in another locale selects from a derived
   table that joins one locales row per locale in the fallback chain and coalesces each
   localized column, so filters, sorting and search work on resolved values unchanged.
   Writes split their input into the main row and locales rows
-  (`store/locales_write.go`); the planner's steps are in `store/locales_plan.go`.
+  (`internal/store/locales_write.go`); the planner's steps are in `internal/store/locales_plan.go`.
 - Submissions (ADR 0034) are rows of `pannier_submissions`, outside the versions, with
   `pannier_submission_emails` (the addresses in email fields, lower case, for Find a
   person) and `pannier_submission_mail` (one row per notification or confirmation and its
   delivery: queued, sent, failed or skipped). Erasing deletes them in one transaction and
-  records `submission.erased` with IDs and counts only (`store/privacy.go`).
+  records `submission.erased` with IDs and counts only (`internal/store/privacy.go`).
 - The files visitors send with forms (ADR 0034, phase 4) are rows of
   `pannier_submission_files` (submission, form, field, disk, path, cleaned name, type
   judged from the bytes, size, SHA-256) and files on the private forms disk at
   `submissions/<form id>/<file id>`. `internal/forms/files.go` judges a file
-  (`CheckFile`), `store/submission_files.go` writes, reads, deletes and sweeps them,
+  (`CheckFile`), `internal/store/submission_files.go` writes, reads, deletes and sweeps them,
   and the root sets each submit route's limits before the body is read, serves the
   downloads as attachments (`forms_files.go`) and the files script
   (`assets/files.js`). The admin shows names, types, sizes and download links, never a
@@ -534,7 +542,7 @@ See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
   and attempts go after 30 days; a restore empties all three and pauses every webhook.
 - A tree collection (ADR 0040) keeps each page's path in `pannier_paths`, derived data
   like `pannier_references`: one row per page, copy and locale, with its parent, depth,
-  ancestors and path. `store/tree.go` rewrites a page's subtree there from `finish`,
+  ancestors and path. `internal/store/tree.go` rewrites a page's subtree there from `finish`,
   after `version.Append` and before the `BeforeCommit` hooks, and puts the moves on the
   event; reads set `_path` from it.
 

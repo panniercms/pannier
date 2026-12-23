@@ -11,9 +11,9 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Labels a developer writes, in the editor's language (ADR 0036, phase 3):

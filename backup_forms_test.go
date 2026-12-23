@@ -14,8 +14,8 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/backup"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Backups hold the files visitors sent with forms (ADR 0034, phase 4):

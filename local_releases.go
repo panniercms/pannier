@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Releases through the local API (ADR 0031, section 3). The site reader has

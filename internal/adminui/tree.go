@@ -8,8 +8,8 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Page trees (ADR 0040): the collection's tree view, which loads the pages

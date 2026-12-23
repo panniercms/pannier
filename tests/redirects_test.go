@@ -18,11 +18,11 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/internal/engine"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testkit"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Redirects (ADR 0033, phase 3).

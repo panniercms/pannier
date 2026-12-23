@@ -11,11 +11,11 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/console"
 
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/cli"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/webhooks"
-	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/webhook"
 )
 

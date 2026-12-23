@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // The Today widget's day (ADR 0050, phase 3): who arrives, leaves and

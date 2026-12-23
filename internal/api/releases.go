@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Releases (ADR 0031, section 3). Reading needs read on access.Releases;

@@ -18,8 +18,8 @@ import (
 	"go.laravel.com/mail/ses"
 	"go.laravel.com/queue"
 
+	"github.com/panniercms/pannier/internal/mailer"
 	"github.com/panniercms/pannier/internal/maillog"
-	"github.com/panniercms/pannier/mailer"
 )
 
 // NotSetUpError is the pannier mailer's answer when it has no connection,

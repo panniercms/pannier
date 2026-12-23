@@ -14,9 +14,9 @@ import (
 
 	"go.laravel.com/validation"
 
+	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // Op is a filter operator, as in the REST API's filter[<path>][<op>]

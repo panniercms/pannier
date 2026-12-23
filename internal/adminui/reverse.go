@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Reverse fields (ADR 0041) in the editor: a card per field with the

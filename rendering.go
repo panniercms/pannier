@@ -15,8 +15,8 @@ import (
 	"go.laravel.com/storage"
 	"go.laravel.com/urls"
 
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/richtext"
-	"github.com/panniercms/pannier/store"
 )
 
 // Rendering on the server (ADR 0030): helpers for media items and rich

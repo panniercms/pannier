@@ -13,8 +13,8 @@ import (
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/jsonbody"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Calendars is what the Calendar sync page and the timeline need of

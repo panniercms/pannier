@@ -10,7 +10,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/preview"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/webhooks"
 )
 

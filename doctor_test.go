@@ -19,10 +19,10 @@ import (
 	"github.com/panniercms/pannier/internal/doctor"
 	"github.com/panniercms/pannier/internal/gogen"
 	"github.com/panniercms/pannier/internal/mailsettings"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testdb"
+	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
 )
 
 // doctorEnv pairs the checks' environment with the Pannier whose state the

@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
 
+	"github.com/panniercms/pannier/internal/store"
 	pannierschema "github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Describe returns the manifest's schema section for the database in ctx:

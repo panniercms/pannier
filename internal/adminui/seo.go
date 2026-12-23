@@ -10,8 +10,8 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/store"
 )
 
 // Search engines in the editor (ADR 0033): the search-result preview and

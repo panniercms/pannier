@@ -9,7 +9,7 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/i18n"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // Requiring a second factor per role (ADR 0038, note of 2026-12-11). A

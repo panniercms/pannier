@@ -11,11 +11,11 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/audit"
+	"github.com/panniercms/pannier/internal/audit"
 	"github.com/panniercms/pannier/internal/passkeytest"
+	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/testdb"
-	"github.com/panniercms/pannier/store"
-	"github.com/panniercms/pannier/version"
+	"github.com/panniercms/pannier/internal/version"
 )
 
 // These tests cover ADR 0038's phase 2a below the admin: registering and

@@ -22,7 +22,7 @@ import (
 	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/clock"
 	internalforms "github.com/panniercms/pannier/internal/forms"
-	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/internal/store"
 )
 
 // The files visitors send with forms (ADR 0034, phase 4): the private
