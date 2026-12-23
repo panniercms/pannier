@@ -1,0 +1,7 @@
+{{/* The languages by their codes, with each one's own name for screen
+     readers: the page's own marked, the others linking to the page in them.
+     . is the layout's Languages. */}}
+{{- range . -}}
+{{if .Current}}<span aria-current="true"><span aria-hidden="true">{{upper .Code}}</span><span class="visually-hidden">{{.Label}}</span></span>
+{{- else}}<a href="{{.URL}}" hreflang="{{.Code}}" lang="{{.Code}}"><span aria-hidden="true">{{upper .Code}}</span><span class="visually-hidden">{{.Label}}</span></a>{{end -}}
+{{- end -}}

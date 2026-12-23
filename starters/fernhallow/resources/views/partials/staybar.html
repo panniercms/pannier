@@ -1,0 +1,11 @@
+{{/* The dates and guests in one line under the welcome: they lead to the
+     rooms that are free then, where the booking's own steps take over. Sent
+     empty, the first step asks for them, with its calendar. */}}
+<section class="staybar wrap" aria-label="{{str "stay_form"}}">
+  <form method="get" action="{{$.Path "/book/rooms"}}" novalidate>
+    <p><label for="check_in">{{str "check_in"}}</label><input id="check_in" name="check_in" type="date" min="{{.Today}}" max="{{.Latest}}"></p>
+    <p><label for="check_out">{{str "check_out"}}</label><input id="check_out" name="check_out" type="date" min="{{.Today}}"></p>
+    <p><label for="guests">{{str "guests"}}</label><select id="guests" name="guests">{{range $n := .GuestChoices}}<option value="{{$n}}"{{if eq $n 2}} selected{{end}}>{{$n}}</option>{{end}}</select></p>
+    <button class="btn btn--primary" type="submit">{{str "see_free"}}</button>
+  </form>
+</section>

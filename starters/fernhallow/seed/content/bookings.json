@@ -113,6 +113,7 @@
     "guests": 2,
     "status": "confirmed",
     "guest_name": "Oliver Brandt",
+    "language": "de",
     "guest_email": "oliver.brandt@example.net",
     "arrival_note": "Arriving late, around nine."
   },
@@ -188,6 +189,7 @@
     "guests": 2,
     "status": "cancelled",
     "guest_name": "Claire Dubois",
+    "language": "fr",
     "guest_email": "claire.dubois@example.net"
   },
   {
@@ -331,6 +333,7 @@
     "guests": 2,
     "status": "confirmed",
     "guest_name": "Ingrid Holm",
+    "language": "de",
     "guest_email": "ingrid.holm@example.net"
   }
 ]

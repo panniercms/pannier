@@ -498,7 +498,7 @@ func TestTheConfirmationSaysWhatHappensNext(t *testing.T) {
 	in, _ := time.Parse(time.DateOnly, day(30))
 	client.Get(page).AssertOK().
 		AssertSee("What happens next").
-		AssertSee("We look forward to seeing you on " + in.Format("Monday 2 January 2006") + ". Your room is ready from 3pm.").
+		AssertSee("We look forward to seeing you on " + in.Format("Monday, 2 January 2006") + ". Your room is ready from 3pm.").
 		AssertSee("You will find us at Mill Lane, Combe Ashley, Devon.").
 		AssertSee(`<a href="mailto:stay@fernhallow.example">`).
 		AssertDontSee(`class="step-link"`).AssertDontSee("Change the dates")

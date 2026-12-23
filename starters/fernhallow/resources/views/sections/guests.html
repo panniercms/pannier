@@ -1,0 +1,9 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="guests"{{editable $h "sections" $s._key}}>
+  <div class="wrap guests-grid">
+    <figure class="g-lead"><blockquote{{editable $h "sections" $s._key "quote"}}><p>{{quoted $s.quote}}</p></blockquote>{{with $s.by}}<figcaption>{{.}}</figcaption>{{end}}</figure>
+    {{- with $s.more}}
+    <div class="g-more">{{range .}}<figure{{editable $h "sections" $s._key "more" ._key}}><blockquote><p>{{.quote}}</p></blockquote>{{with .by}}<figcaption>{{.}}</figcaption>{{end}}</figure>{{end}}</div>
+    {{- end}}
+  </div>
+</section>

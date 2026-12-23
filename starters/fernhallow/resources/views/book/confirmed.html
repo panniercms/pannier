@@ -25,11 +25,10 @@
           <li>{{if eq .Balance "0.00"}}{{str "next_paid_all" "deposit" (gbp .Deposit) "payment" .PaymentRef}}{{else}}{{str "next_paid" "deposit" (gbp .Deposit) "payment" .PaymentRef "balance" (gbp .Balance)}}{{end}}</li>
           {{- end}}{{end}}
         </ul>
-        <div class="actions"><a class="btn btn--ghost" href="/">{{str "back_home"}}</a><a class="btn btn--primary" href="/rooms">{{str "see_rooms"}}</a></div>
+        <div class="actions"><a class="btn btn--ghost" href="{{$.Path "/"}}">{{str "back_home"}}</a><a class="btn btn--primary" href="{{$.Path "/rooms"}}">{{str "see_rooms"}}</a></div>
       </div>
       {{template "partials.summary" .}}
     </div>
   </div>
 </section>
-{{template "partials.around" (dict "Items" .Around)}}
 {{- end -}}

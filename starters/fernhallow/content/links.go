@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/crypt"
 	"go.laravel.com/urls"
 
+	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -40,12 +41,12 @@ func GuestKey(ctx context.Context, b store.Record) (string, error) {
 }
 
 // GuestLink is a signed address of the booking's routes ("book.stay",
-// "book.pay", "book.release"), for its guest, lasting LinkFor. b needs its
-// id, reference and revision.
+// "book.pay", "book.release"), for its guest and in their language, lasting
+// LinkFor. b needs its id, reference, language and revision.
 func GuestLink(ctx context.Context, route string, b store.Record, params ...any) (string, error) {
 	key, err := GuestKey(ctx, b)
 	if err != nil {
 		return "", err
 	}
-	return urls.TemporarySignedRoute(ctx, route, LinkFor, append([]any{"reference", str(b["reference"]), "guest", key}, params...)...)
+	return urls.TemporarySignedRoute(ctx, pannier.RouteName(ctx, LanguageOf(b), route), LinkFor, append([]any{"reference", str(b["reference"]), "guest", key}, params...)...)
 }

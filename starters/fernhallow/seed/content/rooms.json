@@ -11,7 +11,27 @@
     "features": "Ground floor\nOrchard view\nKing bed\nRain shower",
     "position": 1,
     "description": "@orchard.en.md",
-    "photo": "room-orchard.jpg"
+    "photo": "room-orchard.jpg",
+    "colour": "#7c8a3a",
+    "gallery": [
+      {
+        "image": "orchard-2.jpg"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "summary": "Au rez-de-chaussée, avec vue sur les vieux pommiers.",
+        "beds": "Grand lit king size",
+        "features": "Rez-de-chaussée\nVue sur le verger\nLit king size\nDouche à effet pluie",
+        "description": "@orchard.fr.md"
+      },
+      "de": {
+        "summary": "Im Erdgeschoss, mit Blick auf die alten Apfelbäume.",
+        "beds": "Kingsize-Bett",
+        "features": "Erdgeschoss\nBlick in den Obstgarten\nKingsize-Bett\nRegendusche",
+        "description": "@orchard.de.md"
+      }
+    }
   },
   {
     "_handle": "garden",
@@ -25,7 +45,27 @@
     "features": "Step-free\nOwn terrace\nDouble bed\nWalk-in shower",
     "position": 2,
     "description": "@garden.en.md",
-    "photo": "room-garden.jpg"
+    "photo": "room-garden.jpg",
+    "colour": "#b8505f",
+    "gallery": [
+      {
+        "image": "garden-2.jpg"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "summary": "De plain-pied de la voiture au lit, avec sa propre terrasse sur la pelouse.",
+        "beds": "Lit double",
+        "features": "De plain-pied\nTerrasse privée\nLit double\nDouche à l’italienne",
+        "description": "@garden.fr.md"
+      },
+      "de": {
+        "summary": "Stufenlos vom Auto bis ans Bett, mit eigener Terrasse am Rasen.",
+        "beds": "Doppelbett",
+        "features": "Stufenlos\nEigene Terrasse\nDoppelbett\nBodengleiche Dusche",
+        "description": "@garden.de.md"
+      }
+    }
   },
   {
     "_handle": "mill",
@@ -39,7 +79,27 @@
     "features": "First floor\nRiver view\nKing and a single\nBath and shower",
     "position": 3,
     "description": "@mill.en.md",
-    "photo": "room-mill.jpg"
+    "photo": "room-mill.jpg",
+    "colour": "#4b6e9b",
+    "gallery": [
+      {
+        "image": "mill-2.jpg"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "summary": "Au premier étage, au-dessus de la vieille roue : on s’endort au bruit de l’eau.",
+        "beds": "Un lit king size et un lit simple",
+        "features": "Premier étage\nVue sur la rivière\nKing size et lit simple\nBaignoire et douche",
+        "description": "@mill.fr.md"
+      },
+      "de": {
+        "summary": "Im ersten Stock über dem alten Mühlrad: Man schläft zum Rauschen des Wassers ein.",
+        "beds": "Kingsize- und Einzelbett",
+        "features": "Erster Stock\nFlussblick\nKingsize- und Einzelbett\nBadewanne und Dusche",
+        "description": "@mill.de.md"
+      }
+    }
   },
   {
     "_handle": "hayloft",
@@ -53,7 +113,27 @@
     "features": "Oak beams\nSkylights\nDouble bed\nRoll-top bath",
     "position": 4,
     "description": "@hayloft.en.md",
-    "photo": "room-hayloft.jpg"
+    "photo": "room-hayloft.jpg",
+    "colour": "#d09a24",
+    "gallery": [
+      {
+        "image": "hayloft-2.jpg"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "summary": "Sous les poutres de chêne, tout en haut de la grange, claire et calme.",
+        "beds": "Lit double",
+        "features": "Poutres de chêne\nFenêtres de toit\nLit double\nBaignoire sur pieds",
+        "description": "@hayloft.fr.md"
+      },
+      "de": {
+        "summary": "Unter den Eichenbalken ganz oben in der Scheune, hell und ruhig.",
+        "beds": "Doppelbett",
+        "features": "Eichenbalken\nDachfenster\nDoppelbett\nFreistehende Badewanne",
+        "description": "@hayloft.de.md"
+      }
+    }
   },
   {
     "_handle": "dovecote",
@@ -67,7 +147,27 @@
     "features": "Window seat\nDouble bed\nShower",
     "position": 5,
     "description": "@dovecote.en.md",
-    "photo": "room-dovecote.jpg"
+    "photo": "room-dovecote.jpg",
+    "colour": "#6c7f8c",
+    "gallery": [
+      {
+        "image": "dovecote-2.jpg"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "summary": "Notre plus petite chambre, au bout du palier, avec une banquette de fenêtre sur la cour.",
+        "beds": "Lit double",
+        "features": "Banquette de fenêtre\nLit double\nDouche",
+        "description": "@dovecote.fr.md"
+      },
+      "de": {
+        "summary": "Unser kleinstes Zimmer am Ende des Flurs, mit einer Fensterbank zum Hof.",
+        "beds": "Doppelbett",
+        "features": "Sitzplatz am Fenster\nDoppelbett\nDusche",
+        "description": "@dovecote.de.md"
+      }
+    }
   },
   {
     "_handle": "riverside",
@@ -81,6 +181,26 @@
     "features": "Ground floor\nRiver view\nSleeps four\nBath and shower",
     "position": 6,
     "description": "@riverside.en.md",
-    "photo": "room-riverside.jpg"
+    "photo": "room-riverside.jpg",
+    "colour": "#b4512f",
+    "gallery": [
+      {
+        "image": "riverside-2.jpg"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "summary": "Notre chambre familiale, au bord de la rivière, avec un lit king size et deux lits simples.",
+        "beds": "Un lit king size et deux lits simples",
+        "features": "Rez-de-chaussée\nVue sur la rivière\nPour quatre\nBaignoire et douche",
+        "description": "@riverside.fr.md"
+      },
+      "de": {
+        "summary": "Unser Familienzimmer am Fluss, mit einem Kingsize-Bett und zwei Einzelbetten.",
+        "beds": "Kingsize-Bett und zwei Einzelbetten",
+        "features": "Erdgeschoss\nFlussblick\nFür vier Personen\nBadewanne und Dusche",
+        "description": "@riverside.de.md"
+      }
+    }
   }
 ]

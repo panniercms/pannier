@@ -1,0 +1,8 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="closing"{{editable $h "sections" $s._key}}>
+  {{with $s.image}}{{template "partials.picture" (dict "M" . "Sizes" "100vw" "Load" "lazy" "Wide" true "Decor" true)}}{{end}}
+  <div class="wrap">
+    <h2{{editable $h "sections" $s._key "heading"}}>{{$s.heading}}</h2>
+    <p><a class="btn btn--primary" href="{{.P.Path "/book"}}">{{str "see_free"}}</a></p>
+  </div>
+</section>

@@ -1,0 +1,14 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="story"{{editable $h "sections" $s._key}}>
+  <div class="wrap story-grid">
+    <div class="story-photos{{if not $s.second_image}} one{{end}}">
+      {{with $s.image}}<div class="sp-1"{{editable $h "sections" $s._key "image"}}><picture><source media="(max-width: 39.99rem)" srcset="{{variant . "upright_small" | local}}"><img src="{{variant . "upright_small" | local}}" srcset="{{srcset . "upright_small" "upright" | local}}" sizes="(min-width: 60rem) 28rem, 60vw" width="960" height="1200" alt="{{.alt}}" style="object-position: {{focal .}}" loading="lazy" decoding="async"></picture></div>{{end}}
+      {{with $s.second_image}}<div class="sp-2"{{editable $h "sections" $s._key "second_image"}}>{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 60rem) 14rem, 40vw" "Load" "lazy" "Small" true)}}</div>{{end}}
+    </div>
+    <div class="story-text">
+      <h2{{editable $h "sections" $s._key "heading"}}>{{$s.heading}}</h2>
+      <div{{editable $h "sections" $s._key "text"}}>{{range paragraphs $s.text}}<p>{{.}}</p>{{end}}</div>
+      {{with $s.signature}}<p class="signature"{{editable $h "sections" $s._key "signature"}}>{{.}}</p>{{end}}
+    </div>
+  </div>
+</section>

@@ -1,21 +1,11 @@
 [
   {
-    "file": "house.jpg",
-    "alt": "A thatched stone mill with a green door, a flower garden and a waterwheel beside the stream.",
-    "focal_point": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "folder": "House",
-    "title": "Fernhallow House",
-    "source": "generated",
-    "author": "Generated for the Fernhallow House starter",
-    "licence": "Apache-2.0",
-    "checked": "2026-12-15"
-  },
-  {
     "file": "room-orchard.jpg",
-    "alt": "A green throw on the king bed and an armchair by a window overlooking apple trees.",
+    "alt": {
+      "en": "A green throw on the king bed and an armchair by a window overlooking apple trees.",
+      "fr": "Un plaid vert sur le lit king size et un fauteuil près d’une fenêtre donnant sur les pommiers.",
+      "de": "Eine grüne Decke auf dem Kingsize-Bett und ein Sessel am Fenster mit Blick auf Apfelbäume."
+    },
     "focal_point": {
       "x": 0.5,
       "y": 0.5
@@ -29,7 +19,11 @@
   },
   {
     "file": "room-garden.jpg",
-    "alt": "French doors beside the rose-covered double bed open onto a terrace with two chairs.",
+    "alt": {
+      "en": "French doors beside the rose-covered double bed open onto a terrace with two chairs.",
+      "fr": "Des portes-fenêtres ouvertes sur une terrasse, près du lit double au couvre-lit rose.",
+      "de": "Offene Terrassentüren neben dem Doppelbett mit rosa Überwurf."
+    },
     "focal_point": {
       "x": 0.5,
       "y": 0.5
@@ -43,7 +37,11 @@
   },
   {
     "file": "room-mill.jpg",
-    "alt": "Blue striped throws on a king bed and a single by the window overlooking the stream.",
+    "alt": {
+      "en": "Blue striped throws on a king bed and a single by the window overlooking the stream.",
+      "fr": "Des plaids à rayures bleues sur un lit king size et un lit simple, près d’une fenêtre sur la rivière.",
+      "de": "Blau gestreifte Decken auf einem Kingsize- und einem Einzelbett am Fenster zum Fluss."
+    },
     "focal_point": {
       "x": 0.5,
       "y": 0.5
@@ -57,7 +55,11 @@
   },
   {
     "file": "room-hayloft.jpg",
-    "alt": "Skylights above a sofa and a double bed with a mustard throw under oak rafters.",
+    "alt": {
+      "en": "Skylights above a sofa and a double bed with a mustard throw under oak rafters.",
+      "fr": "Des fenêtres de toit au-dessus d’un canapé et d’un lit double au plaid moutarde, sous des poutres de chêne.",
+      "de": "Dachfenster über einem Sofa und einem Doppelbett mit senfgelber Decke unter Eichenbalken."
+    },
     "focal_point": {
       "x": 0.5,
       "y": 0.5
@@ -71,7 +73,11 @@
   },
   {
     "file": "room-dovecote.jpg",
-    "alt": "A small writing desk between a blue quilted bed and a window seat overlooking the yard.",
+    "alt": {
+      "en": "A small writing desk between a blue quilted bed and a window seat overlooking the yard.",
+      "fr": "Un petit bureau entre un lit au couvre-lit bleu et une banquette de fenêtre sur la cour.",
+      "de": "Ein kleiner Schreibtisch zwischen einem Bett mit blauer Steppdecke und einer Fensterbank zum Hof."
+    },
     "focal_point": {
       "x": 0.5,
       "y": 0.5
@@ -85,7 +91,11 @@
   },
   {
     "file": "room-riverside.jpg",
-    "alt": "A king bed and two singles with rust check blankets face each other by two riverside windows.",
+    "alt": {
+      "en": "A king bed and two singles with rust check blankets face each other by two riverside windows.",
+      "fr": "Un lit king size et deux lits simples aux plaids à carreaux rouille, devant deux fenêtres sur la rivière.",
+      "de": "Ein Kingsize-Bett und zwei Einzelbetten mit rostrot karierten Decken vor zwei Fenstern zum Fluss."
+    },
     "focal_point": {
       "x": 0.5,
       "y": 0.5
@@ -99,7 +109,11 @@
   },
   {
     "file": "breakfast.jpg",
-    "alt": "A boiled egg, toast, marmalade, sliced apples and tea on the kitchen table.",
+    "alt": {
+      "en": "A boiled egg, toast, marmalade, sliced apples and tea on the kitchen table.",
+      "fr": "Un œuf à la coque, des toasts, de la marmelade, des pommes en tranches et du thé sur la table de la cuisine.",
+      "de": "Ein gekochtes Ei, Toast, Marmelade, Apfelscheiben und Tee auf dem Küchentisch."
+    },
     "focal_point": {
       "x": 0.5,
       "y": 0.5
@@ -112,31 +126,224 @@
     "checked": "2026-12-15"
   },
   {
-    "file": "river.jpg",
-    "alt": "A clear, shallow river winding between green banks under trees, with leaves in the foreground.",
+    "file": "house-wide.jpg",
+    "alt": {
+      "en": "A thatched stone mill with a green door and a waterwheel, seen across its garden and stream.",
+      "fr": "Un moulin de pierre au toit de chaume, avec une porte verte et une roue à eau, vu depuis son jardin.",
+      "de": "Eine strohgedeckte Steinmühle mit grüner Tür und Wasserrad, vom Garten aus gesehen."
+    },
     "focal_point": {
-      "x": 0.5,
-      "y": 0.55
+      "x": 0.7,
+      "y": 0.5
     },
     "folder": "House",
-    "title": "Retourne river at Ville-sur-Retourne",
-    "source": "https://commons.wikimedia.org/wiki/File:Retourne_river_at_Ville-sur-Retourne.JPG",
-    "author": "Havang(nl)",
-    "licence": "CC0-1.0",
-    "checked": "2026-12-14"
+    "title": "Fernhallow House from the garden",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "garden-evening.jpg",
+    "alt": {
+      "en": "Lanterns on a long garden table at dusk, below the mill’s warmly lit windows.",
+      "fr": "Des lanternes sur une longue table de jardin au crépuscule, sous les fenêtres éclairées du moulin.",
+      "de": "Laternen auf einem langen Gartentisch in der Dämmerung, darüber die erleuchteten Fenster der Mühle."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "House",
+    "title": "The garden in the evening",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "hosts.jpg",
+    "alt": {
+      "en": "A couple in their fifties laughing together in front of a green door.",
+      "fr": "Un couple d’une cinquantaine d’années qui rit devant une porte verte.",
+      "de": "Ein Paar in den Fünfzigern lacht vor einer grünen Tür."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.35
+    },
+    "folder": "House",
+    "title": "Nell and Joss",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "fireside.jpg",
+    "alt": {
+      "en": "Two armchairs by a stone fireplace, with cheese and red wine on the table between them.",
+      "fr": "Deux fauteuils près d’une cheminée de pierre, avec du fromage et du vin rouge sur la table.",
+      "de": "Zwei Sessel an einem steinernen Kamin, auf dem Tisch Käse und Rotwein."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "House",
+    "title": "The fireside",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "river.jpg",
+    "alt": {
+      "en": "Stepping stones across a clear river, and a striped towel over a branch.",
+      "fr": "Un gué de pierres dans une rivière claire, et une serviette rayée sur une branche.",
+      "de": "Trittsteine in einem klaren Fluss, über einem Ast hängt ein gestreiftes Handtuch."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "House",
+    "title": "The river Ashe",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
   },
   {
     "file": "moor.jpg",
-    "alt": "A green meadow with a broad oak, wooded slopes and a rocky tor on the skyline under white clouds.",
+    "alt": {
+      "en": "Two walkers on a path past a granite tor, high above a green valley.",
+      "fr": "Deux marcheurs sur un sentier près d’un rocher de granit, au-dessus d’une vallée verte.",
+      "de": "Zwei Wanderer auf einem Pfad an einem Granitfelsen, hoch über einem grünen Tal."
+    },
     "focal_point": {
       "x": 0.5,
-      "y": 0.45
+      "y": 0.5
     },
     "folder": "House",
-    "title": "Dartmoor near Burrator",
-    "source": "https://commons.wikimedia.org/wiki/File:Dartmoor_near_Burrator.jpg",
-    "author": "Bayouboyuk",
-    "licence": "CC0-1.0",
-    "checked": "2026-12-14"
+    "title": "Hallow Tor",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "village.jpg",
+    "alt": {
+      "en": "An old stone bridge over the river, beside cottages and an inn covered in flowers.",
+      "fr": "Un vieux pont de pierre sur la rivière, près de maisons et d’une auberge fleurie.",
+      "de": "Eine alte Steinbrücke über den Fluss, daneben Häuser und ein Gasthof voller Blumen."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Pages",
+    "title": "Combe Ashley",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "orchard-2.jpg",
+    "alt": {
+      "en": "A book and a mug of tea by an olive armchair, at a window over apple trees.",
+      "fr": "Un livre et une tasse de thé près d’un fauteuil olive, devant une fenêtre sur les pommiers.",
+      "de": "Ein Buch und eine Tasse Tee neben einem olivgrünen Sessel am Fenster zu den Apfelbäumen."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Orchard, the armchair",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "garden-2.jpg",
+    "alt": {
+      "en": "Two wicker chairs outside open French doors, with a rose quilt on the bed inside.",
+      "fr": "Deux fauteuils en osier devant des portes-fenêtres ouvertes sur un lit au couvre-lit rose.",
+      "de": "Zwei Korbstühle vor offenen Terrassentüren, drinnen ein Bett mit rosa Überwurf."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Garden, the terrace",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "mill-2.jpg",
+    "alt": {
+      "en": "A blue striped throw over a chair, by an open window above the waterwheel.",
+      "fr": "Un plaid à rayures bleues sur une chaise, près d’une fenêtre ouverte au-dessus de la roue.",
+      "de": "Eine blau gestreifte Decke über einem Stuhl am offenen Fenster über dem Wasserrad."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Mill, the window",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "hayloft-2.jpg",
+    "alt": {
+      "en": "Sunlight through a skylight onto a roll-top bath under oak beams.",
+      "fr": "Le soleil d’une fenêtre de toit sur une baignoire sur pieds, sous des poutres de chêne.",
+      "de": "Sonnenlicht aus einem Dachfenster fällt auf eine freistehende Badewanne unter Eichenbalken."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Hayloft, the bath",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "dovecote-2.jpg",
+    "alt": {
+      "en": "A blue window seat with flowered cushions, looking out on the stone yard.",
+      "fr": "Une banquette de fenêtre bleue aux coussins fleuris, donnant sur la cour de pierre.",
+      "de": "Eine blaue Fensterbank mit geblümten Kissen und Blick auf den steinernen Hof."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Dovecote, the window seat",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
+  },
+  {
+    "file": "riverside-2.jpg",
+    "alt": {
+      "en": "Two single beds with rust check blankets, and a toy sailing boat on the windowsill.",
+      "fr": "Deux lits simples aux plaids à carreaux rouille, et un petit voilier sur le rebord de la fenêtre.",
+      "de": "Zwei Einzelbetten mit rostrot karierten Decken und ein Spielzeugsegelboot auf der Fensterbank."
+    },
+    "focal_point": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "folder": "Rooms",
+    "title": "Riverside, the single beds",
+    "licence": "Apache-2.0",
+    "author": "Generated for the Fernhallow House starter",
+    "source": "generated"
   }
 ]

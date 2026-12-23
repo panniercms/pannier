@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "fernhallow",
-  "order": ["strings", "rooms", "bookings", "pages", "home", "settings", "menus"],
+  "order": ["strings", "rooms", "bookings", "pages", "rooms_page", "home", "settings", "menus"],
   "users": [
     {
       "handle": "frontdesk",

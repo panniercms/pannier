@@ -3,33 +3,473 @@
     "_handle": "home",
     "_publish": true,
     "title": "Home",
-    "kicker": "Six rooms under one thatched roof",
+    "image": "house-wide.jpg",
+    "kicker": "4.9 out of 5, from 212 stays",
     "heading": "Stay a while by the river Ashe",
-    "emphasis": "river Ashe",
-    "text": "Book direct for the best rate, with free late check-out on Sundays and breakfast from the farm down the lane.",
-    "image": "house.jpg",
-    "rooms_heading": "Six rooms, each its own",
-    "rooms_text": "From the Orchard on the ground floor to the Hayloft under the beams. Breakfast is included in every stay.",
-    "around_heading": "Around the house",
-    "around": [
+    "text": "Six rooms in an old mill in Devon, with breakfast at one long table and the moor twenty minutes’ walk away.",
+    "sections": [
       {
-        "title": "Breakfast",
-        "text": "Eggs from the farm, bread from the oven, at the long kitchen table.",
-        "image": "breakfast.jpg",
-        "link": {"type": "record", "collection": "pages", "id": "breakfast"}
+        "_type": "story",
+        "heading": "We grind no flour now, but the wheel still turns.",
+        "text": "Nell’s grandfather bought the mill in 1961 and never quite finished it. We did, eleven years ago: six rooms, no televisions, and a kitchen table long enough for everybody.\n\nWe live in the cottage across the yard. If you need anything, knock.",
+        "signature": "Nell and Joss Tregarth",
+        "image": "hosts.jpg",
+        "second_image": "breakfast.jpg"
       },
       {
-        "title": "The river Ashe",
-        "text": "Clear and shallow, at the foot of the garden. Paths both ways.",
-        "image": "river.jpg",
-        "link": {"type": "record", "collection": "pages", "id": "the-village"}
+        "_type": "rooms",
+        "heading": "Six rooms, six blankets",
+        "text": "Every room is named for what you see from its window, and has a blanket woven for it in the village."
       },
       {
-        "title": "The moor",
-        "text": "Open hills and granite tors, twenty minutes' walk from the door.",
-        "image": "moor.jpg",
-        "link": {"type": "record", "collection": "pages", "id": "the-village"}
+        "_type": "day",
+        "heading": "A day here, if you like",
+        "moments": [
+          {
+            "time": "8.30",
+            "text": "Eggs from the farm down the lane and bread out of the oven at seven.",
+            "image": "breakfast.jpg",
+            "link": {
+              "type": "record",
+              "collection": "pages",
+              "id": "breakfast"
+            }
+          },
+          {
+            "time": "10.00",
+            "text": "Up to Hallow Tor and back. We lend maps, boots and a flask.",
+            "image": "moor.jpg",
+            "link": {
+              "type": "record",
+              "collection": "pages",
+              "id": "the-village"
+            }
+          },
+          {
+            "time": "3.00",
+            "text": "The river is cold in May and perfect in August. Towels are by the door.",
+            "image": "river.jpg"
+          },
+          {
+            "time": "7.30",
+            "text": "Supper at the Ferryman, four minutes on foot, or cheese by the fire.",
+            "image": "fireside.jpg"
+          }
+        ]
+      },
+      {
+        "_type": "included",
+        "heading": "In every stay",
+        "items": [
+          {
+            "icon": "cup",
+            "text": "Breakfast, every morning"
+          },
+          {
+            "icon": "bed",
+            "text": "Linen sheets, wool blankets"
+          },
+          {
+            "icon": "wifi",
+            "text": "Wi-Fi that reaches the garden"
+          },
+          {
+            "icon": "car",
+            "text": "Parking and a car charger"
+          },
+          {
+            "icon": "dog",
+            "text": "Dogs in two of the rooms"
+          },
+          {
+            "icon": "clock",
+            "text": "Late check-out on Sundays"
+          },
+          {
+            "icon": "drop",
+            "text": "Hot water that lasts"
+          },
+          {
+            "icon": "map",
+            "text": "Maps, boots and flasks to borrow"
+          }
+        ]
+      },
+      {
+        "_type": "guests",
+        "quote": "We came for two nights and rang the office on the third morning.",
+        "by": "Margaret and Phil, the Mill, October",
+        "more": [
+          {
+            "quote": "Joss drew us a walk on the back of an envelope. Best day of the year.",
+            "by": "Arjun, Hayloft"
+          },
+          {
+            "quote": "My mother uses a wheelchair and the Garden simply worked, without anyone making a thing of it.",
+            "by": "Chloe, Garden"
+          }
+        ]
+      },
+      {
+        "_type": "arriving",
+        "heading": "Getting here",
+        "ways": [
+          {
+            "by": "By train",
+            "text": "The nearest station is twenty minutes away. We can book you a taxi, or come and fetch you if you ask."
+          },
+          {
+            "by": "By car",
+            "text": "Twenty minutes from the A38. The last mile is a lane, so take it slowly."
+          },
+          {
+            "by": "On foot",
+            "text": "The Two Moors Way passes the gate."
+          }
+        ]
+      },
+      {
+        "_type": "questions",
+        "heading": "People ask",
+        "text": "Anything else? Ring, and Nell or Joss will pick up.",
+        "items": [
+          {
+            "question": "Can we bring the dog?",
+            "answer": "Yes, to the Orchard and the Garden, by arrangement. One dog, its own bed, and no sofas."
+          },
+          {
+            "question": "Is there a room without stairs?",
+            "answer": "The Garden: step-free from the car to the bed, with a walk-in shower."
+          },
+          {
+            "question": "What if we have to cancel?",
+            "answer": "It is free up to seven days before you arrive. After that we keep the first night."
+          },
+          {
+            "question": "Can you do supper?",
+            "answer": "Not as a rule. The Ferryman is four minutes on foot, and we keep cheese, bread and a bottle for late arrivals."
+          }
+        ]
+      },
+      {
+        "_type": "closing",
+        "heading": "The kettle’s on.",
+        "image": "garden-evening.jpg"
       }
-    ]
+    ],
+    "_locales": {
+      "fr": {
+        "title": "Accueil",
+        "kicker": "4,9 sur 5, d’après 212 séjours",
+        "heading": "Posez vos valises au bord de l’Ashe",
+        "text": "Six chambres dans un ancien moulin du Devon, un petit-déjeuner à la même grande table, et la lande à vingt minutes à pied.",
+        "sections": [
+          {
+            "_type": "story",
+            "heading": "On ne moud plus de farine, mais la roue tourne toujours.",
+            "text": "Le grand-père de Nell a acheté le moulin en 1961 et n’a jamais vraiment fini les travaux. Nous l’avons fait, il y a onze ans : six chambres, aucune télévision, et une table de cuisine assez longue pour tout le monde.\n\nNous habitons la petite maison de l’autre côté de la cour. S’il vous manque quelque chose, frappez.",
+            "signature": "Nell et Joss Tregarth",
+            "image": "hosts.jpg",
+            "second_image": "breakfast.jpg"
+          },
+          {
+            "_type": "rooms",
+            "heading": "Six chambres, six couvertures",
+            "text": "Chaque chambre porte le nom de ce que l’on voit de sa fenêtre, et une couverture a été tissée pour elle au village."
+          },
+          {
+            "_type": "day",
+            "heading": "Une journée ici, si vous voulez",
+            "moments": [
+              {
+                "time": "8 h 30",
+                "text": "Les œufs de la ferme voisine et le pain sorti du four à sept heures.",
+                "image": "breakfast.jpg",
+                "link": {
+                  "type": "record",
+                  "collection": "pages",
+                  "id": "breakfast"
+                }
+              },
+              {
+                "time": "10 h",
+                "text": "Jusqu’à Hallow Tor et retour. Nous prêtons cartes, bottes et thermos.",
+                "image": "moor.jpg",
+                "link": {
+                  "type": "record",
+                  "collection": "pages",
+                  "id": "the-village"
+                }
+              },
+              {
+                "time": "15 h",
+                "text": "La rivière est froide en mai et parfaite en août. Les serviettes sont près de la porte.",
+                "image": "river.jpg"
+              },
+              {
+                "time": "19 h 30",
+                "text": "Dîner au Ferryman, à quatre minutes à pied, ou fromage au coin du feu.",
+                "image": "fireside.jpg"
+              }
+            ]
+          },
+          {
+            "_type": "included",
+            "heading": "Compris dans chaque séjour",
+            "items": [
+              {
+                "icon": "cup",
+                "text": "Le petit-déjeuner, chaque matin"
+              },
+              {
+                "icon": "bed",
+                "text": "Draps de lin, couvertures de laine"
+              },
+              {
+                "icon": "wifi",
+                "text": "Le Wi-Fi jusque dans le jardin"
+              },
+              {
+                "icon": "car",
+                "text": "Parking et borne de recharge"
+              },
+              {
+                "icon": "dog",
+                "text": "Chiens bienvenus dans deux chambres"
+              },
+              {
+                "icon": "clock",
+                "text": "Départ tardif le dimanche"
+              },
+              {
+                "icon": "drop",
+                "text": "De l’eau chaude qui dure"
+              },
+              {
+                "icon": "map",
+                "text": "Cartes, bottes et thermos à emprunter"
+              }
+            ]
+          },
+          {
+            "_type": "guests",
+            "quote": "Nous étions venus pour deux nuits. Le troisième matin, nous avons appelé le bureau.",
+            "by": "Margaret et Phil, chambre Mill, en octobre",
+            "more": [
+              {
+                "quote": "Joss nous a dessiné une balade au dos d’une enveloppe. La plus belle journée de l’année.",
+                "by": "Arjun, chambre Hayloft"
+              },
+              {
+                "quote": "Ma mère est en fauteuil roulant, et la chambre Garden lui allait parfaitement, sans que personne en fasse une histoire.",
+                "by": "Chloe, chambre Garden"
+              }
+            ]
+          },
+          {
+            "_type": "arriving",
+            "heading": "Comment venir",
+            "ways": [
+              {
+                "by": "En train",
+                "text": "La gare la plus proche est à vingt minutes. Nous pouvons réserver un taxi, ou venir vous chercher si vous le demandez."
+              },
+              {
+                "by": "En voiture",
+                "text": "À vingt minutes de l’A38. Le dernier kilomètre est un chemin étroit : prenez votre temps."
+              },
+              {
+                "by": "À pied",
+                "text": "Le Two Moors Way passe devant le portail."
+              }
+            ]
+          },
+          {
+            "_type": "questions",
+            "heading": "On nous demande souvent",
+            "text": "Autre chose ? Appelez, Nell ou Joss décrochera.",
+            "items": [
+              {
+                "question": "Peut-on venir avec un chien ?",
+                "answer": "Oui, dans les chambres Orchard et Garden, en nous prévenant. Un seul chien, son propre panier, et pas de canapé."
+              },
+              {
+                "question": "Y a-t-il une chambre sans escalier ?",
+                "answer": "La Garden : de plain-pied de la voiture au lit, avec une douche à l’italienne."
+              },
+              {
+                "question": "Et si nous devons annuler ?",
+                "answer": "C’est gratuit jusqu’à sept jours avant l’arrivée. Ensuite, nous gardons la première nuit."
+              },
+              {
+                "question": "Servez-vous le dîner ?",
+                "answer": "En principe non. Le Ferryman est à quatre minutes à pied, et nous gardons du fromage, du pain et une bouteille pour les arrivées tardives."
+              }
+            ]
+          },
+          {
+            "_type": "closing",
+            "heading": "La bouilloire est sur le feu.",
+            "image": "garden-evening.jpg"
+          }
+        ]
+      },
+      "de": {
+        "title": "Startseite",
+        "kicker": "4,9 von 5, aus 212 Aufenthalten",
+        "heading": "Bleiben Sie eine Weile am Fluss Ashe",
+        "text": "Sechs Zimmer in einer alten Mühle in Devon, Frühstück an einem langen Tisch, und das Moor zwanzig Gehminuten entfernt.",
+        "sections": [
+          {
+            "_type": "story",
+            "heading": "Mehl mahlen wir nicht mehr, aber das Rad dreht sich noch.",
+            "text": "Nells Großvater kaufte die Mühle 1961 und wurde nie ganz fertig. Wir schon, vor elf Jahren: sechs Zimmer, keine Fernseher und ein Küchentisch, an dem alle Platz haben.\n\nWir wohnen im kleinen Haus gegenüber auf dem Hof. Wenn Ihnen etwas fehlt, klopfen Sie.",
+            "signature": "Nell und Joss Tregarth",
+            "image": "hosts.jpg",
+            "second_image": "breakfast.jpg"
+          },
+          {
+            "_type": "rooms",
+            "heading": "Sechs Zimmer, sechs Decken",
+            "text": "Jedes Zimmer heißt nach dem, was man aus dem Fenster sieht, und für jedes wurde im Dorf eine Decke gewebt."
+          },
+          {
+            "_type": "day",
+            "heading": "Ein Tag hier, wenn Sie mögen",
+            "moments": [
+              {
+                "time": "8.30",
+                "text": "Eier vom Hof nebenan und Brot, das um sieben aus dem Ofen kommt.",
+                "image": "breakfast.jpg",
+                "link": {
+                  "type": "record",
+                  "collection": "pages",
+                  "id": "breakfast"
+                }
+              },
+              {
+                "time": "10.00",
+                "text": "Hinauf zum Hallow Tor und zurück. Karten, Stiefel und Thermoskanne leihen wir Ihnen.",
+                "image": "moor.jpg",
+                "link": {
+                  "type": "record",
+                  "collection": "pages",
+                  "id": "the-village"
+                }
+              },
+              {
+                "time": "15.00",
+                "text": "Der Fluss ist im Mai kalt und im August genau richtig. Handtücher liegen an der Tür.",
+                "image": "river.jpg"
+              },
+              {
+                "time": "19.30",
+                "text": "Abendessen im Ferryman, vier Minuten zu Fuß, oder Käse am Kamin.",
+                "image": "fireside.jpg"
+              }
+            ]
+          },
+          {
+            "_type": "included",
+            "heading": "Bei jedem Aufenthalt dabei",
+            "items": [
+              {
+                "icon": "cup",
+                "text": "Frühstück, jeden Morgen"
+              },
+              {
+                "icon": "bed",
+                "text": "Leinenbettwäsche und Wolldecken"
+              },
+              {
+                "icon": "wifi",
+                "text": "WLAN bis in den Garten"
+              },
+              {
+                "icon": "car",
+                "text": "Parkplatz und Ladestation"
+              },
+              {
+                "icon": "dog",
+                "text": "Hunde in zwei Zimmern"
+              },
+              {
+                "icon": "clock",
+                "text": "Sonntags später abreisen"
+              },
+              {
+                "icon": "drop",
+                "text": "Warmes Wasser, das reicht"
+              },
+              {
+                "icon": "map",
+                "text": "Karten, Stiefel und Kannen zum Leihen"
+              }
+            ]
+          },
+          {
+            "_type": "guests",
+            "quote": "Wir kamen für zwei Nächte und riefen am dritten Morgen im Büro an.",
+            "by": "Margaret und Phil, Zimmer Mill, im Oktober",
+            "more": [
+              {
+                "quote": "Joss hat uns eine Wanderung auf die Rückseite eines Umschlags gezeichnet. Der schönste Tag des Jahres.",
+                "by": "Arjun, Zimmer Hayloft"
+              },
+              {
+                "quote": "Meine Mutter sitzt im Rollstuhl, und im Zimmer Garden passte einfach alles, ohne dass jemand viel Aufhebens machte.",
+                "by": "Chloe, Zimmer Garden"
+              }
+            ]
+          },
+          {
+            "_type": "arriving",
+            "heading": "So finden Sie uns",
+            "ways": [
+              {
+                "by": "Mit der Bahn",
+                "text": "Der nächste Bahnhof ist zwanzig Minuten entfernt. Wir bestellen Ihnen ein Taxi oder holen Sie auf Wunsch ab."
+              },
+              {
+                "by": "Mit dem Auto",
+                "text": "Zwanzig Minuten von der A38. Das letzte Stück ist eine schmale Straße, fahren Sie langsam."
+              },
+              {
+                "by": "Zu Fuß",
+                "text": "Der Two Moors Way führt am Tor vorbei."
+              }
+            ]
+          },
+          {
+            "_type": "questions",
+            "heading": "Oft gefragt",
+            "text": "Noch etwas? Rufen Sie an, Nell oder Joss geht ans Telefon.",
+            "items": [
+              {
+                "question": "Dürfen wir den Hund mitbringen?",
+                "answer": "Ja, in die Zimmer Orchard und Garden, nach Absprache. Ein Hund, mit eigenem Korb, und nicht aufs Sofa."
+              },
+              {
+                "question": "Gibt es ein Zimmer ohne Treppe?",
+                "answer": "Das Zimmer Garden: stufenlos vom Auto bis ans Bett, mit bodengleicher Dusche."
+              },
+              {
+                "question": "Was, wenn wir absagen müssen?",
+                "answer": "Bis sieben Tage vor der Anreise ist das kostenlos. Danach behalten wir die erste Nacht."
+              },
+              {
+                "question": "Gibt es Abendessen?",
+                "answer": "In der Regel nicht. Das Ferryman ist vier Minuten entfernt, und für späte Gäste haben wir Käse, Brot und eine Flasche Wein da."
+              }
+            ]
+          },
+          {
+            "_type": "closing",
+            "heading": "Das Teewasser kocht schon.",
+            "image": "garden-evening.jpg"
+          }
+        ]
+      }
+    }
   }
 ]

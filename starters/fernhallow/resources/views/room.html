@@ -4,23 +4,21 @@
 
 {{- define "content" -}}
 {{- $r := .Room -}}
-<article class="room">
+<article class="room"{{colour $r.colour}}>
   <div class="wrap">
     <nav class="crumbs" aria-label="{{str "breadcrumb"}}"><ol>{{range .Crumbs}}<li>{{if .URL}}<a href="{{.URL}}">{{.Name}}</a>{{else}}<span aria-current="page">{{.Name}}</span>{{end}}</li>{{end}}</ol></nav>
+    <h1{{editable $r "name"}}>{{$r.name}}</h1>
+    <p class="lead"{{editable $r "summary"}}>{{$r.summary}}</p>
+    <div class="gallery{{if not $r.gallery}} one{{end}}">
+      {{with $r.photo}}<figure class="g-main">{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 64rem) 52rem, 100vw" "Load" "high" "Wide" true)}}</figure>{{end}}
+      {{- range $r.gallery}}{{with .image}}
+      <figure>{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 64rem) 25rem, 50vw" "Load" "lazy")}}</figure>
+      {{- end}}{{end}}
+    </div>
     <div class="room-grid">
-      <div class="room-main">
-        <h1{{editable $r "name"}}>{{$r.name}}</h1>
-        <p class="lead"{{editable $r "summary"}}>{{$r.summary}}</p>
-        <div class="gallery">
-          {{with $r.photo}}<figure class="g-main">{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 64rem) 44rem, 100vw" "Load" "high" "Wide" true)}}</figure>{{end}}
-          {{- range $r.gallery}}{{with .image}}
-          <figure>{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 64rem) 21rem, 50vw" "Load" "lazy")}}</figure>
-          {{- end}}{{end}}
-        </div>
-        {{with $r.description}}<div class="prose"{{editable $r "description"}}>{{richtext .}}</div>{{end}}
-      </div>
+      {{with $r.description}}<div class="prose"{{editable $r "description"}}>{{richtext .}}</div>{{else}}<div></div>{{end}}
       <aside class="card room-facts" aria-labelledby="facts-h">
-        <h2 id="facts-h">{{str "room_facts"}}</h2>
+        <h2 id="facts-h" class="visually-hidden">{{str "room_facts"}}</h2>
         <p class="rate"><b>{{gbp $r.nightly_rate}}</b> <span class="muted">{{str "a_night"}}</span></p>
         <dl class="s-lines">
           <div><dt>{{str "sleeps_label"}}</dt><dd>{{$r.sleeps}}</dd></div>
@@ -28,7 +26,7 @@
           {{with $.Settings.breakfast}}<div><dt>{{.}}</dt><dd>{{str "included"}}</dd></div>{{end}}
         </dl>
         {{template "partials.features" $r.features}}
-        <a class="btn btn--primary btn--block" href="{{$.Path "/book"}}?room={{$r.slug}}">{{str "book_this"}} <span aria-hidden="true">→</span></a>
+        <a class="btn btn--primary btn--block" href="{{$.Path "/book"}}?room={{$r.slug}}">{{str "book_this"}}</a>
       </aside>
     </div>
   </div>
@@ -37,7 +35,7 @@
 <section class="rooms-band" aria-labelledby="others-h">
   <div class="wrap">
     <h2 id="others-h">{{str "other_rooms"}}</h2>
-    <ul class="cards">{{range .}}{{template "partials.roomcard" .}}{{end}}</ul>
+    <ul class="tiles">{{range .}}{{template "partials.roomtile" .}}{{end}}</ul>
   </div>
 </section>
 {{- end}}

@@ -10,7 +10,7 @@
     <div class="book-grid">
       <div class="card stepcard">
         <h2>{{str "details_heading"}}</h2>
-        <form class="stepform" method="post" action="/book">
+        <form class="stepform" method="post" action="{{$.Path "/book"}}">
           {{csrfField}}
           <input type="hidden" name="check_in" value="{{$a.CheckIn.Format "2006-01-02"}}">
           <input type="hidden" name="check_out" value="{{$a.CheckOut.Format "2006-01-02"}}">
@@ -49,5 +49,4 @@
     </div>
   </div>
 </section>
-{{template "partials.around" (dict "Items" .Around)}}
 {{- end -}}

@@ -1,0 +1,12 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="arriving" id="getting-here"{{editable $h "sections" $s._key}}>
+  <div class="wrap">
+    <div class="arriving-card">
+      <div class="a-text">
+        <h2{{editable $h "sections" $s._key "heading"}}>{{$s.heading}}</h2>
+        <dl>{{range $s.ways}}<div{{editable $h "sections" $s._key "ways" ._key}}><dt>{{.by}}</dt><dd>{{.text}}</dd></div>{{end}}</dl>
+      </div>
+      <div class="a-map">{{with $s.image}}{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 60rem) 38rem, 100vw" "Load" "lazy" "Wide" true)}}{{else}}{{template "partials.map" .}}{{end}}</div>
+    </div>
+  </div>
+</section>

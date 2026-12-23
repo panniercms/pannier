@@ -7,16 +7,55 @@
       {"link": {"type": "url", "url": "/rooms", "label": "Rooms"}},
       {"link": {"type": "record", "collection": "pages", "id": "breakfast"}},
       {"link": {"type": "record", "collection": "pages", "id": "the-village"}},
+      {"link": {"type": "url", "url": "/#getting-here", "label": "Getting here"}},
       {"link": {"type": "url", "url": "/book", "label": "Book"}}
-    ]
+    ],
+    "_locales": {
+      "fr": {"items": [
+        {"link": {"type": "url", "url": "/fr/rooms", "label": "Chambres"}},
+        {"link": {"type": "record", "collection": "pages", "id": "breakfast"}},
+        {"link": {"type": "record", "collection": "pages", "id": "the-village"}},
+        {"link": {"type": "url", "url": "/fr#getting-here", "label": "Comment venir"}},
+        {"link": {"type": "url", "url": "/fr/book", "label": "Réserver"}}
+      ]},
+      "de": {"items": [
+        {"link": {"type": "url", "url": "/de/rooms", "label": "Zimmer"}},
+        {"link": {"type": "record", "collection": "pages", "id": "breakfast"}},
+        {"link": {"type": "record", "collection": "pages", "id": "the-village"}},
+        {"link": {"type": "url", "url": "/de#getting-here", "label": "Anreise"}},
+        {"link": {"type": "url", "url": "/de/book", "label": "Buchen"}}
+      ]}
+    }
   },
   {
     "_handle": "footer",
     "title": "Footer menu",
     "key": "footer",
     "items": [
+      {"link": {"type": "url", "url": "/rooms", "label": "Rooms"}},
+      {"link": {"type": "record", "collection": "pages", "id": "breakfast"}},
+      {"link": {"type": "record", "collection": "pages", "id": "the-village"}},
+      {"link": {"type": "url", "url": "/#getting-here", "label": "Getting here"}},
       {"link": {"type": "record", "collection": "pages", "id": "photo-credits"}},
       {"link": {"type": "record", "collection": "pages", "id": "privacy"}}
-    ]
+    ],
+    "_locales": {
+      "fr": {"items": [
+        {"link": {"type": "url", "url": "/fr/rooms", "label": "Chambres"}},
+        {"link": {"type": "record", "collection": "pages", "id": "breakfast"}},
+        {"link": {"type": "record", "collection": "pages", "id": "the-village"}},
+        {"link": {"type": "url", "url": "/fr#getting-here", "label": "Comment venir"}},
+        {"link": {"type": "record", "collection": "pages", "id": "photo-credits"}},
+        {"link": {"type": "record", "collection": "pages", "id": "privacy"}}
+      ]},
+      "de": {"items": [
+        {"link": {"type": "url", "url": "/de/rooms", "label": "Zimmer"}},
+        {"link": {"type": "record", "collection": "pages", "id": "breakfast"}},
+        {"link": {"type": "record", "collection": "pages", "id": "the-village"}},
+        {"link": {"type": "url", "url": "/de#getting-here", "label": "Anreise"}},
+        {"link": {"type": "record", "collection": "pages", "id": "photo-credits"}},
+        {"link": {"type": "record", "collection": "pages", "id": "privacy"}}
+      ]}
+    }
   }
 ]

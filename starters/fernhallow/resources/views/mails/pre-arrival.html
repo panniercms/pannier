@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 {{/* The email two days before a stay (content/arrivals.go). Its words are
      site strings, under Emails. */}}
-<html lang="en">
+<html lang="{{.Language}}">
 <head><meta charset="utf-8"><title>{{.Site}}: {{.Reference}}</title></head>
 <body style="margin:0;padding:24px;background:#f5f1ea;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#2a2a26">
 <div style="max-width:560px;margin:0 auto;background:#fffdf8;border-radius:16px;padding:28px">
   <p style="margin:0 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a3452a">{{.Site}}</p>
   <h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:26px">{{str "pre_heading"}}</h1>
-  <p style="margin:0 0 16px">{{str "pre_intro" "room" .Room "date" (.CheckIn.Format "Monday 2 January") "reference" .Reference}}</p>
+  <p style="margin:0 0 16px">{{str "pre_intro" "room" .Room "date" .Day "reference" .Reference}}</p>
   {{- if and .CheckInFrom .CheckOutBy}}
   <p style="margin:0 0 16px">{{str "pre_ready" "time" .CheckInFrom "out" .CheckOutBy}}</p>
   {{- end}}

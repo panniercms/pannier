@@ -1118,6 +1118,10 @@ changes the API or what a site sees:
 
 Done so far:
 
+- Fernhallow House, for the live demo: a new design, its pages made of sections an editor
+  adds and orders, in English, French and German, with bookings and emails in the guest's
+  language. It found two faults in `pannier:seed`, both fixed: a second run rewrote records
+  in several languages, and `--fresh` kept records an earlier one linked to.
 - panniercms.com is live (2026-12-23), built with Pannier: github.com/panniercms/website.
 - A tutorial, `docs/first-site.md`, followed step by step from an empty directory.
 - First impression: the README rewritten and checked by doing what it says, with

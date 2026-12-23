@@ -1,0 +1,7 @@
+{{/* A photograph across the screen: . is the media. A phone gets an upright
+     crop, a wide screen a wide one, both around the focal point. */}}
+<picture>
+  <source media="(max-width: 47.99rem)" srcset="{{variant . "tall" | local}}" width="500" height="750">
+  <img src="{{variant . "card" | local}}" srcset="{{srcset . "wide" "hero" | local}}" sizes="100vw" width="1600" height="900" alt="{{.alt}}" style="object-position: {{focal .}}" fetchpriority="high">
+</picture>
+{{- /**/ -}}

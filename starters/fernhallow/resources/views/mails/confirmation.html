@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 {{/* The confirmation email (content/mail.go). Its words are site strings,
      under Emails, which an editor may change in the admin. */}}
-<html lang="en">
+<html lang="{{.Language}}">
 <head><meta charset="utf-8"><title>{{.Site}}: {{.Reference}}</title></head>
 <body style="margin:0;padding:24px;background:#f5f1ea;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#2a2a26">
 <div style="max-width:560px;margin:0 auto;background:#fffdf8;border-radius:16px;padding:28px">
@@ -10,8 +10,8 @@
   <p style="margin:0 0 20px">{{str "mail_intro" "reference" .Reference}}</p>
   <table role="presentation" style="width:100%;border-collapse:collapse;font-size:15px">
     <tr><td style="padding:6px 0;color:#5f5a50">{{str "mail_room"}}</td><td style="padding:6px 0;text-align:right">{{.Room}}</td></tr>
-    <tr><td style="padding:6px 0;color:#5f5a50">{{str "check_in"}}</td><td style="padding:6px 0;text-align:right">{{.CheckIn.Format "Monday 2 January 2006"}}{{with .CheckInFrom}}, {{str "from_time" "time" .}}{{end}}</td></tr>
-    <tr><td style="padding:6px 0;color:#5f5a50">{{str "check_out"}}</td><td style="padding:6px 0;text-align:right">{{.CheckOut.Format "Monday 2 January 2006"}}{{with .CheckOutBy}}, {{str "by_time" "time" .}}{{end}}</td></tr>
+    <tr><td style="padding:6px 0;color:#5f5a50">{{str "check_in"}}</td><td style="padding:6px 0;text-align:right">{{.On .CheckIn}}{{with .CheckInFrom}}, {{str "from_time" "time" .}}{{end}}</td></tr>
+    <tr><td style="padding:6px 0;color:#5f5a50">{{str "check_out"}}</td><td style="padding:6px 0;text-align:right">{{.On .CheckOut}}{{with .CheckOutBy}}, {{str "by_time" "time" .}}{{end}}</td></tr>
     <tr><td style="padding:6px 0;color:#5f5a50">{{str "guests"}}</td><td style="padding:6px 0;text-align:right">{{.Guests}}</td></tr>
     {{- $nights := str "night_one"}}{{if ne .Nights 1}}{{$nights = str "nights" "nights" .Nights}}{{end}}
     <tr><td style="padding:6px 0;color:#5f5a50">{{if .Rate}}{{str "mail_nights_at" "nights" $nights "rate" ($.Pounds .Rate)}}{{else}}{{$nights}}{{end}}</td><td style="padding:6px 0;text-align:right">{{.Pounds .Total}}</td></tr>

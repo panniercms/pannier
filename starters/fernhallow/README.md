@@ -3,7 +3,7 @@
 A Pannier starter: "Fernhallow House", a made-up six-room guesthouse at Mill Lane, Combe
 Ashley, a made-up village in Devon on the made-up river Ashe. Guests book a room on the
 site; the owner sees the rooms and the bookings in Pannier's admin, under **Bookings**. In
-English. It is the proving ground of Pannier's building blocks for applications
+English, French and German. It is the proving ground of Pannier's building blocks for applications
 ([ADR 0050](https://github.com/panniercms/pannier/blob/main/docs/adr/0050-applications.md),
 [docs/applications.md](https://github.com/panniercms/pannier/blob/main/docs/applications.md)):
 bookings are a data collection with rules checked in each write's transaction.
@@ -46,7 +46,8 @@ the home page and pages, but not change Site settings. Their password is printed
 The booking pages are five steps of plain HTML forms that work without JavaScript. A small
 hand-written script, `public/js/booking.js`, makes the first two easier when it runs:
 
-1. **Dates and guests** (`/book`, and on the home page). Without the script, two date
+1. **Dates and guests** (`/book`). The home page asks for the dates and guests in one line
+   under its welcome and leads on to the next step. Without the script, two date
    fields; with it, a calendar (two months on a wider screen, one on a phone) that shows
    which nights a room that sleeps the party is free, the nights as they are chosen, and
    the stay's rules. It is a WAI-ARIA grid: arrow keys, Home, End, Page Up and Page Down
@@ -327,7 +328,10 @@ alongside the queue worker. See Pannier's docs/calendar-sync.md.
 
 | Path | What |
 | --- | --- |
-| `content/content.go` | Site settings, the home page and pages, image sizes, where each record lives on the site |
+| `content/home.go` | The home page, the rooms page and the other pages, each made of sections |
+| `content/sections.go` | The sections: their fields, and the list every page chooses from |
+| `content/language.go` | The languages, and how each writes dates, pounds and quotations |
+| `content/content.go` | Site settings, image sizes, where each record lives on the site |
 | `content/bookings.go` | The rooms and bookings collections, their rules, the "booking quote" hook (price and revision) and the bookings' timeline |
 | `content/actions.go` | The bookings' record actions: Check in, Check out, Cancel booking, Resend confirmation and Refund deposit |
 | `content/holds.go` | How bookings take part in Pannier's payments: the deposit's fields, the provider, the check that the room still fits; the quote and the balance |
@@ -339,9 +343,12 @@ alongside the queue worker. See Pannier's docs/calendar-sync.md.
 | `content/types_gen.go` | Go types for the collections; `make types` writes it again after a change |
 | `handlers/booking.go` | The booking steps, the booking's page (hold, payment, confirmation) and Pay |
 | `handlers/pages.go`, `handlers/site.go` | The home page, the rooms, a room's page, pages, the 404 page and the layout |
-| `routes/web.go` | `/`, `/rooms`, `/rooms/{slug}`, `/book…`; pages are the fallback, at their slug (`/breakfast`) |
-| `resources/views/` | `layout.html`, one template per page, `book/` for the steps, `mails/` for the emails |
-| `public/css/site.css` | The one stylesheet: warm off-white, cream cards, deep green and rust; light only |
+| `routes/web.go` | `/`, `/rooms`, `/rooms/{slug}`, `/book…`, once per language (`/fr/rooms`); pages are the fallback, at their slug in each (`/breakfast`, `/fr/petit-dejeuner`) |
+| `resources/views/` | `layout.html`, one template per page, `sections/` for the sections, `book/` for the steps, `mails/` for the emails |
+| `public/css/site.css` | The one stylesheet: photographs on warm paper, deep green and rust, and each room's own colour; light only |
+| `public/css/booking.css` | The booking pages' own styles, loaded on them alone |
+| `public/fonts/` | Young Serif and Figtree, with their licences |
+| `public/previews/` | The sections' pictures in the editor |
 | `seed/` | The demo content: JSON, Markdown and photographs |
 | `tests/feature/` | Every page answers, the booking flow end to end with holds and payments, the emails and report, the bookings' actions and timeline, the sitemap, links and images work |
 
@@ -349,17 +356,49 @@ alongside the queue worker. See Pannier's docs/calendar-sync.md.
 
 | Page | Address |
 | --- | --- |
-| Home: the welcome, the first booking step, the rooms, "Around the house" | `/` |
-| The rooms | `/rooms` |
+| Home: the welcome with the dates to book, then the sections | `/` |
+| The rooms: a page of sections too | `/rooms` |
 | A room: photographs, description, rate, beds, features, "Book this room" | `/rooms/{slug}` |
 | The booking steps, and a booking's page (not indexed) | `/book`, `/book/rooms`, `/book/details`, `/book/stay/{reference}` |
 | The pretend payment provider's page | `/fakepay/checkout` |
 | Pages: Breakfast, The village, Privacy, Photo credits | `/breakfast`, … |
 
-The look is one stylesheet with no web fonts (the system's serif for headings, its sans for
-text) and no JavaScript beyond the booking pages' script. It has a light scheme only. On a
-phone the room cards stack with the photograph on top, the step's buttons stay at the foot
-of the screen with the stay or its price, and "Your stay" follows the form.
+Every page but a room's and the booking's is made of **sections** (Content → Home page, Rooms
+page, Pages): Story, Rooms, A day here, In every stay, What guests say, Getting here,
+Questions, Text, Picture and text, List, Photographs and Last word. An editor adds, removes
+and orders them with the page beside the form, in each language. To make one of your own, add
+a block in `content/sections.go`, its template in `resources/views/sections/`, a line for it
+in `resources/views/partials/sections.html` and a picture in `public/previews/`.
+
+## The languages
+
+The site is in English at `/`, French at `/fr` and German at `/de`, with a switcher in the
+header. A visitor's language is the address's, never guessed. What is written in each
+language is in the admin, beside the English; what is not translated shows the English.
+
+- **A booking keeps its guest's language**: the steps, the booking's page, what the payment is
+  for and the emails are in it (**Language**, on the booking). The arrivals report, for the
+  house, is in English, and so is the pretend payment provider's page.
+- **Dates, prices and quotation marks** follow the language (`content/language.go`): "£1,450",
+  "1 450 £", "1.450 £".
+- **To add a language**, list it in `content/language.go` with how it writes an amount, run
+  `go run . pannier:migrate`, and translate in the admin: the pages, the rooms, Site settings,
+  Menus and Site strings. **To have one language**, leave only its line, and take out the
+  switcher in `resources/views/layout.html`.
+
+The French and German were written with the help of an AI model. Corrections are welcome.
+
+Each room has a **colour** (Bookings → Rooms), which the demo takes from the blanket on its
+bed: a line under its photograph, and its page's accents.
+
+The look is one stylesheet, two fonts the site serves itself (Young Serif for headings,
+Figtree for text) and no JavaScript beyond the booking pages' script; the menu on a phone is
+a popover the browser opens. It has a light scheme only. On a phone the booking step's
+buttons stay at the foot of the screen with the stay or its price, and "Your stay" follows
+the form.
+
+The rating above the heading, what guests say, and Nell and Joss are made up. Write your
+own, or take those parts out: a quotation or a rating nobody gave misleads your guests.
 
 ## What to change first
 
@@ -396,4 +435,5 @@ does not check that the guest's email is theirs either.
 
 ## Credits
 
-The landscape photographs are CC0 and the generated images are Apache-2.0. [CREDITS.md](CREDITS.md) lists each with its source.
+The photographs were generated for this starter and are Apache-2.0; the fonts are under the
+SIL Open Font License. [CREDITS.md](CREDITS.md) lists each.

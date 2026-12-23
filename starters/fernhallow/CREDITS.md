@@ -2,12 +2,11 @@
 
 ## Pictures
 
-The house, six room images and breakfast were generated for the Fernhallow House starter
-and are licensed under Apache-2.0. The river and moor photographs are CC0.
+Every photograph was generated for the Fernhallow House starter and is licensed under
+Apache-2.0. The house, the village and the people in them are made up.
 
 | File | What it shows | Author | Licence | Source | Checked |
 | --- | --- | --- | --- | --- | --- |
-| `house.jpg` | Fernhallow House | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-15 |
 | `room-orchard.jpg` | Orchard room | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-15 |
 | `room-garden.jpg` | Garden room | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-15 |
 | `room-mill.jpg` | Mill room | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-15 |
@@ -15,9 +14,26 @@ and are licensed under Apache-2.0. The river and moor photographs are CC0.
 | `room-dovecote.jpg` | Dovecote room | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-15 |
 | `room-riverside.jpg` | Riverside room | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-15 |
 | `breakfast.jpg` | Breakfast | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-15 |
-| `river.jpg` | Retourne river at Ville-sur-Retourne (Ardennes, France) | Havang(nl) | CC0 1.0 (`CC0-1.0`) | <https://commons.wikimedia.org/wiki/File:Retourne_river_at_Ville-sur-Retourne.JPG> | 2026-12-14 |
-| `moor.jpg` | Dartmoor near Burrator | Bayouboyuk | CC0 1.0 (`CC0-1.0`) | <https://commons.wikimedia.org/wiki/File:Dartmoor_near_Burrator.jpg> | 2026-12-14 |
+| `house-wide.jpg` | Fernhallow House from the garden | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `garden-evening.jpg` | The garden in the evening | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `hosts.jpg` | Nell and Joss | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `fireside.jpg` | The fireside | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `river.jpg` | The river Ashe | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `moor.jpg` | Hallow Tor | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `village.jpg` | Combe Ashley | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `orchard-2.jpg` | Orchard, the armchair | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `garden-2.jpg` | Garden, the terrace | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `mill-2.jpg` | Mill, the window | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `hayloft-2.jpg` | Hayloft, the bath | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `dovecote-2.jpg` | Dovecote, the window seat | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
+| `riverside-2.jpg` | Riverside, the single beds | Generated for the Fernhallow House starter | `Apache-2.0` | generated | 2026-12-23 |
 
 ## Fonts
 
-None: the headings use the system's serif and the text its sans, so the site serves no font files.
+Served by the site from `public/fonts/`, each under the SIL Open Font License 1.1, with its
+licence beside it:
+
+- **Young Serif**, by The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif),
+  the Latin font as packaged by Fontsource (`@fontsource/young-serif` 5.3.1): the headings.
+- **Figtree**, by The Figtree Project Authors (https://github.com/erikdkennedy/figtree), the
+  Latin variable font as packaged by Fontsource (`@fontsource-variable/figtree` 5.3.1): the text.

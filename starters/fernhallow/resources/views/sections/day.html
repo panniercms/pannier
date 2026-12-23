@@ -1,0 +1,16 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="day"{{editable $h "sections" $s._key}}>
+  <div class="wrap">
+    <h2{{editable $h "sections" $s._key "heading"}}>{{$s.heading}}</h2>
+    <ol class="moments">
+      {{- range $s.moments}}
+      <li{{editable $h "sections" $s._key "moments" ._key}}>
+        {{with .image}}{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 60rem) 18rem, 45vw" "Load" "lazy" "Small" true)}}{{end}}
+        <p class="time">{{.time}}</p>
+        {{- $url := ""}}{{with .link}}{{with ._url}}{{$url = .}}{{end}}{{end}}
+        <p>{{if $url}}<a href="{{$url}}">{{.text}}</a>{{else}}{{.text}}{{end}}</p>
+      </li>
+      {{- end}}
+    </ol>
+  </div>
+</section>

@@ -1,0 +1,22 @@
+{{/* A page's sections, in the order an editor arranged them. . is the page's
+     data (handlers.SectionsPage). Each is drawn by its partial in
+     resources/views/sections, and marked for click-to-edit in the admin's
+     preview (editable). To add one: its fields in content/sections.go, its
+     partial, a line here and a picture in public/previews. */}}
+{{- $p := . -}}
+{{- range .Page.sections -}}
+  {{- $d := dict "P" $p "H" $p.Page "S" . -}}
+  {{- if eq ._type "story"}}{{template "sections.story" $d}}
+  {{- else if eq ._type "rooms"}}{{template "sections.rooms" $d}}
+  {{- else if eq ._type "day"}}{{template "sections.day" $d}}
+  {{- else if eq ._type "included"}}{{template "sections.included" $d}}
+  {{- else if eq ._type "guests"}}{{template "sections.guests" $d}}
+  {{- else if eq ._type "arriving"}}{{template "sections.arriving" $d}}
+  {{- else if eq ._type "questions"}}{{template "sections.questions" $d}}
+  {{- else if eq ._type "text"}}{{template "sections.text" $d}}
+  {{- else if eq ._type "split"}}{{template "sections.split" $d}}
+  {{- else if eq ._type "list"}}{{template "sections.list" $d}}
+  {{- else if eq ._type "photos"}}{{template "sections.photos" $d}}
+  {{- else if eq ._type "closing"}}{{template "sections.closing" $d}}
+  {{- end -}}
+{{- end -}}

@@ -1,0 +1,7 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="text"{{editable $h "sections" $s._key}}>
+  <div class="wrap">
+    {{with $s.heading}}<h2{{editable $h "sections" $s._key "heading"}}>{{.}}</h2>{{end}}
+    <div class="prose"{{editable $h "sections" $s._key "body"}}>{{richtext $s.body}}</div>
+  </div>
+</section>

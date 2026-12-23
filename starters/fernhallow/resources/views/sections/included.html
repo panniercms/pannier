@@ -1,0 +1,7 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="included"{{editable $h "sections" $s._key}}>
+  <div class="wrap">
+    {{with $s.heading}}<h2 class="visually-hidden">{{.}}</h2>{{end}}
+    <ul>{{range $s.items}}<li{{editable $h "sections" $s._key "items" ._key}}>{{template "partials.icon" .icon}}<span>{{.text}}</span></li>{{end}}</ul>
+  </div>
+</section>

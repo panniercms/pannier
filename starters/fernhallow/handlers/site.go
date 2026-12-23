@@ -5,14 +5,16 @@
 package handlers
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"html/template"
-	"math/big"
 	"net/http"
+	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -22,6 +24,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/seo"
 	"github.com/panniercms/pannier/store"
 
@@ -42,23 +45,97 @@ type Layout struct {
 	// Section names the part of the site the page is in, for the header's
 	// links: "rooms", "book" or "".
 	Section string
+	// Locale is the page's language, and Languages the page in each, for
+	// the switcher; none on a page that is in one language only.
+	Locale    string
+	Languages []Language
+	prefix    string
 	// pagePath gives a path the site's form (Content.PagePath).
 	pagePath func(string) string
 }
 
-// newLayout reads what the layout shows: the published settings.
+// Language is an entry of the language switcher.
+type Language struct {
+	Code, Label, URL string
+	Current          bool
+}
+
+// newLayout reads what the layout shows: the published settings, in the
+// page's language, and the page's address in the others.
 func newLayout(r *web.Request, meta *seo.Meta, preview bool) (Layout, error) {
 	cms := pannier.From(r)
-	settings, err := cms.Site().Single(content.Settings.Name).Get(r)
+	locale := pannier.LocaleOf(r)
+	settings, err := cms.Site().Single(content.Settings.Name).Locale(locale).Get(r)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Layout{}, err
 	}
-	return Layout{SEO: meta, Settings: settings, Preview: preview, Now: date.Now(r), pagePath: cms.Site().PagePath}, nil
+	l := Layout{SEO: meta, Settings: settings, Preview: preview, Now: date.Now(r), Locale: locale, prefix: prefixOf(r, locale), pagePath: cms.Site().PagePath}
+	// A page's hreflang links are its address in each language it exists in.
+	// The booking's steps are the same in each, with the stay so far.
+	alternates := map[string]string{}
+	if meta != nil {
+		for _, a := range meta.Alternates {
+			alternates[a.HrefLang] = pathOf(a.URL)
+		}
+	}
+	bare := strings.TrimPrefix(r.URL.Path, l.prefix)
+	step := bare == "/book" || bare == "/book/rooms" || bare == "/book/details"
+	if strings.HasPrefix(bare, "/book/stay/") {
+		return l, nil // a signed address, in the booking's own language
+	}
+	for _, lang := range content.Languages {
+		to := alternates[lang.Code]
+		if step {
+			to = l.pagePath(prefixOf(r, lang.Code) + bare)
+			if r.URL.RawQuery != "" {
+				to += "?" + r.URL.RawQuery
+			}
+		}
+		if to == "" {
+			to = l.pagePath(cmp.Or(prefixOf(r, lang.Code), "/"))
+		}
+		l.Languages = append(l.Languages, Language{Code: lang.Code, Label: lang.Label, Current: lang.Code == locale, URL: to})
+	}
+	return l, nil
 }
 
-// Path gives a path of the site its form, with or without a trailing slash
-// (Site.TrailingSlash), for a link written in a template.
-func (l Layout) Path(path string) string { return l.pagePath(path) }
+// prefixOf is what a language's addresses start with: "" for the site's
+// first, "/fr" for French.
+func prefixOf(r *web.Request, locale string) string {
+	if locale == pannier.From(r).Registry().DefaultLocale() {
+		return ""
+	}
+	return "/" + locale
+}
+
+// pathOf is the path of an address, so links stay on the host the visitor is
+// on.
+func pathOf(address string) string {
+	u, err := url.Parse(address)
+	if err != nil || u.Path == "" {
+		return "/"
+	}
+	return u.Path
+}
+
+// sitePath is a path of the site in the page's language: /fr/book on a French
+// page.
+func sitePath(r *web.Request, path string) string {
+	prefix := prefixOf(r, pannier.LocaleOf(r))
+	if path == "/" && prefix != "" {
+		path = ""
+	}
+	return pannier.From(r).Site().PagePath(prefix + path)
+}
+
+// Path is a path of the site in the page's language, with or without a
+// trailing slash (Site.TrailingSlash), for a link written in a template.
+func (l Layout) Path(path string) string {
+	if path == "/" && l.prefix != "" {
+		path = ""
+	}
+	return l.pagePath(l.prefix + path)
+}
 
 // SiteName is the guesthouse's name, from Site settings.
 func (l Layout) SiteName() string {
@@ -71,7 +148,7 @@ func (l Layout) SiteName() string {
 // seoPage is the metadata of a page that is not a record, such as a
 // booking step.
 func seoPage(r *web.Request, title, path string, noIndex bool) (*seo.Meta, error) {
-	return pannier.From(r).Site().SEOPage(r, seo.Page{Title: title, Path: path, Locale: "en", NoIndex: noIndex})
+	return pannier.From(r).Site().SEOPage(r, seo.Page{Title: title, Path: path, Locale: pannier.LocaleOf(r), NoIndex: noIndex})
 }
 
 // failed answers a read that failed: the 404 page for a record that does
@@ -130,6 +207,16 @@ func ViewFuncs(ctx context.Context) template.FuncMap {
 			}
 			return strings.ReplaceAll(s, root+"/", "/")
 		},
+		// paragraphs splits a text at its empty lines.
+		"paragraphs": func(s string) []string {
+			return lines(strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\n\n", "\n"))
+		},
+		// fragment reports whether a link leads to a part of a page.
+		"fragment": func(address string) bool { return strings.Contains(address, "#") },
+		// colour is a room's colour as a style, or nothing: {{colour .colour}}.
+		"colour": colour,
+		// quoted puts a guest's words in the page's language's quotation marks.
+		"quoted": func(s string) string { return content.Quoted(pannier.LocaleOf(ctx), s) },
 		// lines splits a text written one item per line.
 		"lines": lines,
 		// oneline writes a text written one item per line on one line, the
@@ -138,12 +225,13 @@ func ViewFuncs(ctx context.Context) template.FuncMap {
 		// emph sets the words of a heading that "emphasis" names apart, in
 		// an <em>: {{emph .heading .emphasis}}.
 		"emph": emph,
-		// gbp writes an amount in pounds: "£435", or "£92.50".
-		"gbp": gbp,
+		// gbp writes an amount in pounds in the page's language: "£435", or
+		// "435 £" in French.
+		"gbp": func(v any) string { return content.Pounds(pannier.LocaleOf(ctx), content.Money(v)) },
 		// day writes a date for a guest: "Fri 22 May".
-		"day": func(t time.Time) string { return t.Format("Mon 2 Jan") },
-		// longday writes a date in full: "Friday 22 May 2026".
-		"longday": func(t time.Time) string { return t.Format("Monday 2 January 2006") },
+		"day": func(t time.Time) string { return content.Date(pannier.LocaleOf(ctx), t, i18n.DateDay) },
+		// longday writes a date in full: "Friday, 22 May 2026".
+		"longday": func(t time.Time) string { return content.Date(pannier.LocaleOf(ctx), t, i18n.DateFull) },
 		// first is the first of a list of media, or nil.
 		"first": first,
 		// seq counts from 1 to n, for a list of choices.
@@ -157,6 +245,18 @@ func ViewFuncs(ctx context.Context) template.FuncMap {
 		// add adds two numbers, for numbering from one.
 		"add": func(a, b int) int { return a + b },
 	}
+}
+
+// hexColour is a colour as schema.Color stores it.
+var hexColour = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+
+// colour sets --room to a room's colour, for the stylesheet.
+func colour(v any) template.HTMLAttr {
+	s, _ := v.(string)
+	if !hexColour.MatchString(s) {
+		return ""
+	}
+	return template.HTMLAttr(` style="--room: ` + s + `"`) // #nosec G203 -- matched above
 }
 
 var assets sync.Map // file path → URL
@@ -198,37 +298,6 @@ func emph(heading, words string) template.HTML {
 	return template.HTML(esc(heading[:i]) + "<em>" + esc(words) + "</em>" + esc(heading[i+len(words):]))
 }
 
-// gbp writes a decimal amount in pounds, without pence when there are none.
-func gbp(v any) string {
-	s := content.Money(v)
-	if s == "" {
-		return ""
-	}
-	r, _ := new(big.Rat).SetString(s)
-	if r.IsInt() {
-		return "£" + thousands(r.Num().String())
-	}
-	whole, frac, _ := strings.Cut(r.FloatString(2), ".")
-	return "£" + thousands(whole) + "." + frac
-}
-
-// thousands puts commas between groups of three digits: 1,450.
-func thousands(s string) string {
-	neg := strings.HasPrefix(s, "-")
-	s = strings.TrimPrefix(s, "-")
-	var b strings.Builder
-	for i, c := range s {
-		if i > 0 && (len(s)-i)%3 == 0 {
-			b.WriteByte(',')
-		}
-		b.WriteRune(c)
-	}
-	if neg {
-		return "-" + b.String()
-	}
-	return b.String()
-}
-
 // first returns the first item of a list of media, or the value itself
 // when it is one item.
 func first(v any) any {
@@ -251,5 +320,5 @@ func first(v any) any {
 // the admin, or else its default. args fill its placeholders, a name and a
 // value each. Templates use {{str "name"}} instead.
 func text(r *web.Request, name string, args ...any) (string, error) {
-	return pannier.From(r).Site().StringIn(r, name, "en", args...)
+	return pannier.From(r).Site().StringIn(r, name, pannier.LocaleOf(r), args...)
 }

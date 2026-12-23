@@ -1,8 +1,6 @@
-This page says what this site keeps about you, and why.
-
 ## When you book
 
-We keep your name, email address, the dates of your stay, the room and anything you write in the note. We use them to look after your stay and to send you the confirmation. We do not use them for marketing and do not share them with anyone.
+We keep your name, email address, the dates of your stay, the room, the language you booked in and anything you write in the note. We use them to look after your stay and to send you the confirmation. We do not use them for marketing and do not share them with anyone.
 
 ## How long we keep it
 

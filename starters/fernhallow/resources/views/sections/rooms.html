@@ -1,0 +1,12 @@
+{{- $s := .S}}{{$h := .H -}}
+{{- with .P.Rooms}}
+<section class="rooms-band"{{editable $h "sections" $s._key}} aria-labelledby="rooms-h">
+  <div class="wrap">
+    <div class="band-head">
+      <h2 id="rooms-h"{{editable $h "sections" $s._key "heading"}}>{{with $s.heading}}{{.}}{{else}}{{str "rooms_title"}}{{end}}</h2>
+      {{with $s.text}}<p{{editable $h "sections" $s._key "text"}}>{{.}}</p>{{end}}
+    </div>
+    <ul class="tiles tiles--mosaic">{{range .}}{{template "partials.roomtile" .}}{{end}}</ul>
+  </div>
+</section>
+{{- end}}

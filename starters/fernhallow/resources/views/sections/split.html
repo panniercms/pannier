@@ -1,0 +1,11 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="split split--{{or $s.side "left"}}"{{editable $h "sections" $s._key}}>
+  <div class="wrap split-grid">
+    {{with $s.image}}<div class="split-photo"{{editable $h "sections" $s._key "image"}}>{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 60rem) 38rem, 100vw" "Load" "lazy" "Wide" true)}}</div>{{end}}
+    <div>
+      <h2{{editable $h "sections" $s._key "heading"}}>{{$s.heading}}</h2>
+      <div class="prose"{{editable $h "sections" $s._key "body"}}>{{richtext $s.body}}</div>
+      {{with $s.link}}{{with ._url}}<p><a class="btn btn--ghost" href="{{.}}">{{or $s.link.label $s.link._label}}</a></p>{{end}}{{end}}
+    </div>
+  </div>
+</section>

@@ -35,7 +35,7 @@
   </div>
   {{- with .Calendar}}
   <div class="cal" hidden
-    data-locale="en-GB"
+    data-locale="{{if eq $.Locale "en"}}en-GB{{else}}{{$.Locale}}{{end}}"
     data-s-label="{{str "cal_label"}}" data-s-prev="{{str "cal_prev"}}" data-s-next="{{str "cal_next"}}" data-s-clear="{{str "cal_clear"}}"
     data-s-pick-in="{{str "cal_pick_in"}}" data-s-pick-out="{{str "cal_pick_out"}}" data-s-range="{{str "cal_range"}}"
     data-s-full="{{str "cal_full"}}" data-s-off="{{str "cal_off"}}" data-s-out-only="{{str "cal_out_only"}}"

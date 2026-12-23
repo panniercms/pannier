@@ -16,6 +16,10 @@ linters:
       - path: forms/messages_(cs|de|el|es|fr|hu|it|nl|pl|pt|ro|ru|uk)\.go
         linters:
           - misspell
+      # The guesthouse's pages, tested in French and German.
+      - path: starters/fernhallow/tests/feature/languages_test\.go
+        linters:
+          - misspell
       # This test uses the deprecated names of the root package on purpose,
       # to prove they still work (ADR 0054): neither their //go:fix inline
       # directives nor their deprecation apply to it.

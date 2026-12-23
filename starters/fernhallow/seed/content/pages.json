@@ -5,8 +5,196 @@
     "title": "Breakfast",
     "slug": "breakfast",
     "intro": "A proper breakfast at the long kitchen table, from the farm down the lane and the baker in the village.",
+    "sections": [
+      {
+        "_type": "list",
+        "heading": "What there is",
+        "text": "From eight until half past nine, by the range. It is included in every stay.",
+        "items": [
+          {
+            "title": "Eggs",
+            "text": "From the farm down the lane, cooked as you like them.",
+            "note": "every day"
+          },
+          {
+            "title": "Bacon and sausages",
+            "text": "From the butcher in the village, or a vegetarian breakfast if you prefer.",
+            "note": "every day"
+          },
+          {
+            "title": "Porridge",
+            "text": "With cream and local honey.",
+            "note": "October to April"
+          },
+          {
+            "title": "Bread",
+            "text": "We bake it every morning, with our own jam and marmalade.",
+            "note": "every day"
+          },
+          {
+            "title": "Fruit",
+            "text": "From the orchard, until it runs out.",
+            "note": "in season"
+          }
+        ]
+      },
+      {
+        "_type": "split",
+        "heading": "Something you cannot eat?",
+        "body": "Tell us in the note when you book, and we will plan for it. Joss bakes a gluten-free loaf that nobody has complained about yet.",
+        "image": "breakfast.jpg",
+        "side": "right"
+      },
+      {
+        "_type": "split",
+        "heading": "Picnics",
+        "body": "On walking days we can make you a picnic: sandwiches, a slice of cake, an apple and a flask. Ask the evening before.",
+        "image": "moor.jpg",
+        "side": "left",
+        "link": {
+          "type": "record",
+          "collection": "pages",
+          "id": "the-village",
+          "label": "Walks from the door"
+        }
+      },
+      {
+        "_type": "closing",
+        "heading": "Bring an appetite.",
+        "image": "fireside.jpg"
+      }
+    ],
     "image": "breakfast.jpg",
-    "body": "@breakfast.en.md"
+    "_locales": {
+      "fr": {
+        "title": "Petit-déjeuner",
+        "slug": "petit-dejeuner",
+        "intro": "Un vrai petit-déjeuner à la grande table de la cuisine, avec les produits de la ferme voisine et du boulanger du village.",
+        "sections": [
+          {
+            "_type": "list",
+            "heading": "Ce qu’il y a",
+            "text": "De huit heures à neuf heures et demie, près du fourneau. Compris dans chaque séjour.",
+            "items": [
+              {
+                "title": "Œufs",
+                "text": "De la ferme voisine, cuits comme vous les aimez.",
+                "note": "tous les jours"
+              },
+              {
+                "title": "Bacon et saucisses",
+                "text": "Du boucher du village, ou un petit-déjeuner végétarien si vous préférez.",
+                "note": "tous les jours"
+              },
+              {
+                "title": "Porridge",
+                "text": "Avec de la crème et du miel d’ici.",
+                "note": "d’octobre à avril"
+              },
+              {
+                "title": "Pain",
+                "text": "Nous le faisons chaque matin, avec nos confitures et notre marmelade.",
+                "note": "tous les jours"
+              },
+              {
+                "title": "Fruits",
+                "text": "Du verger, tant qu’il y en a.",
+                "note": "en saison"
+              }
+            ]
+          },
+          {
+            "_type": "split",
+            "heading": "Un aliment à éviter ?",
+            "body": "Dites-le-nous dans le mot que vous laissez en réservant, et nous nous organiserons. Joss fait un pain sans gluten dont personne ne s’est encore plaint.",
+            "image": "breakfast.jpg",
+            "side": "right"
+          },
+          {
+            "_type": "split",
+            "heading": "Pique-niques",
+            "body": "Les jours de marche, nous pouvons vous préparer un pique-nique : des sandwichs, une part de gâteau, une pomme et une thermos. Demandez-le la veille au soir.",
+            "image": "moor.jpg",
+            "side": "left",
+            "link": {
+              "type": "record",
+              "collection": "pages",
+              "id": "the-village",
+              "label": "Balades au départ de la maison"
+            }
+          },
+          {
+            "_type": "closing",
+            "heading": "Venez avec de l’appétit.",
+            "image": "fireside.jpg"
+          }
+        ]
+      },
+      "de": {
+        "title": "Frühstück",
+        "slug": "fruehstueck",
+        "intro": "Ein richtiges Frühstück am langen Küchentisch, vom Hof nebenan und vom Bäcker im Dorf.",
+        "sections": [
+          {
+            "_type": "list",
+            "heading": "Was es gibt",
+            "text": "Von acht bis halb zehn, neben dem Herd. Bei jedem Aufenthalt dabei.",
+            "items": [
+              {
+                "title": "Eier",
+                "text": "Vom Hof nebenan, so wie Sie sie mögen.",
+                "note": "jeden Tag"
+              },
+              {
+                "title": "Speck und Würstchen",
+                "text": "Vom Metzger im Dorf, oder auf Wunsch ein vegetarisches Frühstück.",
+                "note": "jeden Tag"
+              },
+              {
+                "title": "Porridge",
+                "text": "Mit Sahne und Honig aus der Gegend.",
+                "note": "Oktober bis April"
+              },
+              {
+                "title": "Brot",
+                "text": "Backen wir jeden Morgen selbst, dazu eigene Marmelade.",
+                "note": "jeden Tag"
+              },
+              {
+                "title": "Obst",
+                "text": "Aus dem Obstgarten, solange es reicht.",
+                "note": "je nach Saison"
+              }
+            ]
+          },
+          {
+            "_type": "split",
+            "heading": "Vertragen Sie etwas nicht?",
+            "body": "Schreiben Sie es bei der Buchung in das Feld für Hinweise, dann stellen wir uns darauf ein. Joss backt ein glutenfreies Brot, über das sich noch niemand beschwert hat.",
+            "image": "breakfast.jpg",
+            "side": "right"
+          },
+          {
+            "_type": "split",
+            "heading": "Picknick",
+            "body": "An Wandertagen packen wir Ihnen gern ein Picknick: Sandwiches, ein Stück Kuchen, einen Apfel und eine Thermoskanne. Sagen Sie am Abend vorher Bescheid.",
+            "image": "moor.jpg",
+            "side": "left",
+            "link": {
+              "type": "record",
+              "collection": "pages",
+              "id": "the-village",
+              "label": "Wandern ab der Haustür"
+            }
+          },
+          {
+            "_type": "closing",
+            "heading": "Bringen Sie Hunger mit.",
+            "image": "fireside.jpg"
+          }
+        ]
+      }
+    }
   },
   {
     "_handle": "the-village",
@@ -14,15 +202,266 @@
     "title": "The village",
     "slug": "the-village",
     "intro": "Combe Ashley, the river Ashe and the moor above them: walks from the door, and days out further afield.",
-    "image": "river.jpg",
-    "body": "@the-village.en.md"
+    "sections": [
+      {
+        "_type": "split",
+        "heading": "Not much, which is the point",
+        "body": "Combe Ashley is a small village in a fold of the hills where the river Ashe comes down off the moor. It has a church, a shop that is also the post office, and a pub, the Ferryman, with a garden on the water.",
+        "image": "village.jpg",
+        "side": "left"
+      },
+      {
+        "_type": "list",
+        "heading": "Walks from the door",
+        "text": "We lend maps and boots, and Joss will draw you a better one.",
+        "items": [
+          {
+            "title": "Along the Ashe",
+            "text": "Flat, downstream to the old bridge and back by the lane. Good in any weather.",
+            "note": "2 miles"
+          },
+          {
+            "title": "Up to Hallow Tor",
+            "text": "A steep climb to the open moor, with views to the sea on a clear day.",
+            "note": "4 miles"
+          },
+          {
+            "title": "The church path",
+            "text": "A loop through the fields to the church and the pub.",
+            "note": "half an hour"
+          }
+        ]
+      },
+      {
+        "_type": "photos",
+        "heading": "What you will see",
+        "items": [
+          {
+            "image": "river.jpg",
+            "caption": "The stepping stones, five minutes downstream"
+          },
+          {
+            "image": "moor.jpg",
+            "caption": "Hallow Tor in September"
+          },
+          {
+            "image": "garden-evening.jpg",
+            "caption": "And home again"
+          }
+        ]
+      },
+      {
+        "_type": "split",
+        "heading": "Further afield",
+        "body": "The coast is forty minutes by car, and the moor’s villages, tea rooms and tors are all within half an hour. We are happy to suggest a day out at breakfast.",
+        "image": "moor.jpg",
+        "side": "right"
+      },
+      {
+        "_type": "arriving",
+        "heading": "Getting here",
+        "ways": [
+          {
+            "by": "By train",
+            "text": "The nearest station is twenty minutes away. We can book you a taxi, or come and fetch you if you ask."
+          },
+          {
+            "by": "By car",
+            "text": "Twenty minutes from the A38. Parking is free, in the yard."
+          }
+        ]
+      }
+    ],
+    "image": "village.jpg",
+    "_locales": {
+      "fr": {
+        "title": "Le village",
+        "slug": "le-village",
+        "intro": "Combe Ashley, la rivière Ashe et la lande au-dessus : des balades au départ de la maison, et des excursions un peu plus loin.",
+        "sections": [
+          {
+            "_type": "split",
+            "heading": "Pas grand-chose, et c’est tout l’intérêt",
+            "body": "Combe Ashley est un petit village niché dans un pli des collines, là où l’Ashe descend de la lande. Il a une église, une épicerie qui sert aussi de bureau de poste, et un pub, le Ferryman, avec un jardin au bord de l’eau.",
+            "image": "village.jpg",
+            "side": "left"
+          },
+          {
+            "_type": "list",
+            "heading": "Balades au départ de la maison",
+            "text": "Nous prêtons cartes et bottes, et Joss vous en dessinera une meilleure.",
+            "items": [
+              {
+                "title": "Le long de l’Ashe",
+                "text": "À plat, jusqu’au vieux pont en aval, retour par le chemin. Par tous les temps.",
+                "note": "3 km"
+              },
+              {
+                "title": "Jusqu’à Hallow Tor",
+                "text": "Une montée raide vers la lande, avec vue sur la mer par temps clair.",
+                "note": "6 km"
+              },
+              {
+                "title": "Le chemin de l’église",
+                "text": "Une boucle à travers champs jusqu’à l’église et au pub.",
+                "note": "une demi-heure"
+              }
+            ]
+          },
+          {
+            "_type": "photos",
+            "heading": "Ce que vous verrez",
+            "items": [
+              {
+                "image": "river.jpg",
+                "caption": "Le gué, à cinq minutes en aval"
+              },
+              {
+                "image": "moor.jpg",
+                "caption": "Hallow Tor en septembre"
+              },
+              {
+                "image": "garden-evening.jpg",
+                "caption": "Et le retour à la maison"
+              }
+            ]
+          },
+          {
+            "_type": "split",
+            "heading": "Un peu plus loin",
+            "body": "La côte est à quarante minutes en voiture, et les villages, salons de thé et rochers de la lande à moins d’une demi-heure. Au petit-déjeuner, nous vous suggérons volontiers une sortie.",
+            "image": "moor.jpg",
+            "side": "right"
+          },
+          {
+            "_type": "arriving",
+            "heading": "Comment venir",
+            "ways": [
+              {
+                "by": "En train",
+                "text": "La gare la plus proche est à vingt minutes. Nous pouvons réserver un taxi, ou venir vous chercher si vous le demandez."
+              },
+              {
+                "by": "En voiture",
+                "text": "À vingt minutes de l’A38. Le parking est gratuit, dans la cour."
+              }
+            ]
+          }
+        ]
+      },
+      "de": {
+        "title": "Das Dorf",
+        "slug": "das-dorf",
+        "intro": "Combe Ashley, der Fluss Ashe und das Moor darüber: Wanderungen ab der Haustür und Ausflüge in die Umgebung.",
+        "sections": [
+          {
+            "_type": "split",
+            "heading": "Nicht viel, und genau darum geht es",
+            "body": "Combe Ashley ist ein kleines Dorf in einer Falte der Hügel, wo die Ashe vom Moor herunterkommt. Es hat eine Kirche, einen Laden, der auch die Post ist, und ein Pub, das Ferryman, mit einem Garten am Wasser.",
+            "image": "village.jpg",
+            "side": "left"
+          },
+          {
+            "_type": "list",
+            "heading": "Wandern ab der Haustür",
+            "text": "Karten und Stiefel leihen wir Ihnen, und Joss zeichnet Ihnen eine bessere Karte.",
+            "items": [
+              {
+                "title": "An der Ashe entlang",
+                "text": "Eben, flussabwärts bis zur alten Brücke und auf dem Weg zurück. Bei jedem Wetter schön.",
+                "note": "3 km"
+              },
+              {
+                "title": "Hinauf zum Hallow Tor",
+                "text": "Ein steiler Anstieg ins offene Moor, an klaren Tagen mit Blick bis zum Meer.",
+                "note": "6 km"
+              },
+              {
+                "title": "Der Kirchweg",
+                "text": "Eine Runde durch die Felder zur Kirche und zum Pub.",
+                "note": "eine halbe Stunde"
+              }
+            ]
+          },
+          {
+            "_type": "photos",
+            "heading": "Was Sie sehen werden",
+            "items": [
+              {
+                "image": "river.jpg",
+                "caption": "Die Trittsteine, fünf Minuten flussabwärts"
+              },
+              {
+                "image": "moor.jpg",
+                "caption": "Hallow Tor im September"
+              },
+              {
+                "image": "garden-evening.jpg",
+                "caption": "Und wieder zu Hause"
+              }
+            ]
+          },
+          {
+            "_type": "split",
+            "heading": "Etwas weiter weg",
+            "body": "Zur Küste sind es vierzig Minuten mit dem Auto, und die Dörfer, Teestuben und Felsen des Moors liegen alle keine halbe Stunde entfernt. Beim Frühstück schlagen wir Ihnen gern einen Ausflug vor.",
+            "image": "moor.jpg",
+            "side": "right"
+          },
+          {
+            "_type": "arriving",
+            "heading": "So finden Sie uns",
+            "ways": [
+              {
+                "by": "Mit der Bahn",
+                "text": "Der nächste Bahnhof ist zwanzig Minuten entfernt. Wir bestellen Ihnen ein Taxi oder holen Sie auf Wunsch ab."
+              },
+              {
+                "by": "Mit dem Auto",
+                "text": "Zwanzig Minuten von der A38. Parken ist kostenlos, im Hof."
+              }
+            ]
+          }
+        ]
+      }
+    }
   },
   {
     "_handle": "privacy",
     "_publish": true,
     "title": "Privacy",
     "slug": "privacy",
-    "body": "@privacy.en.md"
+    "intro": "What this site keeps about you, and why.",
+    "sections": [
+      {
+        "_type": "text",
+        "body": "@privacy.en.md"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "title": "Confidentialité",
+        "slug": "confidentialite",
+        "intro": "Ce que ce site conserve à votre sujet, et pourquoi.",
+        "sections": [
+          {
+            "_type": "text",
+            "body": "@privacy.fr.md"
+          }
+        ]
+      },
+      "de": {
+        "title": "Datenschutz",
+        "slug": "datenschutz",
+        "intro": "Was diese Website über Sie speichert, und warum.",
+        "sections": [
+          {
+            "_type": "text",
+            "body": "@privacy.de.md"
+          }
+        ]
+      }
+    }
   },
   {
     "_handle": "photo-credits",
@@ -30,6 +469,35 @@
     "title": "Photo credits",
     "slug": "photo-credits",
     "intro": "Where the photographs on this site come from.",
-    "body": "@photo-credits.en.md"
+    "sections": [
+      {
+        "_type": "text",
+        "body": "@photo-credits.en.md"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "title": "Crédits photo",
+        "slug": "credits-photo",
+        "intro": "D’où viennent les photographies de ce site.",
+        "sections": [
+          {
+            "_type": "text",
+            "body": "@photo-credits.fr.md"
+          }
+        ]
+      },
+      "de": {
+        "title": "Bildnachweis",
+        "slug": "bildnachweis",
+        "intro": "Woher die Fotos auf dieser Website stammen.",
+        "sections": [
+          {
+            "_type": "text",
+            "body": "@photo-credits.de.md"
+          }
+        ]
+      }
+    }
   }
 ]

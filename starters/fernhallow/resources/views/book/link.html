@@ -18,7 +18,7 @@
     </form>
     {{- else}}
     <p class="lead">{{str "link_text_other"}}</p>
-    <p><a class="btn btn--primary" href="/">{{str "back_home"}}</a></p>
+    <p><a class="btn btn--primary" href="{{$.Path "/"}}">{{str "back_home"}}</a></p>
     {{- end}}
   </div>
 </section>

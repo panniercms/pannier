@@ -1,0 +1,108 @@
+[
+  {
+    "_handle": "rooms-page",
+    "_publish": true,
+    "title": "Our rooms",
+    "intro": "Every room has its own bathroom, a kettle and real coffee, and breakfast is included.",
+    "sections": [
+      {
+        "_type": "rooms",
+        "heading": "Six rooms, one house"
+      },
+      {
+        "_type": "questions",
+        "heading": "Which one?",
+        "text": "A few things guests ask before they choose.",
+        "items": [
+          {
+            "question": "Which is the quietest?",
+            "answer": "The Hayloft, at the top of the barn. It is also up the steepest stair."
+          },
+          {
+            "question": "Which has the best view?",
+            "answer": "The Mill, over the wheel and the river. The Orchard in April runs it close."
+          },
+          {
+            "question": "We are four.",
+            "answer": "Riverside sleeps four, with the children in an alcove behind a curtain. Two rooms side by side work well too: write to us."
+          }
+        ]
+      },
+      {
+        "_type": "closing",
+        "heading": "The kettle’s on.",
+        "image": "garden-evening.jpg"
+      }
+    ],
+    "_locales": {
+      "fr": {
+        "title": "Nos chambres",
+        "intro": "Chaque chambre a sa salle de bains, une bouilloire et du vrai café, et le petit-déjeuner est compris.",
+        "sections": [
+          {
+            "_type": "rooms",
+            "heading": "Six chambres, une maison"
+          },
+          {
+            "_type": "questions",
+            "heading": "Laquelle choisir ?",
+            "text": "Ce que l’on nous demande avant de choisir.",
+            "items": [
+              {
+                "question": "Quelle est la plus calme ?",
+                "answer": "La Hayloft, tout en haut de la grange. C’est aussi celle dont l’escalier est le plus raide."
+              },
+              {
+                "question": "Laquelle a la plus belle vue ?",
+                "answer": "La Mill, sur la roue et la rivière. En avril, l’Orchard n’est pas loin derrière."
+              },
+              {
+                "question": "Nous sommes quatre.",
+                "answer": "La Riverside accueille quatre personnes, avec les enfants dans une alcôve derrière un rideau. Deux chambres voisines conviennent aussi : écrivez-nous."
+              }
+            ]
+          },
+          {
+            "_type": "closing",
+            "heading": "La bouilloire est sur le feu.",
+            "image": "garden-evening.jpg"
+          }
+        ]
+      },
+      "de": {
+        "title": "Unsere Zimmer",
+        "intro": "Jedes Zimmer hat ein eigenes Bad, einen Wasserkocher und echten Kaffee, und das Frühstück ist dabei.",
+        "sections": [
+          {
+            "_type": "rooms",
+            "heading": "Sechs Zimmer, ein Haus"
+          },
+          {
+            "_type": "questions",
+            "heading": "Welches Zimmer?",
+            "text": "Was Gäste vor der Wahl oft wissen möchten.",
+            "items": [
+              {
+                "question": "Welches ist das ruhigste?",
+                "answer": "Das Hayloft ganz oben in der Scheune. Es hat allerdings auch die steilste Treppe."
+              },
+              {
+                "question": "Welches hat die schönste Aussicht?",
+                "answer": "Das Zimmer Mill, auf das Rad und den Fluss. Im April ist der Orchard fast gleichauf."
+              },
+              {
+                "question": "Wir sind zu viert.",
+                "answer": "Im Riverside schlafen vier Personen, die Kinder in einer Nische hinter einem Vorhang. Auch zwei Zimmer nebeneinander gehen gut: Schreiben Sie uns."
+              }
+            ]
+          },
+          {
+            "_type": "closing",
+            "heading": "Das Teewasser kocht schon.",
+            "image": "garden-evening.jpg"
+          }
+        ]
+      }
+    }
+  }
+]

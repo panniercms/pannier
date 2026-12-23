@@ -12,6 +12,28 @@
     "check_in_from": "3pm",
     "check_out_by": "11am",
     "cancellation": "Free cancellation up to seven days before you arrive. After that we keep the first night.",
-    "breakfast": "Breakfast"
+    "breakfast": "Breakfast",
+    "_locales": {
+      "fr": {
+        "place": "Combe Ashley · Devon",
+        "tagline": "Une maison d’hôtes de six chambres au bord de l’Ashe, dans un village du Devon.",
+        "seo_description": "Fernhallow House est une maison d’hôtes de six chambres au bord de l’Ashe, à Combe Ashley, dans le Devon. Découvrez les chambres et réservez en ligne.",
+        "footer": "Une maison d’hôtes imaginaire, pour le modèle de Pannier.",
+        "check_in_from": "15 h",
+        "check_out_by": "11 h",
+        "cancellation": "Annulation gratuite jusqu’à sept jours avant l’arrivée. Ensuite, nous gardons la première nuit.",
+        "breakfast": "Petit-déjeuner"
+      },
+      "de": {
+        "place": "Combe Ashley · Devon",
+        "tagline": "Eine Pension mit sechs Zimmern am Fluss Ashe, in einem Dorf in Devon.",
+        "seo_description": "Fernhallow House ist eine Pension mit sechs Zimmern am Fluss Ashe in Combe Ashley, Devon. Sehen Sie sich die Zimmer an und buchen Sie online.",
+        "footer": "Eine erfundene Pension für Panniers Vorlage.",
+        "check_in_from": "15 Uhr",
+        "check_out_by": "11 Uhr",
+        "cancellation": "Kostenlos stornierbar bis sieben Tage vor der Anreise. Danach behalten wir die erste Nacht.",
+        "breakfast": "Frühstück"
+      }
+    }
   }
 ]

@@ -12,11 +12,13 @@ import (
 
 	"go.laravel.com/cache"
 	"go.laravel.com/date"
+	"go.laravel.com/lang"
 	"go.laravel.com/mail"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/store"
 )
 
@@ -123,6 +125,7 @@ func (j SendPreArrival) Handle(ctx context.Context) error {
 	} else if err != nil {
 		return err
 	}
+	ctx = lang.WithLocale(ctx, LanguageOf(b))
 	key := j.BookingID + ".pre-arrival." + j.CheckIn
 	wanted := func(b store.Record) bool {
 		return b["status"] == "confirmed" && b["pre_arrival_sent"] == nil && ToDate(b["check_in"]).Format(time.DateOnly) == j.CheckIn
@@ -130,14 +133,14 @@ func (j SendPreArrival) Handle(ctx context.Context) error {
 	if !wanted(b) {
 		return pannier.GiveUpMail(ctx, key)
 	}
-	settings, err := sys.Single(Settings.Name).Get(ctx)
+	settings, err := sys.Single(Settings.Name).Locale(LanguageOf(b)).Get(ctx)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
 	to, basis := guest(b), basisOf(b, settings)
 	went, err := pannier.SendMailOnce(ctx, pannier.MailDelivery{Key: key, About: j.BookingID, To: to, Basis: basis, Check: stillWanted(sys, j.BookingID, wanted, to, basis), Make: func() (mail.Mailable, error) {
 		m := PreArrival{Confirmation: NewConfirmation(b, settings)}
-		if m.Subject, err = g.Site().StringIn(ctx, "pre_subject", "en", "day", m.CheckIn.Format("Monday 2 January"), "site", m.Site); err != nil {
+		if m.Subject, err = g.Site().StringIn(ctx, "pre_subject", m.Language, "day", m.Day(), "site", m.Site); err != nil {
 			return nil, err
 		}
 		m.Link, err = GuestLink(ctx, "book.stay", b)
@@ -153,6 +156,9 @@ func (j SendPreArrival) Handle(ctx context.Context) error {
 // (resources/views/mails/pre-arrival.html): the confirmation's details,
 // with when the room is ready, the way and what is left to pay.
 type PreArrival struct{ Confirmation }
+
+// Day is the day of arrival, as the subject and the first line name it.
+func (p PreArrival) Day() string { return Date(p.Language, p.CheckIn, i18n.DateFull) }
 
 // Build renders the email.
 func (p PreArrival) Build(ctx context.Context) mail.Message {
@@ -225,7 +231,7 @@ type Arrival struct {
 }
 
 // Pounds writes an amount as the emails do.
-func (Arrivals) Pounds(amount string) string { return Confirmation{}.Pounds(amount) }
+func (Arrivals) Pounds(amount string) string { return Pounds(Languages[0].Code, amount) }
 
 // Build renders the report.
 func (a Arrivals) Build(ctx context.Context) mail.Message {

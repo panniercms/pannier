@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/rate"
 	"go.laravel.com/routing"
 
+	"github.com/panniercms/pannier/starters/fernhallow/content"
 	"github.com/panniercms/pannier/starters/fernhallow/handlers"
 )
 
@@ -16,6 +17,24 @@ import (
 // slug, such as /breakfast. Records' _url leads here (Site in
 // content/content.go), so canonical links and the sitemap match.
 func Web(route *routing.Router, _ *config.Config) {
+	// Each page exists in every language: LocalizedRoutes registers these
+	// once per locale, English at /book and French at /fr/book, named fr.book
+	// (Pannier's docs/localisation.md). A handler reads the page's language
+	// with pannier.LocaleOf(r).
+	content.Pannier.LocalizedRoutes(route, pages)
+	// A made-up booking site's calendar for the demo's Riverside room,
+	// which the seed imports (handlers/calendar.go). Remove it with the
+	// demo content.
+	route.Get("/calendars/moorland-stays.ics", handlers.SampleCalendar).Name("calendars.sample")
+	// Pages are at their slug from the root, such as /breakfast, so they
+	// are the fallback: a route like /{slug} would hide the files in
+	// public/, which are served before the fallback. An address that is
+	// not a page gets the site's 404 page, in the address's language.
+	route.Fallback(handlers.Page)
+}
+
+// pages are the site's pages with routes of their own.
+func pages(route *routing.Router) {
 	route.Get("/", handlers.Home).Name("home")
 	route.Get("/rooms", handlers.Rooms).Name("rooms")
 	route.Get("/rooms/{slug}", handlers.Room).Name("room")
@@ -39,13 +58,4 @@ func Web(route *routing.Router, _ *config.Config) {
 	// The payment provider's webhook, POST /webhooks/fakepay, is Pannier's
 	// payments' (content/holds.go): it is authenticated by the event's
 	// signature, not a session.
-	// A made-up booking site's calendar for the demo's Riverside room,
-	// which the seed imports (handlers/calendar.go). Remove it with the
-	// demo content.
-	route.Get("/calendars/moorland-stays.ics", handlers.SampleCalendar).Name("calendars.sample")
-	// Pages are at their slug from the root, such as /breakfast, so they
-	// are the fallback: a route like /{slug} would hide the files in
-	// public/, which are served before the fallback. An address that is
-	// not a page gets the site's 404 page.
-	route.Fallback(handlers.Page)
 }

@@ -64,6 +64,14 @@ const pages = {
     'step-2-free': `/book/rooms?${free}&room=orchard`,
     'step-3-details': `/book/details?${free}&room=orchard`,
     notfound: '/nowhere',
+    // The other languages: longer words, other dates and prices.
+    'home-fr': '/fr',
+    'rooms-de': '/de/rooms',
+    'room-fr': '/fr/rooms/hayloft',
+    'village-de': '/de/das-dorf',
+    'step-1-fr': '/fr/book',
+    'step-2-de': `/de/book/rooms?${free}&room=orchard`,
+    'step-3-fr': `/fr/book/details?${free}&room=orchard`,
 };
 
 let failed = false;

@@ -1,2 +1,3 @@
-{{/* A menu entry as an item of a list: a pannier.MenuLink. */}}
-<li><a href="{{.URL}}"{{if .Current}} aria-current="page"{{else if .Active}} class="active"{{end}}{{if .NewTab}} target="_blank" rel="noopener"{{end}}>{{.Label}}</a></li>
+{{/* A menu entry as an item of a list: a pannier.MenuLink. A link to a
+     part of a page, such as /#getting-here, is not the page one is on. */}}
+<li><a href="{{.URL}}"{{if fragment .URL}}{{else if .Current}} aria-current="page"{{else if .Active}} class="active"{{end}}{{if .NewTab}} target="_blank" rel="noopener"{{end}}>{{.Label}}</a></li>

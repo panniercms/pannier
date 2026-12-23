@@ -1,39 +1,17 @@
 {{template "layout" .}}
 
+{{- define "bodyclass"}}home{{end -}}
+
 {{- define "content" -}}
-{{- $h := .Home -}}
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-text">
-      {{with $h.kicker}}<p class="kicker"{{editable $h "kicker"}}>{{.}}</p>{{end}}
-      <h1{{editable $h "heading"}}>{{with $h.heading}}{{emph . $h.emphasis}}{{else}}{{.SiteName}}{{end}}</h1>
-      {{with $h.text}}<p class="lead"{{editable $h "text"}}>{{.}}</p>{{end}}
-      <p class="hero-actions"><a class="btn btn--primary" href="{{$.Path "/book"}}">{{str "book_room"}} <span aria-hidden="true">→</span></a> <a class="btn btn--ghost" href="/rooms">{{str "see_rooms"}}</a></p>
-    </div>
-    {{with $h.image}}<div class="hero-photo">{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 64rem) 36rem, (min-width: 40rem) 45vw, 100vw" "Load" "high" "Wide" true)}}</div>{{end}}
+{{- $h := .Page -}}
+<section class="hero{{if not $h.image}} hero--plain{{end}}">
+  {{with $h.image}}<div class="hero-photo"{{editable $h "image"}}>{{template "partials.herophoto" .}}</div>{{end}}
+  <div class="wrap hero-text">
+    {{with $h.kicker}}<p class="hero-note"{{editable $h "kicker"}}>{{.}}</p>{{end}}
+    <h1{{editable $h "heading"}}>{{or $h.heading .SiteName}}</h1>
+    {{with $h.text}}<p{{editable $h "text"}}>{{.}}</p>{{end}}
   </div>
 </section>
-<section class="book book--home" aria-labelledby="book-h">
-  <div class="wrap">
-    <h2 id="book-h" class="visually-hidden">{{str "book_title"}}</h2>
-    {{template "partials.steps" .Steps}}
-    <div class="book-grid">
-      <div class="card stepcard">
-        <h3 class="h2">{{str "dates_heading"}}</h3>
-        {{template "partials.datesform" .}}
-      </div>
-      {{template "partials.summary" .}}
-    </div>
-  </div>
-</section>
-{{- with .Rooms}}
-<section class="rooms-band" aria-labelledby="rooms-h">
-  <div class="wrap">
-    <h2 id="rooms-h">{{with $h.rooms_heading}}{{.}}{{else}}{{str "rooms_title"}}{{end}}</h2>
-    {{with $h.rooms_text}}<p class="lead">{{.}}</p>{{end}}
-    <ul class="cards">{{range .}}{{template "partials.roomcard" .}}{{end}}</ul>
-  </div>
-</section>
-{{- end}}
-{{template "partials.around" (dict "Items" $h.around "Heading" $h.around_heading)}}
+{{template "partials.staybar" .}}
+{{template "partials.sections" .}}
 {{- end -}}

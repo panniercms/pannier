@@ -1,0 +1,10 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="questions"{{editable $h "sections" $s._key}}>
+  <div class="wrap questions-grid">
+    <div>
+      <h2{{editable $h "sections" $s._key "heading"}}>{{$s.heading}}</h2>
+      {{with $s.text}}<p{{editable $h "sections" $s._key "text"}}>{{.}}</p>{{end}}
+    </div>
+    <div>{{range $s.items}}<details{{editable $h "sections" $s._key "items" ._key}}><summary>{{.question}}</summary>{{range paragraphs .answer}}<p>{{.}}</p>{{end}}</details>{{end}}</div>
+  </div>
+</section>

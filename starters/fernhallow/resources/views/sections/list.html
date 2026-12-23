@@ -1,0 +1,10 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="list"{{editable $h "sections" $s._key}}>
+  <div class="wrap list-grid">
+    <div>
+      <h2{{editable $h "sections" $s._key "heading"}}>{{$s.heading}}</h2>
+      {{with $s.text}}<p{{editable $h "sections" $s._key "text"}}>{{.}}</p>{{end}}
+    </div>
+    <ul>{{range $s.items}}<li{{editable $h "sections" $s._key "items" ._key}}><h3>{{.title}}</h3>{{with .note}}<span class="note">{{.}}</span>{{end}}{{with .text}}<p>{{.}}</p>{{end}}</li>{{end}}</ul>
+  </div>
+</section>

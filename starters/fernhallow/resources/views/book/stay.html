@@ -97,14 +97,13 @@
         </div>
         {{- else}}
         <p>{{str "cancelled_text"}}</p>
-        <div class="actions actions--end"><a class="btn btn--ghost" href="/">{{str "back_home"}}</a></div>
+        <div class="actions actions--end"><a class="btn btn--ghost" href="{{$.Path "/"}}">{{str "back_home"}}</a></div>
         {{- end}}
       </div>
       {{template "partials.summary" .}}
     </div>
   </div>
 </section>
-{{template "partials.around" (dict "Items" .Around)}}
 {{- end -}}
 
 {{/* The house's email and telephone, for a guest whose refund it makes. */}}

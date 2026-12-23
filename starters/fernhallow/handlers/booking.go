@@ -196,8 +196,6 @@ type BookPage struct {
 	Booking store.Record
 	// Stay is the booking's page from the fourth step on.
 	Stay *StayState
-	// Around are the cards "around the house" from the home page.
-	Around []any
 }
 
 // newBookPage reads what every step shows.
@@ -206,7 +204,7 @@ func newBookPage(r *web.Request, step int, title string, ask Ask) (BookPage, err
 	if err != nil {
 		return BookPage{}, err
 	}
-	p := BookPage{Ask: ask, Errors: map[string]string{}, Form: map[string]string{}, Around: around(r)}
+	p := BookPage{Ask: ask, Errors: map[string]string{}, Form: map[string]string{}}
 	if p.Layout, err = newLayout(r, s, false); err != nil {
 		return p, err
 	}
@@ -230,8 +228,7 @@ func newBookPage(r *web.Request, step int, title string, ask Ask) (BookPage, err
 			p.MaxGuests = 6
 		}
 	}
-	page := pannier.From(r).Site().PagePath
-	links := []string{page(ask.Link("/book")), page(ask.Link("/book/rooms")), page(ask.Link("/book/details"))}
+	links := []string{ask.Link(sitePath(r, "/book")), ask.Link(sitePath(r, "/book/rooms")), ask.Link(sitePath(r, "/book/details"))}
 	for i, name := range []string{"step_dates", "step_room", "step_details", "step_deposit", "step_confirmed"} {
 		label, err := text(r, name)
 		if err != nil {
@@ -298,7 +295,7 @@ func parseAsk(r *web.Request, get func(string) string) (Ask, map[string]string, 
 		}
 	}
 	if ask.Room != "" {
-		room, err := pannier.From(r).Site().Collection("rooms").Where("slug", pannier.Eq, ask.Room).Expand("photo").First(r)
+		room, err := pannier.From(r).Site().Collection("rooms").Locale(pannier.LocaleOf(r)).Where("slug", pannier.Eq, ask.Room).Expand("photo").First(r)
 		if err == nil {
 			ask.Chosen = room
 		} else if !errors.Is(err, store.ErrNotFound) {
@@ -427,7 +424,7 @@ func options(r *web.Request, ask Ask) ([]Option, error) {
 			o.FreeFrom = start
 			if !o.TooSmall {
 				later := Ask{CheckIn: start, CheckOut: start.AddDate(0, 0, nights), Guests: ask.Guests, Room: fmt.Sprint(room["slug"])}
-				o.Later = pannier.From(r).Site().PagePath(later.Link("/book/rooms"))
+				o.Later = later.Link(sitePath(r, "/book/rooms"))
 			}
 		}
 		o.Chosen = o.Chosen && o.Free
@@ -693,6 +690,7 @@ func CreateBooking(r *web.Request) *web.Response {
 		"status":      "held",
 		"guest_name":  form["guest_name"],
 		"guest_email": form["guest_email"],
+		"language":    pannier.LocaleOf(r),
 	}
 	if form["arrival_note"] != "" {
 		values["arrival_note"] = form["arrival_note"]
@@ -823,7 +821,7 @@ type StayState struct {
 // stayFields are what the booking's page reads of a booking, as the
 // system: its payment's fields and the guest's email, for the guest's key,
 // are private.
-var stayFields = []string{"id", "reference", "room", "check_in", "check_out", "guests", "guest_name", "guest_email", "total", "rate", "status",
+var stayFields = []string{"id", "reference", "room", "check_in", "check_out", "guests", "guest_name", "guest_email", "language", "total", "rate", "status",
 	"hold_expires_at", "deposit_due", "deposit", "payment_ref", "refund_ref", "revision"}
 
 // stayBooking reads the booking of a signed booking's address, for the
@@ -835,7 +833,7 @@ func stayBooking(r *web.Request) (store.Record, *web.Response) {
 	if err != nil && !errors.Is(err, urls.ErrExpired) {
 		return nil, NotFound(r)
 	}
-	b, err2 := pannier.From(r).System("Booking page").Collection("bookings").Where("reference", pannier.Eq, r.PathValue("reference")).
+	b, err2 := pannier.From(r).System("Booking page").Collection("bookings").Locale(pannier.LocaleOf(r)).Where("reference", pannier.Eq, r.PathValue("reference")).
 		Fields(stayFields...).Expand("room", "room.photo").First(r)
 	if err2 != nil {
 		return nil, failed(r, err2)

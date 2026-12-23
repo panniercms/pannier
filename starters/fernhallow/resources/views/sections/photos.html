@@ -1,0 +1,7 @@
+{{- $s := .S}}{{$h := .H -}}
+<section class="photos"{{editable $h "sections" $s._key}}>
+  <div class="wrap">
+    {{with $s.heading}}<h2{{editable $h "sections" $s._key "heading"}}>{{.}}</h2>{{end}}
+    <ul>{{range $s.items}}<li{{editable $h "sections" $s._key "items" ._key}}><figure>{{with .image}}{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 60rem) 25rem, 50vw" "Load" "lazy" "Small" true)}}{{end}}{{with .caption}}<figcaption>{{.}}</figcaption>{{end}}</figure></li>{{end}}</ul>
+  </div>
+</section>

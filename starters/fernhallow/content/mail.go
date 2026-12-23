@@ -14,11 +14,13 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/mail"
 	"go.laravel.com/queue"
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
 )
@@ -103,6 +105,8 @@ func (j SendConfirmation) Handle(ctx context.Context) error {
 	} else if err != nil {
 		return err
 	}
+	// The email's words, dates and link are in the booking's language.
+	ctx = lang.WithLocale(ctx, LanguageOf(b))
 	key := j.BookingID + ".confirmation"
 	if j.Resend != "" {
 		key = j.BookingID + ".resend." + j.Resend
@@ -114,7 +118,7 @@ func (j SendConfirmation) Handle(ctx context.Context) error {
 	if !wanted(b) {
 		return pannier.GiveUpMail(ctx, key)
 	}
-	settings, err := sys.Single(Settings.Name).Get(ctx)
+	settings, err := sys.Single(Settings.Name).Locale(LanguageOf(b)).Get(ctx)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
@@ -125,7 +129,7 @@ func (j SendConfirmation) Handle(ctx context.Context) error {
 	to, basis := guest(b), basisOf(b, settings)
 	went, err := pannier.SendMailOnce(ctx, pannier.MailDelivery{Key: key, About: j.BookingID, To: to, Basis: basis, Check: stillWanted(sys, j.BookingID, wanted, to, basis), Make: func() (mail.Mailable, error) {
 		m := NewConfirmation(b, settings)
-		if m.Subject, err = g.Site().StringIn(ctx, "mail_subject", "en", "site", m.Site, "reference", m.Reference); err != nil {
+		if m.Subject, err = g.Site().StringIn(ctx, "mail_subject", m.Language, "site", m.Site, "reference", m.Reference); err != nil {
 			return nil, err
 		}
 		m.Link, err = GuestLink(ctx, "book.stay", b)
@@ -178,7 +182,7 @@ func stillWanted(sys *pannier.Content, id string, wanted func(store.Record) bool
 		if err != nil {
 			return err
 		}
-		settings, err := sys.Single(Settings.Name).Get(ctx)
+		settings, err := sys.Single(Settings.Name).Locale(LanguageOf(b)).Get(ctx)
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return err
 		}
@@ -206,8 +210,9 @@ func sent(ctx context.Context, sys *pannier.Content, id, field string) {
 // Confirmation is the email a guest gets once their booking is made
 // (resources/views/mails/confirmation.html).
 type Confirmation struct {
-	// Subject is the mail_subject string, filled in by the job.
-	Subject                               string
+	// Subject is the mail_subject string, filled in by the job, and Language
+	// the booking's, which the whole email is in.
+	Subject, Language                     string
 	Site, Reference, Guest, Room          string
 	CheckIn, CheckOut                     time.Time
 	Nights, Guests                        int
@@ -223,25 +228,11 @@ type Confirmation struct {
 	Link string
 }
 
-// Pounds writes an amount for the email as the site does: "£435",
-// "£1,450", or "£92.50" when there are pence.
-func (Confirmation) Pounds(amount string) string {
-	if amount == "" {
-		return ""
-	}
-	whole, pence, _ := strings.Cut(amount, ".")
-	var b strings.Builder
-	for i, c := range whole {
-		if i > 0 && (len(whole)-i)%3 == 0 {
-			b.WriteByte(',')
-		}
-		b.WriteRune(c)
-	}
-	if pence != "" && strings.Trim(pence, "0") != "" {
-		return "£" + b.String() + "." + pence
-	}
-	return "£" + b.String()
-}
+// Pounds writes an amount for the email as the site does, in its language.
+func (c Confirmation) Pounds(amount string) string { return Pounds(c.Language, amount) }
+
+// On writes a date for the email in its language: "Friday, 22 May 2026".
+func (c Confirmation) On(t time.Time) string { return Date(c.Language, t, i18n.DateFull) }
 
 // NewConfirmation makes the email of booking b, with the house's details
 // from settings.
@@ -253,7 +244,8 @@ func NewConfirmation(b, settings store.Record) Confirmation {
 		return ""
 	}
 	c := Confirmation{
-		Site: str(settings, "site_name"), Reference: str(b, "reference"), Guest: str(b, "guest_name"),
+		Language: LanguageOf(b),
+		Site:     str(settings, "site_name"), Reference: str(b, "reference"), Guest: str(b, "guest_name"),
 		CheckIn: ToDate(b["check_in"]), CheckOut: ToDate(b["check_out"]), Guests: toInt(b["guests"]),
 		Total: Money(b["total"]), CheckInFrom: str(settings, "check_in_from"), CheckOutBy: str(settings, "check_out_by"),
 		Cancellation: str(settings, "cancellation"), Email: str(settings, "email"), Phone: str(settings, "phone"),

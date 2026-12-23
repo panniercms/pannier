@@ -1,0 +1,13 @@
+{{/* A room in a list: its photograph with its name, a line, who it sleeps
+     and its rate over it, and its own colour along the foot. The whole tile
+     leads to the room. */}}
+<li class="tile"{{colour .colour}}>
+  {{with .photo}}{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 64rem) 44rem, (min-width: 40rem) 58vw, 100vw" "Load" "lazy" "Wide" true "Decor" true)}}{{end}}
+  <div class="tile-body">
+    <div>
+      <h3><a href="{{._url}}">{{.name}}</a></h3>
+      <p>{{.summary}}</p>
+    </div>
+    <p class="tile-meta"><b>{{str "per_night" "rate" (gbp .nightly_rate)}}</b><span>{{str "sleeps" "sleeps" .sleeps}}</span></p>
+  </div>
+</li>

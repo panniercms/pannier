@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/payments"
 	"github.com/panniercms/pannier/store"
 
@@ -57,9 +58,13 @@ func Pay(r *web.Request) *web.Response {
 	if l, err := newLayout(r, nil, false); err == nil {
 		site = l.SiteName()
 	}
+	about, err := text(r, "pay_about", "room", room["name"], "reference", ref, "date", content.Date(pannier.LocaleOf(r), content.ToDate(b["check_in"]), i18n.DateMedium))
+	if err != nil {
+		return web.Fail(err)
+	}
 	checkout, err := content.BookingPayments.OpenCheckout(r, b["id"].(string), int(toNumber(b["revision"])), payments.Checkout{
 		Merchant: site, SuccessURL: success, CancelURL: failure,
-		Description: fmt.Sprintf("Deposit for %s, %s (%s)", room["name"], ref, content.ToDate(b["check_in"]).Format("2 Jan 2006")),
+		Description: about,
 	})
 	if errors.Is(err, payments.ErrNotPayable) {
 		// Never a second payment while one is not settled, or its refund
@@ -87,7 +92,7 @@ func Release(r *web.Request) *web.Response {
 		}
 	}
 	ask := Ask{CheckIn: content.ToDate(b["check_in"]), CheckOut: content.ToDate(b["check_out"]), Guests: int(toNumber(b["guests"]))}
-	return web.Redirect(pannier.From(r).Site().PagePath(ask.Link("/book"))).WithStatus(http.StatusSeeOther)
+	return web.Redirect(ask.Link(sitePath(r, "/book"))).WithStatus(http.StatusSeeOther)
 }
 
 // LinkPage is the page of a booking's address that has run out.
@@ -114,7 +119,7 @@ func linkExpired(r *web.Request, b store.Record, sent bool) *web.Response {
 	p := LinkPage{Reference: fmt.Sprint(b["reference"]), Sent: sent, Action: r.URL.RequestURI()}
 	// From the page's own address only: an old Pay or Release form's is
 	// signed for its own path.
-	p.Renew = renewable(r, b) && r.URL.Path == "/book/stay/"+p.Reference
+	p.Renew = renewable(r, b) && strings.HasSuffix(r.URL.Path, "/book/stay/"+p.Reference)
 	if p.Layout, err = newLayout(r, seo, false); err != nil {
 		return web.Fail(err)
 	}
@@ -151,7 +156,7 @@ func RenewLink(r *web.Request) *web.Response {
 	if b == nil {
 		return res
 	}
-	if !renewable(r, b) || r.URL.Path != "/book/stay/"+fmt.Sprint(b["reference"]) {
+	if !renewable(r, b) || !strings.HasSuffix(r.URL.Path, "/book/stay/"+fmt.Sprint(b["reference"])) {
 		return linkExpired(r, b, false)
 	}
 	id := b["id"].(string)

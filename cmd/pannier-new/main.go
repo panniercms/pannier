@@ -28,7 +28,7 @@ import (
 var starters = []struct{ name, about string }{
 	{"studio", "A small studio's site in English, in three themes: services, team, testimonials, pages built from blocks, a contact form."},
 	{"journal", "A magazine in English, in three themes: articles, authors, topics, pages built from blocks, forms, Atom feeds."},
-	{"fernhallow", "A six-room guesthouse in English where guests book a room: rooms, bookings as data with overlap and capacity rules, a confirmation email."},
+	{"fernhallow", "A six-room guesthouse in English, French and German where guests book a room: pages built from sections, rooms, bookings as data with overlap and capacity rules, a confirmation email."},
 }
 
 const (

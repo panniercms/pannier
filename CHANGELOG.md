@@ -18,6 +18,22 @@ release may break the public API; a patch release never does. See
   the same seed points to was kept, as still in use; it is now tried again once the other is
   gone.
 
+### Starter sites
+
+- **Fernhallow House has a new look.** A photograph across the screen with the dates to book
+  under it, the owners' story, the rooms in their own colours, a day at the house, what is
+  included, what guests say, a map and questions; the rooms, pages and booking steps follow
+  it. The full calendar is on `/book`. The site serves two fonts of its own, and the
+  photographs were made for it.
+- **Its pages are made of sections** an editor adds, removes and orders
+  (`content/sections.go`): the home page, the rooms page, now a record too, and every other,
+  where they had fixed fields. Rooms have a `colour` and a second photograph.
+- **It is in English, French and German**, each at addresses of its own (`/fr/petit-dejeuner`),
+  with a language switcher. A booking keeps the guest's language: the steps, its page and its
+  emails are in it, with dates and prices written as the language writes them.
+
+  A site made from an earlier starter keeps what it has.
+
 ## [0.6.1] - 2026-12-23
 
 Starters: what changed in them since v0.6.0 is `git diff v0.6.0 v0.6.1 -- starters/`.

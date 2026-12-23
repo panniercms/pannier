@@ -4,6 +4,7 @@
 package content
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/panniercms/pannier"
@@ -26,22 +27,14 @@ type HomePage struct {
 	// The page's name in the admin, and in search results when the search title
 	// is empty.
 	Title string `json:"title"`
-	// A short line above the heading, in small capitals.
-	Kicker  string `json:"kicker"`
-	Heading string `json:"heading"`
-	// Words of the heading to set in italics, such as “river Ashe”.
-	Emphasis string `json:"emphasis"`
-	Text     string `json:"text"`
-	// The house, beside the heading.
+	// Across the whole screen, behind the words: a wide photograph, 1600 pixels
+	// or more, with a quiet left side.
 	Image pannier.Ref[pannier.Media] `json:"image"`
-	// Above the rooms on the home page.
-	RoomsHeading string `json:"rooms_heading"`
-	RoomsText    string `json:"rooms_text"`
-	// Above the cards below.
-	AroundHeading string `json:"around_heading"`
-	// Three cards with a photograph each, at the foot of the home page and of
-	// the booking pages.
-	Around []HomePageAroundItem `json:"around"`
+	// A short line above the heading, such as what guests rate the house.
+	Kicker   string                 `json:"kicker"`
+	Heading  string                 `json:"heading"`
+	Text     string                 `json:"text"`
+	Sections []HomePageSectionsItem `json:"sections"`
 	// Shown as the link in search results and in the browser tab, exactly as
 	// written. Leave empty to use the title.
 	SEOTitle string `json:"seo_title"`
@@ -59,13 +52,242 @@ type HomePage struct {
 // CollectionName returns "home", which pannier.Of[HomePage] reads.
 func (HomePage) CollectionName() string { return "home" }
 
-// HomePageAroundItem is an item of cards.
-type HomePageAroundItem struct {
-	Key   string                     `json:"_key"`
-	Title string                     `json:"title"`
-	Text  string                     `json:"text"`
-	Image pannier.Ref[pannier.Media] `json:"image"`
-	Link  *pannier.Link              `json:"link"`
+// HomePageSectionsItem is one item of sections. Exactly one of its block
+// pointers is set: the one Type names. In a view: {{with .Story}}…{{end}}.
+type HomePageSectionsItem struct {
+	Key       string          `json:"_key"`
+	Type      string          `json:"_type"`
+	Story     *StoryBlock     `json:"-"`
+	Rooms     *RoomsBlock     `json:"-"`
+	Day       *DayBlock       `json:"-"`
+	Included  *IncludedBlock  `json:"-"`
+	Guests    *GuestsBlock    `json:"-"`
+	Arriving  *ArrivingBlock  `json:"-"`
+	Questions *QuestionsBlock `json:"-"`
+	Text      *TextBlock      `json:"-"`
+	Split     *SplitBlock     `json:"-"`
+	List      *ListBlock      `json:"-"`
+	Photos    *PhotosBlock    `json:"-"`
+	Closing   *ClosingBlock   `json:"-"`
+}
+
+// UnmarshalJSON reads an item as REST sends it. An item of a block type
+// that no longer exists keeps only its Key and Type.
+func (i *HomePageSectionsItem) UnmarshalJSON(data []byte) error {
+	var head struct {
+		Key  string `json:"_key"`
+		Type string `json:"_type"`
+	}
+	if err := json.Unmarshal(data, &head); err != nil {
+		return err
+	}
+	*i = HomePageSectionsItem{Key: head.Key, Type: head.Type}
+	switch head.Type {
+	case "story":
+		i.Story = new(StoryBlock)
+		return json.Unmarshal(data, i.Story)
+	case "rooms":
+		i.Rooms = new(RoomsBlock)
+		return json.Unmarshal(data, i.Rooms)
+	case "day":
+		i.Day = new(DayBlock)
+		return json.Unmarshal(data, i.Day)
+	case "included":
+		i.Included = new(IncludedBlock)
+		return json.Unmarshal(data, i.Included)
+	case "guests":
+		i.Guests = new(GuestsBlock)
+		return json.Unmarshal(data, i.Guests)
+	case "arriving":
+		i.Arriving = new(ArrivingBlock)
+		return json.Unmarshal(data, i.Arriving)
+	case "questions":
+		i.Questions = new(QuestionsBlock)
+		return json.Unmarshal(data, i.Questions)
+	case "text":
+		i.Text = new(TextBlock)
+		return json.Unmarshal(data, i.Text)
+	case "split":
+		i.Split = new(SplitBlock)
+		return json.Unmarshal(data, i.Split)
+	case "list":
+		i.List = new(ListBlock)
+		return json.Unmarshal(data, i.List)
+	case "photos":
+		i.Photos = new(PhotosBlock)
+		return json.Unmarshal(data, i.Photos)
+	case "closing":
+		i.Closing = new(ClosingBlock)
+		return json.Unmarshal(data, i.Closing)
+	}
+	return nil
+}
+
+// MarshalJSON writes the item as REST sends it: _key, _type from the block
+// that is set, then its fields.
+func (i HomePageSectionsItem) MarshalJSON() ([]byte, error) {
+	switch {
+	case i.Story != nil:
+		return pannier.MarshalBlock(i.Key, "story", i.Story)
+	case i.Rooms != nil:
+		return pannier.MarshalBlock(i.Key, "rooms", i.Rooms)
+	case i.Day != nil:
+		return pannier.MarshalBlock(i.Key, "day", i.Day)
+	case i.Included != nil:
+		return pannier.MarshalBlock(i.Key, "included", i.Included)
+	case i.Guests != nil:
+		return pannier.MarshalBlock(i.Key, "guests", i.Guests)
+	case i.Arriving != nil:
+		return pannier.MarshalBlock(i.Key, "arriving", i.Arriving)
+	case i.Questions != nil:
+		return pannier.MarshalBlock(i.Key, "questions", i.Questions)
+	case i.Text != nil:
+		return pannier.MarshalBlock(i.Key, "text", i.Text)
+	case i.Split != nil:
+		return pannier.MarshalBlock(i.Key, "split", i.Split)
+	case i.List != nil:
+		return pannier.MarshalBlock(i.Key, "list", i.List)
+	case i.Photos != nil:
+		return pannier.MarshalBlock(i.Key, "photos", i.Photos)
+	case i.Closing != nil:
+		return pannier.MarshalBlock(i.Key, "closing", i.Closing)
+	}
+	return pannier.MarshalBlock(i.Key, i.Type, nil)
+}
+
+// RoomsPage is the one record of the single collection rooms_page (Rooms page).
+// It has drafts: a read returns the published copy, or the working copy with
+// Draft(true), and pannier.Drafted says how it stands.
+type RoomsPage struct {
+	pannier.Meta
+	pannier.Drafted
+	// URL is the record's address on the site, in the locale read, or empty.
+	URL string `json:"_url,omitempty"`
+	// SEO is the record's metadata for search engines, which a read of one
+	// record fills. Render it with {{seo .SEO}}.
+	SEO   *seo.Meta `json:"_seo,omitempty"`
+	Title string    `json:"title"`
+	// A sentence or two under the title, and in search results.
+	Intro    string                  `json:"intro"`
+	Sections []RoomsPageSectionsItem `json:"sections"`
+	// Shown as the link in search results and in the browser tab, exactly as
+	// written. Leave empty to use the title.
+	SEOTitle string `json:"seo_title"`
+	// A sentence or two shown under the link in search results.
+	SEODescription string `json:"seo_description"`
+	// Shown when the page is shared. Leave empty to use the page's own image.
+	SEOImage pannier.Ref[pannier.Media] `json:"seo_image"`
+	// Only when the same text is published elsewhere first: that page's
+	// address. Leave empty for this page.
+	SEOCanonical string `json:"seo_canonical"`
+	SEONoindex   *bool  `json:"seo_noindex"`
+	SEONofollow  *bool  `json:"seo_nofollow"`
+}
+
+// CollectionName returns "rooms_page", which pannier.Of[RoomsPage] reads.
+func (RoomsPage) CollectionName() string { return "rooms_page" }
+
+// RoomsPageSectionsItem is one item of sections. Exactly one of its block
+// pointers is set: the one Type names. In a view: {{with .Story}}…{{end}}.
+type RoomsPageSectionsItem struct {
+	Key       string          `json:"_key"`
+	Type      string          `json:"_type"`
+	Story     *StoryBlock     `json:"-"`
+	Rooms     *RoomsBlock     `json:"-"`
+	Day       *DayBlock       `json:"-"`
+	Included  *IncludedBlock  `json:"-"`
+	Guests    *GuestsBlock    `json:"-"`
+	Arriving  *ArrivingBlock  `json:"-"`
+	Questions *QuestionsBlock `json:"-"`
+	Text      *TextBlock      `json:"-"`
+	Split     *SplitBlock     `json:"-"`
+	List      *ListBlock      `json:"-"`
+	Photos    *PhotosBlock    `json:"-"`
+	Closing   *ClosingBlock   `json:"-"`
+}
+
+// UnmarshalJSON reads an item as REST sends it. An item of a block type
+// that no longer exists keeps only its Key and Type.
+func (i *RoomsPageSectionsItem) UnmarshalJSON(data []byte) error {
+	var head struct {
+		Key  string `json:"_key"`
+		Type string `json:"_type"`
+	}
+	if err := json.Unmarshal(data, &head); err != nil {
+		return err
+	}
+	*i = RoomsPageSectionsItem{Key: head.Key, Type: head.Type}
+	switch head.Type {
+	case "story":
+		i.Story = new(StoryBlock)
+		return json.Unmarshal(data, i.Story)
+	case "rooms":
+		i.Rooms = new(RoomsBlock)
+		return json.Unmarshal(data, i.Rooms)
+	case "day":
+		i.Day = new(DayBlock)
+		return json.Unmarshal(data, i.Day)
+	case "included":
+		i.Included = new(IncludedBlock)
+		return json.Unmarshal(data, i.Included)
+	case "guests":
+		i.Guests = new(GuestsBlock)
+		return json.Unmarshal(data, i.Guests)
+	case "arriving":
+		i.Arriving = new(ArrivingBlock)
+		return json.Unmarshal(data, i.Arriving)
+	case "questions":
+		i.Questions = new(QuestionsBlock)
+		return json.Unmarshal(data, i.Questions)
+	case "text":
+		i.Text = new(TextBlock)
+		return json.Unmarshal(data, i.Text)
+	case "split":
+		i.Split = new(SplitBlock)
+		return json.Unmarshal(data, i.Split)
+	case "list":
+		i.List = new(ListBlock)
+		return json.Unmarshal(data, i.List)
+	case "photos":
+		i.Photos = new(PhotosBlock)
+		return json.Unmarshal(data, i.Photos)
+	case "closing":
+		i.Closing = new(ClosingBlock)
+		return json.Unmarshal(data, i.Closing)
+	}
+	return nil
+}
+
+// MarshalJSON writes the item as REST sends it: _key, _type from the block
+// that is set, then its fields.
+func (i RoomsPageSectionsItem) MarshalJSON() ([]byte, error) {
+	switch {
+	case i.Story != nil:
+		return pannier.MarshalBlock(i.Key, "story", i.Story)
+	case i.Rooms != nil:
+		return pannier.MarshalBlock(i.Key, "rooms", i.Rooms)
+	case i.Day != nil:
+		return pannier.MarshalBlock(i.Key, "day", i.Day)
+	case i.Included != nil:
+		return pannier.MarshalBlock(i.Key, "included", i.Included)
+	case i.Guests != nil:
+		return pannier.MarshalBlock(i.Key, "guests", i.Guests)
+	case i.Arriving != nil:
+		return pannier.MarshalBlock(i.Key, "arriving", i.Arriving)
+	case i.Questions != nil:
+		return pannier.MarshalBlock(i.Key, "questions", i.Questions)
+	case i.Text != nil:
+		return pannier.MarshalBlock(i.Key, "text", i.Text)
+	case i.Split != nil:
+		return pannier.MarshalBlock(i.Key, "split", i.Split)
+	case i.List != nil:
+		return pannier.MarshalBlock(i.Key, "list", i.List)
+	case i.Photos != nil:
+		return pannier.MarshalBlock(i.Key, "photos", i.Photos)
+	case i.Closing != nil:
+		return pannier.MarshalBlock(i.Key, "closing", i.Closing)
+	}
+	return pannier.MarshalBlock(i.Key, i.Type, nil)
 }
 
 // Page is a record of the pages collection. It has drafts: a read returns the
@@ -83,11 +305,11 @@ type Page struct {
 	// The page's address after the site's, such as “breakfast”. Leave empty
 	// to make one from the title.
 	Slug string `json:"slug"`
-	// A sentence or two under the title, and in search results.
-	Intro string `json:"intro"`
-	// Shown beside the introduction.
+	// Across the screen, behind the title. Without one the title stands alone.
 	Image pannier.Ref[pannier.Media] `json:"image"`
-	Body  *richtext.Node             `json:"body"`
+	// A sentence or two under the title, and in search results.
+	Intro    string             `json:"intro"`
+	Sections []PageSectionsItem `json:"sections"`
 	// Shown as the link in search results and in the browser tab, exactly as
 	// written. Leave empty to use the title.
 	SEOTitle string `json:"seo_title"`
@@ -104,6 +326,109 @@ type Page struct {
 
 // CollectionName returns "pages", which pannier.Of[Page] reads.
 func (Page) CollectionName() string { return "pages" }
+
+// PageSectionsItem is one item of sections. Exactly one of its block pointers
+// is set: the one Type names. In a view: {{with .Story}}…{{end}}.
+type PageSectionsItem struct {
+	Key       string          `json:"_key"`
+	Type      string          `json:"_type"`
+	Story     *StoryBlock     `json:"-"`
+	Rooms     *RoomsBlock     `json:"-"`
+	Day       *DayBlock       `json:"-"`
+	Included  *IncludedBlock  `json:"-"`
+	Guests    *GuestsBlock    `json:"-"`
+	Arriving  *ArrivingBlock  `json:"-"`
+	Questions *QuestionsBlock `json:"-"`
+	Text      *TextBlock      `json:"-"`
+	Split     *SplitBlock     `json:"-"`
+	List      *ListBlock      `json:"-"`
+	Photos    *PhotosBlock    `json:"-"`
+	Closing   *ClosingBlock   `json:"-"`
+}
+
+// UnmarshalJSON reads an item as REST sends it. An item of a block type
+// that no longer exists keeps only its Key and Type.
+func (i *PageSectionsItem) UnmarshalJSON(data []byte) error {
+	var head struct {
+		Key  string `json:"_key"`
+		Type string `json:"_type"`
+	}
+	if err := json.Unmarshal(data, &head); err != nil {
+		return err
+	}
+	*i = PageSectionsItem{Key: head.Key, Type: head.Type}
+	switch head.Type {
+	case "story":
+		i.Story = new(StoryBlock)
+		return json.Unmarshal(data, i.Story)
+	case "rooms":
+		i.Rooms = new(RoomsBlock)
+		return json.Unmarshal(data, i.Rooms)
+	case "day":
+		i.Day = new(DayBlock)
+		return json.Unmarshal(data, i.Day)
+	case "included":
+		i.Included = new(IncludedBlock)
+		return json.Unmarshal(data, i.Included)
+	case "guests":
+		i.Guests = new(GuestsBlock)
+		return json.Unmarshal(data, i.Guests)
+	case "arriving":
+		i.Arriving = new(ArrivingBlock)
+		return json.Unmarshal(data, i.Arriving)
+	case "questions":
+		i.Questions = new(QuestionsBlock)
+		return json.Unmarshal(data, i.Questions)
+	case "text":
+		i.Text = new(TextBlock)
+		return json.Unmarshal(data, i.Text)
+	case "split":
+		i.Split = new(SplitBlock)
+		return json.Unmarshal(data, i.Split)
+	case "list":
+		i.List = new(ListBlock)
+		return json.Unmarshal(data, i.List)
+	case "photos":
+		i.Photos = new(PhotosBlock)
+		return json.Unmarshal(data, i.Photos)
+	case "closing":
+		i.Closing = new(ClosingBlock)
+		return json.Unmarshal(data, i.Closing)
+	}
+	return nil
+}
+
+// MarshalJSON writes the item as REST sends it: _key, _type from the block
+// that is set, then its fields.
+func (i PageSectionsItem) MarshalJSON() ([]byte, error) {
+	switch {
+	case i.Story != nil:
+		return pannier.MarshalBlock(i.Key, "story", i.Story)
+	case i.Rooms != nil:
+		return pannier.MarshalBlock(i.Key, "rooms", i.Rooms)
+	case i.Day != nil:
+		return pannier.MarshalBlock(i.Key, "day", i.Day)
+	case i.Included != nil:
+		return pannier.MarshalBlock(i.Key, "included", i.Included)
+	case i.Guests != nil:
+		return pannier.MarshalBlock(i.Key, "guests", i.Guests)
+	case i.Arriving != nil:
+		return pannier.MarshalBlock(i.Key, "arriving", i.Arriving)
+	case i.Questions != nil:
+		return pannier.MarshalBlock(i.Key, "questions", i.Questions)
+	case i.Text != nil:
+		return pannier.MarshalBlock(i.Key, "text", i.Text)
+	case i.Split != nil:
+		return pannier.MarshalBlock(i.Key, "split", i.Split)
+	case i.List != nil:
+		return pannier.MarshalBlock(i.Key, "list", i.List)
+	case i.Photos != nil:
+		return pannier.MarshalBlock(i.Key, "photos", i.Photos)
+	case i.Closing != nil:
+		return pannier.MarshalBlock(i.Key, "closing", i.Closing)
+	}
+	return pannier.MarshalBlock(i.Key, i.Type, nil)
+}
 
 // Room is a record of the rooms collection. It has drafts: a read returns the
 // published copy, or the working copy with Draft(true), and pannier.Drafted
@@ -135,6 +460,9 @@ type Room struct {
 	// The price of a night, breakfast included. A booking's total is the rate
 	// times the nights.
 	NightlyRate pannier.Decimal `json:"nightly_rate"`
+	// The room's own colour on the site: a line under its photograph and its
+	// page's accents. The demo takes it from the blanket on the bed.
+	Colour string `json:"colour"`
 	// One per line, shown as small tags, such as “Step-free” or “Own
 	// terrace”.
 	Features string `json:"features"`
@@ -175,6 +503,9 @@ type Booking struct {
 	Guests    *int64            `json:"guests"`
 	Status    BookingStatus     `json:"status"`
 	GuestName string            `json:"guest_name"`
+	// The language the guest booked in: their emails and their booking's page
+	// are in it.
+	Language BookingLanguage `json:"language"`
 	// Private: only people whose role may see private details can read it.
 	// Private: empty in reads by callers without a token.
 	GuestEmail string `json:"guest_email"`
@@ -227,6 +558,16 @@ const (
 	BookingStatusCheckedOut BookingStatus = "checked_out"
 	BookingStatusCancelled  BookingStatus = "cancelled"
 	BookingStatusReleased   BookingStatus = "released"
+)
+
+// BookingLanguage is a value of language.
+type BookingLanguage string
+
+// The options of language.
+const (
+	BookingLanguageEn BookingLanguage = "en"
+	BookingLanguageFr BookingLanguage = "fr"
+	BookingLanguageDe BookingLanguage = "de"
 )
 
 // Menu is a record of the menus collection.
@@ -388,17 +729,25 @@ type SiteStrings struct {
 	SkipToContent string `json:"skip_to_content"`
 	// The main menu's name for screen readers.
 	Menu string `json:"menu"`
+	// The button that opens the menu on a phone.
+	MenuOpen string `json:"menu_open"`
+	// The button that closes the menu on a phone.
+	MenuClose string `json:"menu_close"`
+	// The language switcher's name for screen readers.
+	Language string `json:"language"`
 	// The name screen readers give the links above a room's name.
 	Breadcrumb string `json:"breadcrumb"`
 	// The first of the breadcrumbs on a room's page.
-	Home string `json:"home"`
-	// The home page's and the list of rooms' main button.
-	BookRoom    string `json:"book_room"`
-	SeeRooms    string `json:"see_rooms"`
-	RoomsKicker string `json:"rooms_kicker"`
+	Home     string `json:"home"`
+	SeeRooms string `json:"see_rooms"`
+	// The button beside the dates on the home page, and in its last word.
+	SeeFree string `json:"see_free"`
+	// The drawn map in words, for those who cannot see it.
+	MapLabel string `json:"map_label"`
+	// The name screen readers give the dates on the home page.
+	StayForm string `json:"stay_form"`
 	// The list of rooms' heading, and the home page's when it has none.
 	RoomsTitle string `json:"rooms_title"`
-	RoomsIntro string `json:"rooms_intro"`
 	RoomsCrumb string `json:"rooms_crumb"`
 	// In lists of rooms. {sleeps} is how many guests the room takes.
 	Sleeps string `json:"sleeps"`
@@ -413,9 +762,6 @@ type SiteStrings struct {
 	RoomFacts  string `json:"room_facts"`
 	BookThis   string `json:"book_this"`
 	OtherRooms string `json:"other_rooms"`
-	// Above the three cards at the foot of the booking pages, when the home
-	// page gives no heading.
-	Around     string `json:"around"`
 	BookKicker string `json:"book_kicker"`
 	BookTitle  string `json:"book_title"`
 	// The name screen readers give the five steps.
@@ -539,7 +885,10 @@ type SiteStrings struct {
 	// {room} is the room's name, {time} when the hold ends, such as 14:30.
 	HeldText string `json:"held_text"`
 	// The button to the payment provider's page. {deposit} is the amount.
-	PayDeposit    string `json:"pay_deposit"`
+	PayDeposit string `json:"pay_deposit"`
+	// What the payment provider's page says the payment is for. {date} is the
+	// day of check-in.
+	PayAbout      string `json:"pay_about"`
 	PayHint       string `json:"pay_hint"`
 	PayingHeading string `json:"paying_heading"`
 	PayingText    string `json:"paying_text"`
@@ -684,3 +1033,190 @@ type SiteStrings struct {
 
 // CollectionName returns "strings", which pannier.Of[SiteStrings] reads.
 func (SiteStrings) CollectionName() string { return "strings" }
+
+// StoryBlock holds the fields of a story block. Who you are: a heading and a
+// few lines beside two photographs.
+type StoryBlock struct {
+	Heading string `json:"heading"`
+	// An empty line starts a new paragraph.
+	Text string `json:"text"`
+	// The names of the people who run the house.
+	Signature string `json:"signature"`
+	// The large photograph, upright.
+	Image pannier.Ref[pannier.Media] `json:"image"`
+	// Set over the corner of the first.
+	SecondImage pannier.Ref[pannier.Media] `json:"second_image"`
+}
+
+// RoomsBlock holds the fields of a rooms block. Every published room, in its
+// order, with its photograph, colour and rate.
+type RoomsBlock struct {
+	Heading string `json:"heading"`
+	Text    string `json:"text"`
+}
+
+// DayBlock holds the fields of a a day here block. Moments of a day at the
+// house, each with a time, a line and a photograph.
+type DayBlock struct {
+	Heading string                `json:"heading"`
+	Moments []DayBlockMomentsItem `json:"moments"`
+}
+
+// DayBlockMomentsItem is an item of moments.
+type DayBlockMomentsItem struct {
+	Key string `json:"_key"`
+	// Such as “8.30” or “After supper”.
+	Time  string                     `json:"time"`
+	Text  string                     `json:"text"`
+	Image pannier.Ref[pannier.Media] `json:"image"`
+	// A page that says more, such as Breakfast.
+	Link *pannier.Link `json:"link"`
+}
+
+// IncludedBlock holds the fields of a in every stay block. What every guest
+// gets, each with a small drawing.
+type IncludedBlock struct {
+	// For screen readers; the page shows the list alone.
+	Heading string                   `json:"heading"`
+	Items   []IncludedBlockItemsItem `json:"items"`
+}
+
+// IncludedBlockItemsItem is an item of items.
+type IncludedBlockItemsItem struct {
+	Key  string                     `json:"_key"`
+	Icon IncludedBlockItemsItemIcon `json:"icon"`
+	Text string                     `json:"text"`
+}
+
+// IncludedBlockItemsItemIcon is a value of icon.
+type IncludedBlockItemsItemIcon string
+
+// The options of icon.
+const (
+	IncludedBlockItemsItemIconCup   IncludedBlockItemsItemIcon = "cup"
+	IncludedBlockItemsItemIconBed   IncludedBlockItemsItemIcon = "bed"
+	IncludedBlockItemsItemIconWifi  IncludedBlockItemsItemIcon = "wifi"
+	IncludedBlockItemsItemIconCar   IncludedBlockItemsItemIcon = "car"
+	IncludedBlockItemsItemIconDog   IncludedBlockItemsItemIcon = "dog"
+	IncludedBlockItemsItemIconClock IncludedBlockItemsItemIcon = "clock"
+	IncludedBlockItemsItemIconDrop  IncludedBlockItemsItemIcon = "drop"
+	IncludedBlockItemsItemIconMap   IncludedBlockItemsItemIcon = "map"
+	IncludedBlockItemsItemIconKey   IncludedBlockItemsItemIcon = "key"
+	IncludedBlockItemsItemIconFire  IncludedBlockItemsItemIcon = "fire"
+	IncludedBlockItemsItemIconBike  IncludedBlockItemsItemIcon = "bike"
+	IncludedBlockItemsItemIconLeaf  IncludedBlockItemsItemIcon = "leaf"
+)
+
+// GuestsBlock holds the fields of a what guests say block. One quotation set
+// large and up to three beside it. Use what guests wrote, with their leave.
+type GuestsBlock struct {
+	Quote string `json:"quote"`
+	// Such as “Margaret and Phil, the Mill, October”.
+	By   string                `json:"by"`
+	More []GuestsBlockMoreItem `json:"more"`
+}
+
+// GuestsBlockMoreItem is an item of more quotations.
+type GuestsBlockMoreItem struct {
+	Key   string `json:"_key"`
+	Quote string `json:"quote"`
+	By    string `json:"by"`
+}
+
+// ArrivingBlock holds the fields of a getting here block. How to reach the
+// house, beside a map or a photograph. The menu's “Getting here” leads to
+// it.
+type ArrivingBlock struct {
+	Heading string                  `json:"heading"`
+	Ways    []ArrivingBlockWaysItem `json:"ways"`
+	// Leave empty for the drawn map of the demo, in
+	// resources/views/partials/map.html.
+	Image pannier.Ref[pannier.Media] `json:"image"`
+}
+
+// ArrivingBlockWaysItem is an item of ways.
+type ArrivingBlockWaysItem struct {
+	Key string `json:"_key"`
+	// Such as “By train”.
+	By   string `json:"by"`
+	Text string `json:"text"`
+}
+
+// QuestionsBlock holds the fields of a questions block. What people ask before
+// they book, each opening on a click.
+type QuestionsBlock struct {
+	Heading string                    `json:"heading"`
+	Text    string                    `json:"text"`
+	Items   []QuestionsBlockItemsItem `json:"items"`
+}
+
+// QuestionsBlockItemsItem is an item of items.
+type QuestionsBlockItemsItem struct {
+	Key      string `json:"_key"`
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+// TextBlock holds the fields of a text block. Paragraphs, headings and lists.
+type TextBlock struct {
+	Heading string         `json:"heading"`
+	Body    *richtext.Node `json:"body"`
+}
+
+// SplitBlock holds the fields of a picture and text block. A photograph beside
+// a heading and a few lines.
+type SplitBlock struct {
+	Heading string                     `json:"heading"`
+	Body    *richtext.Node             `json:"body"`
+	Image   pannier.Ref[pannier.Media] `json:"image"`
+	// Where the photograph is on wide screens.
+	Side SplitBlockSide `json:"side"`
+	Link *pannier.Link  `json:"link"`
+}
+
+// SplitBlockSide is a value of picture side.
+type SplitBlockSide string
+
+// The options of picture side.
+const (
+	SplitBlockSideLeft  SplitBlockSide = "left"
+	SplitBlockSideRight SplitBlockSide = "right"
+)
+
+// ListBlock holds the fields of a list block. Things with a name and a line
+// each, such as what is for breakfast or walks from the door.
+type ListBlock struct {
+	Heading string               `json:"heading"`
+	Text    string               `json:"text"`
+	Items   []ListBlockItemsItem `json:"items"`
+}
+
+// ListBlockItemsItem is an item of items.
+type ListBlockItemsItem struct {
+	Key   string `json:"_key"`
+	Title string `json:"title"`
+	Text  string `json:"text"`
+	// At the end of the line, such as “2 miles” or “in season”.
+	Note string `json:"note"`
+}
+
+// PhotosBlock holds the fields of a photographs block. Two to six photographs
+// side by side.
+type PhotosBlock struct {
+	Heading string                 `json:"heading"`
+	Items   []PhotosBlockItemsItem `json:"items"`
+}
+
+// PhotosBlockItemsItem is an item of items.
+type PhotosBlockItemsItem struct {
+	Key     string                     `json:"_key"`
+	Image   pannier.Ref[pannier.Media] `json:"image"`
+	Caption string                     `json:"caption"`
+}
+
+// ClosingBlock holds the fields of a last word block. A photograph across the
+// page with a few words and the button to book.
+type ClosingBlock struct {
+	Heading string                     `json:"heading"`
+	Image   pannier.Ref[pannier.Media] `json:"image"`
+}

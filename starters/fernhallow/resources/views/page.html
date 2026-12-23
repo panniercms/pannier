@@ -1,13 +1,17 @@
 {{template "layout" .}}
 
+{{- define "bodyclass"}}{{if .Page.image}}home{{end}}{{end -}}
+
 {{- define "content" -}}
 {{- $p := .Page -}}
 <article class="page">
-  <div class="wrap narrow">
-    <h1{{editable $p "title"}}>{{$p.title}}</h1>
-    {{with $p.intro}}<p class="lead"{{editable $p "intro"}}>{{.}}</p>{{end}}
-    {{with $p.image}}<div class="page-photo">{{template "partials.picture" (dict "M" . "Sizes" "(min-width: 48rem) 46rem, 100vw" "Load" "high" "Wide" true)}}</div>{{end}}
-    {{with $p.body}}<div class="prose"{{editable $p "body"}}>{{richtext .}}</div>{{end}}
-  </div>
+  <header class="{{if $p.image}}hero hero--page{{else}}page-head{{end}}">
+    {{with $p.image}}<div class="hero-photo"{{editable $p "image"}}>{{template "partials.herophoto" .}}</div>{{end}}
+    <div class="wrap{{if $p.image}} hero-text{{end}}">
+      <h1{{editable $p "title"}}>{{$p.title}}</h1>
+      {{with $p.intro}}<p class="lead"{{editable $p "intro"}}>{{.}}</p>{{end}}
+    </div>
+  </header>
+  {{template "partials.sections" .}}
 </article>
 {{- end -}}
