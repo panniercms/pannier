@@ -73,21 +73,21 @@ func FeedRole(role string) FeedOption { return func(f *FeedSpec) { f.Role = role
 //		schema.CalendarImports)
 func CalendarImports(t *TimelineSpec) { t.Imports = true }
 
-// DefaultFeedRole is the role a feed reads as when the collection names
+// defaultFeedRole is the role a feed reads as when the collection names
 // none.
-const DefaultFeedRole = "viewer"
+const defaultFeedRole = "viewer"
 
 // FeedRoleOf returns the role new feeds read as.
 func (f *FeedSpec) FeedRoleOf() string {
 	if f == nil || f.Role == "" {
-		return DefaultFeedRole
+		return defaultFeedRole
 	}
 	return f.Role
 }
 
-// CalendarsName is the name the calendar feeds are served under in the
+// calendarsName is the name the calendar feeds are served under in the
 // API (/api/v1/calendars, ADR 0050), which no collection may use.
-const CalendarsName = "calendars"
+const calendarsName = "calendars"
 
 var roleName = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,62}$`)
 
@@ -95,7 +95,7 @@ var roleName = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,62}$`)
 func (c *Collection) checkCalendars(t *TimelineSpec, where string) error {
 	if f := t.Feeds; f != nil {
 		for _, p := range []struct{ what, pattern string }{{"title (schema.FeedTitle)", f.Title}, {"description (schema.FeedDescription)", f.Description}} {
-			for _, name := range PatternFields(p.pattern) {
+			for _, name := range patternFields(p.pattern) {
 				fd := c.Field(name)
 				switch {
 				case fd == nil:

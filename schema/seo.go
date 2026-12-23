@@ -95,9 +95,9 @@ const DefaultTitleTemplate = "{title} · {site}"
 // editor's own language.
 const SEOSection = "Search engines"
 
-// SEOName is the name the search engine endpoints are served under in the
+// seoName is the name the search engine endpoints are served under in the
 // API (/api/v1/seo), which no collection may use.
-const SEOName = "seo"
+const seoName = "seo"
 
 // seoFields returns the fields SEO adds, as Pannier declares them. Text
 // values are localized in a localized collection.

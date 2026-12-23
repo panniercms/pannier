@@ -38,9 +38,9 @@ const (
 	MaxReverseLimit     = 50
 )
 
-// DefaultReverseSort is the order of a reverse field without ReverseSort:
+// defaultReverseSort is the order of a reverse field without ReverseSort:
 // the newest records first, as a list's default.
-const DefaultReverseSort = "-" + CreatedAtKey
+const defaultReverseSort = "-" + CreatedAtKey
 
 // Reverse returns a read-only field that lists the records of collection
 // whose field via points at this record (ADR 0041):
@@ -93,7 +93,7 @@ func (f *Field) Limit() int {
 // SortOrder returns a reverse field's order, as a list's sort parameter.
 func (f *Field) SortOrder() string {
 	if f.ReverseSort == "" {
-		return DefaultReverseSort
+		return defaultReverseSort
 	}
 	return f.ReverseSort
 }

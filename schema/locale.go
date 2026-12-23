@@ -48,9 +48,9 @@ type LocaleSettings struct {
 // once (?locale=*): localized fields are objects keyed by locale code.
 const AllLocales = "*"
 
-// MaxFallbackHops is how many locales a chain may hold after the one asked
+// maxFallbackHops is how many locales a chain may hold after the one asked
 // for: de-AT, de, en is two.
-const MaxFallbackHops = 3
+const maxFallbackHops = 3
 
 // MaxLocaleLength is the longest locale code, which the locales tables'
 // locale column holds.
@@ -224,8 +224,8 @@ func (r *Registry) setLocales(s LocaleSettings) error {
 			chain = append(chain, next)
 			at, _ = r.Locale(next)
 		}
-		if len(chain)-1 > MaxFallbackHops {
-			return fmt.Errorf("locale %q falls back through %d locales (%s); at most %d are allowed", l.Code, len(chain)-1, strings.Join(chain, " → "), MaxFallbackHops)
+		if len(chain)-1 > maxFallbackHops {
+			return fmt.Errorf("locale %q falls back through %d locales (%s); at most %d are allowed", l.Code, len(chain)-1, strings.Join(chain, " → "), maxFallbackHops)
 		}
 	}
 	return nil

@@ -41,25 +41,25 @@ func NewRegistryWith(locales LocaleSettings, collections ...*Collection) (*Regis
 		if c.Name == MediaName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the media library uses that name", c.Name)
 		}
-		if c.Name == AuditName {
+		if c.Name == auditName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the activity log uses that name", c.Name)
 		}
-		if c.Name == SubmissionsName {
+		if c.Name == submissionsName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the forms' submissions use that name", c.Name)
 		}
-		if c.Name == WorkflowsName {
+		if c.Name == workflowsName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the review workflows use that name", c.Name)
 		}
-		if c.Name == ReleasesName {
+		if c.Name == releasesName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the releases use that name", c.Name)
 		}
-		if c.Name == WebhooksName {
+		if c.Name == webhooksName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the webhooks use that name", c.Name)
 		}
-		if c.Name == CalendarsName {
+		if c.Name == calendarsName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the calendar feeds use that name", c.Name)
 		}
-		if c.Name == SEOName {
+		if c.Name == seoName {
 			return nil, fmt.Errorf("schema: a collection cannot be called %q; the search engine endpoints use that name", c.Name)
 		}
 		if err := c.check(); err != nil {
@@ -211,26 +211,26 @@ func (r *Registry) ReferencesTo(target string) []Reference {
 // collection may use.
 const MediaName = "media"
 
-// AuditName is the name the activity log is served under in the API
+// auditName is the name the activity log is served under in the API
 // (/api/v1/audit, ADR 0031), which no collection may use.
-const AuditName = "audit"
+const auditName = "audit"
 
-// SubmissionsName is the name the forms' submissions are served under
+// submissionsName is the name the forms' submissions are served under
 // (ADR 0034), which no collection may use: they are Pannier's own tables,
 // not a collection.
-const SubmissionsName = "submissions"
+const submissionsName = "submissions"
 
-// WorkflowsName is the name the review workflows are served under in the
+// workflowsName is the name the review workflows are served under in the
 // API (/api/v1/workflows, ADR 0031), which no collection may use.
-const WorkflowsName = "workflows"
+const workflowsName = "workflows"
 
-// ReleasesName is the name the releases are served under in the API
+// releasesName is the name the releases are served under in the API
 // (/api/v1/releases, ADR 0031), which no collection may use.
-const ReleasesName = "releases"
+const releasesName = "releases"
 
-// WebhooksName is the name the webhooks are served under in the API
+// webhooksName is the name the webhooks are served under in the API
 // (/api/v1/webhooks, ADR 0045 phase 4), which no collection may use.
-const WebhooksName = "webhooks"
+const webhooksName = "webhooks"
 
 // MediaFields returns every top-level media field, with its collection.
 // Media fields inside the items of a group or blocks field are listed by

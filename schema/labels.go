@@ -80,12 +80,12 @@ func (c *Collection) GroupLabel() i18n.Label {
 	if c.Group == "" {
 		return i18n.Label{}
 	}
-	return i18n.Label{Key: GroupKey(c.Group), Text: c.Group}
+	return i18n.Label{Key: groupKey(c.Group), Text: c.Group}
 }
 
-// GroupKey is the key of the sidebar group called group in translation
+// groupKey is the key of the sidebar group called group in translation
 // files.
-func GroupKey(group string) string { return "_group." + group }
+func groupKey(group string) string { return "_group." + group }
 
 // SingularLabel is what one record is called ("Article"). A single
 // collection's record is the collection itself, so it goes by the label.

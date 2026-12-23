@@ -241,7 +241,7 @@ var sentenceOf = map[string]string{
 // sentence in the admin's English messages, which Activity would show as
 // its raw name.
 func TestEveryEventHasASentence(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "admin", "src", "locales", "en.ts"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "admin", "src", "locales", "en.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}

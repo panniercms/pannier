@@ -208,11 +208,11 @@ func (r RoleDef) Allows(action Action, subject string) bool {
 	if slices.Contains(r.Permissions[subject], action) {
 		return true
 	}
-	if IsFormSubmissions(subject) && slices.Contains(r.Permissions[Submissions], action) {
+	if isFormSubmissions(subject) && slices.Contains(r.Permissions[Submissions], action) {
 		// Every form's submissions include this form's.
 		return true
 	}
-	if IsOneAction(subject) && slices.Contains(r.Permissions[RecordActions], action) {
+	if isOneAction(subject) && slices.Contains(r.Permissions[RecordActions], action) {
 		// Every action includes this one.
 		return true
 	}
@@ -243,10 +243,6 @@ var DashboardActions = []Action{Update}
 // AIActions are the actions that apply to AI.
 var AIActions = []Action{Use}
 
-// RunActions are the actions that apply to RecordActions and to one
-// record action's subject.
-var RunActions = []Action{Run}
-
 // RecordActionOf is the subject of one record action, by its ID:
 // "@actions/fernhallow.check-in".
 func RecordActionOf(id string) string { return RecordActions + "/" + id }
@@ -254,19 +250,19 @@ func RecordActionOf(id string) string { return RecordActions + "/" + id }
 // IsRecordActions reports whether subject is RecordActions or one
 // action's subject.
 func IsRecordActions(subject string) bool {
-	return subject == RecordActions || IsOneAction(subject)
+	return subject == RecordActions || isOneAction(subject)
 }
 
-// IsOneAction reports whether subject is one record action's subject.
-func IsOneAction(subject string) bool {
+// isOneAction reports whether subject is one record action's subject.
+func isOneAction(subject string) bool {
 	id, ok := strings.CutPrefix(subject, RecordActions+"/")
 	return ok && id != "" && !strings.ContainsAny(id, "/ ")
 }
 
-// ActionIDOf returns the action's ID of a subject from RecordActionOf,
+// actionIDOf returns the action's ID of a subject from RecordActionOf,
 // or "".
-func ActionIDOf(subject string) string {
-	if !IsOneAction(subject) {
+func actionIDOf(subject string) string {
+	if !isOneAction(subject) {
 		return ""
 	}
 	return strings.TrimPrefix(subject, RecordActions+"/")
@@ -283,11 +279,11 @@ func SubmissionsOf(formID string) string { return Submissions + "/" + formID }
 // IsSubmissions reports whether subject is Submissions or one form's
 // submissions.
 func IsSubmissions(subject string) bool {
-	return subject == Submissions || IsFormSubmissions(subject)
+	return subject == Submissions || isFormSubmissions(subject)
 }
 
-// IsFormSubmissions reports whether subject is one form's submissions.
-func IsFormSubmissions(subject string) bool {
+// isFormSubmissions reports whether subject is one form's submissions.
+func isFormSubmissions(subject string) bool {
 	id, ok := strings.CutPrefix(subject, Submissions+"/")
 	return ok && id != "" && !strings.ContainsAny(id, "/ ")
 }
@@ -724,10 +720,10 @@ func SubjectText(subject string) any {
 	case RecordActions:
 		return i18n.M("server.subject.actions")
 	}
-	if IsFormSubmissions(subject) {
+	if isFormSubmissions(subject) {
 		return i18n.M("server.subject.formSubmissions")
 	}
-	if id := ActionIDOf(subject); id != "" {
+	if id := actionIDOf(subject); id != "" {
 		// The action by its label in the admin's languages, its ID in
 		// English when nothing gives one (ADR 0050).
 		return i18n.M("server.subject.action", "action", ActionLabel(id))

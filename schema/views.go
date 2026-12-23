@@ -138,9 +138,9 @@ func (c *Collection) OpeningView() ViewKind {
 	return TableView
 }
 
-// PatternFields returns the field names a pattern such as
+// patternFields returns the field names a pattern such as
 // "{guest_name} · {guests}" fills in, in order.
-func PatternFields(pattern string) []string {
+func patternFields(pattern string) []string {
 	var out []string
 	for _, m := range placeholder.FindAllStringSubmatch(pattern, -1) {
 		out = append(out, m[1])
@@ -249,7 +249,7 @@ func (c *Collection) checkTimeline(t *TimelineSpec, where string) error {
 			return fmt.Errorf("%s: its tone %q is a %s field; use a select field that holds one option", where, t.ToneBy, tone.Kind)
 		}
 	}
-	for _, name := range PatternFields(t.BarText) {
+	for _, name := range patternFields(t.BarText) {
 		f := c.Field(name)
 		if f == nil {
 			return fmt.Errorf("%s: its bar text names {%s}, which is not a field of the collection", where, name)
@@ -283,7 +283,7 @@ func (r *Registry) checkViewTargets(c *Collection) error {
 			return fmt.Errorf("%s: its lane sort %q is not a field of %q that lanes can be ordered by", where, t.LaneSort, target.Name)
 		}
 	}
-	for _, name := range PatternFields(t.LaneNote) {
+	for _, name := range patternFields(t.LaneNote) {
 		f := target.Field(name)
 		if f == nil || !f.Columnable() || f.Kind == KindRelation || f.Kind == KindRelations || f.Kind == KindMultiSelect || f.Kind == KindMedia {
 			return fmt.Errorf("%s: its lane note names {%s}, which is not a field of %q that holds one plain value", where, name, target.Name)

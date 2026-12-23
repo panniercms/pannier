@@ -14,20 +14,20 @@ import (
 // Permissions, so code that does not know it refuses: RoleDef.Allows(Update,
 // …) is false for a role that holds only "update:own".
 
-// OwnSuffix ends the own form of an action.
-const OwnSuffix = ":own"
+// ownSuffix ends the own form of an action.
+const ownSuffix = ":own"
 
 // OwnActions are the actions that may be granted for own records only.
 // Create has no own form: a record one creates is one's own.
 var OwnActions = []Action{Read, Update, Delete, Publish, Preview}
 
 // Own returns the own form of action: "update:own" for Update.
-func Own(a Action) Action { return a + OwnSuffix }
+func Own(a Action) Action { return a + ownSuffix }
 
 // Owned returns the action an own form stands for and true, or a and false
 // when a is not an own form.
 func Owned(a Action) (Action, bool) {
-	base, ok := strings.CutSuffix(string(a), OwnSuffix)
+	base, ok := strings.CutSuffix(string(a), ownSuffix)
 	if !ok || !slices.Contains(OwnActions, Action(base)) {
 		return a, false
 	}

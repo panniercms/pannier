@@ -100,3 +100,17 @@ as deprecated, an exception to ADR 0017 while the major version is 0.
 
 - A site that calls `Store()` changes those calls. The starters and the website do not.
 - About 590 names stop being public, most of which no guide mentions.
+
+## Note, 2026-12-23: as built
+
+- **`admin` stays public.** `go:embed` needs it beside the built files. It is no part of the
+  promise: `internal/publicapi`, which lists the promised names, leaves it out.
+- **Most helpers of `schema` and `access` stay.** Read one by one, they are a site's
+  vocabulary too: the names of a collection's tables, which a site's own SQL needs, the kinds,
+  the keys of the API, the lists of actions. Moving the packages behind aliases, as `store`
+  was, would also take their documentation away from the names sites use most. The 17 that
+  nothing outside their package used are private.
+- **The content API gained** `Content.Media()`, `Versions` on a query and `Content.Submit`,
+  which is all the sites and the guides had used `Store()` for.
+- **A second rule in the test**: a public signature names no private type unless a public
+  package names it too. It found 20 leftovers the count had missed.

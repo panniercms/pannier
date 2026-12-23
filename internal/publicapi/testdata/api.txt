@@ -18,7 +18,6 @@ access: const Jobs untyped string = "@jobs"
 access: const Mail untyped string = "@mail"
 access: const Media untyped string = "@media"
 access: const MediaFolders untyped string = "@media-folders"
-access: const OwnSuffix untyped string = ":own"
 access: const Preview access.Action = "preview"
 access: const Public access.Role = "public"
 access: const Publish access.Action = "publish"
@@ -40,15 +39,12 @@ access: const Users untyped string = "@users"
 access: const Viewer access.Role = "viewer"
 access: const Webhooks untyped string = "@webhooks"
 access: const Workflows untyped string = "@workflows"
-access: func ActionIDOf(subject string) string
 access: func ActionLabel(id string) i18n.Label
 access: func ActionText(a access.Action) any
 access: func Allow(m i18n.Message) access.Decision
 access: func DefaultRoles() []access.RoleDef
 access: func Deny(m i18n.Message) access.Decision
 access: func GuestPrincipal() access.Principal
-access: func IsFormSubmissions(subject string) bool
-access: func IsOneAction(subject string) bool
 access: func IsRecordActions(subject string) bool
 access: func IsSubmissions(subject string) bool
 access: func MergeFields(a access.FieldRules, b access.FieldRules) access.FieldRules
@@ -137,7 +133,6 @@ access: var JobActions []access.Action
 access: var MailActions []access.Action
 access: var OwnActions []access.Action
 access: var ReleaseActions []access.Action
-access: var RunActions []access.Action
 access: var SubmissionActions []access.Action
 access: var Unrestricted access.Decision
 access: var WebhookActions []access.Action
@@ -1510,9 +1505,7 @@ richtext: type Options struct, Srcset []string
 richtext: var MarkTypes []string
 richtext: var NodeTypes []string
 schema: const AllLocales untyped string = "*"
-schema: const AuditName untyped string = "audit"
 schema: const BreadcrumbsKey untyped string = "_breadcrumbs"
-schema: const CalendarsName untyped string = "calendars"
 schema: const ChangesOnly schema.HistoryMode = "changes"
 schema: const CollectionKey untyped string = "_collection"
 schema: const Content schema.CollectionKind = ""
@@ -1521,10 +1514,8 @@ schema: const CreatedAtKey untyped string = "_created_at"
 schema: const CreatedByKey untyped string = "_created_by"
 schema: const Data schema.CollectionKind = "data"
 schema: const DecimalDigits untyped int = 18
-schema: const DefaultFeedRole untyped string = "viewer"
 schema: const DefaultMaxItems untyped int = 100
 schema: const DefaultReverseLimit untyped int = 10
-schema: const DefaultReverseSort untyped string = "-_created_at"
 schema: const DefaultTitleTemplate untyped string = "{title} · {site}"
 schema: const DefaultTreeDepth untyped int = 5
 schema: const FullHistory schema.HistoryMode = "full"
@@ -1560,7 +1551,6 @@ schema: const LinkRecordKey untyped string = "_record"
 schema: const LinkStateKey untyped string = "_state"
 schema: const LinkURL schema.LinkKind = "url"
 schema: const LinkURLKey untyped string = "_url"
-schema: const MaxFallbackHops untyped int = 3
 schema: const MaxLinkFragment untyped int = 200
 schema: const MaxLinkLabel untyped int = 200
 schema: const MaxLinkURL untyped int = 2048
@@ -1577,7 +1567,6 @@ schema: const NoFallback untyped string = "-"
 schema: const OwnerKey untyped string = "_owner"
 schema: const ParentField untyped string = "parent"
 schema: const PathKey untyped string = "_path"
-schema: const ReleasesName untyped string = "releases"
 schema: const ReverseItemsKey untyped string = "items"
 schema: const ReverseMoreKey untyped string = "more"
 schema: const ReverseTotalKey untyped string = "total"
@@ -1585,7 +1574,6 @@ schema: const SEOCanonical untyped string = "seo_canonical"
 schema: const SEODescription untyped string = "seo_description"
 schema: const SEOImage untyped string = "seo_image"
 schema: const SEOKey untyped string = "_seo"
-schema: const SEOName untyped string = "seo"
 schema: const SEONoFollow untyped string = "seo_nofollow"
 schema: const SEONoIndex untyped string = "seo_noindex"
 schema: const SEOSection untyped string = "Search engines"
@@ -1595,7 +1583,6 @@ schema: const SEOSocialTitle untyped string = "seo_social_title"
 schema: const SEOTitle untyped string = "seo_title"
 schema: const SEOTitleTemplate untyped string = "seo_title_template"
 schema: const SEOVerification untyped string = "seo_verification"
-schema: const SubmissionsName untyped string = "submissions"
 schema: const TableView schema.ViewKind = "table"
 schema: const TimelineView schema.ViewKind = "timeline"
 schema: const ToneAccent schema.Tone = "accent"
@@ -1610,8 +1597,6 @@ schema: const Update schema.Mode = 1
 schema: const UpdatedAtKey untyped string = "_updated_at"
 schema: const UpdatedByKey untyped string = "_updated_by"
 schema: const VersionKey untyped string = "_version"
-schema: const WebhooksName untyped string = "webhooks"
-schema: const WorkflowsName untyped string = "workflows"
 schema: func Accept(types ...string) schema.Option
 schema: func ActionIcon(icon string) bool
 schema: func All(field string, ids ...string) *schema.Rule
@@ -1639,7 +1624,6 @@ schema: func FeedTitle(pattern string) schema.FeedOption
 schema: func FillPattern(pattern string, value func(field string) string) string
 schema: func Form(key string, fields []*schema.Field) (*schema.Collection, error)
 schema: func Group(name string, fields []*schema.Field, options ...schema.Option) *schema.Field
-schema: func GroupKey(group string) string
 schema: func Gt(field string, value any) *schema.Rule
 schema: func Gte(field string, value any) *schema.Rule
 schema: func Half(f *schema.Field)
@@ -1686,7 +1670,6 @@ schema: func OptionTones(tones map[string]schema.Tone) schema.Option
 schema: func Or(rules ...*schema.Rule) *schema.Rule
 schema: func PageLayout(f *schema.Field)
 schema: func ParseLinkRef(s string) (collection string, id string, ok bool)
-schema: func PatternFields(pattern string) []string
 schema: func Private(f *schema.Field)
 schema: func PublishedTable(c *schema.Collection) string
 schema: func ReadLink(v any) map[string]any
