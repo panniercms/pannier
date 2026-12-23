@@ -66,11 +66,12 @@ the same. Resized images (`media/variants/`) are left out; they are made again o
 demand.
 
 The encryption key (`APP_KEY` or the key file) is never in a backup. Passwords are
-bcrypt hashes and tokens SHA-256 hashes; the one value Pannier encrypts with the key is
-the mail password or API key saved in the Mail tool ([docs/mail.md](mail.md)), which the
-archive holds as ciphertext. Restoring under another key signs everyone out and loses
-only that secret: the Mail page and `pannier:doctor` then ask for it again, and no email
-is sent until it is entered (or put the old key in `APP_PREVIOUS_KEYS` and run
+bcrypt hashes and tokens SHA-256 hashes. What Pannier encrypts with the key is in the
+archive as ciphertext: the mail password or API keys saved in the Mail tool
+([docs/mail.md](mail.md)), webhooks' addresses, secrets and headers, imported calendars'
+addresses, and the secrets of authenticator apps (two-step sign-in). Restoring under
+another key signs everyone out and loses these: they have to be entered or set up again,
+and nothing else is lost (or put the old key in `APP_PREVIOUS_KEYS` and run
 `pannier:reencrypt`). Keep the key with your other secrets and apart from the archives; a
 backup that held it would be a credential.
 

@@ -145,7 +145,9 @@ works under a strict policy of the site's own:
 
 - The **edit bar** and the **helper script tag** Pannier adds to a framed draft view carry
   the nonce of the page's own `Content-Security-Policy` header, when it has one
-  (`'nonce-…'`).
+  (`'nonce-…'`). They read it from the response on its way out, so set the policy inside
+  Pannier's middleware, with `m.Web.Append` in `laravel.Options.Middleware`: an edit bar
+  under a policy added further out (`m.Web.Prepend`, `m.Global`) has no nonce and is blocked.
 - The **preview helper** (`/admin/preview/v1.js`, `v1.mjs`) styles its click-to-edit
   outlines and notices with constructed style sheets (`adoptedStyleSheets`), which a policy
   does not govern; in a browser without them it adds a `<style>` with the nonce of the

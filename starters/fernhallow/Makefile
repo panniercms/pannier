@@ -8,6 +8,10 @@ help: ## List the targets
 	cp .env.example .env
 	go run . key:generate
 
+.PHONY: port
+port: .env ## Check that the site's port (SERVER_PORT, 8000) is free
+	@go run . pannier:doctor --port
+
 .PHONY: setup
 setup: .env ## Create the tables and load the demo content (prints the admin password once)
 	go run . migrate
@@ -15,7 +19,7 @@ setup: .env ## Create the tables and load the demo content (prints the admin pas
 	go run . db:seed
 
 .PHONY: dev
-dev: setup ## Set up, then serve the site on http://localhost:8000 (admin at /admin) with a queue worker and the scheduler
+dev: port setup ## Set up, then serve the site on http://localhost:8000 (admin at /admin) with a queue worker and the scheduler
 	go build -o fernhallow .
 	@trap 'kill 0' INT TERM EXIT; ./fernhallow queue:work & ./fernhallow schedule:work & ./fernhallow
 

@@ -8,7 +8,43 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
-Documentation: a new README, with the guides it held as [docs/collections.md](docs/collections.md)
+Fixes for what building [panniercms.com](https://panniercms.com) with 0.6.0 found. Nothing
+to change in a site.
+
+### Changed
+
+- **`make dev` checks the port first.** With port 8000 in use it used to set the site up,
+  print the admin's password once, and only then stop. The starters' `make dev` now asks
+  `pannier:doctor --port` (new: the port alone) before anything else, which names a free port
+  and what to put in `.env`. The password's note says how to set another when it is lost. A
+  site made from an earlier starter keeps its Makefile; `git diff v0.6.0 v0.6.1 --
+  starters/*/Makefile` shows the lines.
+- **History numbers the publishes.** A publish has a version number and no row of its own, so
+  History seemed to skip from v1 to v3. Its line under the save it published now starts with
+  its number: "v2 · Published by …".
+- The media library's files, on a public disk this server serves, are sent with
+  `Cache-Control: public, max-age=86400`, where browsers asked again each time. A header your
+  own middleware sets is kept.
+- `pannier:doctor` warns when `APP_URL` is https in production and no proxy is trusted:
+  share pictures then have `http` addresses and cookies are not `Secure`.
+- An `Icon` Pannier does not have is refused with the nearest one it has: "did you mean
+  "calendar-days"?" for `calendar`.
+- The log line of an audit event writes a list of more than five as its length. The first
+  `pannier:migrate` of a starter wrote every step on one line of 4,500 characters. The audit
+  log keeps the list.
+
+### Fixed
+
+- A route of the application's own such as `/sitemaps/guides.xml` turned off every
+  collection's sitemap, which `/sitemap.xml` still listed. It now takes only its own path; a
+  pattern such as `/sitemaps/{name}` still takes them all.
+
+### Documentation
+
+[Behind a proxy](docs/application.md#behind-a-proxy): trusting it, and compression. Which
+values a backup holds encrypted (more than the mail password, which was all it said). That
+the site's own `/sitemap.xml` or `/llms.txt` must be a web route, that `en` writes American
+dates, and where to set a Content-Security-Policy so the edit bar gets its nonce. A new README, with the guides it held as [docs/collections.md](docs/collections.md)
 (content in Go, field kinds, blocks, the editor's layout, roles) and
 [docs/application.md](docs/application.md) (Pannier in an application of your own), and a
 tutorial, [docs/first-site.md](docs/first-site.md).

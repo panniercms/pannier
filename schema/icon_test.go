@@ -25,6 +25,10 @@ func TestCollectionIcon(t *testing.T) {
 		"spaceship": `collection "episodes": Icon "spaceship" is not one Pannier supports; see docs/admin-layout.md#icons for the list`,
 		"MapPin":    `Icon "MapPin" is not one Pannier supports; did you mean "map-pin"?`,
 		"map_pin":   `did you mean "map-pin"?`,
+		"calendar":  `did you mean "calendar-days"?`,
+		"user":      `did you mean "user-round"?`,
+		"Tickets":   `did you mean "ticket"?`,
+		"home":      `did you mean "house"?`,
 	} {
 		c := &schema.Collection{Name: "episodes", Icon: icon, Fields: []*schema.Field{schema.Text("title")}}
 		if _, err := schema.NewRegistry(c); err == nil || !strings.Contains(err.Error(), want) {

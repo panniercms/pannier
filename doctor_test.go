@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
@@ -108,6 +109,36 @@ func TestNewRefusesAnUnknownIcon(t *testing.T) {
 	notes := &schema.Collection{Name: "notes", Icon: "spaceship", Fields: []*schema.Field{schema.Text("title")}}
 	if _, err := New(Config{Collections: []*schema.Collection{notes}}); err == nil || !strings.Contains(err.Error(), `Icon "spaceship" is not one Pannier supports`) {
 		t.Fatalf("an unknown icon: %v", err)
+	}
+}
+
+func TestDoctorChecksTheTrustedProxies(t *testing.T) {
+	e := doctorTestEnv(t)
+	m := &laravel.Middleware{}
+	e.g.middleware = m
+	if results := e.g.checkProxies(e.sync()); len(results) != 0 {
+		t.Fatalf("outside production: %+v, want nothing", results)
+	}
+	e.Config.App.Env, e.Config.App.URL = config.Production, "https://example.com"
+	if r := find(e.g.checkProxies(e.sync()), "trusted proxies"); r == nil || r.Status != doctor.StatusWarn {
+		t.Fatalf("https and no proxy: %+v, want a warning", r)
+	}
+	m.Proxies = []string{"10.0.0.0/8"}
+	if r := find(e.g.checkProxies(e.sync()), "trusted proxies"); r == nil || r.Status != doctor.StatusOK || r.Message != "10.0.0.0/8" {
+		t.Fatalf("a trusted proxy: %+v", r)
+	}
+}
+
+func TestMediaPath(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Filesystems.Disks = map[string]config.Disk{
+		"public":  config.LocalDisk{Root: "a", Mount: "/storage", Public: true},
+		"private": config.LocalDisk{Root: "b", Mount: "/files"},
+	}
+	for disk, want := range map[string]string{"public": "/storage/media/", "private": "", "s3": ""} {
+		if got := mediaPath(cfg, disk); got != want {
+			t.Errorf("mediaPath(%s) = %q, want %q", disk, got, want)
+		}
 	}
 }
 

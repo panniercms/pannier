@@ -106,6 +106,30 @@ the admin, for previews), `As(principal)` or `System(name)`. Queries take the RE
 filters, expansion and fields and give the same errors. The reference app's `/articles`
 and `/pages/about` are built this way. See [docs/local-api.md](local-api.md).
 
+## Behind a proxy
+
+Laravel Go serves plain HTTP, so in production a proxy in front (Caddy, nginx, Traefik in
+Coolify or Dokploy, a load balancer) does the TLS. Say which proxy to believe, or the
+application takes every request for `http` from the proxy itself: links and share pictures
+may be written as `http`, cookies are not `Secure`, and sign-in limits count all visitors
+as one address.
+
+```go
+laravel.Options{
+	Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+		m.Proxies = []string{"10.0.0.0/8", "172.16.0.0/12"} // the proxy's network
+	},
+}
+```
+
+Name only networks where nobody but your proxy can reach the application. `"*"` trusts
+whoever connects: use it only when the application's port is not open to anyone else.
+`pannier:doctor` warns when `APP_URL` is https and no proxy is trusted.
+
+Laravel Go does not compress what it sends, so let the proxy do it: `encode zstd gzip` in
+Caddy, the `compress` middleware in Traefik, `gzip on` in nginx, or a CDN. A guide-length
+page is a quarter of its size compressed.
+
 ## Extend it
 
 Pannier is a library: your application imports it and adds behaviour through

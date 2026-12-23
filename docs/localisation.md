@@ -416,7 +416,10 @@ locale, and `{{localdate}}` in the view's language:
 {{localdate .published "long" "el"}}                                 {{/* 22 Μαΐου 2026 */}}
 ```
 
-| Style | `i18n.` | English (en-GB) | Greek |
+`en` is written as in the United States ("May 22, 2026"); for British dates, make the
+site's locale `en-GB`.
+
+| Style | `i18n.` | British English (`en-GB`) | Greek |
 | --- | --- | --- | --- |
 | `short` | `DateShort` | 22/05/2026 | 22/5/26 |
 | `medium` (the default) | `DateMedium` | 22 May 2026 | 22 Μαΐ 2026 |

@@ -46,8 +46,8 @@ setup: admin ## Build the admin, then create the demo's .env, migrate and seed i
 	cd $(DEMO) && $(MAKE) setup
 
 .PHONY: dev
-dev: setup ## Run the demo site (the Journal) on http://localhost:8000 with SQLite
-	cd $(DEMO) && go run .
+dev: admin ## Run the demo site (the Journal) on http://localhost:8000 with SQLite
+	cd $(DEMO) && $(MAKE) dev
 
 .PHONY: dev-admin
 dev-admin: admin/node_modules ## Run the demo with the admin on a Vite dev server (hot reload)

@@ -262,11 +262,12 @@ test('History lists a publish on the version it published', async ({ page }) => 
     await settle(page);
     await page.getByRole('tab', { name: 'History', exact: true }).click();
     const history = page.getByRole('tabpanel');
-    // v1 was created and published; v2 is that publish, not a version.
-    await expect(history.getByText('v2', { exact: true })).toHaveCount(0);
+    // v1 was created and published; v2 is that publish: a line of v1's with
+    // its number, not a version with a row of its own.
+    await expect(history.locator('li').filter({ hasText: /^v2/ })).toHaveCount(0);
     const v1 = history.locator('li').filter({ hasText: /^v1/ });
     await expect(v1).toContainText('Live');
-    await expect(v1).toContainText(/Published by E2E Admin/);
+    await expect(v1).toContainText(/v2 · Published by E2E Admin/);
 });
 
 test('narrow screens show one column, each change inline', async ({ page }) => {

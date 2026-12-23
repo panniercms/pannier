@@ -865,7 +865,8 @@ type HeroBlock struct {
 	Eyebrow string `json:"eyebrow"`
 	Heading string `json:"heading"`
 	// A word or words of the heading to set apart: in colour (Warm), outlined
-	// (Bold) or in italics (Calm).
+	// (Bold) or in italics (Calm). Written as in the heading; if they are not
+	// in it, nothing is set apart.
 	Emphasis  string        `json:"emphasis"`
 	Text      string        `json:"text"`
 	Primary   *pannier.Link `json:"primary"`

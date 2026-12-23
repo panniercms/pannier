@@ -337,3 +337,21 @@ func TestDoctorChecksPermissions(t *testing.T) {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}
 }
+
+func TestPortFree(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := l.Addr().(*net.TCPAddr).Port
+	cfg := &config.Config{}
+	cfg.Server.Host, cfg.Server.Port = "127.0.0.1", port
+	err = PortFree(cfg)
+	if err == nil || !strings.Contains(err.Error(), "port "+strconv.Itoa(port)+" is in use") || !strings.Contains(err.Error(), "SERVER_PORT") {
+		t.Errorf("a port in use: %v", err)
+	}
+	_ = l.Close()
+	if err := PortFree(cfg); err != nil {
+		t.Errorf("a free port: %v", err)
+	}
+}

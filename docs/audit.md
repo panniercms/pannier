@@ -215,7 +215,9 @@ go run . pannier:audit export --group auth --failed --format csv
 
 **Log lines.** Every audit event is also written to Laravel Go's log as a structured line
 (`pannier: audit auth.sign_in_failed`, with the event's fields; warnings for failed and
-refused outcomes), so a log shipper gets it with no Pannier code.
+refused outcomes), so a log shipper gets it with no Pannier code. A list of more than five,
+such as the steps of a first `pannier:migrate`, is its length there (`steps:17 items`); the
+audit log and its export have it whole.
 
 ## Retention
 

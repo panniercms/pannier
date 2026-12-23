@@ -63,6 +63,11 @@ func TestAPIFiltersExpandsAndChoosesFields(t *testing.T) {
 	}
 	if u, _ := record["cover"].(map[string]any)["url"].(string); !strings.Contains(u, "/storage/media/") {
 		t.Fatalf("cover = %v", record["cover"])
+	} else if at, err := url.Parse(u); err != nil {
+		t.Fatal(err)
+	} else {
+		// A browser may keep the file for a day (media_cache.go).
+		client.Get(at.Path).AssertOK().AssertHeader("Cache-Control", "public, max-age=86400")
 	}
 
 	// Many-to-many operators take several values by repeating the parameter.

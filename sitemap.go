@@ -688,9 +688,11 @@ func (s seoFiles) Sitemap(r *web.Request, p access.Principal, collection, after 
 
 // siteFiles registers the monolith's /robots.txt, /sitemap.xml,
 // /sitemaps/{collection}.xml and /llms.txt when the site has an address,
-// each unless the application has a route or a public file there, which
-// wins. They are bare routes, so they come after the application's own and
-// skip the web group's session and CSRF middleware.
+// each unless the application has a web route or a public file there, which
+// wins. They are bare routes, so they come after the application's web routes
+// and skip the web group's session and CSRF middleware. Laravel Go registers
+// the application's own bare routes after a package's, so one of those at the
+// same path is a conflict it refuses at startup (docs/seo.md).
 func (g *Pannier) siteFiles(route *routing.Router, cfg *config.Config) {
 	g.served = map[string]bool{}
 	if g.siteURL == "" || len(g.routes) == 0 {
@@ -727,10 +729,18 @@ func (g *Pannier) siteFiles(route *routing.Router, cfg *config.Config) {
 		}).Name("pannier.sitemap")
 		g.served["/sitemap.xml"] = true
 	}
-	// One fixed path per file, so no pattern of the application's is as
-	// specific as one of these.
-	if !owned("/sitemaps") {
+	// One fixed path per file. A pattern of the application's under
+	// /sitemaps, such as /sitemaps/{name}, takes them all over; a file of its
+	// own beside them, such as /sitemaps/guides.xml, only that path.
+	patterned := slices.ContainsFunc(routes, func(rt web.Route) bool {
+		gets := len(rt.Methods) == 0 || slices.Contains(rt.Methods, http.MethodGet)
+		return gets && rt.Domain == "" && strings.HasPrefix(rt.URI, "/sitemaps/") && strings.Contains(rt.URI, "{")
+	})
+	if !patterned {
 		for _, name := range g.sitemapNames() {
+			if owned("/sitemaps/" + name + ".xml") {
+				continue
+			}
 			route.Get("/sitemaps/"+name+".xml", func(r *web.Request) *web.Response {
 				return g.serveSitemapFile(r, siteReader, true, name)
 			}).Name("pannier.sitemaps." + name)

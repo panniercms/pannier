@@ -31,6 +31,7 @@ func (g *Pannier) doctorChecks() []doctor.Check {
 		{Title: "runtime", Run: doctor.Runtime},
 		{Title: "toolchain", Run: doctor.Toolchain},
 		{Title: "configuration", Run: doctor.Configuration},
+		{Title: "trusted proxies", Run: g.checkProxies},
 		{Title: "admin languages", Run: doctor.AdminLanguages},
 		{Title: "label translations", Run: doctor.Translations},
 		{Title: "database", Run: doctor.Database},
@@ -76,6 +77,21 @@ func (g *Pannier) doctorEnv(context.Context) *doctor.Env {
 		Translations: g.translations, AppLabels: g.appLabels(),
 		SeedPublished: g.seedPublished,
 	}
+}
+
+// checkProxies warns about a site on https that trusts no proxy: Laravel Go
+// serves plain HTTP, so a proxy in front does the TLS, and until it is trusted
+// every request seems to be http and to come from the proxy.
+func (g *Pannier) checkProxies(e *doctor.Env) []doctor.Result {
+	const name = "trusted proxies"
+	if e.Config.App.Env != config.Production || !strings.HasPrefix(e.Config.App.URL, "https://") || g.middleware == nil {
+		return nil
+	}
+	if len(g.middleware.Proxies) == 0 {
+		return []doctor.Result{doctor.Warn(name, "APP_URL is https and no proxy is trusted: addresses the site writes may be http, cookies are not Secure, and sign-in limits count every visitor as the proxy",
+			"set Proxies in laravel.Options.Middleware to the proxy's network, such as 10.0.0.0/8 (docs/application.md#behind-a-proxy)")}
+	}
+	return []doctor.Result{doctor.OK(name, "%s", strings.Join(g.middleware.Proxies, ", "))}
 }
 
 // checkLanguage says which language jobs, commands and emails that set none

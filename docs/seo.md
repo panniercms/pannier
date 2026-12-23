@@ -548,7 +548,10 @@ When the site has an address (`Site.URL`, or `APP_URL`) and at least one route, 
 serves `GET /robots.txt`, `/llms.txt`, `/sitemap.xml` and `/sitemaps/{collection}.xml` on
 the application, read as the site reads (`Site()`). A route of the application's own at
 one of these paths, or a file there in `public/`, wins; `pannier:doctor` says which is
-served by whom.
+served by whom. Register it in `Routes.Web`: a route in `Routes.Bare` at one of these paths
+stops the start with a conflict, as Laravel Go adds an application's bare routes after
+Pannier's. A file of your own beside Pannier's, such as `/sitemaps/guides.xml`, takes only
+its own path; a pattern, such as `/sitemaps/{name}`, takes them all.
 
 A front end on another host proxies its `/robots.txt`, `/llms.txt`, `/sitemap.xml` and
 `/sitemaps/*` to the same documents in the API, which keep the site's URLs, or renders its

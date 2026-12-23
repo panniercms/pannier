@@ -258,6 +258,12 @@ several presets. The generated TypeScript types name every preset, so
 `item.variants?.card.url` type-checks and removing a preset breaks the front end's
 build; run `pannier:generate` after changing presets.
 
+**Browser caching.** On a public disk this server serves (the default), a file's own address,
+`/storage/media/…`, is sent with `Cache-Control: public, max-age=86400`: its address is its
+ID, which no other file takes, so a copy a browser or CDN keeps is never wrong, and a
+deleted file is gone from them within a day. A `Cache-Control` your own middleware sets is
+kept.
+
 ### How variants are made
 
 A variant is made on its first request, stored on the media disk at

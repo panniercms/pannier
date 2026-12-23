@@ -75,7 +75,7 @@ var (
 		Fields: []*schema.Field{
 			schema.Text("eyebrow", schema.Label("Note above"), schema.Max(80), schema.Help("A short line above the heading, such as “Taking two new projects for spring”.")),
 			schema.Text("heading", schema.Required, schema.Max(120)),
-			schema.Text("emphasis", schema.Max(60), schema.Help("A word or words of the heading to set apart: in colour (Warm), outlined (Bold) or in italics (Calm).")),
+			schema.Text("emphasis", schema.Max(60), schema.Help("A word or words of the heading to set apart: in colour (Warm), outlined (Bold) or in italics (Calm). Written as in the heading; if they are not in it, nothing is set apart.")),
 			schema.LongText("text", schema.Max(400)),
 			schema.Link("primary", schema.Label("Main button")),
 			schema.Link("secondary", schema.Label("Second button")),

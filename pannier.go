@@ -358,6 +358,8 @@ type Pannier struct {
 	// (sitemap.go).
 	indexed bool
 	served  map[string]bool
+	// middleware is the application's, as its options left it.
+	middleware *laravel.Middleware
 	// mail is the pannier mailer, and mailTester sends its test emails
 	// (ADR 0035, mail.go).
 	mail       *mailsettings.Transport
@@ -810,7 +812,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		app.Bare(bare(g.payments.Routes))
 	}
 	// The site's sitemaps and robots.txt, unless the application has its
-	// own; bare routes come after the application's, so it can tell.
+	// own; bare routes come after the application's web routes, so it can tell.
 	app.Bare(bare(g.siteFiles))
 	if !g.indexed && len(g.routes) > 0 {
 		// Outside production, every page the application renders asks
@@ -840,6 +842,12 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		// Redirects answer where the application's pages would be 404s,
 		// and exact rules with force before them (ADR 0033).
 		app.Middleware(func(m *laravel.Middleware) { m.Global.Append(serveRedirects{g}) })
+	}
+	// pannier:doctor reads the proxies the application trusts, which it sets
+	// after every package's middleware.
+	app.Middleware(func(m *laravel.Middleware) { g.middleware = m })
+	if prefix := mediaPath(app.Config(), g.cfg.MediaDisk); prefix != "" {
+		app.Middleware(func(m *laravel.Middleware) { m.Global.Append(mediaCache{prefix}) })
 	}
 	g.appLocale = app.Config().App.Locale
 	if len(g.Registry().Locales()) > 0 {
@@ -1020,7 +1028,7 @@ func (g *Pannier) seedDevAdmin(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("\n  Created a development admin account. This password is shown only once.\n\n    Email:    admin@example.com\n    Password: %s\n\n", password)
+	fmt.Printf("\n  Created a development admin account. This password is shown only once.\n\n    Email:    admin@example.com\n    Password: %s\n\n  Lost it? Make a link to set another: go run . "+brand.Slug+":user admin@example.com --reset\n\n", password)
 	return nil
 }
 

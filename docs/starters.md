@@ -32,8 +32,9 @@ make dev
 
 `make dev` creates the database, loads the demo content, prints a development admin's
 password once and serves the site on <http://localhost:8000>, with the admin at `/admin`.
-If port 8000 is taken, set `SERVER_PORT` in `.env` to another port, and `APP_URL` to match
-(links, feeds and sitemaps use it). Without make:
+If port 8000 is taken, it stops before setting anything up and says so
+(`go run . pannier:doctor --port` checks the port alone): set `SERVER_PORT` in `.env` to
+another port, and `APP_URL` to match (links, feeds and sitemaps use it). Without make:
 
 ```sh
 go run . migrate && go run . pannier:migrate -n && go run . db:seed

@@ -516,6 +516,30 @@ func Port(e *Env) []Result {
 		"set SERVER_PORT in .env to a free port above 1024, or free the port (`lsof -i :"+strconv.Itoa(e.Config.Server.Port)+"`)")}
 }
 
+// PortFree returns an error that says what to change when the server cannot
+// listen on its port. The starters' make dev asks before it sets anything up,
+// so a port in use is not found out after the admin's password scrolled by.
+func PortFree(cfg *config.Config) error {
+	free := func(port int) bool {
+		l, err := net.Listen("tcp", net.JoinHostPort(cfg.Server.Host, strconv.Itoa(port)))
+		if err != nil {
+			return false
+		}
+		_ = l.Close()
+		return true
+	}
+	port := cfg.Server.Port
+	if free(port) {
+		return nil
+	}
+	for other := port + 1; other <= port+20 && other <= 65535; other++ {
+		if free(other) {
+			return fmt.Errorf("port %d is in use, perhaps by this site already running: stop what uses it, or set SERVER_PORT=%d and APP_URL=http://localhost:%d in .env", port, other, other)
+		}
+	}
+	return fmt.Errorf("port %d is in use, perhaps by this site already running: stop what uses it, or set SERVER_PORT in .env to a free port, and APP_URL to match", port)
+}
+
 // Production runs the checks that only matter when the application
 // runs in production.
 func Production(e *Env) []Result {

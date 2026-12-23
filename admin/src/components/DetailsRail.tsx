@@ -740,6 +740,12 @@ function HistoryView({
                                                     className="mt-0.5 block text-[12px] text-muted"
                                                     title={formatDate(e.createdAt)}
                                                 >
+                                                    {/* Its number, so none seems to be missing between two rows. */}
+                                                    <span className="tabular-nums">
+                                                        {/* i18n-ignore: version number */}v{e.number}
+                                                    </span>
+                                                    {/* i18n-ignore: separator */}
+                                                    {' · '}
                                                     {t(historyEventKey(e), {
                                                         actor: e.actor,
                                                         when: timeAgo(e.createdAt),

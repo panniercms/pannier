@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -309,6 +310,24 @@ func Record(ctx context.Context, e Event) (Event, error) {
 	return e, nil
 }
 
+// logListMax is the longest list a log line writes out.
+const logListMax = 5
+
+// logData is an event's data for its log line: a longer list, such as the
+// steps of a first pannier:migrate, is its length there, which would else fill
+// the terminal. The audit log keeps the whole list.
+func logData(data map[string]any) map[string]any {
+	out := make(map[string]any, len(data))
+	for k, v := range data {
+		if rv := reflect.ValueOf(v); rv.Kind() == reflect.Slice && rv.Len() > logListMax {
+			out[k] = fmt.Sprintf("%d items", rv.Len())
+			continue
+		}
+		out[k] = v
+	}
+	return out
+}
+
 // logEvent writes e to the application log as one structured line.
 func logEvent(ctx context.Context, e Event) {
 	level := slog.LevelInfo
@@ -332,7 +351,7 @@ func logEvent(ctx context.Context, e Event) {
 		}
 	}
 	if len(e.Data) > 0 {
-		attrs = append(attrs, slog.Any("data", e.Data))
+		attrs = append(attrs, slog.Any("data", logData(e.Data)))
 	}
 	slog.LogAttrs(ctx, level, "pannier: audit "+e.Event, attrs...)
 }

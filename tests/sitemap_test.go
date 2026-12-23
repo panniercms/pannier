@@ -569,6 +569,30 @@ func TestAnApplicationRouteWins(t *testing.T) {
 	client.Get("/sitemaps/posts.xml").AssertOK().AssertSee("<urlset")
 }
 
+// A sitemap of the application's own beside Pannier's takes only its path; a
+// pattern over them takes them all.
+func TestAnApplicationsOwnSitemapFile(t *testing.T) {
+	serve := func(path string) laravel.Options {
+		return laravel.Options{Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get(path, func(*web.Request) *web.Response { return web.Text("mine") })
+		}}}
+	}
+	t.Run("beside", func(t *testing.T) {
+		client, _ := testkit.NewAppWith(t, withSitemaps, serve("/sitemaps/guides.xml"), nil)
+		client.Get("/sitemaps/guides.xml").AssertOK().AssertSee("mine")
+		client.Get("/sitemaps/posts.xml").AssertOK().AssertSee("<urlset")
+	})
+	t.Run("one of them", func(t *testing.T) {
+		client, _ := testkit.NewAppWith(t, withSitemaps, serve("/sitemaps/posts.xml"), nil)
+		client.Get("/sitemaps/posts.xml").AssertOK().AssertSee("mine")
+		client.Get("/sitemaps/notes.xml").AssertOK().AssertSee("<urlset")
+	})
+	t.Run("all of them", func(t *testing.T) {
+		client, _ := testkit.NewAppWith(t, withSitemaps, serve("/sitemaps/{name}"), nil)
+		client.Get("/sitemaps/posts.xml").AssertOK().AssertSee("mine")
+	})
+}
+
 // notIndexed is withSitemaps leaving Site.Index to APP_ENV.
 func notIndexed(cfg *pannier.Config) {
 	withSitemaps(cfg)

@@ -510,10 +510,11 @@ var Episodes = &schema.Collection{
 menus.Collection().InGroup("Site").WithIcon("list-tree"),
 ```
 
-- Pannier supports a curated set of icons, `schema.Icons`, listed below; the admin ships
-  only these, so its bundle does not carry every lucide icon. Any other name is refused
-  at startup: `collection "episodes": Icon "spaceship" is not one Pannier supports`, with
-  a hint when you wrote lucide's component name (`MapPin` → `map-pin`).
+- Not every lucide name works: Pannier supports the curated set listed below
+  (`schema.Icons`), and the admin ships only these, so its bundle does not carry every
+  lucide icon. Any other name is refused at startup: `collection "episodes": Icon
+  "spaceship" is not one Pannier supports`, with the nearest one when there is one
+  (`calendar` → `calendar-days`, `MapPin` → `map-pin`).
 - Without `Icon`, the admin picks one from the collection's name (articles, pages,
   authors, tags, menus, forms, redirects, strings, settings and other common kinds), and a
   page, or a stack of pages for a collection of many, for anything else.

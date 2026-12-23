@@ -53,6 +53,8 @@ output it prints the admin's email and password, **once**:
   Created a development admin account. This password is shown only once.
     Email:    admin@example.com
     Password: …
+
+  Lost it? Make a link to set another: go run . pannier:user admin@example.com --reset
 ```
 
 Copy the password somewhere. The last line says where the site is:
@@ -64,8 +66,8 @@ Server running at `http://127.0.0.1:8000`. Press Ctrl+C to stop.
 Open <http://localhost:8000> to see the site, and <http://localhost:8000/admin> for the
 admin.
 
-**If port 8000 is taken** (Laravel's `artisan serve` uses it too), `make dev` stops with
-`bind: address already in use`. Open the file `.env` in `mysite`, add a line
+**If port 8000 is taken** (Laravel's `artisan serve` uses it too), `make dev` says so before
+it sets anything up, and names a free one. Open the file `.env` in `mysite`, add the line
 `SERVER_PORT=8001`, change `APP_URL` to `http://localhost:8001`, and run `make dev` again.
 Use 8001 in the addresses below.
 

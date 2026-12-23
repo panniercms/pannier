@@ -143,6 +143,7 @@ type Command struct {
 
 	json    bool
 	network bool
+	port    bool
 }
 
 func (*Command) Name() string { return brand.Slug + ":doctor" }
@@ -152,10 +153,14 @@ func (*Command) Description() string {
 
 func (d *Command) Flags(flags *flag.FlagSet) {
 	flags.BoolVar(&d.json, "json", false, "Print the results as JSON")
+	flags.BoolVar(&d.port, "port", false, "Only check that the server's port is free: silent when it is, and an error that says what to change when it is not")
 	flags.BoolVar(&d.network, "network", false, "Also reach other hosts: resolve each webhook's URL and check its TLS, and read the mail From domain's SPF, DKIM and DMARC records")
 }
 
 func (d *Command) Run(ctx context.Context, c *console.Console) error {
+	if d.port {
+		return PortFree(config.From(ctx))
+	}
 	dir, _ := os.Getwd()
 	e := d.Env(ctx)
 	e.Ctx, e.Config, e.DB, e.Dir, e.Wait, e.Network = ctx, config.From(ctx), db.From(ctx), dir, 5*time.Second, d.network

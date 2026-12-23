@@ -46,16 +46,38 @@ func (c *Collection) WithIcon(icon string) *Collection {
 
 var camelBoundary = regexp.MustCompile(`([a-z0-9])([A-Z])`)
 
-// checkIcon refuses an Icon that is not in Icons, suggesting the kebab-case
-// name when the developer wrote lucide's component name ("MapPin").
+// iconFor are other names of lucide's, or a word for the thing, and the icon
+// Pannier has for them.
+var iconFor = map[string]string{
+	"calendar": "calendar-days", "home": "house", "help": "circle-help",
+	"building": "building-2", "book": "book-open", "pen": "pen-line",
+	"message": "message-square", "list": "list-tree", "clipboard": "clipboard-list",
+	"bed": "bed-double", "utensils": "utensils-crossed", "cart": "shopping-bag",
+	"shopping-cart": "shopping-bag", "sliders": "sliders-horizontal",
+	"library": "library-big", "photo": "image", "gear": "settings",
+}
+
+// nearestIcon is the icon Pannier has for a name it does not: the kebab-case
+// form of lucide's component name ("MapPin"), a singular or plural, or
+// another word for it. It is empty when none is near.
+func nearestIcon(icon string) string {
+	kebab := strings.ToLower(camelBoundary.ReplaceAllString(strings.ReplaceAll(icon, "_", "-"), "$1-$2"))
+	for _, name := range []string{kebab, strings.TrimSuffix(kebab, "s"), kebab + "s", kebab + "-round", iconFor[kebab], iconFor[strings.TrimSuffix(kebab, "s")]} {
+		if name != icon && slices.Contains(Icons, name) {
+			return name
+		}
+	}
+	return ""
+}
+
+// checkIcon refuses an Icon that is not in Icons, suggesting the nearest.
 func (c *Collection) checkIcon() error {
 	if c.Icon == "" || slices.Contains(Icons, c.Icon) {
 		return nil
 	}
 	hint := "see docs/admin-layout.md#icons for the list"
-	kebab := strings.ToLower(camelBoundary.ReplaceAllString(strings.ReplaceAll(c.Icon, "_", "-"), "$1-$2"))
-	if kebab != c.Icon && slices.Contains(Icons, kebab) {
-		hint = fmt.Sprintf("did you mean %q?", kebab)
+	if near := nearestIcon(c.Icon); near != "" {
+		hint = fmt.Sprintf("did you mean %q?", near)
 	}
 	return fmt.Errorf("collection %q: Icon %q is not one Pannier supports; %s", c.Name, c.Icon, hint)
 }
