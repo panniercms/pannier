@@ -726,8 +726,9 @@ func (r *seedRun) values(ctx context.Context, e *seedEntry) (*seedValues, error)
 	// the second pass writes the entry's own values, not its history.
 	r.later = later
 	if list, ok := e.values["_locales"].(map[string]any); ok {
-		for code, item := range list {
-			l, err := r.resolveValues(ctx, e, c.Fields, item.(map[string]any), "_locales."+code+".")
+		// In one order: the files and handles they name go into the checksum.
+		for _, code := range slices.Sorted(maps.Keys(list)) {
+			l, err := r.resolveValues(ctx, e, c.Fields, list[code].(map[string]any), "_locales."+code+".")
 			if err != nil {
 				return nil, err
 			}
@@ -1280,9 +1281,9 @@ func (r *seedRun) users(ctx context.Context) error {
 
 // removeAll deletes what the seed made, edited or not, before it seeds
 // again (--fresh). Each delete is a version, so History can restore it. A
-// record that a record the seed did not make still points to is kept.
+// record that a record the seed did not make still points to is kept; one
+// that another of the seed's own points to is tried again once that is gone.
 func (r *seedRun) removeAll(ctx context.Context) error {
-	p := r.sys.Principal()
 	order := slices.Clone(r.sf.manifest.Order)
 	slices.Reverse(order)
 	// Where each record is in the files: a record may point to those
@@ -1298,53 +1299,85 @@ func (r *seedRun) removeAll(ctx context.Context) error {
 		return len(r.sf.entries) // no longer in the files: first
 	}
 	// The imported calendars first: they block their lanes' dates.
+	var rows []*seedRow
 	for _, subject := range append(append([]string{access.CalendarImports}, order...), access.Media, access.Users, access.Roles) {
-		var rows []*seedRow
+		var of []*seedRow
 		for _, row := range r.rows {
 			if row.Subject == subject {
-				rows = append(rows, row)
+				of = append(of, row)
 			}
 		}
 		// The newest first, so a record goes before those it points to.
 		// One run gives its records the same time, so among those the last
 		// in the files goes first.
-		slices.SortFunc(rows, func(a, b *seedRow) int {
+		slices.SortFunc(of, func(a, b *seedRow) int {
 			return cmp.Or(b.CreatedAt.Compare(a.CreatedAt), cmp.Compare(placeOf(b), placeOf(a)), strings.Compare(a.Handle, b.Handle))
 		})
+		rows = append(rows, of...)
+	}
+
+	// A record may point to one after it in the files too, which is then
+	// tried before the one that points to it: what is kept is tried again
+	// for as long as that removes something.
+	type keptRow struct {
+		row *seedRow
+		why string
+	}
+	for {
+		var kept []keptRow
 		for _, row := range rows {
-			var err error
-			switch subject {
-			case access.Media:
-				err = r.g.store.DeleteMedia(r.sys.origin(ctx), p, row.SubjectID)
-			case access.Users:
-				err = accounts.DeleteUser(ctx, p, row.SubjectID)
-			case access.Roles:
-				err = accounts.DeleteRole(ctx, p, row.Handle)
-			case access.CalendarImports:
-				_, err = r.g.calendars.DeleteSeeded(ctx, p, row.SubjectID)
-			default:
-				if r.g.Registry().Collection(subject) == nil {
-					continue
-				}
-				err = r.sys.Collection(subject).Delete(ctx, row.SubjectID)
-			}
-			var conflict *store.ConflictError
-			switch {
-			case errors.As(err, &conflict):
-				r.report.count(subject).kept++
-				r.report.note("%s/%s is kept: %s", subjectLabel(subject), row.Handle, conflict.Message)
-				continue
-			case err != nil && !errors.Is(err, store.ErrNotFound):
-				return fmt.Errorf("remove %s/%s: %w", subject, row.Handle, err)
-			case err == nil:
-				r.report.count(subject).removed++
-			}
-			if err := r.forgetRow(ctx, row); err != nil {
+			why, err := r.remove(ctx, row)
+			if err != nil {
 				return err
 			}
+			if why != "" {
+				kept = append(kept, keptRow{row, why})
+			}
 		}
+		if len(kept) > 0 && len(kept) < len(rows) {
+			rows = rows[:0:0]
+			for _, k := range kept {
+				rows = append(rows, k.row)
+			}
+			continue
+		}
+		for _, k := range kept {
+			r.report.count(k.row.Subject).kept++
+			r.report.note("%s/%s is kept: %s", subjectLabel(k.row.Subject), k.row.Handle, k.why)
+		}
+		return nil
 	}
-	return nil
+}
+
+// remove deletes what one row of the seeds table names, and the row. It
+// returns why when something still uses it, and leaves both.
+func (r *seedRun) remove(ctx context.Context, row *seedRow) (why string, err error) {
+	p := r.sys.Principal()
+	switch row.Subject {
+	case access.Media:
+		err = r.g.store.DeleteMedia(r.sys.origin(ctx), p, row.SubjectID)
+	case access.Users:
+		err = accounts.DeleteUser(ctx, p, row.SubjectID)
+	case access.Roles:
+		err = accounts.DeleteRole(ctx, p, row.Handle)
+	case access.CalendarImports:
+		_, err = r.g.calendars.DeleteSeeded(ctx, p, row.SubjectID)
+	default:
+		if r.g.Registry().Collection(row.Subject) == nil {
+			return "", nil
+		}
+		err = r.sys.Collection(row.Subject).Delete(ctx, row.SubjectID)
+	}
+	var conflict *store.ConflictError
+	switch {
+	case errors.As(err, &conflict):
+		return conflict.Message, nil
+	case err != nil && !errors.Is(err, store.ErrNotFound):
+		return "", fmt.Errorf("remove %s/%s: %w", row.Subject, row.Handle, err)
+	case err == nil:
+		r.report.count(row.Subject).removed++
+	}
+	return "", r.forgetRow(ctx, row)
 }
 
 // seedEdited lists what a seed made that someone edited since, for --fresh

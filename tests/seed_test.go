@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	pngenc "image/png"
@@ -276,6 +277,38 @@ func TestSeedRunsAgainWithoutWriting(t *testing.T) {
 	}
 }
 
+// The files an entry's translations name go into its checksum, which must
+// not depend on the order Go visits the languages in.
+func TestSeedRunsAgainWithoutWritingInSeveralLanguages(t *testing.T) {
+	files := fstest.MapFS{
+		"seed/seed.json": {Data: []byte(`{"format": 1, "name": "demo", "order": ["notes"]}`)},
+	}
+	var entries []string
+	for i := range 6 {
+		var locales []string
+		for _, code := range []string{"de", "el", "es", "fr"} {
+			name := fmt.Sprintf("n%d.%s.md", i, code)
+			files["seed/content/notes/"+name] = &fstest.MapFile{Data: []byte("In " + code + ".\n")}
+			locales = append(locales, fmt.Sprintf(`"%s": {"body": "@%s"}`, code, name))
+		}
+		entries = append(entries, fmt.Sprintf(`{"_handle": "n%d", "body": "In English.", "_locales": {%s}}`, i, strings.Join(locales, ", ")))
+	}
+	files["seed/content/notes.json"] = &fstest.MapFile{Data: []byte("[" + strings.Join(entries, ",\n") + "]")}
+	client, _ := testkit.NewAppWith(t, func(cfg *pannier.Config) {
+		cfg.Locales = []schema.Locale{
+			{Code: "en", Label: "English"}, {Code: "de", Label: "Deutsch"}, {Code: "el", Label: "Ελληνικά"},
+			{Code: "es", Label: "Español"}, {Code: "fr", Label: "Français"},
+		}
+		cfg.Collections = []*schema.Collection{
+			{Name: "notes", Singular: "Note", Fields: []*schema.Field{schema.RichText("body", schema.Localized)}},
+		}
+		cfg.Seeds = []pannier.Seed{{Name: "demo", Files: files}}
+	}, laravel.Options{}, nil)
+	client.Command("pannier:seed demo").AssertSuccessful().AssertErrorOutputContains("created: 6 notes")
+	client.Command("pannier:seed demo").AssertSuccessful().
+		AssertErrorOutputContains("unchanged: 6 notes").AssertErrorOutputMissing("updated:")
+}
+
 func TestSeedKeepsEditedRecordsAndDoesNotBringBackDeletedOnes(t *testing.T) {
 	files := demoSeed(t)
 	client, cms := newSeedApp(t, files, nil)
@@ -394,6 +427,30 @@ func TestSeedFreshDeletesInTheReverseOfTheFilesOrder(t *testing.T) {
 	for range 5 {
 		client.Command("pannier:seed --fresh --force").AssertSuccessful().
 			AssertErrorOutputContains("removed: 7 pages; created: 7 pages").AssertOutputMissing("is kept")
+	}
+}
+
+// A record may point to one after it in its file too, as a page links to
+// the next: --fresh tries it again once the page that links to it is gone.
+func TestSeedFreshRemovesRecordsThatEarlierOnesPointTo(t *testing.T) {
+	files := fstest.MapFS{
+		"seed/seed.json": {Data: []byte(`{"format": 1, "name": "chain", "order": ["pages"]}`)},
+		"seed/content/pages.json": {Data: []byte(`[
+  {"_handle": "a", "title": "A", "next": "b"},
+  {"_handle": "b", "title": "B", "next": "c"},
+  {"_handle": "c", "title": "C"}
+]`)},
+	}
+	client, _ := testkit.NewAppWith(t, func(cfg *pannier.Config) {
+		cfg.Collections = []*schema.Collection{{Name: "pages", Singular: "Page", Fields: []*schema.Field{
+			schema.Text("title", schema.Required), schema.Relation("next", "pages"),
+		}}}
+		cfg.Seeds = []pannier.Seed{{Name: "chain", Files: files}}
+	}, laravel.Options{}, nil)
+	client.Command("pannier:seed").AssertSuccessful()
+	for range 2 {
+		client.Command("pannier:seed --fresh --force").AssertSuccessful().
+			AssertErrorOutputContains("removed: 3 pages; created: 3 pages").AssertOutputMissing("is kept")
 	}
 }
 

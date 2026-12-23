@@ -8,6 +8,16 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Fixed
+
+- **Loading a seed again no longer rewrites records in several languages.** An entry with two
+  or more `_locales` that name files (`"@about.fr.md"`) could count as changed when it was
+  not, and was written and published again. After the upgrade such an entry may be written
+  once more, then stays as it is; records an editor changed are still left alone.
+- **`pannier:seed --fresh` removes records that link forward.** One that an earlier entry of
+  the same seed points to was kept, as still in use; it is now tried again once the other is
+  gone.
+
 ## [0.6.1] - 2026-12-23
 
 Starters: what changed in them since v0.6.0 is `git diff v0.6.0 v0.6.1 -- starters/`.
