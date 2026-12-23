@@ -10,7 +10,6 @@ import (
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/backup"
-	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/commands"
 	"github.com/panniercms/pannier/store"
@@ -28,15 +27,11 @@ import (
 // DefaultAuditRetention is how long the audit log keeps events by default.
 const DefaultAuditRetention = 365 * 24 * time.Hour
 
-// AuditPruneTask names the scheduled task that applies the audit log's
-// retention, and the command that does the same by hand.
-const AuditPruneTask = brand.Slug + ":audit prune"
-
-// PruneAudit deletes the audit events older than Config.AuditRetention,
+// pruneAudit deletes the audit events older than Config.AuditRetention,
 // clears the IP addresses and user agents of older changesets, and records
 // that it did as audit.pruned. Versions are never pruned. The scheduler
 // runs it daily.
-func (g *Pannier) PruneAudit(ctx context.Context) error {
+func (g *Pannier) pruneAudit(ctx context.Context) error {
 	_, _, err := commands.PruneAudit(audit.WithOriginIfNone(ctx, audit.Origin{Via: audit.Schedule, Host: audit.Machine()}), g.cfg.AuditRetention)
 	return err
 }
@@ -46,13 +41,9 @@ func (g *Pannier) PruneAudit(ctx context.Context) error {
 // days is told once, and told again once it has expired. A service
 // account's tokens are told to the people who manage it.
 
-// TokenExpiryTask names the scheduled task that notifies about expiring
-// tokens, and the command that does the same by hand.
-const TokenExpiryTask = brand.Slug + ":tokens notify"
-
-// NotifyTokenExpiry notifies the owners of tokens that expire within seven
+// notifyTokenExpiry notifies the owners of tokens that expire within seven
 // days or have expired, once each. The scheduler runs it daily at 03:30.
-func (g *Pannier) NotifyTokenExpiry(ctx context.Context) error {
+func (g *Pannier) notifyTokenExpiry(ctx context.Context) error {
 	_, err := g.notifier().TokenExpiry(audit.WithOriginIfNone(ctx, audit.Origin{Via: audit.Schedule, Host: audit.Machine()}))
 	return err
 }
@@ -61,13 +52,9 @@ func (g *Pannier) NotifyTokenExpiry(ctx context.Context) error {
 // sequences and creates made safe to repeat. Most of it lives in packages
 // schema and store; this file has the daily prune of idempotency keys.
 
-// IdempotencyPruneTask names the scheduled task that forgets idempotency
-// keys past their time (store.IdempotencyRetention).
-const IdempotencyPruneTask = brand.Slug + ":idempotency prune"
-
-// PruneIdempotency deletes the idempotency keys of creates older than
+// pruneIdempotency deletes the idempotency keys of creates older than
 // store.IdempotencyRetention. The scheduler runs it daily.
-func (g *Pannier) PruneIdempotency(ctx context.Context) error {
+func (g *Pannier) pruneIdempotency(ctx context.Context) error {
 	ctx = audit.WithOriginIfNone(ctx, audit.Origin{Via: audit.Schedule, Host: audit.Machine()})
 	n, err := store.PruneIdempotency(ctx)
 	if err != nil {
@@ -79,16 +66,12 @@ func (g *Pannier) PruneIdempotency(ctx context.Context) error {
 	return nil
 }
 
-// PublishDueTask names the scheduled task that publishes and unpublishes
-// what is due, and the command that does the same by hand.
-const PublishDueTask = brand.Slug + ":publish-due"
-
-// PublishDue carries out every schedule that is due (see
+// publishDueTask carries out every schedule that is due (see
 // store.Store.PublishDue), logs what it did, and dispatches ScheduleFailed
 // for each schedule that failed. Laravel Go's scheduler runs it every
 // minute; a schedule missed while the scheduler was not running runs on the
 // next pass.
-func (g *Pannier) PublishDue(ctx context.Context) error {
+func (g *Pannier) publishDueTask(ctx context.Context) error {
 	result, err := g.publishDue(ctx)
 	for _, sc := range result.Done {
 		slog.InfoContext(ctx, "pannier: carried out a schedule", "collection", sc.Collection, "id", sc.RecordID, "action", sc.Action, "set_by", sc.ActorName)
@@ -111,27 +94,19 @@ func (g *Pannier) publishDue(ctx context.Context) (store.DueResult, error) {
 	return result, err
 }
 
-// NotificationsPruneTask names the scheduled task that applies the
-// notifications' retention, and the command that does the same by hand.
-const NotificationsPruneTask = brand.Slug + ":notifications prune"
-
-// PruneNotifications deletes read notifications 30 days after they were
+// pruneNotifications deletes read notifications 30 days after they were
 // read, unread ones 90 days after their latest occurrence, and beyond a
 // user's newest 500 the oldest, and records notifications.pruned in the
 // audit log. The scheduler runs it daily at 03:25.
-func (g *Pannier) PruneNotifications(ctx context.Context) error {
+func (g *Pannier) pruneNotifications(ctx context.Context) error {
 	_, err := commands.PruneNotifications(audit.WithOriginIfNone(ctx, audit.Origin{Via: audit.Schedule, Host: audit.Machine()}))
 	return err
 }
 
-// AccountsPruneTask names the scheduled task that deletes old account links,
-// and the command that does the same by hand.
-const AccountsPruneTask = brand.Slug + ":accounts prune"
-
-// PruneAccountLinks deletes the invite and reset links spent, revoked or
+// pruneAccountLinks deletes the invite and reset links spent, revoked or
 // expired more than 30 days ago (ADR 0038, section 1). The audit log keeps
 // their history. The scheduler runs it daily.
-func (g *Pannier) PruneAccountLinks(ctx context.Context) error {
+func (g *Pannier) pruneAccountLinks(ctx context.Context) error {
 	ctx = audit.WithOriginIfNone(ctx, audit.Origin{Via: audit.Schedule, Host: audit.Machine()})
 	_, err := accounts.PruneLinks(ctx, clock.Now(ctx).Add(-accounts.LinkRetention))
 	return err

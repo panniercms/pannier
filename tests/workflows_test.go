@@ -14,6 +14,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -65,7 +66,7 @@ func workflowApp(t *testing.T) workflowFixture {
 	makeRole(t, client, "reviewer", "Reviewer", map[string][]access.Action{
 		access.AllCollections: {access.Read, access.Update, access.Publish, access.Preview, access.Approve},
 	})
-	f := workflowFixture{client: client, cms: cms, s: cms.Store()}
+	f := workflowFixture{client: client, cms: cms, s: engine.Store(cms)}
 	f.author = makeUser(t, client, "ada@example.com", "Ada", "author")
 	f.reviewer = makeUser(t, client, "grace@example.com", "Grace", "reviewer")
 	ctx := client.Context()
@@ -508,7 +509,7 @@ func TestWorkflowAgentsNeverBypass(t *testing.T) {
 	client, cms := agentApp(t, nil)
 	in := editorial("articles")
 	in.Stages[2].Approvers = nil
-	if _, err := cms.Store().CreateWorkflow(client.Context(), system, in); err != nil {
+	if _, err := engine.Store(cms).CreateWorkflow(client.Context(), system, in); err != nil {
 		t.Fatal(err)
 	}
 	token := testkit.AgentToken(t, client, "ada@example.com", "admin", "--allow articles=read,preview,create,update,publish")

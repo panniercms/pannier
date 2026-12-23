@@ -57,7 +57,6 @@ import (
 	"github.com/panniercms/pannier/admin"
 	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/audit"
-	"github.com/panniercms/pannier/calendars"
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/actions"
@@ -85,6 +84,7 @@ import (
 	"github.com/panniercms/pannier/internal/presence"
 	"github.com/panniercms/pannier/internal/preview"
 	"github.com/panniercms/pannier/internal/sitestrings"
+	"github.com/panniercms/pannier/internal/tasks"
 	"github.com/panniercms/pannier/internal/tsgen"
 	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/internal/webhooksvc"
@@ -611,13 +611,6 @@ func MustNew(cfg Config) *Pannier {
 	return g
 }
 
-// Store returns the store, which holds Pannier's logic. Writes through it are
-// validated, checked against the principal's role, and versioned like any
-// other. Applications read and write through the local API instead (Site,
-// Public, Viewer, As and System), which names who acts and takes typed
-// values; store may grow options faster.
-func (g *Pannier) Store() *store.Store { return g.store }
-
 // Registry returns the collections.
 func (g *Pannier) Registry() *schema.Registry { return g.store.Registry() }
 
@@ -934,7 +927,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	// Webhooks (ADR 0045): the outbox, written in each write's
 	// transaction, and the job a commit dispatches when a worker runs.
 	app.Listeners(g.webhookListeners()...)
-	app.Jobs(DeliverWebhooks{})
+	app.Jobs(deliverWebhooksJob{})
 	app.Ticks(backup.HeartbeatTicks()...)
 	app.Schedule(func(_ context.Context, s *schedule.Schedule) {
 		// One server runs it each minute, and a run that takes longer than
@@ -942,33 +935,33 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		// not Laravel Go's default day, so a crash delays publishing by
 		// minutes rather than a day. Both locks need a cache store that
 		// every scheduler process shares (see docs/api.md).
-		s.Call(PublishDueTask, g.PublishDue).EveryMinute().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
+		s.Call(tasks.PublishDue, g.publishDueTask).EveryMinute().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
 		// The audit log's retention (ADR 0031), once a day on one server.
-		s.Call(AuditPruneTask, g.PruneAudit).DailyAt("03:15").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(tasks.AuditPrune, g.pruneAudit).DailyAt("03:15").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// Old invite and reset links (ADR 0038), beside the audit prune.
-		s.Call(AccountsPruneTask, g.PruneAccountLinks).DailyAt("03:20").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(tasks.AccountsPrune, g.pruneAccountLinks).DailyAt("03:20").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// The notifications' retention (ADR 0042), after the audit log's.
-		s.Call(NotificationsPruneTask, g.PruneNotifications).DailyAt("03:25").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(tasks.NotificationsPrune, g.pruneNotifications).DailyAt("03:25").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// Tokens about to expire, or expired, told to their owners once each
 		// (ADR 0042, phase 2).
-		s.Call(TokenExpiryTask, g.NotifyTokenExpiry).DailyAt("03:30").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(tasks.TokenExpiry, g.notifyTokenExpiry).DailyAt("03:30").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// The submissions' retention (ADR 0034), beside the audit log's.
 		if g.hasForms {
-			s.Call(forms.PruneTask, g.PruneSubmissions).DailyAt("03:30").OnOneRunner().WithoutOverlappingFor(time.Hour)
+			s.Call(tasks.FormsPrune, g.pruneSubmissions).DailyAt("03:30").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		}
 		// The email log's retention (ADR 0035, section 5).
-		s.Call(MailPruneTask, g.PruneMailLog).DailyAt("03:40").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(tasks.MailPrune, g.pruneMailLog).DailyAt("03:40").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// Webhooks (ADR 0045): the delivery pass every minute, which makes
 		// the retries and is the only sender on the sync connection, and
 		// the delivery log's retention.
-		s.Call(webhooks.DeliverTask, g.DeliverWebhooks).EveryMinute().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
-		s.Call(webhooks.PruneTask, g.PruneWebhooks).DailyAt("03:45").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(tasks.WebhooksDeliver, g.deliverWebhooks).EveryMinute().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
+		s.Call(tasks.WebhooksPrune, g.pruneWebhooks).DailyAt("03:45").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// Idempotency keys of creates (ADR 0050), a day after they were sent.
-		s.Call(IdempotencyPruneTask, g.PruneIdempotency).DailyAt("03:50").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(tasks.IdempotencyPrune, g.pruneIdempotency).DailyAt("03:50").OnOneRunner().WithoutOverlappingFor(time.Hour)
 		// Imported calendars (ADR 0050, calendar sync), each at most every
 		// fifteen minutes.
 		if g.hasCalendars() {
-			s.Call(calendars.FetchTask, g.FetchCalendars).EveryFiveMinutes().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
+			s.Call(tasks.CalendarsFetch, g.fetchCalendars).EveryFiveMinutes().OnOneRunner().WithoutOverlappingFor(10 * time.Minute)
 		}
 	})
 	if g.payments.Schedule != nil {
@@ -999,7 +992,7 @@ func (g *Pannier) commands() *commands.Install {
 			return g.hooks.OutboxSchemaApplied(ctx, changes)
 		},
 		RedirectsNeedLocales: g.redirectsNeedLocales, FillRedirectLocales: g.fillRedirectLocales,
-		PublishDueTask: PublishDueTask, PublishDue: g.publishDue,
+		PublishDueTask: tasks.PublishDue, PublishDue: g.publishDue,
 		Notifier: g.notifier(),
 	}
 }

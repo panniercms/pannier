@@ -9,6 +9,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/schema"
@@ -123,7 +124,7 @@ func TestDeclaredWebhookFollowsTheCode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	result, err := cms.SyncDeclaredWebhooks(ctx)
+	result, err := engine.Of(cms).SyncDeclaredWebhooks(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +148,7 @@ func TestDeclaredWebhookFollowsTheCode(t *testing.T) {
 		t.Fatalf("the sync touched a webhook made in the admin: %v", err)
 	}
 	// Nothing changes on a second run.
-	if again, err := cms.SyncDeclaredWebhooks(ctx); err != nil || again != (webhooks.DeclaredSync{}) {
+	if again, err := engine.Of(cms).SyncDeclaredWebhooks(ctx); err != nil || again != (webhooks.DeclaredSync{}) {
 		t.Fatalf("second sync %+v %v", again, err)
 	}
 }

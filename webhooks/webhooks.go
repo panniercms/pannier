@@ -6,7 +6,7 @@
 // limits of a webhook.
 //
 // The root package delivers them: pannier.From(r).Webhooks() is the local
-// API, and pannier.DeliverWebhooks the queued job. A site that receives
+// API. A site that receives
 // webhooks checks their signatures with package
 // github.com/panniercms/pannier/webhook instead.
 package webhooks
@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/panniercms/pannier/access"
-	"github.com/panniercms/pannier/internal/brand"
 	hooklog "github.com/panniercms/pannier/internal/webhooks"
 )
 
@@ -79,14 +78,6 @@ var Events = []string{
 // alone is never offered, so a family added later never flows to a
 // receiver that did not ask for it.
 var Families = []string{"record.*", "media.*", "schedule.*", "submission.*", "review.*", "comment.*", "mail.*", "schema.*", "release.*"}
-
-// DeliverTask names the scheduled task that delivers webhooks every
-// minute, and PruneTask the one that applies the delivery log's
-// retention.
-const (
-	DeliverTask = brand.Slug + ":webhooks deliver"
-	PruneTask   = brand.Slug + ":webhooks prune"
-)
 
 // Webhook is a webhook, without its secret.
 type Webhook = hooklog.Webhook
@@ -233,7 +224,8 @@ type Declared struct {
 	HeaderEnv map[string]string
 }
 
-// DeclaredSync says what pannier.SyncDeclaredWebhooks changed.
+// DeclaredSync says what bringing the declared webhooks into the database
+// changed.
 type DeclaredSync struct {
 	Added, Updated, Rotated, Removed int
 }

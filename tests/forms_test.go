@@ -23,6 +23,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/forms"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/fakesmtp"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -207,7 +208,7 @@ func TestSubmitValidatesAgainstThePublishedForm(t *testing.T) {
 
 func cmsStore(t *testing.T, client *laraveltest.Client) *store.Store {
 	t.Helper()
-	return pannier.From(client.Context()).Store()
+	return engine.Store(pannier.From(client.Context()))
 }
 
 func TestSpamIsAnsweredLikeSuccess(t *testing.T) {

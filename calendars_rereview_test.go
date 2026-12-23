@@ -23,6 +23,7 @@ import (
 	"github.com/panniercms/pannier/i18n"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/calendar"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -353,7 +354,7 @@ func TestCalendarPendingMigration(t *testing.T) {
 		t.Fatalf("the feed: %d %v", n, err)
 	}
 	client.NewBrowser().Get(path(t, address)).AssertNotFound()
-	if err := g.FetchCalendars(f.ctx); err == nil {
+	if err := engine.Of(g).FetchCalendars(f.ctx); err == nil {
 		t.Fatal("the scheduler fetched nothing and said nothing")
 	}
 	doctorSays(t, g, f.ctx, "calendar sync's migrations are incomplete")
@@ -425,7 +426,7 @@ func TestCalendarActivityNeverShowsADraftName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	log, err := g.Store().Log(f.ctx, bo.Principal(), store.LogQuery{Limit: 50})
+	log, err := engine.Store(g).Log(f.ctx, bo.Principal(), store.LogQuery{Limit: 50})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -560,7 +561,7 @@ func TestCalendarSchedulerUsesTheClaimedRow(t *testing.T) {
 	release, arrived := hold, held
 	mu.Unlock()
 	done := make(chan error)
-	go func() { done <- g.FetchCalendars(f.ctx) }()
+	go func() { done <- engine.Of(g).FetchCalendars(f.ctx) }()
 	<-arrived // the scheduler has listed both and waits on X
 	if r, err := g.CalendarService().FetchNow(f.ctx, f.sys, "sailings", y); err != nil || r.Error != nil {
 		t.Fatalf("Fetch now: %+v %v", r, err)

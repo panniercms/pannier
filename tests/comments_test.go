@@ -13,6 +13,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -37,7 +38,7 @@ func commentsApp(t *testing.T) (*laraveltest.Client, *pannier.Pannier, string, s
 			}
 		}
 	}, nil)
-	a, err := cms.Store().Create(client.Context(), system, "articles", map[string]any{
+	a, err := engine.Store(cms).Create(client.Context(), system, "articles", map[string]any{
 		"title":    "Launch plan",
 		"sections": []any{map[string]any{"_type": "text", "_key": "b7Kq2mXa", "heading": "Why"}},
 	})
@@ -65,7 +66,7 @@ func TestCommentThreadLifecycle(t *testing.T) {
 	ctx := client.Context()
 	edith := makeUser(t, client, "edith@example.com", "Edith", "editor")
 	vera := makeUser(t, client, "vera@example.com", "Vera", "viewer")
-	s := cms.Store()
+	s := engine.Store(cms)
 
 	path := "sections." + key + ".heading"
 	th, err := s.StartThread(ctx, edith.Principal(), "articles", id, store.CommentInput{Body: "  Is this the right word?  ", Path: path, Quote: "Why"})
@@ -169,7 +170,7 @@ func TestCommentInputIsChecked(t *testing.T) {
 	client, cms, id, key := commentsApp(t)
 	ctx := client.Context()
 	edith := makeUser(t, client, "edith@example.com", "Edith", "editor")
-	s := cms.Store()
+	s := engine.Store(cms)
 	for _, tc := range []struct {
 		in    store.CommentInput
 		field string
@@ -204,7 +205,7 @@ func TestCommentPermissions(t *testing.T) {
 	ctx := client.Context()
 	makeRole(t, client, "reader", "Reader", map[string][]access.Action{"articles": {access.Read}})
 	rita := makeUser(t, client, "rita@example.com", "Rita", "reader")
-	s := cms.Store()
+	s := engine.Store(cms)
 	if _, err := s.Threads(ctx, access.Principal{Kind: access.Guest}, "articles", id, store.ThreadsQuery{}); !isDenied(err) {
 		t.Fatalf("a guest: %v", err)
 	}
@@ -238,7 +239,7 @@ func TestCommentNotifications(t *testing.T) {
 	ada := makeUser(t, client, "ada@example.com", "Ada", "admin")
 	makeRole(t, client, "reader", "Reader", map[string][]access.Action{"articles": {access.Read}})
 	rita := makeUser(t, client, "rita@example.com", "Rita", "reader")
-	s := cms.Store()
+	s := engine.Store(cms)
 
 	th, err := s.StartThread(ctx, edith.Principal(), "articles", id, store.CommentInput{
 		Body: "@Vera @Rita @Edith can you check the title?", Path: "title", Mentions: []string{vera.ID, rita.ID, edith.ID},
@@ -318,7 +319,7 @@ func TestCommentNotificationsFollowTheCommit(t *testing.T) {
 	client, cms, id, _ := commentsApp(t)
 	edith := makeUser(t, client, "edith@example.com", "Edith", "editor")
 	vera := makeUser(t, client, "vera@example.com", "Vera", "viewer")
-	s := cms.Store()
+	s := engine.Store(cms)
 	in := store.CommentInput{Body: "@Vera", Mentions: []string{vera.ID}}
 	rollback := errors.New("rolled back")
 	err := db.Transaction(client.Context(), func(ctx context.Context) error {
@@ -419,7 +420,7 @@ func TestCommentMentionsFollowOwnRecords(t *testing.T) {
 	edith := makeUser(t, client, "edith@example.com", "Edith", "editor")
 	mary := makeUser(t, client, "mary@example.com", "Mary", "contributor")
 	vera := makeUser(t, client, "vera@example.com", "Vera", "viewer")
-	s := cms.Store()
+	s := engine.Store(cms)
 	mine, err := s.Create(ctx, mary.Principal(), "articles", map[string]any{"title": "Mary's draft"})
 	if err != nil {
 		t.Fatal(err)

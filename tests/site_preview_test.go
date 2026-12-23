@@ -19,6 +19,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/preview"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
@@ -204,11 +205,11 @@ func TestEditBarOpensTheDraftView(t *testing.T) {
 
 	// The editor's unsaved values are laid over the draft.
 	token := regexp.MustCompile(`pannier_pv1_[A-Za-z0-9_.-]+`).FindString(enter)
-	p, _, err := cms.CheckPreview(ctx, token)
+	p, _, err := engine.Of(cms).CheckPreview(ctx, token)
 	if err != nil {
 		t.Fatal(err)
 	}
-	skipped, err := cms.SavePreviewValues(ctx, p, token, map[string]any{"title": "Engines, as typed", "author": 7})
+	skipped, err := engine.Of(cms).SavePreviewValues(ctx, p, token, map[string]any{"title": "Engines, as typed", "author": 7})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +219,7 @@ func TestEditBarOpensTheDraftView(t *testing.T) {
 	client.Get("/articles/engines").AssertOK().AssertSee("<h1>Engines, as typed</h1>").AssertSee("by Ann")
 	// Someone else cannot change what the preview shows.
 	other := access.Principal{Kind: access.User, ID: "someone-else", Role: "admin"}
-	if _, err := cms.SavePreviewValues(ctx, other, token, map[string]any{"title": "Hacked"}); err == nil {
+	if _, err := engine.Of(cms).SavePreviewValues(ctx, other, token, map[string]any{"title": "Hacked"}); err == nil {
 		t.Error("another user saved values for the preview")
 	}
 

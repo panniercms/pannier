@@ -20,6 +20,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/seo"
@@ -665,7 +666,7 @@ func TestSitemapFilesStartAfterAnID(t *testing.T) {
 		}
 		created = append(created, r["id"].(string))
 	}
-	files, err := cms.Store().SitemapFiles(ctx, access.SystemPrincipal("test"), "notes", 2)
+	files, err := engine.Store(cms).SitemapFiles(ctx, access.SystemPrincipal("test"), "notes", 2)
 	if err != nil {
 		t.Fatal(err)
 	}

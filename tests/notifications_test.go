@@ -18,6 +18,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/store"
@@ -90,12 +91,12 @@ func rows(t *testing.T, client *laraveltest.Client, user string) []notifications
 func scheduleArticle(t *testing.T, client *laraveltest.Client, cms *pannier.Pannier, p access.Principal, title string) string {
 	t.Helper()
 	ctx := client.Context()
-	a, err := cms.Store().Create(ctx, system, "articles", map[string]any{"title": title})
+	a, err := engine.Store(cms).Create(ctx, system, "articles", map[string]any{"title": title})
 	if err != nil {
 		t.Fatal(err)
 	}
 	id := a["id"].(string)
-	if _, err := cms.Store().SetSchedule(ctx, p, "articles", id, store.ScheduleInput{PublishAt: new(client.Now().Add(time.Hour))}); err != nil {
+	if _, err := engine.Store(cms).SetSchedule(ctx, p, "articles", id, store.ScheduleInput{PublishAt: new(client.Now().Add(time.Hour))}); err != nil {
 		t.Fatal(err)
 	}
 	return id

@@ -19,6 +19,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
@@ -102,7 +103,7 @@ func TestAfterWriteRunsAfterTheCallersCommit(t *testing.T) {
 	ctx := client.Context()
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := cms.Store().Create(ctx, system, "authors", map[string]any{"name": "Ada"}); err != nil {
+		if _, err := engine.Store(cms).Create(ctx, system, "authors", map[string]any{"name": "Ada"}); err != nil {
 			return err
 		}
 		if len(after) != 0 {
@@ -116,7 +117,7 @@ func TestAfterWriteRunsAfterTheCallersCommit(t *testing.T) {
 
 	after = nil
 	_ = db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := cms.Store().Create(ctx, system, "authors", map[string]any{"name": "Grace"}); err != nil {
+		if _, err := engine.Store(cms).Create(ctx, system, "authors", map[string]any{"name": "Grace"}); err != nil {
 			return err
 		}
 		return errors.New("roll back")
@@ -131,7 +132,7 @@ func TestEventMutedSilencesAfterWriteAndEvents(t *testing.T) {
 	var cms *pannier.Pannier
 	seed := func(name string) func(context.Context) error {
 		return func(ctx context.Context) error {
-			_, err := cms.Store().Create(ctx, system, "authors", map[string]any{"name": name})
+			_, err := engine.Store(cms).Create(ctx, system, "authors", map[string]any{"name": name})
 			return err
 		}
 	}
@@ -145,7 +146,7 @@ func TestEventMutedSilencesAfterWriteAndEvents(t *testing.T) {
 	})
 	dispatched := eventtest.New(client, eventtest.Only(pannier.Changed{}))
 
-	if _, err := cms.Store().Create(event.Muted(client.Context()), system, "authors", map[string]any{"name": "Muted"}); err != nil {
+	if _, err := engine.Store(cms).Create(event.Muted(client.Context()), system, "authors", map[string]any{"name": "Muted"}); err != nil {
 		t.Fatal(err)
 	}
 	client.Seed("quiet")
@@ -212,13 +213,13 @@ func TestScheduleFailedIsDispatched(t *testing.T) {
 	}, nil)
 	dispatched := eventtest.New(client, eventtest.Only(pannier.ScheduleFailed{}))
 	ctx := client.Context()
-	a, err := cms.Store().Create(ctx, system, "articles", map[string]any{"title": "Embargoed"})
+	a, err := engine.Store(cms).Create(ctx, system, "articles", map[string]any{"title": "Embargoed"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	id := a["id"].(string)
 	client.FreezeSecond()
-	if _, err := cms.Store().SetSchedule(ctx, system, "articles", id, store.ScheduleInput{PublishAt: new(client.Now().Add(time.Hour))}); err != nil {
+	if _, err := engine.Store(cms).SetSchedule(ctx, system, "articles", id, store.ScheduleInput{PublishAt: new(client.Now().Add(time.Hour))}); err != nil {
 		t.Fatal(err)
 	}
 	client.Travel(61 * time.Minute)

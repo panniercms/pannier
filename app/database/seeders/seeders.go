@@ -7,10 +7,8 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
-	"go.laravel.com/queue"
 
 	"github.com/panniercms/pannier"
-	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/forms"
 	"github.com/panniercms/pannier/menus"
 	"github.com/panniercms/pannier/store"
@@ -40,17 +38,15 @@ func contactForm(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	g := content.Pannier
-	s := g.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, forms.Name, store.ListOptions{Limit: 1, Draft: true})
+	s := content.Pannier.System("Sample content")
+	existing, err := s.Collection(forms.Name).Draft(true).Limit(1).List(ctx)
 	if err != nil || existing.Total > 0 {
 		return err
 	}
 	text := func(s string) map[string]any {
 		return map[string]any{"type": "doc", "content": []any{map[string]any{"type": "paragraph", "content": []any{map[string]any{"type": "text", "text": s}}}}}
 	}
-	form, err := s.Create(ctx, seeder, forms.Name, map[string]any{
+	form, err := s.Collection(forms.Name).Create(ctx, map[string]any{
 		"title": "Contact us", "slug": "contact", "submit_label": "Send message", "_publish": true,
 		"confirmation_message": text("Thank you. We read every message and reply within a few days."),
 		// In a local environment without mail settings, the notification
@@ -69,7 +65,7 @@ func contactForm(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.Create(ctx, seeder, content.Pages.Name, map[string]any{
+	if _, err := s.Collection(content.Pages.Name).Create(ctx, map[string]any{
 		"title": "Contact", "slug": "contact", "_publish": true,
 		"sections": []any{
 			map[string]any{"_type": "text", "body": "Questions about the Gazette, or a story to suggest? Write to us."},
@@ -78,29 +74,13 @@ func contactForm(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
-	def, err := g.Forms().Definition(ctx, form["id"].(string), "")
-	if err != nil {
-		return err
-	}
 	for _, answers := range []map[string]any{
 		{"name": "Grace Hopper", "email": "grace@example.com", "topic": "feedback", "message": "The article on the moth was a delight.", "privacy": true},
 		{"name": "Alan Turing", "email": "alan@example.com", "topic": "question", "message": "Do you take articles on computable numbers?", "privacy": true},
 	} {
-		if _, err := s.Submit(ctx, access.GuestPrincipal(), store.SubmitInput{
-			Form: def, Answers: answers, Locale: "en", Page: "/pages/contact",
-			Check: forms.Check{Messages: forms.DefaultMessages, Chain: []string{"en"}},
-			// The notifications are sent at once, so the Mail tool's Log tab
-			// has rows (ADR 0035); without mail settings a local site writes
-			// them to the log.
-			Written: func(ctx context.Context, _ store.Submission, mail []string) error {
-				for _, id := range mail {
-					if err := queue.DispatchSync(ctx, pannier.SendSubmissionMail{ID: id}); err != nil {
-						return err
-					}
-				}
-				return nil
-			},
-		}); err != nil {
+		// Without mail settings a local site writes the notifications to
+		// the log and the email log (ADR 0035).
+		if _, err := s.Submit(ctx, "contact", answers); err != nil {
 			return err
 		}
 	}
@@ -115,16 +95,15 @@ func newsletterForm(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, forms.Name, store.ListOptions{Limit: 1, Draft: true, Filters: []store.Filter{{Path: "slug", Values: []string{"newsletter"}}}})
+	s := content.Pannier.System("Sample content")
+	existing, err := s.Collection(forms.Name).Draft(true).Where("slug", pannier.Eq, "newsletter").Limit(1).List(ctx)
 	if err != nil || existing.Total > 0 {
 		return err
 	}
 	text := func(s string) map[string]any {
 		return map[string]any{"type": "doc", "content": []any{map[string]any{"type": "paragraph", "content": []any{map[string]any{"type": "text", "text": s}}}}}
 	}
-	form, err := s.Create(ctx, seeder, forms.Name, map[string]any{
+	form, err := s.Collection(forms.Name).Create(ctx, map[string]any{
 		"title": "Newsletter", "slug": "newsletter", "submit_label": "Sign up", "captcha": true, "_publish": true,
 		"confirmation_message": text("Thank you. The next issue is on its way to you."),
 		"fields": []any{
@@ -136,7 +115,7 @@ func newsletterForm(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.Create(ctx, seeder, content.Pages.Name, map[string]any{
+	_, err = s.Collection(content.Pages.Name).Create(ctx, map[string]any{
 		"title": "Newsletter", "slug": "newsletter", "_publish": true,
 		"sections": []any{
 			map[string]any{"_type": "text", "body": "The Gazette's best articles, once a month."},
@@ -155,16 +134,15 @@ func jobApplicationForm(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, forms.Name, store.ListOptions{Limit: 1, Draft: true, Filters: []store.Filter{{Path: "slug", Values: []string{"jobs"}}}})
+	s := content.Pannier.System("Sample content")
+	existing, err := s.Collection(forms.Name).Draft(true).Where("slug", pannier.Eq, "jobs").Limit(1).List(ctx)
 	if err != nil || existing.Total > 0 {
 		return err
 	}
 	text := func(s string) map[string]any {
 		return map[string]any{"type": "doc", "content": []any{map[string]any{"type": "paragraph", "content": []any{map[string]any{"type": "text", "text": s}}}}}
 	}
-	form, err := s.Create(ctx, seeder, forms.Name, map[string]any{
+	form, err := s.Collection(forms.Name).Create(ctx, map[string]any{
 		"title": "Job application", "slug": "jobs", "submit_label": "Apply", "_publish": true,
 		"confirmation_message": text("Thank you for applying. We read every application and reply within two weeks."),
 		"notifications":        []any{map[string]any{"to": "jobs@example.com", "subject": "{form}: {name}"}},
@@ -186,7 +164,7 @@ func jobApplicationForm(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.Create(ctx, seeder, content.Pages.Name, map[string]any{
+	_, err = s.Collection(content.Pages.Name).Create(ctx, map[string]any{
 		"title": "Careers", "slug": "careers", "_publish": true,
 		"sections": []any{
 			map[string]any{"_type": "text", "body": "The Gazette is looking for a staff writer and a sub-editor."},
@@ -203,13 +181,12 @@ func siteSettings(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, content.Settings.Name, store.ListOptions{Limit: 1})
+	s := content.Pannier.System("Sample content")
+	existing, err := s.Collection(content.Settings.Name).Limit(1).List(ctx)
 	if err != nil || existing.Total > 0 {
 		return err
 	}
-	_, err = s.Create(ctx, seeder, content.Settings.Name, map[string]any{
+	_, err = s.Collection(content.Settings.Name).Create(ctx, map[string]any{
 		"site_name": "The Pannier Gazette", "tagline": "Notes on content, versioned.",
 		"brand_colour": "#3b5bdb", "github": "https://github.com/panniercms/pannier",
 	})
@@ -223,14 +200,13 @@ func sampleContent(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, "authors", store.ListOptions{Limit: 1})
+	s := content.Pannier.System("Sample content")
+	existing, err := s.Collection("authors").Limit(1).List(ctx)
 	if err != nil || existing.Total > 0 {
 		return err
 	}
 
-	ada, err := s.Create(ctx, seeder, "authors", map[string]any{
+	ada, err := s.Collection("authors").Create(ctx, map[string]any{
 		"name": "Ada Lovelace", "email": "ada@example.com",
 		"bio":       "Wrote the first published algorithm intended for a machine.",
 		"expertise": []any{"writing", "databases"},
@@ -238,13 +214,13 @@ func sampleContent(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	grace, err := s.Create(ctx, seeder, "authors", map[string]any{
+	grace, err := s.Collection("authors").Create(ctx, map[string]any{
 		"name": "Grace Hopper", "email": "grace@example.com", "expertise": []any{"go", "writing"},
 	})
 	if err != nil {
 		return err
 	}
-	history, err := s.Create(ctx, seeder, content.Tags.Name, map[string]any{"name": "History"})
+	history, err := s.Collection(content.Tags.Name).Create(ctx, map[string]any{"name": "History"})
 	if err != nil {
 		return err
 	}
@@ -263,7 +239,7 @@ func sampleContent(ctx context.Context) error {
 			"body": "Draft: the first actual case of a bug being found."},
 	}
 	for _, a := range articles {
-		if _, err := s.Create(ctx, seeder, "articles", a); err != nil {
+		if _, err := s.Collection("articles").Create(ctx, a); err != nil {
 			return err
 		}
 	}
@@ -293,32 +269,26 @@ func translatedArticle(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
+	s := content.Pannier.System("Sample content")
 	for _, tr := range articleTranslations {
-		found, err := s.List(ctx, seeder, content.Articles.Name, store.ListOptions{Limit: 1, Draft: true, Filters: []store.Filter{
-			{Path: "slug", Values: []string{"notes-on-the-analytical-engine"}},
-			{Path: "_locales", Op: "none", Values: []string{tr.locale}},
-		}})
+		found, err := s.Collection(content.Articles.Name).Draft(true).Where("slug", pannier.Eq, "notes-on-the-analytical-engine").Where("_locales", pannier.None, tr.locale).Limit(1).List(ctx)
 		if err != nil {
 			return err
 		}
 		if len(found.Items) == 0 {
 			continue
 		}
-		tags, err := s.List(ctx, seeder, content.Tags.Name, store.ListOptions{Limit: 1, Filters: []store.Filter{
-			{Path: "name", Values: []string{tr.tag}},
-		}})
+		tags, err := s.Collection(content.Tags.Name).Where("name", pannier.Eq, tr.tag).Limit(1).List(ctx)
 		if err != nil {
 			return err
 		}
 		var tag store.Record
 		if len(tags.Items) > 0 {
 			tag = tags.Items[0]
-		} else if tag, err = s.Create(ctx, seeder, content.Tags.Name, map[string]any{"name": tr.tag}); err != nil {
+		} else if tag, err = s.Collection(content.Tags.Name).Create(ctx, map[string]any{"name": tr.tag}); err != nil {
 			return err
 		}
-		if _, err := s.UpdateIn(ctx, seeder, content.Articles.Name, found.Items[0]["id"].(string), tr.locale, map[string]any{
+		if _, err := s.Collection(content.Articles.Name).Locale(tr.locale).Update(ctx, found.Items[0]["id"].(string), map[string]any{
 			"title": tr.title,
 			"slug":  tr.slug,
 			"body":  tr.body,
@@ -395,18 +365,17 @@ func translatedStrings(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, content.Strings.Name, store.ListOptions{Limit: 1})
+	s := content.Pannier.System("Sample content")
+	existing, err := s.Collection(content.Strings.Name).Limit(1).List(ctx)
 	if err != nil || existing.Total > 0 {
 		return err
 	}
-	created, err := s.Create(ctx, seeder, content.Strings.Name, map[string]any{})
+	created, err := s.Collection(content.Strings.Name).Create(ctx, map[string]any{})
 	if err != nil {
 		return err
 	}
 	for _, locale := range []string{"fr", "de", "es"} {
-		if _, err := s.UpdateIn(ctx, seeder, content.Strings.Name, created["id"].(string), locale, stringTranslations[locale]); err != nil {
+		if _, err := s.Collection(content.Strings.Name).Locale(locale).Update(ctx, created["id"].(string), stringTranslations[locale]); err != nil {
 			return err
 		}
 	}
@@ -420,13 +389,12 @@ func samplePage(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, content.Pages.Name, store.ListOptions{Limit: 1})
+	s := content.Pannier.System("Sample content")
+	existing, err := s.Collection(content.Pages.Name).Limit(1).List(ctx)
 	if err != nil || existing.Total > 0 {
 		return err
 	}
-	articles, err := s.List(ctx, seeder, content.Articles.Name, store.ListOptions{Limit: 2, Sort: "title"}) // published ones
+	articles, err := s.Collection(content.Articles.Name).Sort("title").Limit(2).List(ctx) // published ones
 	if err != nil {
 		return err
 	}
@@ -443,7 +411,7 @@ func samplePage(ctx context.Context) error {
 		}
 		sections = append(sections, map[string]any{"_type": "featured", "heading": "Start here", "articles": ids})
 	}
-	_, err = s.Create(ctx, seeder, content.Pages.Name, map[string]any{
+	_, err = s.Collection(content.Pages.Name).Create(ctx, map[string]any{
 		"title": "About", "_publish": true, "sections": sections,
 		"faq": []any{
 			map[string]any{"question": "Who writes the Gazette?", "answer": "Ada and Grace, mostly."},
@@ -462,14 +430,13 @@ func mainMenu(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	existing, err := s.List(ctx, seeder, menus.Name, store.ListOptions{Limit: 1})
+	s := content.Pannier.System("Sample content")
+	existing, err := s.Collection(menus.Name).Limit(1).List(ctx)
 	if err != nil || existing.Total > 0 {
 		return err
 	}
 	find := func(collection, slug string) (any, error) {
-		found, err := s.List(ctx, seeder, collection, store.ListOptions{Limit: 1, Draft: true, Filters: []store.Filter{{Path: "slug", Values: []string{slug}}}})
+		found, err := s.Collection(collection).Draft(true).Where("slug", pannier.Eq, slug).Limit(1).List(ctx)
 		if err != nil || len(found.Items) == 0 {
 			return nil, err
 		}
@@ -504,7 +471,7 @@ func mainMenu(ctx context.Context) error {
 	if moth != nil {
 		items = append(items, map[string]any{"link": moth})
 	}
-	_, err = s.Create(ctx, seeder, menus.Name, map[string]any{"title": "Main menu", "key": "main", "items": items})
+	_, err = s.Collection(menus.Name).Create(ctx, map[string]any{"title": "Main menu", "key": "main", "items": items})
 	return err
 }
 
@@ -514,19 +481,18 @@ func sampleSubpage(ctx context.Context) error {
 	if config.From(ctx).App.Env != config.Local {
 		return nil
 	}
-	s := content.Pannier.Store()
-	seeder := access.SystemPrincipal("Sample content")
-	about, err := s.AtPath(ctx, seeder, content.Pages.Name, "/about")
+	s := content.Pannier.System("Sample content")
+	about, err := s.Collection(content.Pages.Name).AtPath(ctx, "/about")
 	if errors.Is(err, store.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	if _, err := s.AtPath(ctx, seeder, content.Pages.Name, "/about/team"); !errors.Is(err, store.ErrNotFound) {
+	if _, err := s.Collection(content.Pages.Name).AtPath(ctx, "/about/team"); !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
-	_, err = s.Create(ctx, seeder, content.Pages.Name, map[string]any{
+	_, err = s.Collection(content.Pages.Name).Create(ctx, map[string]any{
 		"title": "Team", "parent": about["id"], "_publish": true,
 		"sections": []any{
 			map[string]any{"_type": "text",

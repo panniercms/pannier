@@ -6,18 +6,12 @@
 //
 // A site's own availability, such as a booking page's free rooms, reads the
 // blocked ranges with pannier's Pannier.CalendarBlocks, which gives Blocks.
-// The scheduler fetches the imported calendars with Pannier.FetchCalendars,
-// as the task FetchTask.
+// The scheduler fetches the imported calendars every five minutes.
 package calendars
 
 import (
-	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/store"
 )
-
-// FetchTask names the scheduled task that fetches the imported calendars,
-// every five minutes while a collection offers calendar sync.
-const FetchTask = brand.Slug + ":calendars fetch"
 
 // FeedPath is where the feeds are served, under the API:
 // /api/v1/calendars/{token}.ics.

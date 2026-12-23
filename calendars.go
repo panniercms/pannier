@@ -56,10 +56,10 @@ func (g *Pannier) newCalendars() *calendar.Service {
 	}
 }
 
-// FetchCalendars fetches every imported calendar due, keeping the last
+// fetchCalendars fetches every imported calendar due, keeping the last
 // good copy of each that fails. The scheduler runs it every five minutes;
 // each calendar is fetched at most every fifteen.
-func (g *Pannier) FetchCalendars(ctx context.Context) error {
+func (g *Pannier) fetchCalendars(ctx context.Context) error {
 	ctx = audit.WithOriginIfNone(ctx, audit.Origin{Via: audit.Schedule, Host: audit.Machine()})
 	return g.calendars.FetchAll(ctx)
 }

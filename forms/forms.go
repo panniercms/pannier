@@ -18,11 +18,10 @@
 //
 // The root package keeps what runs forms: the endpoints, the web route,
 // the mail jobs (pannier.SendSubmissionMail), Pannier.Forms and
-// Pannier.PruneSubmissions.
+// the scheduler's pruning.
 package forms
 
 import (
-	"github.com/panniercms/pannier/internal/brand"
 	internalforms "github.com/panniercms/pannier/internal/forms"
 	"github.com/panniercms/pannier/schema"
 )
@@ -55,7 +54,3 @@ func Collection(options ...CollectionOption) *schema.Collection {
 	internalforms.Provide(c)
 	return c
 }
-
-// PruneTask names the scheduled task that applies the submissions'
-// retention, and the command that does the same by hand.
-const PruneTask = brand.Slug + ":forms prune"

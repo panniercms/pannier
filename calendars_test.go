@@ -18,6 +18,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
@@ -266,7 +267,7 @@ func TestCalendarImports(t *testing.T) {
 		t.Fatal("the dates were freed by a failed fetch")
 	}
 	// The scheduled task fetches only what is due.
-	if err := g.FetchCalendars(ctx); err != nil {
+	if err := engine.Of(g).FetchCalendars(ctx); err != nil {
 		t.Fatal(err)
 	}
 

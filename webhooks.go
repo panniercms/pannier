@@ -30,18 +30,18 @@ import (
 // runs one every minute, which also makes the retries, and is the only
 // sender on the sync connection.
 
-// DeliverWebhooks is the job a commit dispatches when a queue worker
+// deliverWebhooksJob is the job a commit dispatches when a queue worker
 // runs: one delivery pass at once.
-type DeliverWebhooks struct{}
+type deliverWebhooksJob struct{}
 
 // JobName is "pannier.webhooks.deliver".
-func (DeliverWebhooks) JobName() string { return brand.Slug + ".webhooks.deliver" }
+func (deliverWebhooksJob) JobName() string { return brand.Slug + ".webhooks.deliver" }
 
 // JobOptions: one try; the every-minute task is the safety net.
-func (DeliverWebhooks) JobOptions() queue.Options { return queue.Options{Tries: 1} }
+func (deliverWebhooksJob) JobOptions() queue.Options { return queue.Options{Tries: 1} }
 
 // Handle runs a delivery pass.
-func (DeliverWebhooks) Handle(ctx context.Context) error {
+func (deliverWebhooksJob) Handle(ctx context.Context) error {
 	g := From(ctx)
 	if g == nil {
 		return queue.Fail(errors.New("pannier: the webhooks job found no Pannier in the application"))
@@ -50,27 +50,27 @@ func (DeliverWebhooks) Handle(ctx context.Context) error {
 	return err
 }
 
-// DeliverWebhooks fans out the events not yet fanned out and sends every
+// deliverWebhooks fans out the events not yet fanned out and sends every
 // message due. The scheduler runs it every minute on one server; it is
 // also pannier:webhooks deliver.
-func (g *Pannier) DeliverWebhooks(ctx context.Context) error {
+func (g *Pannier) deliverWebhooks(ctx context.Context) error {
 	return g.hooks.Deliver(ctx)
 }
 
-// SyncDeclaredWebhooks brings the webhooks declared in Config.Webhooks
+// syncDeclaredWebhooks brings the webhooks declared in Config.Webhooks
 // into the database: it adds the missing ones, updates those whose
 // settings or secret changed, and deletes those no longer declared, each
 // with a version. pannier:migrate runs it; each process also runs it once
 // before it first reads or delivers webhooks. Webhooks made in the admin
 // are left as they are.
-func (g *Pannier) SyncDeclaredWebhooks(ctx context.Context) (webhooks.DeclaredSync, error) {
+func (g *Pannier) syncDeclaredWebhooks(ctx context.Context) (webhooks.DeclaredSync, error) {
 	r, err := g.hooks.SyncDeclared(ctx)
 	return webhooks.DeclaredSync(r), err
 }
 
-// PruneWebhooks deletes the delivery log's messages past their retention
+// pruneWebhooks deletes the delivery log's messages past their retention
 // and records webhooks.pruned. The scheduler runs it daily at 03:45.
-func (g *Pannier) PruneWebhooks(ctx context.Context) error {
+func (g *Pannier) pruneWebhooks(ctx context.Context) error {
 	return g.hooks.Prune(ctx)
 }
 
@@ -103,7 +103,7 @@ func declaredWebhooks(list []webhooks.Declared) []webhooksvc.Declared {
 func (g *Pannier) registerWebhooks(env *config.Env) error {
 	raw := g.cfg.Webhooks
 	svc := &webhooksvc.Service{
-		Limits: webhookLimits(), Store: g.store, HasForms: g.hasForms, Job: DeliverWebhooks{},
+		Limits: webhookLimits(), Store: g.store, HasForms: g.hasForms, Job: deliverWebhooksJob{},
 		Config: webhooksvc.Config{
 			Concurrency: raw.Concurrency, LogRetention: raw.LogRetention, Timeout: raw.Timeout, MaxBodySize: raw.MaxBodySize,
 			Declared: declaredWebhooks(raw.Declared), TimeoutSet: raw.Timeout != 0, LogRetentionSet: raw.LogRetention != 0,

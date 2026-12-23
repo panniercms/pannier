@@ -17,6 +17,8 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
+	tasknames "github.com/panniercms/pannier/internal/tasks"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
@@ -251,7 +253,7 @@ func TestEveryChangesetSaysWhereItCameFrom(t *testing.T) {
 	// The scheduler.
 	api.PutJSON("/api/v1/articles/"+id+"/schedule", map[string]any{"publish_at": client.Now().Add(time.Hour).Format(time.RFC3339)}).AssertOK()
 	client.Travel(2 * time.Hour)
-	if err := cms.PublishDue(client.Context()); err != nil {
+	if err := engine.Of(cms).PublishDue(client.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if cs := via(t, client, "articles"); cs.Via != audit.Schedule || !strings.HasPrefix(cs.ActorName, "Schedule set by") {
@@ -496,11 +498,11 @@ func TestTheAuditPruneTaskIsScheduled(t *testing.T) {
 		t.Fatalf("schedule:list: %v\n%s", err, out)
 	}
 	for _, task := range tasks {
-		if task["command"] == pannier.AuditPruneTask && task["on_one_server"] == true {
+		if task["command"] == tasknames.AuditPrune && task["on_one_server"] == true {
 			return
 		}
 	}
-	t.Fatalf("%s is not scheduled: %s", pannier.AuditPruneTask, out)
+	t.Fatalf("%s is not scheduled: %s", tasknames.AuditPrune, out)
 }
 
 func TestTheAccountPageListsYourSignIns(t *testing.T) {
@@ -533,7 +535,7 @@ func TestActivityPagesBackAndForthWithACount(t *testing.T) {
 	var cursors []string
 	cursor := ""
 	for {
-		page, err := cms.Store().Log(ctx, p, store.LogQuery{Cursor: cursor, Limit: 7})
+		page, err := engine.Store(cms).Log(ctx, p, store.LogQuery{Cursor: cursor, Limit: 7})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -555,7 +557,7 @@ func TestActivityPagesBackAndForthWithACount(t *testing.T) {
 		t.Fatalf("%d pages of 7", len(forward))
 	}
 	for n := len(forward) - 1; n > 0; n-- {
-		page, err := cms.Store().Log(ctx, p, store.LogQuery{After: cursors[n], Limit: 7})
+		page, err := engine.Store(cms).Log(ctx, p, store.LogQuery{After: cursors[n], Limit: 7})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -574,14 +576,14 @@ func TestActivityPagesBackAndForthWithACount(t *testing.T) {
 	for _, ids := range forward {
 		all += len(ids)
 	}
-	total, newer, err := cms.Store().LogCount(ctx, p, store.LogQuery{}, cursors[2], 0)
+	total, newer, err := engine.Store(cms).LogCount(ctx, p, store.LogQuery{}, cursors[2], 0)
 	if err != nil || total != all || newer != 14 {
 		t.Fatalf("count %d, %d newer than page 3 (%v), want %d and 14", total, newer, err, all)
 	}
-	if capped, _, _ := cms.Store().LogCount(ctx, p, store.LogQuery{}, "", 10); capped != 10 {
+	if capped, _, _ := engine.Store(cms).LogCount(ctx, p, store.LogQuery{}, "", 10); capped != 10 {
 		t.Fatalf("a count up to 10 gave %d", capped)
 	}
-	if _, err := cms.Store().Log(ctx, p, store.LogQuery{Cursor: cursors[1], After: cursors[1]}); err == nil {
+	if _, err := engine.Store(cms).Log(ctx, p, store.LogQuery{Cursor: cursors[1], After: cursors[1]}); err == nil {
 		t.Error("a cursor and after together were taken")
 	}
 

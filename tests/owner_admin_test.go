@@ -10,6 +10,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
@@ -56,7 +57,7 @@ func TestUnreachableRelationsInTheAdmin(t *testing.T) {
 	ctx := client.Context()
 	mary := makeUser(t, client, "mary@example.com", "Mary", "contributor")
 	grace := makeUser(t, client, "grace@example.com", "Grace", "editor")
-	s := g.Store()
+	s := engine.Store(g)
 	create := func(p access.Principal, collection string, in map[string]any) string {
 		t.Helper()
 		r, err := s.Create(ctx, p, collection, in)
@@ -118,7 +119,7 @@ func TestTreePlaceholdersForUnreachableParents(t *testing.T) {
 	ctx := client.Context()
 	mary := makeUser(t, client, "mary@example.com", "Mary", "contributor")
 	grace := makeUser(t, client, "grace@example.com", "Grace", "editor")
-	s := g.Store()
+	s := engine.Store(g)
 	create := func(p access.Principal, in map[string]any) string {
 		t.Helper()
 		r, err := s.Create(ctx, p, "pages", in)
@@ -200,11 +201,11 @@ func TestPreviewOwnOpensOthersLocalizedRecord(t *testing.T) {
 		"articles": {access.Read, access.Create, access.Own(access.Update), access.Own(access.Preview)},
 	})
 	makeUser(t, client, "wendy@example.com", "Wendy", "writer")
-	a, err := g.Store().Create(ctx, system, "authors", map[string]any{"name": "Ada"})
+	a, err := engine.Store(g).Create(ctx, system, "authors", map[string]any{"name": "Ada"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := g.Store().Create(ctx, system, "articles", map[string]any{"title": "Notes", "author": a["id"], "_publish": true})
+	r, err := engine.Store(g).Create(ctx, system, "articles", map[string]any{"title": "Notes", "author": a["id"], "_publish": true})
 	if err != nil {
 		t.Fatal(err)
 	}

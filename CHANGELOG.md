@@ -8,6 +8,32 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+### Breaking
+
+What 1.0 promises to keep is decided ([ADR 0056](docs/adr/0056-what-1-0-promises.md)), and
+what it does not promise becomes private. The starters need no change for it.
+
+- **`Pannier.Store()` is gone.** The content API does the same work with the same checks:
+
+  | Instead of | Write |
+  | --- | --- |
+  | `cms.Store().List(ctx, p, "articles", store.ListOptions{…})` | `cms.As(p).Collection("articles").Where(…).List(ctx)` |
+  | `cms.Store().Create(ctx, access.SystemPrincipal("Import"), "articles", v)` | `cms.System("Import").Collection("articles").Create(ctx, v)` |
+  | `cms.Store().History(ctx, p, "articles", id)` | `cms.As(p).Collection("articles").Versions(ctx, id)` (new) |
+  | `cms.Store().ListMedia`, `UpdateMedia`, `DeleteMedia` | `cms.As(p).Media()` with `List`, `Get`, `Update`, `Delete`, `Versions` (new) |
+  | `cms.Store().Submit(…)` | `cms.System("Import").Submit(ctx, "contact", answers)` (new) |
+
+- **What only Pannier's scheduler and admin call is private:** `Pannier.PublishDue`,
+  `DeliverWebhooks`, `FetchCalendars`, `NotifyTokenExpiry`, `SyncDeclaredWebhooks`,
+  `ServeStdio`, the eight `Prune…` methods, `OpenPreview`, `CheckPreview`, `ReadPreview`,
+  `SavePreviewValues`, the job `DeliverWebhooks`, and the names of the scheduled tasks
+  (`PublishDueTask`, `forms.PruneTask`, `webhooks.DeliverTask`, `calendars.FetchTask` and the
+  others). The commands that do the same work by hand stay.
+- **Packages `openapi`, `gogen` and `tsgen` are private.** `pannier:generate` and
+  `Pannier.OpenAPI` are how a site uses them.
+- **The names 0.6 deprecated are gone** from the root package, now in `seo`, `webhooks` and
+  `forms`: run `go fix -inline ./...` on 0.6 first ([docs/upgrading.md](docs/upgrading.md)).
+
 ## [0.6.2] - 2026-12-23
 
 Starters: what changed in them since v0.6.1 is `git diff v0.6.1 v0.6.2 -- starters/`.

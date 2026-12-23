@@ -13,7 +13,6 @@ import (
 
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
-	"github.com/panniercms/pannier/internal/brand"
 	"github.com/panniercms/pannier/internal/clock"
 	"github.com/panniercms/pannier/internal/maillog"
 	"github.com/panniercms/pannier/internal/mailsettings"
@@ -156,14 +155,10 @@ func dispatchMailEvent(ctx context.Context, e any) {
 // submissionMailSource is the email log's source of a submission's email.
 func submissionMailSource(id string) string { return "submission_mail:" + id }
 
-// MailPruneTask names the scheduled task that applies the email log's
-// retention, and the command that does the same by hand.
-const MailPruneTask = brand.Slug + ":mail prune"
-
-// PruneMailLog deletes the email log's rows past their retention and
+// pruneMailLog deletes the email log's rows past their retention and
 // records mail.log_pruned with the count. The scheduler runs it daily at
 // 03:40.
-func (g *Pannier) PruneMailLog(ctx context.Context) error {
+func (g *Pannier) pruneMailLog(ctx context.Context) error {
 	if !maillog.Ready(ctx) {
 		return nil
 	}

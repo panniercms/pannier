@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/richtext"
 	"github.com/panniercms/pannier/schema"
@@ -196,7 +197,7 @@ func TestMediaTextsFollowTheReadsLocale(t *testing.T) {
 	// so it falls back again rather than being saved as a translation.
 	b.From("/admin/media/"+id+"?locale=de").PatchJSON("/admin/media/"+id+"?locale=de", map[string]any{"alt": "", "caption": "Eiche am Garten"}).
 		AssertRedirect("/admin/media/" + id + "?locale=de")
-	got, err := cms.Store().GetMedia(ctx, cms.System("test").Principal(), id, pannierReadIn("*"))
+	got, err := engine.Store(cms).GetMedia(ctx, cms.System("test").Principal(), id, pannierReadIn("*"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +228,7 @@ func TestSeedMediaTextsPerLocale(t *testing.T) {
 		}, nil)
 		client.Command("pannier:seed").AssertSuccessful()
 		ctx := client.Context()
-		page, err := cms.Store().ListMedia(ctx, cms.System("test").Principal(), mediaQueryIn("de"))
+		page, err := engine.Store(cms).ListMedia(ctx, cms.System("test").Principal(), mediaQueryIn("de"))
 		if err != nil {
 			t.Fatal(err)
 		}

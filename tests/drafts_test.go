@@ -14,6 +14,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
+	tasknames "github.com/panniercms/pannier/internal/tasks"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/version"
 )
@@ -247,7 +248,7 @@ func TestThePublishDueTaskIsScheduled(t *testing.T) {
 		t.Fatalf("schedule:list: %v\n%s", err, out)
 	}
 	found := slices.ContainsFunc(tasks, func(task map[string]any) bool {
-		return task["command"] == pannier.PublishDueTask && task["expression"] == "* * * * *" && task["on_one_server"] == true
+		return task["command"] == tasknames.PublishDue && task["expression"] == "* * * * *" && task["on_one_server"] == true
 	})
 	if !found {
 		t.Fatalf("pannier:publish-due is not scheduled: %s", out)

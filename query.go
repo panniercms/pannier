@@ -16,6 +16,7 @@ import (
 
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
+	"github.com/panniercms/pannier/version"
 )
 
 // Op is a filter operator, as in the REST API's filter[<path>][<op>]
@@ -424,6 +425,16 @@ func (q *Query) CancelSchedule(ctx context.Context, id string, action store.Sche
 	return q.c.g.store.CancelSchedule(q.c.origin(ctx), q.c.p, q.collection, id, action)
 }
 
+// Versions returns every version of the record with this ID, newest first,
+// as the API's /versions does: a deleted record's too. In a collection with
+// drafts it needs the preview action, since versions hold working copies.
+func (q *Query) Versions(ctx context.Context, id string) ([]version.Version, error) {
+	if err := q.c.canRead(true); err != nil {
+		return nil, err
+	}
+	return q.c.g.store.History(ctx, q.c.p, q.collection, id)
+}
+
 // Restore makes the record with this ID what it was at version n, as a new
 // version.
 func (q *Query) Restore(ctx context.Context, id string, n int64) (store.Record, error) {
@@ -690,7 +701,7 @@ func (q *Query) unscoped() *Query {
 
 // previewRead reads the token's record, shaped by the query.
 func (q *Query) previewRead(ctx context.Context) (store.Record, error) {
-	return notePage(ctx, q.collection, true)(q.c.g.ReadPreview(ctx, q.c.p, *q.c.pv, q.readOptions()))
+	return notePage(ctx, q.collection, true)(q.c.g.readPreview(ctx, q.c.p, *q.c.pv, q.readOptions()))
 }
 
 // previewFirst returns the token's record when it matches the query's

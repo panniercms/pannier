@@ -10,6 +10,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 )
@@ -136,7 +137,7 @@ func TestTransferAndDeleteAskWhereRecordsGo(t *testing.T) {
 	})
 	client.From("/admin/users/"+maryUser.ID).PostJSON("/admin/users/"+maryUser.ID+"/transfer-records", map[string]any{"to": graceUser.ID}).
 		AssertRedirect("/admin/users/" + maryUser.ID)
-	owned, err := g.Store().OwnedRecords(ctx, graceUser.ID)
+	owned, err := engine.Store(g).OwnedRecords(ctx, graceUser.ID)
 	if err != nil || owned["articles"] != 3 {
 		t.Fatalf("Grace owns %v, %v", owned, err)
 	}
@@ -150,19 +151,19 @@ func TestTransferAndDeleteAskWhereRecordsGo(t *testing.T) {
 		AssertJSONPath("errors.records.0", "Grace owns records. Choose who gets them, or leave them without an owner, before removing Grace.")
 	client.From("/admin/users/"+graceUser.ID).DeleteJSON("/admin/users/"+graceUser.ID, map[string]any{"records": "none"}).
 		AssertRedirect("/admin/users")
-	r, err := g.Store().Get(ctx, access.SystemPrincipal("Test"), "articles", ids[0])
+	r, err := engine.Store(g).Get(ctx, access.SystemPrincipal("Test"), "articles", ids[0])
 	if err != nil || r["_owner"] != nil {
 		t.Fatalf("after the delete: owner %v, %v", r["_owner"], err)
 	}
 
 	// pannier:user --transfer-records does it from scripts.
-	if _, err := g.Store().Update(ctx, access.SystemPrincipal("Test"), "articles", ids[1], map[string]any{"_owner": maryUser.ID}); err != nil {
+	if _, err := engine.Store(g).Update(ctx, access.SystemPrincipal("Test"), "articles", ids[1], map[string]any{"_owner": maryUser.ID}); err != nil {
 		t.Fatal(err)
 	}
 	client.Command("pannier:user mary@example.com --transfer-records ada@example.com").AssertSuccessful().
 		AssertErrorOutputContains("Gave 1 record(s) of mary@example.com")
 	ada, _ := accounts.FindUserByEmail(ctx, "ada@example.com")
-	if r, _ := g.Store().Get(ctx, access.SystemPrincipal("Test"), "articles", ids[1]); r["_owner"] != access.OwnerRef(ada.ID) {
+	if r, _ := engine.Store(g).Get(ctx, access.SystemPrincipal("Test"), "articles", ids[1]); r["_owner"] != access.OwnerRef(ada.ID) {
 		t.Errorf("after the command: owner %v", r["_owner"])
 	}
 }
@@ -188,11 +189,11 @@ func TestContributorInTheAdmin(t *testing.T) {
 	client.Command("pannier:user grace@example.com --name Grace --role editor --password long-enough-password").AssertSuccessful()
 	mary, _ := accounts.FindUserByEmail(ctx, "mary@example.com")
 	grace, _ := accounts.FindUserByEmail(ctx, "grace@example.com")
-	mine, err := g.Store().Create(ctx, accountPrincipal(mary), "posts", map[string]any{"title": "Mary's draft"})
+	mine, err := engine.Store(g).Create(ctx, accountPrincipal(mary), "posts", map[string]any{"title": "Mary's draft"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	theirs, err := g.Store().Create(ctx, accountPrincipal(grace), "posts", map[string]any{"title": "Grace's", "_publish": true})
+	theirs, err := engine.Store(g).Create(ctx, accountPrincipal(grace), "posts", map[string]any{"title": "Grace's", "_publish": true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +214,7 @@ func TestContributorInTheAdmin(t *testing.T) {
 	})
 	// A save is refused, and goes back to the page with the reason.
 	client.PatchJSON("/admin/collections/posts/"+theirs["id"].(string), map[string]any{"title": "Mine now"}).AssertOK()
-	if r, _ := g.Store().Get(ctx, access.SystemPrincipal("Test"), "posts", theirs["id"].(string)); r["title"] != "Grace's" {
+	if r, _ := engine.Store(g).Get(ctx, access.SystemPrincipal("Test"), "posts", theirs["id"].(string)); r["title"] != "Grace's" {
 		t.Errorf("someone else's post changed: %v", r["title"])
 	}
 }
@@ -235,11 +236,11 @@ func TestOwnerControlsWhereOwnersAreUsed(t *testing.T) {
 	ctx := client.Context()
 	client.Command("pannier:user grace@example.com --name Grace --role admin --password long-enough-password").AssertSuccessful()
 	grace, _ := accounts.FindUserByEmail(ctx, "grace@example.com")
-	post, err := g.Store().Create(ctx, accountPrincipal(grace), "posts", map[string]any{"title": "A draft"})
+	post, err := engine.Store(g).Create(ctx, accountPrincipal(grace), "posts", map[string]any{"title": "A draft"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	stay, err := g.Store().Create(ctx, accountPrincipal(grace), "stays", map[string]any{"guest": "Ada"})
+	stay, err := engine.Store(g).Create(ctx, accountPrincipal(grace), "stays", map[string]any{"guest": "Ada"})
 	if err != nil {
 		t.Fatal(err)
 	}

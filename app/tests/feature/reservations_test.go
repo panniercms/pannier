@@ -82,7 +82,7 @@ func TestReservations(t *testing.T) {
 	if _, err := reservations.Create(ctx, stay("2026-05-14", "2026-05-16", 1)); err != nil {
 		t.Fatal(err)
 	}
-	history, err := g.Store().History(ctx, access.SystemPrincipal("test"), content.Reservations.Name, id)
+	history, err := reservations.Versions(ctx, id)
 	if err != nil {
 		t.Fatal(err)
 	}

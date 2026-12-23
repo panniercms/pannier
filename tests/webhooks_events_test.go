@@ -10,6 +10,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/store"
@@ -109,7 +110,7 @@ func TestWebhookSubmissionEvents(t *testing.T) {
 
 	// An editor's change of status is submission.updated; releasing one
 	// from spam is submission.created, since no receiver heard of it.
-	s, editor := cms.Store(), principalOf(t, client, "api@example.com")
+	s, editor := engine.Store(cms), principalOf(t, client, "api@example.com")
 	ctx := client.Context()
 	if _, err := s.SetSubmissionStatus(ctx, editor, store.SubmissionChange{Form: form, IDs: []string{sub}, Status: store.SubmissionRead}); err != nil {
 		t.Fatal(err)
@@ -206,7 +207,7 @@ func TestWebhookReviewAndCommentEvents(t *testing.T) {
 	client.Command("pannier:role public --allow articles=read").AssertSuccessful()
 	ada, grace := makeUser(t, client, "ada@example.com", "Ada", "author"), makeUser(t, client, "grace@example.com", "Grace", "reviewer")
 	author, reviewer := ada.Principal(), grace.Principal()
-	s, ctx := cms.Store(), client.Context()
+	s, ctx := engine.Store(cms), client.Context()
 	if _, err := s.CreateWorkflow(ctx, system, editorial("articles")); err != nil {
 		t.Fatal(err)
 	}

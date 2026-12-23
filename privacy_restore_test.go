@@ -71,7 +71,7 @@ func TestErasuresAreReappliedAfterARestore(t *testing.T) {
 	}
 
 	client.Travel(time.Minute)
-	if _, err := cms.Store().ErasePerson(ctx, access.SystemPrincipal("Test"), store.Erasure{
+	if _, err := cms.store.ErasePerson(ctx, access.SystemPrincipal("Test"), store.Erasure{
 		IDs: []string{"01930000-0000-7000-8000-0000000000a1"}, Note: "Ticket 7",
 	}); err != nil {
 		t.Fatal(err)

@@ -389,20 +389,20 @@ page.data[0].cover?.url;   // string | null
 
 ### From Go
 
-The store takes the same options, so the admin, a seeder or your own handler get the
-same checks:
+The [local API](local-api.md) takes the same options, so a seeder or your own handler gets
+the same checks. `As(principal)` acts with a principal's permissions, `System("Import")` as
+the system:
 
 ```go
-page, err := cms.Store().List(ctx, principal, "articles", store.ListOptions{
-	Filters: []store.Filter{
-		{Path: "status", Values: []string{"published"}},
-		{Path: "tags.name", Op: "in", Values: []string{"News", "Events"}},
-	},
-	Expand: []string{"author", "cover"},
-	Fields: []string{"title", "slug", "author.name", "cover"},
-	Sort:   "-date",
-})
-record, err := cms.Store().Get(ctx, principal, "articles", id, store.ReadOptions{Expand: []string{"author"}})
+articles := cms.As(principal).Collection("articles")
+page, err := articles.
+	Where("status", pannier.Eq, "published").
+	Where("tags.name", pannier.In, "News", "Events").
+	Expand("author", "cover").
+	Fields("title", "slug", "author.name", "cover").
+	Sort("-date").
+	List(ctx)
+record, err := articles.Expand("author").Get(ctx, id)
 ```
 
 ## Single documents
@@ -668,9 +668,10 @@ itself, using cache locks.
 ### From Go and TypeScript
 
 ```go
-record, err := cms.Store().Publish(ctx, principal, "articles", id, store.PublishOptions{Expect: 9})
-_, err = cms.Store().Unpublish(ctx, principal, "articles", id)
-page, err := cms.Store().List(ctx, principal, "articles", store.ListOptions{Draft: true})
+articles := cms.As(principal).Collection("articles")
+record, err := articles.Publish(ctx, id, store.PublishOptions{Expect: 9})
+_, err = articles.Unpublish(ctx, id)
+page, err := articles.Draft(true).List(ctx) // the working copies
 ```
 
 Generated TypeScript has `Article` for the published copy and `ArticleDraft` for the
@@ -855,7 +856,7 @@ In Go, a list is `[]map[string]any`, each item with `_key` (and `_type`); a
 relation or media sub-field holds a string ID, a many-to-many sub-field `[]string`.
 
 ```go
-page, err := cms.Store().Get(ctx, principal, "pages", id, store.ReadOptions{Expand: []string{"sections.image"}})
+page, err := cms.As(principal).Collection("pages").Expand("sections.image").Get(ctx, id)
 ```
 
 The generated TypeScript has one interface per block and a union for each blocks

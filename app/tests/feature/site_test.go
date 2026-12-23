@@ -62,7 +62,7 @@ func sample(t *testing.T, client *laraveltest.Client) (draftSlug string) {
 	}
 	// The focal point is set after the upload, as an editor does.
 	focal := map[string]any{"focal_point": map[string]any{"x": 0.25, "y": 0.5}}
-	if _, err := content.Pannier.Store().UpdateMedia(ctx, sys.Principal(), cover["id"].(string), focal); err != nil {
+	if _, err := sys.Media().Update(ctx, cover["id"].(string), focal); err != nil {
 		t.Fatal(err)
 	}
 	engines := create("articles", map[string]any{

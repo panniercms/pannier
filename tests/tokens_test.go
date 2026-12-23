@@ -16,6 +16,7 @@ import (
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/notifications"
+	tasknames "github.com/panniercms/pannier/internal/tasks"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/version"
 )
@@ -361,11 +362,11 @@ func TestTheTokenExpiryTaskIsScheduled(t *testing.T) {
 		t.Fatalf("schedule:list: %v\n%s", err, out)
 	}
 	for _, task := range tasks {
-		if task["command"] == pannier.TokenExpiryTask && task["on_one_server"] == true {
+		if task["command"] == tasknames.TokenExpiry && task["on_one_server"] == true {
 			return
 		}
 	}
-	t.Fatalf("%s is not scheduled: %s", pannier.TokenExpiryTask, out)
+	t.Fatalf("%s is not scheduled: %s", tasknames.TokenExpiry, out)
 }
 
 // Creating or rotating a token shows a new secret, which outlives the

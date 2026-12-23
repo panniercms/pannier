@@ -21,6 +21,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/i18n"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/jobs"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -417,7 +418,7 @@ func (directWrites) JobName() string { return "tests.direct-writes" }
 func (directWrites) Handle(ctx context.Context) error {
 	ctx = version.InChangeset(ctx)
 	for _, name := range []string{"Direct A", "Direct B"} {
-		if _, err := pannier.From(ctx).Store().Create(ctx, access.SystemPrincipal(name), "articles", map[string]any{"title": name}); err != nil {
+		if _, err := engine.Store(pannier.From(ctx)).Create(ctx, access.SystemPrincipal(name), "articles", map[string]any{"title": name}); err != nil {
 			return err
 		}
 	}
@@ -442,7 +443,7 @@ func TestAJobsDirectWritesKeepOutOfTheCallersChangeset(t *testing.T) {
 	client, _ := testkit.NewAppWith(t, nil, laravel.Options{Jobs: []any{directWrites{}}}, nil)
 	ctx := version.WithChangeset(audit.WithOrigin(client.Context(), audit.Origin{Via: audit.Admin, IP: "203.0.113.9"}))
 	write := func(actor string) {
-		if _, err := pannier.From(ctx).Store().Create(ctx, access.SystemPrincipal(actor), "articles", map[string]any{"title": actor}); err != nil {
+		if _, err := engine.Store(pannier.From(ctx)).Create(ctx, access.SystemPrincipal(actor), "articles", map[string]any{"title": actor}); err != nil {
 			t.Fatal(err)
 		}
 	}

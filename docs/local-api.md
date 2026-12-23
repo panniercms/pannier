@@ -121,7 +121,10 @@ paginator := pagination.New(list.Items, list.Total, page)
 For an actor that may write, a query also writes, with the store's names and rules:
 `Create`, `Update`, `Delete`, `Publish`, `Unpublish`, `Schedule`, `CancelSchedule`,
 `Restore` and `Duplicate` ([docs/duplicating.md](duplicating.md)); `Content.Upload` adds a file to the media library (`pannier.UploadedFile`
-turns a request's upload into one). Comments have `Comments`, `Comment`, `Reply`,
+turns a request's upload into one), and `Content.Media()` has `List`, `Get`, `Update`,
+`Delete` and `Versions` for its items. `Versions` on a query lists a record's versions.
+`Content.Submit(ctx, "contact", answers)` stores a submission to a form, for an import or a
+form of your own. Comments have `Comments`, `Comment`, `Reply`,
 `EditComment`, `DeleteComment`, `ResolveThread` and `ReopenThread`
 ([docs/comments.md](comments.md)). Review workflows have `Review`, `MoveStage`, `Approve`,
 `RequestChanges` and `WithdrawReview` on a query, and `Content.Workflows()` with `List`,

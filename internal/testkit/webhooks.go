@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/webhooks"
 )
@@ -144,7 +145,7 @@ func CreateWebhook(t *testing.T, client *laraveltest.Client, cms *pannier.Pannie
 // Deliver runs one delivery of the webhooks' outbox.
 func Deliver(t *testing.T, client *laraveltest.Client, cms *pannier.Pannier) {
 	t.Helper()
-	if err := cms.DeliverWebhooks(client.Context()); err != nil {
+	if err := engine.Of(cms).DeliverWebhooks(client.Context()); err != nil {
 		t.Fatalf("deliver: %v", err)
 	}
 }

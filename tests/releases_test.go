@@ -7,6 +7,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -115,7 +116,7 @@ func TestReleaseWebhooksAndNotifications(t *testing.T) {
 	})
 	pia := makeUser(t, client, "pia@example.com", "Pia", "planner")
 	ada := makeUser(t, client, "ada@example.com", "Ada", "admin")
-	s, ctx := cms.Store(), client.Context()
+	s, ctx := engine.Store(cms), client.Context()
 	a, err := s.Create(ctx, pia.Principal(), "articles", map[string]any{"title": "Big news"})
 	if err != nil {
 		t.Fatal(err)

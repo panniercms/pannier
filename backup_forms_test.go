@@ -144,7 +144,7 @@ func TestBackupWithoutFormFiles(t *testing.T) {
 	}
 	// The submission's row is back, and its download says the file is not
 	// kept.
-	if _, err := e.cms.Store().FindSubmissionFile(e.client.Context(), backupSub, backupFile); err != nil {
+	if _, err := e.cms.store.FindSubmissionFile(e.client.Context(), backupSub, backupFile); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -157,7 +157,7 @@ func TestRestoreDeletesAgainTheFilesOfDeletedSubmissions(t *testing.T) {
 	archive := e.backup()
 	e.client.Travel(time.Minute)
 	ctx := e.client.Context()
-	n, err := e.cms.Store().DeleteSubmissions(ctx, access.SystemPrincipal("Test"), store.SubmissionChange{Form: backupForm, IDs: []string{backupSub}})
+	n, err := e.cms.store.DeleteSubmissions(ctx, access.SystemPrincipal("Test"), store.SubmissionChange{Form: backupForm, IDs: []string{backupSub}})
 	if err != nil || n != 1 {
 		t.Fatalf("delete: %d, %v", n, err)
 	}

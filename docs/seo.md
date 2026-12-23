@@ -788,7 +788,7 @@ page can be dropped for that minute; it is logged on its next hit. A cache or CD
 of the site answers repeated 404s itself, so counts are lower than the traffic, and a
 headless site's 404s happen in its front end, which Pannier does not see.
 
-**Pruning.** `pannier:missing-pages prune` (`pannier.MissingPagesPruneTask`), which the
+**Pruning.** `pannier:missing-pages prune`, which the
 scheduler runs daily at 03:55, deletes the rows not asked for in 90 days; while the log
 holds more than 4,000 rows, those asked for once and not in the last week; and the rows a
 redirect now matches. A row goes at once, in the same transaction, when a redirect is saved

@@ -106,7 +106,7 @@ func newBackupEnvWith(t *testing.T, more []*schema.Collection) *backupEnv {
 
 func (e *backupEnv) addAuthor(name string) {
 	e.t.Helper()
-	if _, err := e.cms.Store().Create(e.client.Context(), access.SystemPrincipal("Test"), "authors", map[string]any{"name": name}); err != nil {
+	if _, err := e.cms.store.Create(e.client.Context(), access.SystemPrincipal("Test"), "authors", map[string]any{"name": name}); err != nil {
 		e.t.Fatal(err)
 	}
 }
@@ -123,7 +123,7 @@ func (e *backupEnv) authors() []string {
 // folders lists the media library's folders by path (ADR 0044).
 func (e *backupEnv) folders() []string {
 	e.t.Helper()
-	list, err := e.cms.Store().MediaFolders(e.client.Context(), access.SystemPrincipal("Test"))
+	list, err := e.cms.store.MediaFolders(e.client.Context(), access.SystemPrincipal("Test"))
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func (e *backupEnv) folders() []string {
 
 func (e *backupEnv) addFolder(name string, parent any) string {
 	e.t.Helper()
-	f, err := e.cms.Store().CreateMediaFolder(e.client.Context(), access.SystemPrincipal("Test"), map[string]any{"name": name, "parent": parent})
+	f, err := e.cms.store.CreateMediaFolder(e.client.Context(), access.SystemPrincipal("Test"), map[string]any{"name": name, "parent": parent})
 	if err != nil {
 		e.t.Fatal(err)
 	}

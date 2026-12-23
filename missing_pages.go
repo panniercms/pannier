@@ -29,6 +29,7 @@ import (
 	"github.com/panniercms/pannier/internal/doctor"
 	"github.com/panniercms/pannier/internal/missingpages"
 	internalredirects "github.com/panniercms/pannier/internal/redirects"
+	"github.com/panniercms/pannier/internal/tasks"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
 )
@@ -40,12 +41,6 @@ import (
 // the site is indexed and has redirects.Collection(), unless
 // Site.NoMissingPages. internal/missingpages holds the table, the counter
 // and what is logged.
-
-// MissingPagesPruneTask names the scheduled task that prunes the log of
-// missing pages, and the command that does the same by hand: rows not
-// asked for in 90 days, rows asked for once and not in the last week while
-// the log holds more than 4,000, and rows a redirect now matches.
-const MissingPagesPruneTask = brand.Slug + ":missing-pages prune"
 
 // missingPagesTick names the tick that writes the counts once a minute,
 // and once more when the server stops.
@@ -79,7 +74,7 @@ func (g *Pannier) registerMissingPages(app *laravel.Registrar) {
 		Run:           g.flushMissingPages,
 	})
 	app.Schedule(func(_ context.Context, s *schedule.Schedule) {
-		s.Call(MissingPagesPruneTask, g.PruneMissingPages).DailyAt("03:55").OnOneRunner().WithoutOverlappingFor(time.Hour)
+		s.Call(tasks.MissingPagesPrune, g.pruneMissingPagesTask).DailyAt("03:55").OnOneRunner().WithoutOverlappingFor(time.Hour)
 	})
 }
 
@@ -282,11 +277,11 @@ func (g *Pannier) missingPublished(ctx context.Context, e store.Event) error {
 
 // --- The prune ---------------------------------------------------------------------------
 
-// PruneMissingPages prunes the log of missing pages: rows not asked for in
+// pruneMissingPagesTask prunes the log of missing pages: rows not asked for in
 // 90 days, rows asked for once and not in the last week while the log
 // holds more than 4,000, and rows a redirect now matches. The scheduler
 // runs it daily.
-func (g *Pannier) PruneMissingPages(ctx context.Context) error {
+func (g *Pannier) pruneMissingPagesTask(ctx context.Context) error {
 	pruned, err := g.pruneMissingPages(ctx)
 	if err == nil && pruned.Total() > 0 {
 		slog.InfoContext(ctx, "pannier: pruned the log of missing pages", "old", pruned.Old, "seen_once", pruned.SeenOnce, "redirected", pruned.Redirected)

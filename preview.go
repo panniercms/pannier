@@ -282,12 +282,12 @@ type PreviewLink struct {
 	claims  preview.Claims
 }
 
-// OpenPreview issues a preview token for one record (ADR 0032) to p, a
+// openPreview issues a preview token for one record (ADR 0032) to p, a
 // signed-in user who may read its working copy, and returns it with the URL
 // that shows it on the site. locale is the locale the editor writes in,
 // "" for the default. The record must be saved: a preview reads its working
 // copy, with unsaved values the admin sends laid over it.
-func (g *Pannier) OpenPreview(ctx context.Context, p access.Principal, collection, id, locale string) (PreviewLink, error) {
+func (g *Pannier) openPreview(ctx context.Context, p access.Principal, collection, id, locale string) (PreviewLink, error) {
 	c := g.Registry().Collection(collection)
 	if c == nil {
 		return PreviewLink{}, store.ErrUnknownCollection
@@ -379,11 +379,11 @@ func (g *Pannier) mayPreview(ctx context.Context, p access.Principal, c *schema.
 // message for every reason, so a caller learns nothing more.
 var errPreviewToken = &store.DeniedError{Decision: access.Decision{Reason: "The preview token is not valid or has expired. Open the preview again from the admin."}}
 
-// CheckPreview returns who a preview token reads as and what it names. It
+// checkPreview returns who a preview token reads as and what it names. It
 // checks the signature and the expiry, then the user again (ADR 0032):
 // the account still exists and is active, and may still read the
 // collection's working copies. A token that fails is a *store.DeniedError.
-func (g *Pannier) CheckPreview(ctx context.Context, token string) (access.Principal, preview.Claims, error) {
+func (g *Pannier) checkPreview(ctx context.Context, token string) (access.Principal, preview.Claims, error) {
 	claims, err := g.signer.Check(token, time.Now())
 	if err != nil {
 		return access.Principal{}, preview.Claims{}, errPreviewToken
@@ -417,12 +417,12 @@ type previewState struct {
 
 func previewCacheKey(id string) string { return brand.Slug + ":preview:" + id }
 
-// SavePreviewValues keeps an editor's unsaved values for the preview the
+// savePreviewValues keeps an editor's unsaved values for the preview the
 // token names, until the token expires, so reads with the token lay them
 // over the working copy. p must be the token's user. It returns the fields
 // whose value does not normalise yet, which the preview shows as saved.
-func (g *Pannier) SavePreviewValues(ctx context.Context, p access.Principal, token string, values map[string]any) ([]string, error) {
-	tp, claims, err := g.CheckPreview(ctx, token)
+func (g *Pannier) savePreviewValues(ctx context.Context, p access.Principal, token string, values map[string]any) ([]string, error) {
+	tp, claims, err := g.checkPreview(ctx, token)
 	if err != nil {
 		return nil, err
 	}
@@ -457,11 +457,11 @@ func previewValues(ctx context.Context, claims preview.Claims) (map[string]any, 
 	return st.Values, nil
 }
 
-// ReadPreview reads the record a preview token names, as p (the token's
+// readPreview reads the record a preview token names, as p (the token's
 // user): the working copy, with the editor's unsaved values laid over it
 // when opts reads the locale they are writing in, shaped by opts' Expand
 // and Fields like any read.
-func (g *Pannier) ReadPreview(ctx context.Context, p access.Principal, claims preview.Claims, opts store.ReadOptions) (store.Record, error) {
+func (g *Pannier) readPreview(ctx context.Context, p access.Principal, claims preview.Claims, opts store.ReadOptions) (store.Record, error) {
 	c := g.Registry().Collection(claims.Collection)
 	if c == nil {
 		return nil, store.ErrUnknownCollection
@@ -502,15 +502,15 @@ func (g *Pannier) adminPreview() *adminui.Preview {
 		Breakpoints: g.breakpoints(),
 		Origins:     g.previewOrigins(),
 		Open: func(ctx context.Context, p access.Principal, collection, id, locale string) (any, error) {
-			return g.OpenPreview(ctx, p, collection, id, locale)
+			return g.openPreview(ctx, p, collection, id, locale)
 		},
-		Save: g.SavePreviewValues,
+		Save: g.savePreviewValues,
 		Read: func(ctx context.Context, token string, opts store.ReadOptions) (store.Record, *schema.Collection, error) {
-			p, claims, err := g.CheckPreview(ctx, token)
+			p, claims, err := g.checkPreview(ctx, token)
 			if err != nil {
 				return nil, nil, err
 			}
-			r, err := g.ReadPreview(ctx, p, claims, opts)
+			r, err := g.readPreview(ctx, p, claims, opts)
 			return r, g.Registry().Collection(claims.Collection), err
 		},
 		Helper: preview.Script(),
@@ -523,11 +523,11 @@ func (g *Pannier) adminPreview() *adminui.Preview {
 type apiPreview struct{ g *Pannier }
 
 func (a apiPreview) CheckPreview(ctx context.Context, token string) (access.Principal, preview.Claims, error) {
-	return a.g.CheckPreview(ctx, token)
+	return a.g.checkPreview(ctx, token)
 }
 
 func (a apiPreview) ReadPreview(ctx context.Context, p access.Principal, claims preview.Claims, opts store.ReadOptions) (store.Record, error) {
-	return a.g.ReadPreview(ctx, p, claims, opts)
+	return a.g.readPreview(ctx, p, claims, opts)
 }
 
 // checkPreviewDoctor is pannier:doctor's live preview section (ADR 0032): each

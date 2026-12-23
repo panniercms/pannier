@@ -18,6 +18,7 @@ import (
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/ai"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/version"
@@ -192,7 +193,7 @@ func TestAITranslateChecksTheRecord(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mine, err := site.cms.Store().CreateIn(ctx, mary.Principal(), "pages", "en", map[string]any{"title": "Hello harbour"})
+	mine, err := engine.Store(site.cms).CreateIn(ctx, mary.Principal(), "pages", "en", map[string]any{"title": "Hello harbour"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -291,7 +292,7 @@ func TestAITextTasksFollowTheLocaleRules(t *testing.T) {
 	}
 
 	mary, _ := accounts.FindUserByEmail(ctx, "mary@example.com")
-	svc := &ai.Service{Store: site.cms.Store()}
+	svc := &ai.Service{Store: engine.Store(site.cms)}
 	edit, err := svc.EditableFields(ctx, mary.Principal(), "pages", "de")
 	if err != nil {
 		t.Fatal(err)

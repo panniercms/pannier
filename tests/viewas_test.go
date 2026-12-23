@@ -16,6 +16,7 @@ import (
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 )
@@ -40,11 +41,11 @@ func viewAsSite(t *testing.T) (*laraveltest.Client, accounts.User, accounts.User
 	}
 	ada := makeUser(t, client, "ada@example.com", "Ada", "admin")
 	mary := makeUser(t, client, "mary@example.com", "Mary", "writer")
-	mine, err := g.Store().Create(client.Context(), mary.Principal(), "articles", map[string]any{"title": "Mine"})
+	mine, err := engine.Store(g).Create(client.Context(), mary.Principal(), "articles", map[string]any{"title": "Mine"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	theirs, err := g.Store().Create(client.Context(), ada.Principal(), "articles", map[string]any{"title": "Ada's"})
+	theirs, err := engine.Store(g).Create(client.Context(), ada.Principal(), "articles", map[string]any{"title": "Ada's"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +259,7 @@ func TestOwnUpdateEditsEveryLocale(t *testing.T) {
 	}, nil)
 	makeRole(t, client, "writer", "Writer", map[string][]access.Action{"articles": {access.Read, access.Create, access.Own(access.Update)}})
 	mary := makeUser(t, client, "mary@example.com", "Mary", "writer")
-	mine, err := g.Store().Create(client.Context(), mary.Principal(), "articles", map[string]any{"title": "Mine"})
+	mine, err := engine.Store(g).Create(client.Context(), mary.Principal(), "articles", map[string]any{"title": "Mine"})
 	if err != nil {
 		t.Fatal(err)
 	}

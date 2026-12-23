@@ -7,6 +7,7 @@ import (
 
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
@@ -52,7 +53,7 @@ func TestSingleQueryUpdate(t *testing.T) {
 	}
 
 	// Each update is a version.
-	history, err := cms.Store().History(ctx, access.SystemPrincipal("test"), "site", id)
+	history, err := engine.Store(cms).History(ctx, access.SystemPrincipal("test"), "site", id)
 	if err != nil {
 		t.Fatal(err)
 	}

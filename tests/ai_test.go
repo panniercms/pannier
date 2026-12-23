@@ -27,6 +27,7 @@ import (
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/ai"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
@@ -210,12 +211,12 @@ func newAISite(t *testing.T, env map[string]string, private bool, more ...func(*
 	}, laravel.Options{}, env)
 	ctx := client.Context()
 	sys := access.SystemPrincipal("Test")
-	item, err := cms.Store().UploadMedia(ctx, sys, pngFile(t, "harbour.png", 2000, 1000), map[string]any{"alt": ""})
+	item, err := engine.Store(cms).UploadMedia(ctx, sys, pngFile(t, "harbour.png", 2000, 1000), map[string]any{"alt": ""})
 	if err != nil {
 		t.Fatal(err)
 	}
 	mediaID := item["id"].(string)
-	page, err := cms.Store().CreateIn(ctx, sys, "pages", "en", map[string]any{
+	page, err := engine.Store(cms).CreateIn(ctx, sys, "pages", "en", map[string]any{
 		"title": "Hello harbour", "summary": "Welcome to the harbour.\nIt is old.",
 		"body": map[string]any{"type": "doc", "content": []any{
 			map[string]any{"type": "paragraph", "content": []any{
@@ -323,7 +324,7 @@ func TestAITranslateSendsOnlyWhatTheTaskNeeds(t *testing.T) {
 	}
 
 	// Nothing was saved: the French values are still missing.
-	fr, err := site.cms.Store().Get(site.client.Context(), access.SystemPrincipal("Test"), "pages", site.page, store.ReadOptions{Locale: "fr", NoFallback: true})
+	fr, err := engine.Store(site.cms).Get(site.client.Context(), access.SystemPrincipal("Test"), "pages", site.page, store.ReadOptions{Locale: "fr", NoFallback: true})
 	if err != nil || fr["title"] != nil {
 		t.Fatalf("the translation was saved: %v, %v", fr["title"], err)
 	}
@@ -632,7 +633,7 @@ func TestAIAltTextSendsAResizedCopy(t *testing.T) {
 	}
 
 	// Nothing was saved until the person saves; that save says AI wrote it.
-	item, _ := site.cms.Store().GetMedia(ctx, access.SystemPrincipal("Test"), site.media)
+	item, _ := engine.Store(site.cms).GetMedia(ctx, access.SystemPrincipal("Test"), site.media)
 	if item["alt"] != nil && item["alt"] != "" {
 		t.Fatalf("the alt text was saved: %v", item["alt"])
 	}
@@ -646,7 +647,7 @@ func TestAIAltTextSendsAResizedCopy(t *testing.T) {
 	// Activity's "AI assisted only" keeps the media save, also when it asks
 	// for the media library alone.
 	for _, q := range []store.LogQuery{{AIOnly: true}, {AIOnly: true, Subject: access.Media}} {
-		page, err := site.cms.Store().Log(ctx, access.SystemPrincipal("Test"), q)
+		page, err := engine.Store(site.cms).Log(ctx, access.SystemPrincipal("Test"), q)
 		if err != nil || len(page.Data) != 1 || page.Data[0].Subject != access.Media || page.Data[0].SubjectID != site.media {
 			t.Fatalf("AI assisted (%+v): %+v, %v", q, page.Data, err)
 		}
@@ -691,7 +692,7 @@ func TestAICauseIsWrittenAndDropped(t *testing.T) {
 	}
 
 	// Activity's "AI assisted" filter keeps the one AI-assisted save.
-	page, err := site.cms.Store().Log(ctx, access.SystemPrincipal("Test"), store.LogQuery{AIOnly: true})
+	page, err := engine.Store(site.cms).Log(ctx, access.SystemPrincipal("Test"), store.LogQuery{AIOnly: true})
 	if err != nil || len(page.Data) != 1 || page.Data[0].Number != history[2].Number {
 		t.Fatalf("AI assisted: %+v, %v", page.Data, err)
 	}

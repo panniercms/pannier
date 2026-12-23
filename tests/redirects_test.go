@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/panniercms/pannier"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/redirects"
 	"github.com/panniercms/pannier/schema"
@@ -117,7 +118,7 @@ func (s redirectSite) update(collection, id string, values map[string]any) {
 
 func (s redirectSite) publish(collection, id string) {
 	s.t.Helper()
-	if _, err := s.cms.Store().Publish(s.ctx, s.cms.System("test").Principal(), collection, id, store.PublishOptions{}); err != nil {
+	if _, err := engine.Store(s.cms).Publish(s.ctx, s.cms.System("test").Principal(), collection, id, store.PublishOptions{}); err != nil {
 		s.t.Fatalf("publish: %v", err)
 	}
 }
@@ -317,7 +318,7 @@ func TestAutomaticRedirectsOnPublish(t *testing.T) {
 	)
 
 	// Every automatic redirect is in the publish's changeset.
-	history, err := s.cms.Store().History(s.ctx, s.cms.System("test").Principal(), "posts", post)
+	history, err := engine.Store(s.cms).History(s.ctx, s.cms.System("test").Principal(), "posts", post)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,7 +329,7 @@ func TestAutomaticRedirectsOnPublish(t *testing.T) {
 	}
 
 	// Unpublished: its redirects answer 404 until it is back.
-	if _, err := s.cms.Store().Unpublish(s.ctx, s.cms.System("test").Principal(), "posts", post); err != nil {
+	if _, err := engine.Store(s.cms).Unpublish(s.ctx, s.cms.System("test").Principal(), "posts", post); err != nil {
 		t.Fatal(err)
 	}
 	s.client.Get("/posts/third").AssertStatus(http.StatusNotFound)
@@ -431,11 +432,11 @@ func TestAutomaticRedirectsWithoutDrafts(t *testing.T) {
 	s.update("notes", note, map[string]any{"slug": "renamed"})
 	s.wantRules("/notes/note → notes:" + note + " (automatic, en)")
 	// A restore is a save too.
-	history, err := s.cms.Store().History(s.ctx, s.cms.System("test").Principal(), "notes", note)
+	history, err := engine.Store(s.cms).History(s.ctx, s.cms.System("test").Principal(), "notes", note)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.cms.Store().Restore(s.ctx, s.cms.System("test").Principal(), "notes", note, history[len(history)-1].Number); err != nil {
+	if _, err := engine.Store(s.cms).Restore(s.ctx, s.cms.System("test").Principal(), "notes", note, history[len(history)-1].Number); err != nil {
 		t.Fatal(err)
 	}
 	s.wantRules("/notes/renamed → notes:" + note + " (automatic, en)")

@@ -300,6 +300,34 @@ func (g *Pannier) submit(r *web.Request, s submission) (submitted, error) {
 	return submitted{form: d, result: res}, nil
 }
 
+// Submit stores a submission to the published form (its ID or slug), as a
+// visitor's would be: checked against the form, kept for its retention, and
+// its emails queued. It is for code that has the answers already, such as an
+// import or a form of your own; the limits and the captcha, which guard the
+// site's own form, do not apply. Answers the form refuses are a
+// *store.FormError, a form never published is store.ErrNotFound.
+//
+//	sub, err := cms.System("Import").Submit(ctx, "contact", map[string]any{"name": "Ada"})
+func (c *Content) Submit(ctx context.Context, form string, answers map[string]any) (store.Submission, error) {
+	if err := c.canWrite(); err != nil {
+		return store.Submission{}, err
+	}
+	d, err := c.g.Forms().Definition(ctx, form, "")
+	if err != nil {
+		return store.Submission{}, err
+	}
+	if err := c.g.store.AllowSubmissions(ctx, c.p, access.Create, d.ID); err != nil {
+		return store.Submission{}, err
+	}
+	res, err := c.g.store.Submit(c.origin(ctx), c.p, store.SubmitInput{
+		Form: d, Answers: answers, Locale: d.Locale,
+		Check:   internalforms.Check{Messages: c.g.formMessages(), Chain: c.g.Registry().Chain(d.Locale, true)},
+		Confirm: c.g.allowConfirmation(d.ID),
+		Written: c.g.queueSubmissionMail,
+	})
+	return res.Submission, err
+}
+
 // filesFor keeps the files sent under a key that is not one Pannier
 // knows (_token, the honeypot, the captcha's): the form's file fields, or
 // keys the checks refuse.

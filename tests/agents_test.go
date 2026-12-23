@@ -22,6 +22,7 @@ import (
 	"github.com/panniercms/pannier/agents"
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/golden"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -410,7 +411,7 @@ func TestAgentOverStdio(t *testing.T) {
 	clientIn, serverOut := io.Pipe()
 	ctx, cancel := context.WithCancel(client.Context())
 	done := make(chan error, 1)
-	go func() { done <- cms.ServeStdio(ctx, token, serverIn, serverOut) }()
+	go func() { done <- engine.Of(cms).ServeStdio(ctx, token, serverIn, serverOut) }()
 	t.Cleanup(func() {
 		cancel()
 		_ = clientOut.Close()
@@ -430,7 +431,7 @@ func TestAgentOverStdio(t *testing.T) {
 	}
 	// An API token is refused before the session starts.
 	rest := testkit.TokenWith(t, client, "grace@example.com", "editor", "")
-	if err := cms.ServeStdio(client.Context(), rest, io.NopCloser(strings.NewReader("")), nopWriter{}); err == nil || !strings.Contains(err.Error(), "API token") {
+	if err := engine.Of(cms).ServeStdio(client.Context(), rest, io.NopCloser(strings.NewReader("")), nopWriter{}); err == nil || !strings.Contains(err.Error(), "API token") {
 		t.Fatalf("an API token over stdio: %v", err)
 	}
 	// Revoking the token stops the session's next call.

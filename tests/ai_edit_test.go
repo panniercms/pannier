@@ -14,6 +14,7 @@ import (
 	"github.com/panniercms/pannier/audit"
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/ai"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
 	"github.com/panniercms/pannier/version"
@@ -106,7 +107,7 @@ func TestAITextTasksSendOnlyTheField(t *testing.T) {
 	}
 
 	// Nothing was saved.
-	saved, err := site.cms.Store().Get(site.client.Context(), access.SystemPrincipal("Test"), "pages", site.page, store.ReadOptions{})
+	saved, err := engine.Store(site.cms).Get(site.client.Context(), access.SystemPrincipal("Test"), "pages", site.page, store.ReadOptions{})
 	if err != nil || saved["title"] != "Hello harbour" || saved["summary"] != "Welcome to the harbour.\nIt is old." {
 		t.Fatalf("a suggestion was saved: %v, %v", saved, err)
 	}
@@ -379,7 +380,7 @@ func TestAISEOSendsTitleTextAndAddress(t *testing.T) {
 	}
 
 	// Nothing was saved; the usage row names the task.
-	saved, _ := site.cms.Store().Get(site.client.Context(), access.SystemPrincipal("Test"), "pages", site.page, store.ReadOptions{})
+	saved, _ := engine.Store(site.cms).Get(site.client.Context(), access.SystemPrincipal("Test"), "pages", site.page, store.ReadOptions{})
 	if saved[schema.SEODescription] != nil {
 		t.Fatalf("the suggestion was saved: %v", saved[schema.SEODescription])
 	}

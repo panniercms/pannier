@@ -31,6 +31,7 @@ import (
 	"github.com/panniercms/pannier"
 	"github.com/panniercms/pannier/access"
 	"github.com/panniercms/pannier/internal/accounts"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 	"github.com/panniercms/pannier/store"
@@ -308,7 +309,7 @@ func TestSystemWritesAreVersionedAsTheSystem(t *testing.T) {
 	if got := ids(cms.Site().Collection("articles").Sort("title").List(ctx)); !reflect.DeepEqual(got, []string{b.live, b.draft}) {
 		t.Fatalf("after publishing, the site lists %v", got)
 	}
-	history, err := cms.Store().History(ctx, access.SystemPrincipal("test"), "articles", b.draft)
+	history, err := engine.Store(cms).History(ctx, access.SystemPrincipal("test"), "articles", b.draft)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -671,7 +672,7 @@ func TestMediaHelpersReadARecord(t *testing.T) {
 	client, cms := newLocalClient(t)
 	ctx := client.Context()
 	b := seedBlog(t, ctx, cms)
-	if _, err := cms.Store().UpdateMedia(ctx, access.SystemPrincipal("Test"), b.cover, map[string]any{"focal_point": map[string]any{"x": 0.25, "y": 0.75}}); err != nil {
+	if _, err := engine.Store(cms).UpdateMedia(ctx, access.SystemPrincipal("Test"), b.cover, map[string]any{"focal_point": map[string]any{"x": 0.25, "y": 0.75}}); err != nil {
 		t.Fatal(err)
 	}
 	rec, err := cms.Site().Collection("articles").Expand("cover").Get(ctx, b.live)

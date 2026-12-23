@@ -44,7 +44,7 @@ import (
 //	article, err := c.Collection("articles").Where("slug", pannier.Eq, slug).Draft(draft).First(r)
 func (g *Pannier) Reader(r *web.Request) (*Content, bool) {
 	if token := r.CookieValue(previewCookie); token != "" {
-		if p, claims, err := g.CheckPreview(r, token); err == nil {
+		if p, claims, err := g.checkPreview(r, token); err == nil {
 			return &Content{g: g, p: p, pv: &claims}, true
 		}
 	}
@@ -77,7 +77,7 @@ func sitePath(p string) string {
 // the site's logs and its analytics.
 func (g *Pannier) enterPreview(r *web.Request) *web.Response {
 	q := r.URL.Query()
-	_, claims, err := g.CheckPreview(r, q.Get("token"))
+	_, claims, err := g.checkPreview(r, q.Get("token"))
 	if err != nil {
 		return web.Fail(err).WithHeader("Cache-Control", "no-store")
 	}
@@ -189,7 +189,7 @@ func (m editBar) Handle(r *web.Request, next web.Next) *web.Response {
 	}
 	var pv *preview.Claims
 	if token != "" {
-		if _, claims, err := g.CheckPreview(r, token); err == nil {
+		if _, claims, err := g.checkPreview(r, token); err == nil {
 			pv = &claims
 		}
 	}
@@ -350,7 +350,7 @@ func (g *Pannier) renderEditBar(r *web.Request, user *accounts.User, rec pageRec
 		data.Switch = text("server.editBar.viewPublished")
 		data.SwitchURL = PreviewPath + "/exit?path=" + url.QueryEscape(path)
 	case c.Drafts && (status == store.StatusChanged || status == store.StatusDraft) && g.signer != nil:
-		link, err := g.OpenPreview(r, p, c.Name, rec.id, g.requestLocale(r.Host, r.URL.Path))
+		link, err := g.openPreview(r, p, c.Name, rec.id, g.requestLocale(r.Host, r.URL.Path))
 		if err == nil {
 			data.Switch = text("server.editBar.viewDraft")
 			data.SwitchURL = PreviewPath + "?token=" + url.QueryEscape(link.Token) + "&path=" + url.QueryEscape(path)

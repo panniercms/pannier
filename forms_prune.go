@@ -19,13 +19,13 @@ import (
 	"github.com/panniercms/pannier/store"
 )
 
-// PruneSubmissions deletes the submissions past their form's retention,
+// pruneSubmissions deletes the submissions past their form's retention,
 // and spam past forms.Config.SpamRetention, with their emails and files,
 // and records one submission.pruned per form in the audit log (ADR 0034,
 // section 7). Then it sweeps the forms disk for files no submission names
 // that are more than a day old (phase 4). The scheduler runs it daily at
 // 03:30.
-func (g *Pannier) PruneSubmissions(ctx context.Context) error {
+func (g *Pannier) pruneSubmissions(ctx context.Context) error {
 	if !g.hasForms || !g.submissionsReady(ctx) {
 		return nil
 	}

@@ -31,9 +31,12 @@ version   The append-only version table: append, list, read at a version or time
 store     Reads and writes records. Permission check → validation → database
           checks → write → version, in one transaction. Also plans and applies
           schema changes to collection tables.
-openapi   The OpenAPI 3.1 document, derived from the registry.
-tsgen     TypeScript types, derived from the registry.
-gogen     Go types for the local API (pannier:generate --go), derived from the registry.
+internal/openapi The OpenAPI 3.1 document, derived from the registry.
+internal/tsgen TypeScript types, derived from the registry.
+internal/gogen Go types for the local API (pannier:generate --go), derived from
+          the registry.
+internal/engine The door to a Pannier's inside (its store, the scheduler's work)
+          for Pannier's own packages and tests; sites have none (ADR 0056).
 internal/forms The forms of ADR 0034 without a database or HTTP: the
           collection forms.Collection gives, its blocks and checks, a
           published form's definition, compiling it to a schema and checking
@@ -63,11 +66,11 @@ sitestrings The site strings' public names (ADR 0040; moved from the root by
 calendars Calendar sync's public names (ADR 0050; moved from the root by
           ADR 0054, step 3): Block, FeedPath and FetchTask. Builds on store;
           the root serves the feeds, fetches the calendars and reads the
-          blocked ranges (calendars.go, CalendarBlocks, FetchCalendars).
+          blocked ranges (calendars.go, CalendarBlocks, fetchCalendars).
 agents    The agent tools' settings (ADR 0039; moved from the root by
           ADR 0054, step 3): Config, which Config.Agents takes, DefaultPath
           and the limits' defaults. Standard library only; the root serves
-          the tools (agents.go, agents_tools.go, ServeStdio).
+          the tools (agents.go, agents_tools.go, serveStdio).
 seo       Search engine metadata (ADR 0033; moved from the root by ADR 0054,
           step 4): Meta (a record's _seo), SiteMeta, MetaTag, Page and the
           checks' names, beside the JSON-LD types. Standard library only, and
@@ -79,7 +82,7 @@ webhooks  The senders' names (ADR 0045; moved from the root by ADR 0054,
           Events, Families and the limits; Webhook, Message and Attempt are
           internal/webhooks' types. Builds on access and internal/webhooks;
           the root delivers (webhooks.go, local_webhooks.go, WebhookService,
-          DeliverWebhooks). Receivers use package webhook instead.
+          deliverWebhooks). Receivers use package webhook instead.
           ── the core above does not import Laravel Go's HTTP layer ──
 forms     The forms' public names (ADR 0034; moved from the root by ADR 0054,
           step 6): Collection and its options, Config, which Config.Forms
@@ -487,7 +490,7 @@ See [ADR 0005](docs/adr/0005-plan-and-apply-for-collection-tables.md).
   (`store/releases_preview.go`). Publishing runs `Store.publish`/`unpublish` per item in
   one transaction under a changeset whose row says `via: release` and names the release
   (`audit.Origin.Release`); a scheduled release is a `pannier_schedules` row with subject
-  `pannier_releases`, which `PublishDue` dispatches to `store/releases_publish.go`.
+  `pannier_releases`, which `publishDue` dispatches to `store/releases_publish.go`.
   `store.WithReleaseChanges` hands publishes, reverts and failures to the root package
   (`notifications.go`), which writes the `release.published` webhook and notifies.
 - A collection with localized fields (ADR 0029) keeps the default locale in its own

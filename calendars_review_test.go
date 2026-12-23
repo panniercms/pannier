@@ -26,6 +26,7 @@ import (
 	"github.com/panniercms/pannier/internal/accounts"
 	"github.com/panniercms/pannier/internal/calendar"
 	"github.com/panniercms/pannier/internal/doctor"
+	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/notifications"
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
@@ -348,7 +349,7 @@ func TestCalendarHiddenLanes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	log, err := g.Store().Log(f.ctx, sam.Principal(), store.LogQuery{Limit: 50})
+	log, err := engine.Store(g).Log(f.ctx, sam.Principal(), store.LogQuery{Limit: 50})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -491,7 +492,7 @@ func TestCalendarLaneDeleted(t *testing.T) {
 		}
 	}
 	client.Travel(time.Hour)
-	if err := g.FetchCalendars(f.ctx); err != nil {
+	if err := engine.Of(g).FetchCalendars(f.ctx); err != nil {
 		t.Fatal(err)
 	}
 	if srv.calls.Load() != calls {
@@ -500,7 +501,7 @@ func TestCalendarLaneDeleted(t *testing.T) {
 
 	// Restored, the lane is back; its feed and calendar are not, and the
 	// old address stays dead.
-	if _, err := g.Store().Restore(f.ctx, f.sys, "cabins", fore, 1); err != nil {
+	if _, err := engine.Store(g).Restore(f.ctx, f.sys, "cabins", fore, 1); err != nil {
 		t.Fatal(err)
 	}
 	f.admin.Get(f.base).AssertOK().AssertPropCount("lanes", 1).AssertPropCount("feeds", 0).AssertPropCount("imports", 0)
