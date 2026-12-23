@@ -8,6 +8,9 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+Nothing to change in a site. Starters: what changed in them since v0.6.1 is
+`git diff v0.6.1 v0.6.2 -- starters/`.
+
 ### Fixed
 
 - **Loading a seed again no longer rewrites records in several languages.** An entry with two

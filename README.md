@@ -12,6 +12,10 @@ permissions, and an admin your editors will like, and renders your site too if y
 to. It is built on [Laravel Go](https://go.laravel.com). Everything is free: there is no
 enterprise edition, and there never will be.
 
+**[Try the live demo](https://demo.panniercms.com/demo)**, a guesthouse whose admin is open to
+anyone and starts afresh every hour, or read the guides on
+[panniercms.com](https://panniercms.com).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/timeline-dark.webp">
   <img src="docs/images/timeline-light.webp" alt="The admin's timeline of a guesthouse's bookings: a row for each room, a bar for each stay, and dates blocked by an imported calendar.">
@@ -45,7 +49,7 @@ document and TypeScript types, and pages of your own, from the same binary:
 
 <img src="docs/images/site.webp" alt="The home page of Fernhallow House, the guesthouse starter, where guests book a room.">
 
-## Try it
+## Run it yourself
 
 You need [Go 1.27](https://go.dev/dl/) and `make`, which macOS and Linux have.
 
