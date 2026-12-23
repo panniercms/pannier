@@ -1,4 +1,4 @@
-package webhook
+package receiver
 
 import (
 	"encoding/json"
@@ -8,11 +8,11 @@ import (
 // Event is a webhook request's body, payload format 1 (ADR 0045, section
 // 2). Decode a verified body into it, then Data by Type's family:
 //
-//	var e webhook.Event
+//	var e receiver.Event
 //	if err := json.Unmarshal(body, &e); err != nil { … }
 //	switch e.Family() {
 //	case "record":
-//		var d webhook.RecordData
+//		var d receiver.RecordData
 //		err = json.Unmarshal(e.Data, &d)
 //	}
 //

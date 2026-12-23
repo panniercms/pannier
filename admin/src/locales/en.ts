@@ -3198,7 +3198,7 @@ export const en = {
     'workflows.editTitle': 'Edit {workflow}',
     'workflows.label': 'Label',
     'workflows.name': 'Key (used in code)',
-    'workflows.nameHelp': 'Used by the API and pannier:workflow, such as editorial.',
+    'workflows.nameHelp': 'Used by the API and pannier:workflows, such as editorial.',
     'workflows.collections': 'Collections',
     'workflows.collectionsHelp':
         'Collections with drafts whose documents go through this workflow. A collection is in one workflow at most.',

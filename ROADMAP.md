@@ -412,7 +412,7 @@ and TypeScript; and in the editor a Comments view in the details rail, a count b
 each field with open conversations, and ⌘⌥M to comment on the field you are in.
 
 Also done: phase 3b of ADR 0031, review workflows ([docs/workflows.md](docs/workflows.md)):
-workflows as data on `@workflows`, edited in a Workflows tool and with `pannier:workflow`;
+workflows as data on `@workflows`, edited in a Workflows tool and with `pannier:workflows`;
 stages with `publishable`, `approvals`, `approvers` and `self_approval`; a stage that
 belongs to a version, so a save starts over; the `approve` action in the roles matrix;
 Approve, Request changes (a review with a comment) and Withdraw in the details rail; the
@@ -905,16 +905,12 @@ Beside them, a small trial: calling AI providers through Laravel Go's SDK
 first: search by meaning ([#45](docs/ideas.md#45-search-by-meaning)) and an assistant that asks
 before each change ([#46](docs/ideas.md#46-an-assistant-in-the-admin-that-asks-before-each-change)).
 
-**What 1.0 promises** ([ADR 0056](docs/adr/0056-what-1-0-promises.md)), in this order:
-
-1. The names 0.6 deprecated go (`deprecated_seo.go`, `deprecated_webhooks.go`,
-   `deprecated_forms.go`).
-2. `openapi`, `gogen`, `tsgen` and `admin` move to `internal/`.
-3. `Pannier.Store()` and the scheduler's methods go; `Content` gains what they were used for.
-4. `audit`, `version`, `mailer`, then `store` move, each leaving a small public package.
-5. The helpers of `schema` and `access` that only Pannier calls move.
-6. The five renames, with the old names kept through 0.7.
-7. A golden file of every public name.
+**What 1.0 promises** ([ADR 0056](docs/adr/0056-what-1-0-promises.md)) is built
+(2026-12-23): the names 0.6 deprecated are gone; the engine (`store`, `audit`, `version`,
+`mailer` and the generators) is under `internal/`, with what sites use of it named by small
+public packages; `Pannier.Store()` is gone, and `Content` gained `Media`, `Versions` and
+`Submit`; five names changed, the old ones working until 0.8; and `internal/publicapi` lists
+every public name, so none changes by accident.
 
 ## 0.6 (released 2026-12-22)
 

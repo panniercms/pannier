@@ -239,7 +239,7 @@ var queueTablesMigration = db.Migration{
 // workflowTablesMigration creates Laravel Go's workflow tables
 // (workflow.CreateTables: workflow_runs, workflow_steps, workflow_waits,
 // workflow_resumes and workflow_attributes) for an application that lists
-// workflows in Config.Workflows: Pannier's migrations include it then
+// workflows in Config.BackgroundWorkflows: Pannier's migrations include it then
 // only, so a site without workflows has none of the tables, and one that
 // adds its first workflow gets them from its next migrate. Tables that
 // exist already, as when the application created them itself, are left

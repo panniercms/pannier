@@ -70,7 +70,7 @@ func probeApp(t *testing.T, env map[string]string) (*laraveltest.Client, *probe)
 	t.Helper()
 	p := &probe{}
 	client, _ := testkit.NewAppWith(t, func(cfg *pannier.Config) {
-		cfg.Workflows = []any{holdBooking{}, inTransaction{}, stepWithChild{}}
+		cfg.BackgroundWorkflows = []any{holdBooking{}, inTransaction{}, stepWithChild{}}
 	}, laravel.Options{
 		Jobs:             []any{importArticle{}, ownOriginArticle{}},
 		QueueConnections: map[string]queue.Connection{"probe": {Driver: p, Queue: "default"}},

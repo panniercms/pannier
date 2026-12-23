@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks/receiver"
 )
 
 // The sender talks only to httptest servers on loopback, which these
@@ -18,14 +18,14 @@ import (
 
 func request(url string, secrets ...string) Request {
 	if len(secrets) == 0 {
-		secrets = []string{webhook.NewSecret()}
+		secrets = []string{receiver.NewSecret()}
 	}
 	return Request{URL: url, MessageID: "msg_1", Event: "record.published", WebhookID: "w1", Attempt: 1,
 		Body: []byte(`{"format":1}`), Secrets: secrets, Headers: map[string]string{"Authorization": "Bearer abc", "Webhook-Id": "forged"}}
 }
 
 func TestSenderSignsAndSends(t *testing.T) {
-	secret := webhook.NewSecret()
+	secret := receiver.NewSecret()
 	var got *http.Request
 	var body []byte
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -40,7 +40,7 @@ func TestSenderSignsAndSends(t *testing.T) {
 	if !r.OK() || r.Status != http.StatusNoContent {
 		t.Fatalf("result %+v", r)
 	}
-	if err := webhook.Verify(secret, got.Header, body, at); err != nil {
+	if err := receiver.Verify(secret, got.Header, body, at); err != nil {
 		t.Fatalf("the receiver could not verify: %v", err)
 	}
 	if got.Header.Get("webhook-id") != "msg_1" || got.Header.Get("Pannier-Event") != "record.published" ||

@@ -70,7 +70,7 @@ func (inst *Install) Commands() []laravel.Command {
 	return []laravel.Command{
 		&migrateCommand{inst: inst},
 		&userCommand{inst: inst},
-		&tokenCommand{},
+		&tokenCommand{inst: inst},
 		&roleCommand{},
 		&workflowCommand{inst: inst},
 		&generateCommand{inst: inst},

@@ -4890,7 +4890,7 @@ const fr: Catalogue = {
     'workflows.editTitle': 'Modifier {workflow}',
     'workflows.label': 'Libellé',
     'workflows.name': 'Clé (utilisée dans le code)',
-    'workflows.nameHelp': 'Utilisé par l’API et par pannier:workflow, par exemple editorial.',
+    'workflows.nameHelp': 'Utilisé par l’API et par pannier:workflows, par exemple editorial.',
     'workflows.collections': 'Collections',
     'workflows.collectionsHelp':
         'Les collections avec brouillons dont les documents passent par ce circuit. Une collection fait partie d’un seul circuit au plus.',

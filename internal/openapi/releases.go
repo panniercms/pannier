@@ -237,10 +237,19 @@ func releasePaths(basePath string) Object {
 		},
 		base + "/{id}/schedule": Object{
 			"parameters": []Object{id},
-			"post": Object{
+			"put": Object{
 				"operationId": "scheduleRelease",
 				"summary":     "Schedule a release",
 				"description": "Its documents cannot change until it is unscheduled, and none may have a publish schedule of its own. It is checked again when it runs; a failure opens it again with the reason.",
+				"tags":        tag,
+				"requestBody": body("ReleaseSchedule"),
+				"responses":   blocked(responses("200", detail, "401", "403", "404", "422")),
+			},
+			"post": Object{
+				"operationId": "scheduleReleaseByPost",
+				"deprecated":  true,
+				"summary":     "Schedule a release (use PUT)",
+				"description": "The same as PUT, which replaces it in 0.8.",
 				"tags":        tag,
 				"requestBody": body("ReleaseSchedule"),
 				"responses":   blocked(responses("200", detail, "401", "403", "404", "422")),

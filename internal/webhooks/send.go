@@ -22,7 +22,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/panniercms/pannier/internal/netguard"
-	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks/receiver"
 )
 
 // The failure codes of an attempt (ADR 0045, section 5).
@@ -212,7 +212,7 @@ func (s *Sender) send(ctx context.Context, req Request, now time.Time) Result {
 		return Result{Error: ErrBlocked, Detail: code}
 	}
 	ts := now.Unix()
-	sig, err := webhook.Sign(req.Secrets, req.MessageID, ts, req.Body)
+	sig, err := receiver.Sign(req.Secrets, req.MessageID, ts, req.Body)
 	if err != nil {
 		return Result{Error: ErrSecret}
 	}
@@ -228,12 +228,12 @@ func (s *Sender) send(ctx context.Context, req Request, now time.Time) Result {
 		}
 	}
 	hr.Header.Set("Content-Type", "application/json")
-	hr.Header.Set(webhook.HeaderID, req.MessageID)
-	hr.Header.Set(webhook.HeaderTimestamp, strconv.FormatInt(ts, 10))
-	hr.Header.Set(webhook.HeaderSignature, sig)
-	hr.Header.Set(webhook.HeaderEvent, req.Event)
-	hr.Header.Set(webhook.HeaderWebhook, req.WebhookID)
-	hr.Header.Set(webhook.HeaderAttempt, strconv.Itoa(req.Attempt))
+	hr.Header.Set(receiver.HeaderID, req.MessageID)
+	hr.Header.Set(receiver.HeaderTimestamp, strconv.FormatInt(ts, 10))
+	hr.Header.Set(receiver.HeaderSignature, sig)
+	hr.Header.Set(receiver.HeaderEvent, req.Event)
+	hr.Header.Set(receiver.HeaderWebhook, req.WebhookID)
+	hr.Header.Set(receiver.HeaderAttempt, strconv.Itoa(req.Attempt))
 	hr.Header.Set("User-Agent", s.UserAgent)
 	resp, err := s.httpClient().Do(hr)
 	if err != nil {

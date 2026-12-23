@@ -23,7 +23,7 @@ import (
 	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/internal/webhooks"
-	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks/receiver"
 )
 
 // The webhooks' service (ADR 0045, section 7): what the admin's Webhooks
@@ -390,7 +390,7 @@ func (svc *Service) Create(ctx context.Context, p access.Principal, in Input) (w
 	if !webhooks.Ready(ctx) {
 		return webhooks.Webhook{}, "", store.NewConflictError(i18n.M("server.webhooks.notMigrated"))
 	}
-	secret := webhook.NewSecret()
+	secret := receiver.NewSecret()
 	w, err := db.TransactionValue(ctx, func(ctx context.Context) (webhooks.Webhook, error) {
 		in, headers, err := svc.checkWebhook(ctx, p, in, nil)
 		if err != nil {
@@ -611,7 +611,7 @@ func (svc *Service) RotateSecret(ctx context.Context, p access.Principal, id str
 		errs.Add("overlap", i18n.M("server.webhooks.overlap"))
 		return "", store.NewInvalidError(errs)
 	}
-	secret := webhook.NewSecret()
+	secret := receiver.NewSecret()
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		w, err := webhooks.FindForUpdate(ctx, id)
 		if errors.Is(err, webhooks.ErrNotFound) {

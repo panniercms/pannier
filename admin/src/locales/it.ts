@@ -4806,7 +4806,7 @@ const it: Catalogue = {
     'workflows.editTitle': 'Modifica {workflow}',
     'workflows.label': 'Etichetta',
     'workflows.name': 'Chiave (usata nel codice)',
-    'workflows.nameHelp': 'Usato dall’API e da pannier:workflow, come editorial.',
+    'workflows.nameHelp': 'Usato dall’API e da pannier:workflows, come editorial.',
     'workflows.collections': 'Raccolte',
     'workflows.collectionsHelp':
         'Raccolte con bozze i cui documenti passano da questo flusso. Una raccolta sta al massimo in un flusso.',

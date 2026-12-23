@@ -21,8 +21,8 @@ import (
 	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/internal/version"
 	hooklog "github.com/panniercms/pannier/internal/webhooks"
-	"github.com/panniercms/pannier/webhook"
 	"github.com/panniercms/pannier/webhooks"
+	"github.com/panniercms/pannier/webhooks/receiver"
 )
 
 // Webhooks (ADR 0045, phase 1): the outbox in the write's transaction, the
@@ -63,7 +63,7 @@ func TestWebhookDeliversASignedEventThroughTheRole(t *testing.T) {
 		t.Fatalf("%d requests, want 1", len(got))
 	}
 	at := client.Now()
-	if err := webhook.Verify(secret, got[0].Header, got[0].Body, at); err != nil {
+	if err := receiver.Verify(secret, got[0].Header, got[0].Body, at); err != nil {
 		t.Fatalf("the receiver cannot verify: %v", err)
 	}
 	p := got[0].Payload(t)
@@ -302,7 +302,7 @@ func TestWebhookTestRedeliverAndRotate(t *testing.T) {
 		t.Fatalf("test %+v %v", result, err)
 	}
 	got := rec.Requests()
-	if p := got[0].Payload(t); p.Type != "webhook.test" || webhook.Verify(secret, got[0].Header, got[0].Body, client.Now()) != nil {
+	if p := got[0].Payload(t); p.Type != "webhook.test" || receiver.Verify(secret, got[0].Header, got[0].Body, client.Now()) != nil {
 		t.Fatalf("test payload %+v", p)
 	}
 	client.AssertDatabaseHas("pannier_audit", db.Values{"event": "webhook.test_sent"})
@@ -341,7 +341,7 @@ func TestWebhookTestRedeliverAndRotate(t *testing.T) {
 	got = rec.Requests()
 	last = got[len(got)-1]
 	if len(strings.Fields(last.Header.Get("webhook-signature"))) != 2 ||
-		webhook.Verify(secret, last.Header, last.Body, client.Now()) != nil || webhook.Verify(fresh, last.Header, last.Body, client.Now()) != nil {
+		receiver.Verify(secret, last.Header, last.Body, client.Now()) != nil || receiver.Verify(fresh, last.Header, last.Body, client.Now()) != nil {
 		t.Fatalf("during the overlap: %q", last.Header.Get("webhook-signature"))
 	}
 	client.Travel(2 * time.Hour)
@@ -350,7 +350,7 @@ func TestWebhookTestRedeliverAndRotate(t *testing.T) {
 	}
 	got = rec.Requests()
 	last = got[len(got)-1]
-	if webhook.Verify(secret, last.Header, last.Body, client.Now()) == nil || webhook.Verify(fresh, last.Header, last.Body, client.Now()) != nil {
+	if receiver.Verify(secret, last.Header, last.Body, client.Now()) == nil || receiver.Verify(fresh, last.Header, last.Body, client.Now()) != nil {
 		t.Fatal("the old secret still signs after the overlap")
 	}
 	// Versions never hold a secret.

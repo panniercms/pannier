@@ -318,7 +318,7 @@ func (failingStep) Handle(run *workflow.Run) error {
 // throws jobs away is not retried either.
 func TestRetryAsksTheQueueWhatAConnectionDoes(t *testing.T) {
 	client, _ := testkit.NewAppWith(t, func(cfg *pannier.Config) {
-		cfg.Workflows = []any{failingStep{}}
+		cfg.BackgroundWorkflows = []any{failingStep{}}
 	}, laravel.Options{
 		Jobs: []any{importArticle{}},
 		QueueConnections: map[string]queue.Connection{
@@ -389,7 +389,7 @@ func TestAFrameworkTableNamedLikeACollectionsTable(t *testing.T) {
 // transaction, never from a second connection of the one-connection pool.
 func TestAWorkflowsNameIsReadOnTheNamedDefaultConnection(t *testing.T) {
 	client, _ := testkit.NewAppWith(t, func(cfg *pannier.Config) {
-		cfg.Workflows = []any{inTransaction{}}
+		cfg.BackgroundWorkflows = []any{inTransaction{}}
 	}, laravel.Options{Configure: func(cfg *config.Config, _ *config.Env) {
 		main := cfg.Database.Connection
 		main.MaxConnections = 1

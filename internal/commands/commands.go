@@ -359,6 +359,8 @@ func countTrue(flags ...bool) int {
 
 // tokenCommand issues an API token for a user, or rotates one (ADR 0031).
 type tokenCommand struct {
+	inst                *Install
+	notifyExpiring      bool
 	name, role, expires string
 	allow               permissionFlag
 	rateLimit           int
@@ -370,11 +372,11 @@ type tokenCommand struct {
 
 func (*tokenCommand) Name() string { return brand.Slug + ":token" }
 func (*tokenCommand) Description() string {
-	return "Create an API token for a user or service account, or rotate a token's secret"
+	return "Create an API token for a user or service account, rotate a token's secret, or notify the owners of tokens about to expire"
 }
 
 func (*tokenCommand) Arguments() []laravel.Argument {
-	return []laravel.Argument{{Name: "user", Description: "The email address or ID of the token's user; with --rotate, the token's ID", Required: true}}
+	return []laravel.Argument{{Name: "user", Description: "The email address or ID of the token's user; with --rotate, the token's ID; with --notify-expiring, nothing"}}
 }
 
 func (t *tokenCommand) Flags(flags *flag.FlagSet) {
@@ -386,11 +388,18 @@ func (t *tokenCommand) Flags(flags *flag.FlagSet) {
 	flags.BoolVar(&t.rotate, "rotate", false, "Give the existing token a new secret with the same settings, and print it once")
 	flags.DurationVar(&t.grace, "grace", accounts.DefaultRotationGrace, "With --rotate: how long the old secret keeps working, such as 24h; 0 stops it at once")
 	flags.BoolVar(&t.agent, "agent", false, "Make an agent token for the MCP endpoint and pannier:mcp (ADR 0039), not an API token. Without --allow it may read, create and update every collection and read and upload media, as its role allows: never publish or delete (default expiry "+strconv.Itoa(accounts.DefaultAgentTokenLifetime)+" days)")
+	flags.BoolVar(&t.notifyExpiring, "notify-expiring", false, "Notify the owners of tokens that expire soon or have expired, as the scheduler does daily")
 	flags.StringVar(&t.private, "private", "", "With --agent: the `collections` whose private fields the agent may read, comma-separated, or * for every one")
 }
 
 func (t *tokenCommand) Run(ctx context.Context, c *console.Console) error {
 	ctx = audit.WithOrigin(ctx, audit.CommandOrigin())
+	if t.notifyExpiring {
+		if len(c.Args) > 0 {
+			return console.Usagef("--notify-expiring is for every token: give no user")
+		}
+		return notifyExpiring(ctx, c, t.inst)
+	}
 	if len(c.Args) != 1 {
 		return console.Usagef("give the email address or ID of the token's user, or with --rotate the token's ID")
 	}

@@ -4997,7 +4997,7 @@ const pl: Catalogue = {
     'workflows.editTitle': 'Edytuj {workflow}',
     'workflows.label': 'Etykieta',
     'workflows.name': 'Klucz (używany w kodzie)',
-    'workflows.nameHelp': 'Używana przez API i pannier:workflow, na przykład editorial.',
+    'workflows.nameHelp': 'Używana przez API i pannier:workflows, na przykład editorial.',
     'workflows.collections': 'Kolekcje',
     'workflows.collectionsHelp':
         'Kolekcje ze szkicami, których dokumenty przechodzą przez ten proces. Kolekcja może należeć najwyżej do jednego procesu.',

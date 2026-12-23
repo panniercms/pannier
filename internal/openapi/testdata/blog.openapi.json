@@ -26905,6 +26905,105 @@
         }
       ],
       "post": {
+        "deprecated": true,
+        "description": "The same as PUT, which replaces it in 0.8.",
+        "operationId": "scheduleReleaseByPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseSchedule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseDetail"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid API token was sent: it is wrong, revoked or expired (the message says when it expired), or its user is deactivated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The token may not do this: its role, its permissions or its user's role leave it out."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No record has this ID."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseBlocked"
+                }
+              }
+            },
+            "description": "The release changed since the caller saw it, is not open, or has blockers, each listed."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            },
+            "description": "The input is invalid."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many requests with this token, when tokens are limited (TokenRateLimit, or the token's own limit). Retry after the seconds in the Retry-After header."
+          }
+        },
+        "summary": "Schedule a release (use PUT)",
+        "tags": [
+          "Releases"
+        ]
+      },
+      "put": {
         "description": "Its documents cannot change until it is unscheduled, and none may have a publish schedule of its own. It is checked again when it runs; a failure opens it again with the reason.",
         "operationId": "scheduleRelease",
         "requestBody": {

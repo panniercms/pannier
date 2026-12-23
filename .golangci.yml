@@ -20,6 +20,16 @@ linters:
       - path: starters/fernhallow/tests/feature/languages_test\.go
         linters:
           - misspell
+      # This test uses the names 0.7 renamed on purpose, to prove the old ones
+      # still work (ADR 0056).
+      - path: tests/renamed_test\.go
+        linters:
+          - govet
+        text: "^inline:"
+      - path: tests/renamed_test\.go
+        linters:
+          - staticcheck
+        text: "SA1019:"
 
 formatters:
   enable:

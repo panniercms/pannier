@@ -4802,7 +4802,7 @@ const ro: Catalogue = {
     'workflows.editTitle': 'Editați {workflow}',
     'workflows.label': 'Etichetă',
     'workflows.name': 'Cheie (folosită în cod)',
-    'workflows.nameHelp': 'Folosit de API și de pannier:workflow, de exemplu editorial.',
+    'workflows.nameHelp': 'Folosit de API și de pannier:workflows, de exemplu editorial.',
     'workflows.collections': 'Colecții',
     'workflows.collectionsHelp':
         'Colecții cu ciorne ale căror documente trec prin acest flux de lucru. O colecție poate face parte din cel mult un flux de lucru.',

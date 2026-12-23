@@ -95,7 +95,7 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 
 A workflow is a struct whose `Handle(run *workflow.Run)` runs steps, sleeps and waits; Laravel
 Go runs each step once and carries the run across restarts. List your workflows in
-**`pannier.Config.Workflows`**, rather than `laravel.Options.Workflows`: Pannier registers
+**`pannier.Config.BackgroundWorkflows`**, rather than `laravel.Options.Workflows`: Pannier registers
 them with Laravel Go and creates their tables.
 
 ```go
@@ -218,7 +218,7 @@ database connection, unless they exist already:
   database queue you configure on the default connection;
 - the workflows': `workflow_runs`, `workflow_steps`, `workflow_waits`, `workflow_resumes`
   and `workflow_attributes`, only for an application that lists workflows in
-  `Config.Workflows` or takes payments (`Config.Payments`, whose hold is a workflow).
+  `Config.BackgroundWorkflows` or takes payments (`Config.Payments`, whose hold is a workflow).
   Adding your first workflow creates them at the next migrate;
 - the payments' ledger, `pannier_payments` and `pannier_checkouts`, only for an
   application with `Config.Payments` ([payments.md](payments.md)); like every `pannier_`

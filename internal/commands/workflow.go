@@ -28,7 +28,10 @@ type workflowCommand struct {
 	file string
 }
 
-func (*workflowCommand) Name() string { return brand.Slug + ":workflow" }
+func (*workflowCommand) Name() string { return brand.Slug + ":workflows" }
+
+// Aliases is the name it had until 0.7, which goes in 0.8.
+func (*workflowCommand) Aliases() []string { return []string{brand.Slug + ":workflow"} }
 func (*workflowCommand) Description() string {
 	return "List, show, set or delete the review workflows"
 }
@@ -46,7 +49,7 @@ func (wc *workflowCommand) Flags(flags *flag.FlagSet) {
 
 func (wc *workflowCommand) Run(ctx context.Context, c *console.Console) error {
 	if len(c.Args) == 0 {
-		return console.Usagef("give an action: %s:workflow list, show <name>, set --file workflow.json, or delete <name>", brand.Slug)
+		return console.Usagef("give an action: %s:workflows list, show <name>, set --file workflow.json, or delete <name>", brand.Slug)
 	}
 	ctx = audit.WithOrigin(ctx, audit.CommandOrigin())
 	s, p := wc.inst.Store, cli.SystemActor(cli.CommandLine)
@@ -70,7 +73,7 @@ func (wc *workflowCommand) Run(ctx context.Context, c *console.Console) error {
 		return nil
 	case "show":
 		if len(c.Args) != 2 {
-			return console.Usagef("give the workflow's name: %s:workflow show editorial", brand.Slug)
+			return console.Usagef("give the workflow's name: %s:workflows show editorial", brand.Slug)
 		}
 		w, err := s.Workflow(ctx, p, c.Args[1])
 		if errors.Is(err, store.ErrNotFound) {
@@ -87,7 +90,7 @@ func (wc *workflowCommand) Run(ctx context.Context, c *console.Console) error {
 		return nil
 	case "set":
 		if wc.file == "" {
-			return console.Usagef("give the workflow's JSON: %s:workflow set --file workflow.json", brand.Slug)
+			return console.Usagef("give the workflow's JSON: %s:workflows set --file workflow.json", brand.Slug)
 		}
 		in, err := readWorkflow(wc.file)
 		if err != nil {
@@ -111,7 +114,7 @@ func (wc *workflowCommand) Run(ctx context.Context, c *console.Console) error {
 		return nil
 	case "delete":
 		if len(c.Args) != 2 {
-			return console.Usagef("give the workflow's name: %s:workflow delete editorial", brand.Slug)
+			return console.Usagef("give the workflow's name: %s:workflows delete editorial", brand.Slug)
 		}
 		if err := s.DeleteWorkflow(ctx, p, c.Args[1]); errors.Is(err, store.ErrNotFound) {
 			return console.Usagef("there is no workflow called %q", c.Args[1])

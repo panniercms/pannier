@@ -4584,7 +4584,7 @@ const nl: Catalogue = {
     'workflows.editTitle': '{workflow} bewerken',
     'workflows.label': 'Label',
     'workflows.name': 'Sleutel (gebruikt in code)',
-    'workflows.nameHelp': 'Gebruikt door de API en pannier:workflow, zoals editorial.',
+    'workflows.nameHelp': 'Gebruikt door de API en pannier:workflows, zoals editorial.',
     'workflows.collections': 'Collecties',
     'workflows.collectionsHelp':
         'Collecties met concepten waarvan de documenten deze workflow doorlopen. Een collectie zit in hoogstens één workflow.',

@@ -272,7 +272,7 @@ var Strings = sitestrings.Collection(
 // Announcements are short notices, such as a closure or an event, which
 // go through a review before they are published (ADR 0031, phase 3b). The
 // workflow is data, not code: set it up in the admin's Workflows tool, or
-// with pannier:workflow set --file. The admin's browser tests set one up.
+// with pannier:workflows set --file. The admin's browser tests set one up.
 var Announcements = &schema.Collection{
 	Name:     "announcements",
 	Icon:     "megaphone",
@@ -360,5 +360,5 @@ var Pannier = pannier.MustNew(pannier.Config{
 	Hooks:   append(slices.Clone(ReservationHooks), ClamAVHook),
 	// A workflow (background.go, ADR 0050 section 6): Pannier creates
 	// Laravel Go's workflow tables for it.
-	Workflows: Workflows,
+	BackgroundWorkflows: Workflows,
 })

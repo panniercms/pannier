@@ -3,7 +3,7 @@
 A review workflow is a list of stages a document goes through before it is published,
 such as Draft, In review and Approved. A stage that may be published asks for approvals,
 from the roles it names, **for the version being published**: approving version 12 never
-approves version 13. Workflows are data, set up in the admin or with `pannier:workflow`,
+approves version 13. Workflows are data, set up in the admin or with `pannier:workflows`,
 not code, so a process can change without a deploy. The design is phase 3b of
 [ADR 0031](adr/0031-releases-reviews-and-audit.md); the decisions made while building it
 are in that record's dated note.
@@ -25,7 +25,7 @@ with. **New workflow** offers three stages to start from:
 
 For each workflow:
 
-- **Label** and **Name**: the name (`editorial`) is what the API and `pannier:workflow`
+- **Label** and **Name**: the name (`editorial`) is what the API and `pannier:workflows`
   use; it is made from the label.
 - **Collections**: collections with drafts whose documents go through it. A collection
   is in one workflow at most.
@@ -176,10 +176,10 @@ collection with a workflow passes `Bypass`.
 ## The command
 
 ```
-pannier:workflow list
-pannier:workflow show editorial                 prints the JSON above
-pannier:workflow set --file editorial.json      creates, or replaces the one with that name
-pannier:workflow delete editorial
+pannier:workflows list
+pannier:workflows show editorial                 prints the JSON above
+pannier:workflows set --file editorial.json      creates, or replaces the one with that name
+pannier:workflows delete editorial
 ```
 
 ## Not built yet

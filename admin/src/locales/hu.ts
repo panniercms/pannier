@@ -4612,7 +4612,7 @@ const hu: Catalogue = {
     'workflows.editTitle': 'Szerkesztés: {workflow}',
     'workflows.label': 'Címke',
     'workflows.name': 'Kulcs (a kód használja)',
-    'workflows.nameHelp': 'Az API és a pannier:workflow használja, például editorial.',
+    'workflows.nameHelp': 'Az API és a pannier:workflows használja, például editorial.',
     'workflows.collections': 'Gyűjtemények',
     'workflows.collectionsHelp':
         'Piszkozatokat használó gyűjtemények, amelyek dokumentumai ezen a munkafolyamaton mennek át. Egy gyűjtemény legfeljebb egy munkafolyamatban lehet.',

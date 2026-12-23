@@ -11,12 +11,13 @@ import (
 	"github.com/panniercms/pannier/internal/cli"
 )
 
-// tokensCommand runs the token expiry notifications by hand.
+// tokensCommand is what pannier:token --notify-expiring was until 0.7; it
+// goes in 0.8.
 type tokensCommand struct{ inst *Install }
 
 func (*tokensCommand) Name() string { return brand.Slug + ":tokens" }
 func (*tokensCommand) Description() string {
-	return "Notify the owners of API tokens that expire soon or have expired (the scheduler runs it daily)"
+	return "Renamed: use " + brand.Slug + ":token --notify-expiring"
 }
 func (*tokensCommand) Arguments() []laravel.Argument {
 	return []laravel.Argument{{Name: "action", Description: "notify", Required: true}}
@@ -26,7 +27,12 @@ func (tc *tokensCommand) Run(ctx context.Context, c *console.Console) error {
 	if len(c.Args) != 1 || c.Args[0] != "notify" {
 		return console.Usagef("give an action: %s:tokens notify", brand.Slug)
 	}
-	n, err := tc.inst.Notifier.TokenExpiry(audit.WithOrigin(ctx, audit.CommandOrigin()))
+	return notifyExpiring(audit.WithOrigin(ctx, audit.CommandOrigin()), c, tc.inst)
+}
+
+// notifyExpiring notifies the owners of tokens that expire soon.
+func notifyExpiring(ctx context.Context, c *console.Console, inst *Install) error {
+	n, err := inst.Notifier.TokenExpiry(ctx)
 	if err != nil {
 		return err
 	}

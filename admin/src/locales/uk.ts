@@ -4996,7 +4996,7 @@ const uk: Catalogue = {
     'workflows.editTitle': 'Змінити «{workflow}»',
     'workflows.label': 'Назва',
     'workflows.name': 'Ключ (використовується в коді)',
-    'workflows.nameHelp': 'Використовується в API і pannier:workflow, наприклад editorial.',
+    'workflows.nameHelp': 'Використовується в API і pannier:workflows, наприклад editorial.',
     'workflows.collections': 'Колекції',
     'workflows.collectionsHelp':
         'Колекції з чернетками, документи яких проходять цей процес. Колекція може входити не більше ніж до одного процесу.',

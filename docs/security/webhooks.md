@@ -67,7 +67,7 @@ what an operator must set up.
   `APP_KEY`, never in versions, props, logs or the delivery log. Rotation keeps the old
   secret signing for up to a week, so receivers switch without losing a request.
 - Receivers must check the signature, refuse a timestamp more than five minutes off, and
-  remember `webhook-id`s for at least five minutes. `webhook.Verify` and the snippets in
+  remember `webhook-id`s for at least five minutes. `receiver.Verify` and the snippets in
   [webhooks.md](../webhooks.md#verifying-a-request) do the first two.
 - A declared webhook's secret, custom headers' values and a token-bearing URL come from
   environment variables, never from code; a missing or malformed one stops the

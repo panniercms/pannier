@@ -4659,7 +4659,7 @@ const de: Catalogue = {
     'workflows.editTitle': '{workflow} bearbeiten',
     'workflows.label': 'Bezeichnung',
     'workflows.name': 'Schlüssel (im Code verwendet)',
-    'workflows.nameHelp': 'Wird von der API und von pannier:workflow verwendet, etwa editorial.',
+    'workflows.nameHelp': 'Wird von der API und von pannier:workflows verwendet, etwa editorial.',
     'workflows.collections': 'Sammlungen',
     'workflows.collectionsHelp':
         'Sammlungen mit Entwürfen, deren Dokumente diesen Workflow durchlaufen. Eine Sammlung ist in höchstens einem Workflow.',

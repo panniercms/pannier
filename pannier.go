@@ -160,13 +160,18 @@ type Config struct {
 	// ("@actions/<ID>"), and runs as the person in one transaction. See
 	// actions.go and docs/applications.md.
 	Actions []Action
-	// Workflows lists a zero value of each of the application's workflows
+	// BackgroundWorkflows lists a zero value of each of the application's workflows
 	// (ADR 0050, section 6), such as workflows.HoldBooking{}: Laravel Go's
 	// durable processes, which wait for a webhook or a time. Pannier
 	// registers them with Laravel Go, as laravel.Options.Workflows does,
 	// and creates Laravel Go's workflow tables in its migrations, which it
 	// does only for an application that lists some here. List them here
 	// rather than in laravel.Options.Workflows. See docs/background.md.
+	BackgroundWorkflows []any
+	// Workflows is BackgroundWorkflows' name until 0.7.
+	//
+	// Deprecated: use BackgroundWorkflows. A workflow is otherwise the review
+	// of a document. It goes in 0.8.
 	Workflows []any
 	// Payments takes one-off payments for records, such as a booking's
 	// deposit, through the application's payment provider, with full

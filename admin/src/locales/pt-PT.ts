@@ -4798,7 +4798,7 @@ const pt: Catalogue = {
     'workflows.editTitle': 'Editar {workflow}',
     'workflows.label': 'Etiqueta',
     'workflows.name': 'Chave (usada no código)',
-    'workflows.nameHelp': 'Usado pela API e por pannier:workflow, como editorial.',
+    'workflows.nameHelp': 'Usado pela API e por pannier:workflows, como editorial.',
     'workflows.collections': 'Coleções',
     'workflows.collectionsHelp':
         'Coleções com rascunhos cujos documentos passam por este fluxo de trabalho. Uma coleção está no máximo num fluxo de trabalho.',

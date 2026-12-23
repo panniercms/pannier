@@ -26,7 +26,7 @@ import (
 	"github.com/panniercms/pannier/internal/version"
 	"github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks/receiver"
 )
 
 // Webhooks declared in code (ADR 0045, phase 4), for sites that keep their
@@ -184,7 +184,7 @@ func resolveDeclared(list []Declared, env *config.Env, allowPrivate bool) ([]dec
 		if secret == "" {
 			return nil, fmt.Errorf("%s reads its secret from %s, which is not set; set it to a secret such as `%s:webhooks secret` prints", where, d.SecretEnv, brand.Slug)
 		}
-		if webhook.CheckSecret(secret) != nil {
+		if receiver.CheckSecret(secret) != nil {
 			return nil, fmt.Errorf("%s reads its secret from %s, which does not hold a whsec_ secret of 24 to 64 bytes", where, d.SecretEnv)
 		}
 		url := d.URL

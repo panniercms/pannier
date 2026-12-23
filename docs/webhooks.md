@@ -130,7 +130,7 @@ The body, payload format 1, keys in this order:
 
 The OpenAPI document (`/api/v1/openapi.json`) describes every event under `webhooks`, and
 `pannier:generate` writes a `WebhookEvent` TypeScript union. Go receivers decode into
-`webhook.Event` and, by its family, `webhook.RecordData`, `MediaData`,
+`receiver.Event` and, by its family, `receiver.RecordData`, `MediaData`,
 `ScheduleFailedData`, `SubmissionData`, `ReviewData`, `CommentData`, `MailFailedData` or
 `SchemaAppliedData` (below).
 
@@ -243,10 +243,10 @@ handled in the last five minutes).
 
 ### Go
 
-The `github.com/panniercms/pannier/webhook` package imports the standard library only:
+The `github.com/panniercms/pannier/webhooks/receiver` package imports the standard library only:
 
 ```go
-import "github.com/panniercms/pannier/webhook"
+import "github.com/panniercms/pannier/webhooks/receiver"
 
 func handle(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
@@ -254,7 +254,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unreadable", http.StatusBadRequest)
 		return
 	}
-	if err := webhook.Verify(os.Getenv("PANNIER_WEBHOOK_SECRET"), r.Header, body, time.Now()); err != nil {
+	if err := receiver.Verify(os.Getenv("PANNIER_WEBHOOK_SECRET"), r.Header, body, time.Now()); err != nil {
 		http.Error(w, "bad signature", http.StatusUnauthorized)
 		return
 	}
@@ -262,10 +262,10 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	var e webhook.Event
+	var e receiver.Event
 	_ = json.Unmarshal(body, &e)
 	if e.Family() == "record" {
-		var d webhook.RecordData
+		var d receiver.RecordData
 		_ = json.Unmarshal(e.Data, &d)
 		// d.Collection, d.ID, d.Version …
 	}
@@ -409,8 +409,8 @@ and `http://`, such as `http://localhost:3000/api/revalidate`. Never set it in p
 ## Configuration
 
 In Go, `pannier.Config.Webhooks` sets the delivery, with a `webhooks.Config` from package
-`github.com/panniercms/pannier/webhooks` (the senders' names; package `webhook`, without the
-s, is for receivers). The webhooks themselves are made in the admin, or declared in code
+`github.com/panniercms/pannier/webhooks` (package `webhooks/receiver`
+under it is for the program that receives them). The webhooks themselves are made in the admin, or declared in code
 (below):
 
 ```go

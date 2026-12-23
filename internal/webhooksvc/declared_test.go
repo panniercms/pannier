@@ -6,13 +6,13 @@ import (
 
 	"go.laravel.com/config"
 
-	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks/receiver"
 )
 
 // A declared webhook whose secret, URL or header is not in the
 // environment, or would not do, stops the application from starting.
 func TestResolveDeclaredNeedsTheEnvironment(t *testing.T) {
-	secret := webhook.NewSecret()
+	secret := receiver.NewSecret()
 	d := Declared{Name: "CDN", URLEnv: "CDN_URL", Events: []string{"record.*"}, SecretEnv: "CDN_SECRET", HeaderEnv: map[string]string{"Authorization": "CDN_AUTH"}}
 	full := map[string]string{"CDN_URL": "https://cdn.example/purge?token=x", "CDN_SECRET": secret, "CDN_AUTH": "Bearer y"}
 	cases := map[string]struct {

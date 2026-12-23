@@ -51,7 +51,7 @@ to test the connection.
 fixed. An email refused because mail is not set up is an event, and is told. Email
 digests are not built yet.
 
-**Token expiry** is checked by `pannier:tokens notify`, which the scheduler runs daily at
+**Token expiry** is checked by `pannier:token --notify-expiring`, which the scheduler runs daily at
 03:30 on one server (run it by hand the same way). Each token is told about once when it
 is about to expire and once when it has expired, never more: the token records which
 notice was sent, and rotating it clears that for the new date. The date is written as

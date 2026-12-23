@@ -4809,7 +4809,7 @@ const es: Catalogue = {
     'workflows.editTitle': 'Editar {workflow}',
     'workflows.label': 'Etiqueta',
     'workflows.name': 'Clave (usada en el código)',
-    'workflows.nameHelp': 'Lo usan la API y pannier:workflow, como editorial.',
+    'workflows.nameHelp': 'Lo usan la API y pannier:workflows, como editorial.',
     'workflows.collections': 'Colecciones',
     'workflows.collectionsHelp':
         'Colecciones con borradores cuyos documentos pasan por este flujo. Una colección está como máximo en un flujo.',

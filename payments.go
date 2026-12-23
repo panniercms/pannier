@@ -2,6 +2,7 @@ package pannier
 
 import (
 	"context"
+	"slices"
 
 	"go.laravel.com/config"
 	"go.laravel.com/db"
@@ -30,7 +31,7 @@ type PaymentsParts struct {
 	// Hooks keep a payable record's hold and checkouts in step with it.
 	// They run after the application's own.
 	Hooks []Hook
-	// Workflows are the hold's process, registered as Config.Workflows'.
+	// Workflows are the hold's process, registered as Config.BackgroundWorkflows'.
 	Workflows []any
 	// Migrations create the payments' ledger. Pannier's migrations
 	// include them, and the workflow tables, only for an application with
@@ -64,5 +65,6 @@ func checkPayments(reg *schema.Registry, p Payments) (PaymentsParts, error) {
 
 // workflows are the application's workflows and the payments' hold.
 func (g *Pannier) workflows() []any {
-	return append(append([]any{}, g.cfg.Workflows...), g.payments.Workflows...)
+	//nolint:staticcheck // the deprecated name works until 0.8 (ADR 0056)
+	return slices.Concat(g.cfg.BackgroundWorkflows, g.cfg.Workflows, g.payments.Workflows)
 }

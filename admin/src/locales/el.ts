@@ -4228,7 +4228,7 @@ const el: Catalogue = {
     'workflows.editTitle': 'Επεξεργασία της ροής {workflow}',
     'workflows.label': 'Ετικέτα',
     'workflows.name': 'Κλειδί (χρησιμοποιείται στον κώδικα)',
-    'workflows.nameHelp': 'Χρησιμοποιείται από το API και το pannier:workflow, π.χ. editorial.',
+    'workflows.nameHelp': 'Χρησιμοποιείται από το API και το pannier:workflows, π.χ. editorial.',
     'workflows.collections': 'Συλλογές',
     'workflows.collectionsHelp':
         'Συλλογές με πρόχειρα των οποίων τα έγγραφα περνούν από αυτή τη ροή. Μια συλλογή ανήκει σε μία ροή το πολύ.',

@@ -5001,7 +5001,7 @@ const ru: Catalogue = {
     'workflows.editTitle': 'Изменить «{workflow}»',
     'workflows.label': 'Название',
     'workflows.name': 'Ключ (используется в коде)',
-    'workflows.nameHelp': 'Используется в API и pannier:workflow, например editorial.',
+    'workflows.nameHelp': 'Используется в API и pannier:workflows, например editorial.',
     'workflows.collections': 'Коллекции',
     'workflows.collectionsHelp':
         'Коллекции с черновиками, документы которых проходят этот процесс. Коллекция может входить не больше чем в один процесс.',

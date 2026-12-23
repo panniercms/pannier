@@ -16,7 +16,7 @@ import (
 	"github.com/panniercms/pannier/internal/cli"
 	"github.com/panniercms/pannier/internal/store"
 	"github.com/panniercms/pannier/internal/webhooks"
-	"github.com/panniercms/pannier/webhook"
+	"github.com/panniercms/pannier/webhooks/receiver"
 )
 
 // Command is pannier:webhooks (ADR 0045, section 7): list the
@@ -53,7 +53,7 @@ func (wc *Command) Run(ctx context.Context, c *console.Console) error {
 	if c.Args[0] == "secret" {
 		// A secret for a webhook declared in code (ADR 0045, phase 4), to
 		// put in the variable its SecretEnv names and give the receiver.
-		c.Line(webhook.NewSecret())
+		c.Line(receiver.NewSecret())
 		return nil
 	}
 	ctx = audit.WithOrigin(ctx, audit.CommandOrigin())

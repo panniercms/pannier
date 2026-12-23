@@ -36,6 +36,16 @@ what it does not promise becomes private. The starters need no change for it.
   `version.Append`. If your site used one, [say so](https://github.com/panniercms/pannier/issues).
 - **Packages `openapi`, `gogen` and `tsgen` are private.** `pannier:generate` and
   `Pannier.OpenAPI` are how a site uses them.
+- **Five names that misled have new ones.** The old ones work through 0.7 and go in 0.8:
+
+  | Now | Was |
+  | --- | --- |
+  | `Config.BackgroundWorkflows` | `Config.Workflows` |
+  | package `webhooks/receiver` | package `webhook` (`go fix -inline ./...` rewrites it) |
+  | `pannier:workflows` | `pannier:workflow` |
+  | `pannier:token --notify-expiring` | `pannier:tokens notify` |
+  | `PUT /api/v1/releases/{id}/schedule` | `POST` |
+
 - **The names 0.6 deprecated are gone** from the root package, now in `seo`, `webhooks` and
   `forms`: run `go fix -inline ./...` on 0.6 first ([docs/upgrading.md](docs/upgrading.md)).
 

@@ -93,7 +93,7 @@ func changesetBy(t *testing.T, client *laraveltest.Client, name string) audit.Ch
 func backgroundApp(t *testing.T, env map[string]string) (*laraveltest.Client, *pannier.Pannier) {
 	t.Helper()
 	return testkit.NewAppWith(t, func(cfg *pannier.Config) {
-		cfg.Workflows = []any{holdBooking{}}
+		cfg.BackgroundWorkflows = []any{holdBooking{}}
 	}, laravel.Options{Jobs: []any{importArticle{}, ownOriginArticle{}}}, env)
 }
 
@@ -195,7 +195,7 @@ func TestPannierCreatesTheWorkflowTablesWhenListed(t *testing.T) {
 	// On PostgreSQL the tests share one database, migrated once by the
 	// first test's application: the application's migrations include them.
 	if os.Getenv("PANNIER_TEST_DATABASE_URL") != "" {
-		cms := pannier.MustNew(pannier.Config{Workflows: []any{holdBooking{}}})
+		cms := pannier.MustNew(pannier.Config{BackgroundWorkflows: []any{holdBooking{}}})
 		list, err := laravel.Migrations(laravel.Options{Packages: []laravel.Package{cms}, Env: config.NewEnv(map[string]string{"APP_ENV": "testing"})})
 		if err != nil {
 			t.Fatal(err)

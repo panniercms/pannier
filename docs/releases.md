@@ -166,7 +166,7 @@ it published stays published, and its history stays in Activity.
 | `PATCH /api/v1/releases/{id}/items/{collection}/{record}` | `{"resolve": "latest"\|"keep"}` |
 | `DELETE /api/v1/releases/{id}/items/{collection}/{record}` | removes it |
 | `POST /api/v1/releases/{id}/publish` | publishes it: `{"_revision": 7}` |
-| `POST /api/v1/releases/{id}/schedule` | `{"publish_at": "2027-01-01T09:00:00Z", "_revision": 7}` |
+| `PUT /api/v1/releases/{id}/schedule` | `{"publish_at": "2027-01-01T09:00:00Z", "_revision": 7}` |
 | `DELETE /api/v1/releases/{id}/schedule` | unschedules it |
 | `POST /api/v1/releases/{id}/revert` | `{"_revision": 8, "include": ["articles/0193…"]}` |
 

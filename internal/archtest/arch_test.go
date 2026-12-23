@@ -136,7 +136,7 @@ func TestMailerStandsAlone(t *testing.T) {
 // receivers import on their own, and the address guard free of every
 // module but the standard library (ADR 0045).
 func TestStandardLibraryOnly(t *testing.T) {
-	for _, pkg := range []string{"webhook", "internal/netguard"} {
+	for _, pkg := range []string{"webhooks/receiver", "internal/netguard"} {
 		out, err := exec.Command("go", "list", "-deps", "-f", "{{if not .Standard}}{{.ImportPath}}{{end}}", module+"/"+pkg).Output()
 		if err != nil {
 			t.Fatalf("go list %s: %v", pkg, err)

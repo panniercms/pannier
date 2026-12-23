@@ -157,6 +157,12 @@ it once more so the import joins Pannier's group.
 | `pannier.ConfirmationEmail`, `SubmissionEmail`, `SubmissionAnswer` | `forms.ConfirmationEmail`, `forms.SubmissionEmail`, `forms.Answer` | 0.6, old name removed in 0.7 |
 | `pannier.PersonExport`, `PersonSubmission` | `forms.PersonExport`, `forms.PersonSubmission` | 0.6, old name removed in 0.7 |
 | `pannier.DefaultFormsPath`, `DefaultFormMaxBody`, `FormsPruneTask` | `forms.DefaultPath`, `forms.DefaultMaxBody`, `forms.PruneTask` (same value) | 0.6, old name removed in 0.7 |
+| package `github.com/panniercms/pannier/webhook` | `github.com/panniercms/pannier/webhooks/receiver` (`webhook.Verify` → `receiver.Verify` …) | 0.7 |
+| `Config.Workflows` | `Config.BackgroundWorkflows` (by hand) | 0.7 |
+| `pannier:workflow` | `pannier:workflows` | 0.7 |
+| `pannier:tokens notify` | `pannier:token --notify-expiring` | 0.7 |
+| `POST /api/v1/releases/{id}/schedule` | `PUT` | 0.7 |
+| `Pannier.Store()` | the content API: see [CHANGELOG](../CHANGELOG.md) | gone in 0.7 |
 
 **Site strings need `gofmt -r` first (on 0.5).** `go fix` cannot rewrite a call inside another call
 it rewrites, as in `pannier.Strings(pannier.String(…), …)`. While a package has one, it
@@ -186,7 +192,7 @@ so `go fix` leaves it alone: `gofmt -w -r 'pannier.SEOChecks -> seo.Checks' .`, 
 `goimports -w .` (`go install golang.org/x/tools/cmd/goimports@latest`), or add the new
 package and remove `github.com/panniercms/pannier` where nothing uses it any more.
 
-**Webhooks.** The senders' names are in `pannier/webhooks`; package `pannier/webhook`, for
+**Webhooks.** The senders' names are in `pannier/webhooks`; package `pannier/webhooks/receiver`, for
 receivers, does not change. `go fix` leaves the three variables alone:
 
 ```sh

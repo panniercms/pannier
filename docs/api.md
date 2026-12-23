@@ -517,7 +517,7 @@ The OpenAPI document describes the requests the site's webhooks send under its t
 `WebhookMailFailedEvent`, `WebhookSchemaAppliedEvent`, `WebhookTestEvent`, and
 `WebhookEvent`, their union on `type`) and the Standard Webhooks
 headers. `pannier:generate` writes the same as `WebhookEvent` in TypeScript; Go receivers
-use the `webhook` package. Webhooks are set up in the admin (Settings → Webhooks), the
+use the `webhooks/receiver` package. Webhooks are set up in the admin (Settings → Webhooks), the
 command line, the local API, in code (`Config.Webhooks.Declared`), or through
 `/api/v1/webhooks` with a token whose permissions name `@webhooks` (ADR 0045, phase 4); no
 collection may be called `webhooks`. See [webhooks.md](webhooks.md#the-rest-api).

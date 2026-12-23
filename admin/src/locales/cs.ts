@@ -4946,7 +4946,7 @@ const cs: Catalogue = {
     'workflows.editTitle': 'Upravit {workflow}',
     'workflows.label': 'Popisek',
     'workflows.name': 'Klíč (používaný v kódu)',
-    'workflows.nameHelp': 'Používá ho API a pannier:workflow, například editorial.',
+    'workflows.nameHelp': 'Používá ho API a pannier:workflows, například editorial.',
     'workflows.collections': 'Kolekce',
     'workflows.collectionsHelp':
         'Kolekce s koncepty, jejichž dokumenty procházejí tímto postupem. Kolekce může být nejvýše v jednom postupu.',

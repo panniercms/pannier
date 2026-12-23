@@ -90,7 +90,7 @@ webhooks  The senders' names (ADR 0045; moved from the root by ADR 0054,
           Events, Families and the limits; Webhook, Message and Attempt are
           internal/webhooks' types. Builds on access and internal/webhooks;
           the root delivers (webhooks.go, local_webhooks.go, WebhookService,
-          deliverWebhooks). Receivers use package webhook instead.
+          deliverWebhooks). Receivers use package webhooks/receiver instead.
           ── the core above does not import Laravel Go's HTTP layer ──
 forms     The forms' public names (ADR 0034; moved from the root by ADR 0054,
           step 6): Collection and its options, Config, which Config.Forms

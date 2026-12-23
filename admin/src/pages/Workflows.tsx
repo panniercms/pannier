@@ -258,7 +258,7 @@ function WorkflowForm({
     busy: boolean;
 }) {
     const id = useId();
-    // The keys the code uses (pannier:workflow, the API, records at a
+    // The keys the code uses (pannier:workflows, the API, records at a
     // stage): a saved workflow's are read-only until Change… unlocks them.
     const [nameLocked, setNameLocked] = useState(() => !!draft.id);
     const [savedKeys, setSavedKeys] = useState(() => new Set(draft.id ? draft.stages.map((s) => s.key) : []));

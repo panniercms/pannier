@@ -68,8 +68,8 @@ func TestReleaseAPI(t *testing.T) {
 		AssertOK().AssertJSONPath("data.status", "reverted")
 	admin.GetJSON("/api/v1/articles/"+id).AssertOK().AssertJSONPath("title", "Launch")
 	at := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
-	admin.PostJSON("/api/v1/releases/"+rid+"/schedule", map[string]any{"publish_at": "tomorrow"}).AssertUnprocessable()
-	admin.PostJSON("/api/v1/releases/"+rid+"/schedule", map[string]any{"publish_at": at}).
+	admin.PutJSON("/api/v1/releases/"+rid+"/schedule", map[string]any{"publish_at": "tomorrow"}).AssertUnprocessable()
+	admin.PutJSON("/api/v1/releases/"+rid+"/schedule", map[string]any{"publish_at": at}).
 		AssertOK().AssertJSONPath("data.status", "scheduled")
 	admin.DeleteJSON("/api/v1/releases/"+rid+"/schedule").AssertOK().AssertJSONPath("data.status", "open")
 	admin.GetJSON("/api/v1/releases?status=open").AssertOK().AssertJSONPath("data.0.id", rid)

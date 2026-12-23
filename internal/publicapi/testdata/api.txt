@@ -940,6 +940,7 @@ pannier: type Config struct, Agents *agents.Config
 pannier: type Config struct, AuditIPs audit.IPMode
 pannier: type Config struct, AuditRetention time.Duration
 pannier: type Config struct, Authorization func(roles access.Authorizer) access.Authorizer
+pannier: type Config struct, BackgroundWorkflows []any
 pannier: type Config struct, Collections []*schema.Collection
 pannier: type Config struct, DefaultLocale string
 pannier: type Config struct, Forms forms.Config
@@ -2571,94 +2572,123 @@ webhook: func CheckSecret(secret string) error
 webhook: func NewSecret() string
 webhook: func Sign(secrets []string, id string, timestamp int64, body []byte) (string, error)
 webhook: func Verify(secret string, h http.Header, body []byte, now time.Time) error
-webhook: method (Event) Family() string
-webhook: type Actor struct
-webhook: type Actor struct, ID string
-webhook: type Actor struct, Kind string
-webhook: type Actor struct, Name string
-webhook: type CommentData struct
-webhook: type CommentData struct, Body *string
-webhook: type CommentData struct, Collection string
-webhook: type CommentData struct, CommentID string
-webhook: type CommentData struct, ID string
-webhook: type CommentData struct, Path string
-webhook: type CommentData struct, ThreadID string
-webhook: type Event struct
-webhook: type Event struct, Actor webhook.Actor
-webhook: type Event struct, ChangesetID *string
-webhook: type Event struct, Data json.RawMessage
-webhook: type Event struct, Format int
-webhook: type Event struct, ID string
-webhook: type Event struct, OccurredAt time.Time
-webhook: type Event struct, Site string
-webhook: type Event struct, Type string
-webhook: type MailFailedData struct
-webhook: type MailFailedData struct, ID string
-webhook: type MailFailedData struct, Mailable string
-webhook: type MailFailedData struct, Reason string
-webhook: type MediaData struct
-webhook: type MediaData struct, ChangedFields []string
-webhook: type MediaData struct, FolderID *string
-webhook: type MediaData struct, ID string
-webhook: type MediaData struct, Record json.RawMessage
-webhook: type MediaData struct, RecordOmitted string
-webhook: type MediaData struct, Version int64
-webhook: type RecordData struct
-webhook: type RecordData struct, ChangedFields []string
-webhook: type RecordData struct, Collection string
-webhook: type RecordData struct, ID string
-webhook: type RecordData struct, Locales []string
-webhook: type RecordData struct, Record json.RawMessage
-webhook: type RecordData struct, RecordOmitted string
-webhook: type RecordData struct, ReleaseID string
-webhook: type RecordData struct, RestoredFrom *int64
-webhook: type RecordData struct, Schedule *struct{Action string "json:\"action\""; At time.Time "json:\"at\""}
-webhook: type RecordData struct, Version int64
-webhook: type ReleaseItem struct
-webhook: type ReleaseItem struct, Action string
-webhook: type ReleaseItem struct, Collection string
-webhook: type ReleaseItem struct, ID string
-webhook: type ReleaseItem struct, Version int64
-webhook: type ReleasePublishedData struct
-webhook: type ReleasePublishedData struct, ID string
-webhook: type ReleasePublishedData struct, Items []webhook.ReleaseItem
-webhook: type ReleasePublishedData struct, Title string
-webhook: type ReviewData struct
-webhook: type ReviewData struct, Approved *bool
-webhook: type ReviewData struct, Body *string
-webhook: type ReviewData struct, Collection string
-webhook: type ReviewData struct, ID string
-webhook: type ReviewData struct, ReviewID *string
-webhook: type ReviewData struct, Stage string
-webhook: type ReviewData struct, Verdict *string
-webhook: type ReviewData struct, Version int64
-webhook: type ReviewData struct, Workflow string
-webhook: type ScheduleFailedData struct
-webhook: type ScheduleFailedData struct, Action string
-webhook: type ScheduleFailedData struct, Collection string
-webhook: type ScheduleFailedData struct, ID string
-webhook: type ScheduleFailedData struct, Message string
-webhook: type ScheduleFailedData struct, Reason string
-webhook: type SchemaAppliedData struct
-webhook: type SchemaAppliedData struct, Added []string
-webhook: type SchemaAppliedData struct, Changed []string
-webhook: type SchemaAppliedData struct, Removed []string
-webhook: type SubmissionData struct
-webhook: type SubmissionData struct, CreatedAt time.Time
-webhook: type SubmissionData struct, FormID string
-webhook: type SubmissionData struct, FormSlug string
-webhook: type SubmissionData struct, FormVersion int64
-webhook: type SubmissionData struct, ID string
-webhook: type SubmissionData struct, Locale string
-webhook: type SubmissionData struct, PreviousStatus string
-webhook: type SubmissionData struct, Reason string
-webhook: type SubmissionData struct, Status string
-webhook: type SubmissionData struct, Values map[string]any
-webhook: type SubmissionData struct, ValuesOmitted string
+webhook: type Actor = receiver.Actor
+webhook: type CommentData = receiver.CommentData
+webhook: type Event = receiver.Event
+webhook: type MailFailedData = receiver.MailFailedData
+webhook: type MediaData = receiver.MediaData
+webhook: type RecordData = receiver.RecordData
+webhook: type ReleaseItem = receiver.ReleaseItem
+webhook: type ReleasePublishedData = receiver.ReleasePublishedData
+webhook: type ReviewData = receiver.ReviewData
+webhook: type ScheduleFailedData = receiver.ScheduleFailedData
+webhook: type SchemaAppliedData = receiver.SchemaAppliedData
+webhook: type SubmissionData = receiver.SubmissionData
 webhook: var ErrSecret error
 webhook: var ErrSignature error
 webhook: var ErrTimestamp error
 webhook: var ErrTooOld error
+webhooks/receiver: const HeaderAttempt untyped string = "Pannier-Attempt"
+webhooks/receiver: const HeaderEvent untyped string = "Pannier-Event"
+webhooks/receiver: const HeaderID untyped string = "webhook-id"
+webhooks/receiver: const HeaderSignature untyped string = "webhook-signature"
+webhooks/receiver: const HeaderTimestamp untyped string = "webhook-timestamp"
+webhooks/receiver: const HeaderWebhook untyped string = "Pannier-Webhook"
+webhooks/receiver: const SecretBytes untyped int = 32
+webhooks/receiver: const SecretPrefix untyped string = "whsec_"
+webhooks/receiver: const Tolerance time.Duration = 300000000000
+webhooks/receiver: func CheckSecret(secret string) error
+webhooks/receiver: func NewSecret() string
+webhooks/receiver: func Sign(secrets []string, id string, timestamp int64, body []byte) (string, error)
+webhooks/receiver: func Verify(secret string, h http.Header, body []byte, now time.Time) error
+webhooks/receiver: method (Event) Family() string
+webhooks/receiver: type Actor struct
+webhooks/receiver: type Actor struct, ID string
+webhooks/receiver: type Actor struct, Kind string
+webhooks/receiver: type Actor struct, Name string
+webhooks/receiver: type CommentData struct
+webhooks/receiver: type CommentData struct, Body *string
+webhooks/receiver: type CommentData struct, Collection string
+webhooks/receiver: type CommentData struct, CommentID string
+webhooks/receiver: type CommentData struct, ID string
+webhooks/receiver: type CommentData struct, Path string
+webhooks/receiver: type CommentData struct, ThreadID string
+webhooks/receiver: type Event struct
+webhooks/receiver: type Event struct, Actor receiver.Actor
+webhooks/receiver: type Event struct, ChangesetID *string
+webhooks/receiver: type Event struct, Data json.RawMessage
+webhooks/receiver: type Event struct, Format int
+webhooks/receiver: type Event struct, ID string
+webhooks/receiver: type Event struct, OccurredAt time.Time
+webhooks/receiver: type Event struct, Site string
+webhooks/receiver: type Event struct, Type string
+webhooks/receiver: type MailFailedData struct
+webhooks/receiver: type MailFailedData struct, ID string
+webhooks/receiver: type MailFailedData struct, Mailable string
+webhooks/receiver: type MailFailedData struct, Reason string
+webhooks/receiver: type MediaData struct
+webhooks/receiver: type MediaData struct, ChangedFields []string
+webhooks/receiver: type MediaData struct, FolderID *string
+webhooks/receiver: type MediaData struct, ID string
+webhooks/receiver: type MediaData struct, Record json.RawMessage
+webhooks/receiver: type MediaData struct, RecordOmitted string
+webhooks/receiver: type MediaData struct, Version int64
+webhooks/receiver: type RecordData struct
+webhooks/receiver: type RecordData struct, ChangedFields []string
+webhooks/receiver: type RecordData struct, Collection string
+webhooks/receiver: type RecordData struct, ID string
+webhooks/receiver: type RecordData struct, Locales []string
+webhooks/receiver: type RecordData struct, Record json.RawMessage
+webhooks/receiver: type RecordData struct, RecordOmitted string
+webhooks/receiver: type RecordData struct, ReleaseID string
+webhooks/receiver: type RecordData struct, RestoredFrom *int64
+webhooks/receiver: type RecordData struct, Schedule *struct{Action string "json:\"action\""; At time.Time "json:\"at\""}
+webhooks/receiver: type RecordData struct, Version int64
+webhooks/receiver: type ReleaseItem struct
+webhooks/receiver: type ReleaseItem struct, Action string
+webhooks/receiver: type ReleaseItem struct, Collection string
+webhooks/receiver: type ReleaseItem struct, ID string
+webhooks/receiver: type ReleaseItem struct, Version int64
+webhooks/receiver: type ReleasePublishedData struct
+webhooks/receiver: type ReleasePublishedData struct, ID string
+webhooks/receiver: type ReleasePublishedData struct, Items []receiver.ReleaseItem
+webhooks/receiver: type ReleasePublishedData struct, Title string
+webhooks/receiver: type ReviewData struct
+webhooks/receiver: type ReviewData struct, Approved *bool
+webhooks/receiver: type ReviewData struct, Body *string
+webhooks/receiver: type ReviewData struct, Collection string
+webhooks/receiver: type ReviewData struct, ID string
+webhooks/receiver: type ReviewData struct, ReviewID *string
+webhooks/receiver: type ReviewData struct, Stage string
+webhooks/receiver: type ReviewData struct, Verdict *string
+webhooks/receiver: type ReviewData struct, Version int64
+webhooks/receiver: type ReviewData struct, Workflow string
+webhooks/receiver: type ScheduleFailedData struct
+webhooks/receiver: type ScheduleFailedData struct, Action string
+webhooks/receiver: type ScheduleFailedData struct, Collection string
+webhooks/receiver: type ScheduleFailedData struct, ID string
+webhooks/receiver: type ScheduleFailedData struct, Message string
+webhooks/receiver: type ScheduleFailedData struct, Reason string
+webhooks/receiver: type SchemaAppliedData struct
+webhooks/receiver: type SchemaAppliedData struct, Added []string
+webhooks/receiver: type SchemaAppliedData struct, Changed []string
+webhooks/receiver: type SchemaAppliedData struct, Removed []string
+webhooks/receiver: type SubmissionData struct
+webhooks/receiver: type SubmissionData struct, CreatedAt time.Time
+webhooks/receiver: type SubmissionData struct, FormID string
+webhooks/receiver: type SubmissionData struct, FormSlug string
+webhooks/receiver: type SubmissionData struct, FormVersion int64
+webhooks/receiver: type SubmissionData struct, ID string
+webhooks/receiver: type SubmissionData struct, Locale string
+webhooks/receiver: type SubmissionData struct, PreviousStatus string
+webhooks/receiver: type SubmissionData struct, Reason string
+webhooks/receiver: type SubmissionData struct, Status string
+webhooks/receiver: type SubmissionData struct, Values map[string]any
+webhooks/receiver: type SubmissionData struct, ValuesOmitted string
+webhooks/receiver: var ErrSecret error
+webhooks/receiver: var ErrSignature error
+webhooks/receiver: var ErrTimestamp error
+webhooks/receiver: var ErrTooOld error
 webhooks: const DefaultRotationOverlap time.Duration = 86400000000000
 webhooks: const MaxConcurrency untyped int = 8
 webhooks: const MaxHeaders untyped int = 10

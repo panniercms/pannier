@@ -15,15 +15,15 @@ import (
 	"github.com/panniercms/pannier/internal/version"
 	hooklog "github.com/panniercms/pannier/internal/webhooks"
 	"github.com/panniercms/pannier/schema"
-	"github.com/panniercms/pannier/webhook"
 	"github.com/panniercms/pannier/webhooks"
+	"github.com/panniercms/pannier/webhooks/receiver"
 )
 
 // Webhooks declared in code and the REST API (ADR 0045, phase 4).
 
 func TestDeclaredWebhookDeliversAndIsReadOnly(t *testing.T) {
 	rec := testkit.NewReceiver(t)
-	secret := webhook.NewSecret()
+	secret := receiver.NewSecret()
 	client, cms, api := testkit.WebhookApp(t, func(cfg *pannier.Config) {
 		cfg.Webhooks.Declared = []webhooks.Declared{{
 			Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.published"}, Collections: []string{"pages"},
@@ -41,7 +41,7 @@ func TestDeclaredWebhookDeliversAndIsReadOnly(t *testing.T) {
 	if len(got) != 1 || got[0].Payload(t).Type != "record.published" {
 		t.Fatalf("the declared webhook got %d requests", len(got))
 	}
-	if err := webhook.Verify(secret, got[0].Header, got[0].Body, client.Now()); err != nil {
+	if err := receiver.Verify(secret, got[0].Header, got[0].Body, client.Now()); err != nil {
 		t.Fatalf("not signed with the secret from the environment: %v", err)
 	}
 	if h := got[0].Header.Get("Authorization"); h != "Bearer t0k" {
@@ -93,7 +93,7 @@ func TestDeclaredWebhookDeliversAndIsReadOnly(t *testing.T) {
 
 func TestDeclaredWebhookFollowsTheCode(t *testing.T) {
 	rec := testkit.NewReceiver(t)
-	secret := webhook.NewSecret()
+	secret := receiver.NewSecret()
 	client, cms, _ := testkit.WebhookApp(t, func(cfg *pannier.Config) {
 		cfg.Webhooks.Declared = []webhooks.Declared{{
 			Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.published"}, SecretEnv: "CDN_SECRET",
@@ -113,13 +113,13 @@ func TestDeclaredWebhookFollowsTheCode(t *testing.T) {
 	if err := hooklog.Update(ctx, w.ID, hooklog.Values{Name: "CDN", Events: []string{"record.*"}, ReadsAs: "public", Concurrency: 1, SiteURL: w.SiteURL}, client.Now()); err != nil {
 		t.Fatal(err)
 	}
-	other := webhook.NewSecret()
+	other := receiver.NewSecret()
 	if err := hooklog.Rotate(ctx, w, other, nil, client.Now()); err != nil {
 		t.Fatal(err)
 	}
 	old, err := hooklog.Insert(ctx, "0193b5c4-5f2a-7c1e-9a51-3e0f0c1d2b44", hooklog.Values{
 		Name: "Old", URL: rec.Srv.URL, Events: []string{"record.published"}, ReadsAs: "public", DeclaredKey: "Old",
-	}, webhook.NewSecret(), client.Now())
+	}, receiver.NewSecret(), client.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestDeclaredWebhookConfiguration(t *testing.T) {
 
 func TestWebhooksAPI(t *testing.T) {
 	rec := testkit.NewReceiver(t)
-	secret := webhook.NewSecret()
+	secret := receiver.NewSecret()
 	client, _, admin := testkit.WebhookApp(t, func(cfg *pannier.Config) {
 		cfg.Webhooks.Declared = []webhooks.Declared{{Name: "CDN", URL: rec.Srv.URL, Events: []string{"record.published"}, SecretEnv: "CDN_SECRET"}}
 	}, "CDN_SECRET", secret)
@@ -210,7 +210,7 @@ func TestWebhooksAPI(t *testing.T) {
 	weak.GetJSON("/api/v1/webhooks").AssertForbidden()
 
 	created := ops.PostJSON("/api/v1/webhooks", in).AssertCreated().JSON[map[string]any]()
-	if s, _ := created["secret"].(string); webhook.CheckSecret(s) != nil {
+	if s, _ := created["secret"].(string); receiver.CheckSecret(s) != nil {
 		t.Fatalf("create returned the secret %q", s)
 	}
 	data := created["data"].(map[string]any)
@@ -238,7 +238,7 @@ func TestWebhooksAPI(t *testing.T) {
 	ops.PatchJSON("/api/v1/webhooks/"+id, in).AssertOK().AssertJSONPath("data.events.0", "record.*")
 
 	rotated := ops.PostJSON("/api/v1/webhooks/"+id+"/rotate", map[string]any{"overlap_hours": 0}).AssertOK().JSON[map[string]any]()
-	if s, _ := rotated["secret"].(string); webhook.CheckSecret(s) != nil || s == created["secret"] {
+	if s, _ := rotated["secret"].(string); receiver.CheckSecret(s) != nil || s == created["secret"] {
 		t.Fatalf("rotate returned %q", s)
 	}
 	ops.PostJSON("/api/v1/webhooks/"+id+"/rotate", map[string]any{"overlap_hours": 5}).AssertUnprocessable()

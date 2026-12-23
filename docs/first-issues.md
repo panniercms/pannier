@@ -10,10 +10,10 @@ Skills: **Go**, **React** (TypeScript), **Docs**, **Design**.
 ### 1. List and revoke tokens from the command line — Go
 
 Tokens can be created from the command line (`pannier:token`) and managed in the admin,
-but not listed or revoked from the command line. Add `list` and `revoke` actions to
-`pannier:tokens` (it has `notify` today): one lists a user's tokens (name, role, created,
-last used; never the secret), the other revokes a token by ID. `accounts.ListTokens`
-and `accounts.RevokeToken` already exist. Start in `internal/commands/tokens.go`.
+but not listed or revoked from the command line. Add `--list` and `--revoke` to
+`pannier:token`: one lists a user's tokens (name, role, created, last used; never the
+secret), the other revokes a token by ID. `accounts.ListTokens`
+and `accounts.RevokeToken` already exist. Start with `tokenCommand` in `internal/commands/commands.go`.
 
 ### 2. ~~Detect a field's kind change in the schema plan~~ — done
 

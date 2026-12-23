@@ -8,7 +8,7 @@
 // The root package delivers them: pannier.From(r).Webhooks() is the local
 // API. A site that receives
 // webhooks checks their signatures with package
-// github.com/panniercms/pannier/webhook instead.
+// github.com/panniercms/pannier/webhooks/receiver instead.
 package webhooks
 
 import (

@@ -41,7 +41,8 @@ func (h Handlers) releaseRoutes(authed *routing.Router) {
 	authed.Patch("/releases/{id}/items/{collection}/{record}", h.updateReleaseItem).Name("releases.items.update")
 	authed.Delete("/releases/{id}/items/{collection}/{record}", h.removeReleaseItem).Name("releases.items.delete")
 	authed.Post("/releases/{id}/publish", h.publishRelease).Name("releases.publish")
-	authed.Post("/releases/{id}/schedule", h.scheduleRelease).Name("releases.schedule")
+	authed.Put("/releases/{id}/schedule", h.scheduleRelease).Name("releases.schedule")
+	authed.Post("/releases/{id}/schedule", h.scheduleRelease).Name("releases.schedule.post") // its method until 0.7; goes in 0.8
 	authed.Delete("/releases/{id}/schedule", h.unscheduleRelease).Name("releases.unschedule")
 	authed.Post("/releases/{id}/revert", h.revertRelease).Name("releases.revert")
 }
