@@ -905,8 +905,16 @@ Beside them, a small trial: calling AI providers through Laravel Go's SDK
 first: search by meaning ([#45](docs/ideas.md#45-search-by-meaning)) and an assistant that asks
 before each change ([#46](docs/ideas.md#46-an-assistant-in-the-admin-that-asks-before-each-change)).
 
-The names 0.6 deprecated (`deprecated_seo.go`, `deprecated_webhooks.go`,
-`deprecated_forms.go`) go.
+**What 1.0 promises** ([ADR 0056](docs/adr/0056-what-1-0-promises.md)), in this order:
+
+1. The names 0.6 deprecated go (`deprecated_seo.go`, `deprecated_webhooks.go`,
+   `deprecated_forms.go`).
+2. `openapi`, `gogen`, `tsgen` and `admin` move to `internal/`.
+3. `Pannier.Store()` and the scheduler's methods go; `Content` gains what they were used for.
+4. `audit`, `version`, `mailer`, then `store` move, each leaving a small public package.
+5. The helpers of `schema` and `access` that only Pannier calls move.
+6. The five renames, with the old names kept through 0.7.
+7. A golden file of every public name.
 
 ## 0.6 (released 2026-12-22)
 

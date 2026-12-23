@@ -60,3 +60,4 @@ Format: context, decision, consequences. Copy any record as a template.
 - [0053. AI in the admin](0053-ai-in-the-admin.md) (Accepted)
 - [0054. Split the root package](0054-split-the-root-package.md) (Accepted)
 - [0055. What rebuilding a real site found](0055-what-rebuilding-a-real-site-found.md) (Accepted)
+- [0056. What 1.0 promises](0056-what-1-0-promises.md) (Accepted)

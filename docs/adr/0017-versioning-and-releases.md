@@ -72,3 +72,8 @@ always tagged on `main`). The branch must be `origin/release/X.Y` as last fetche
 of `main` being `origin/main`. The CHANGELOG section is prepared and committed on the
 release branch. The fix and its CHANGELOG entry also go to `main`, so the next minor
 release lists it.
+
+## Note, 2026-12-23: what the promise covers
+
+[ADR 0056](0056-what-1-0-promises.md) replaces "the public API is…" above for 1.0: it hides the
+engine's names first, and Pannier's own tables are no longer part of the promise.
