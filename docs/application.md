@@ -131,6 +131,28 @@ Laravel Go does not compress what it sends, so let the proxy do it: `encode zstd
 Caddy, the `compress` middleware in Traefik, `gzip on` in nginx, or a CDN. A guide-length
 page is a quarter of its size compressed.
 
+## Cookies
+
+A visitor gets no cookie from a page that needs none, so a site that only shows content sets
+none at all. Laravel Go starts a session for every request and would send two with each page,
+`laravel_session` and `XSRF-TOKEN`; on a site Pannier renders (`Site.Routes` or `Site.Pages`),
+a page a visitor reads goes without them, and the session is not saved. It sends them when
+the page uses the session:
+
+- it has a form with the session's token ([Pannier's forms](forms.md), or `{{csrfField}}`): the
+  cookies protect the form and bring its messages back;
+- a handler put something in the session, such as a basket or a message for the next page, or
+  signed someone in.
+
+A browser that sent a session cookie, the admin, and requests other than GET and HEAD work as
+Laravel Go has them. The session's cookies are the only ones this concerns, not those your code
+or another company's script sets.
+
+If a script of yours reads the `XSRF-TOKEN` cookie to post from a page without a form, put the
+token in the page (`{{csrfToken}}`), or set `Site.VisitorSessions: true`, which sends both with
+every page again. On https, browsers since 2023 need neither: they say where a request comes
+from, and Laravel Go lets the site's own through.
+
 ## Extend it
 
 Pannier is a library: your application imports it and adds behaviour through

@@ -190,11 +190,14 @@ func sitemapSchemas() Object {
 // sitemapPaths returns the sitemaps, robots.txt and llms.txt: the
 // documents the site serves, for a front end to proxy, and a file's
 // entries as JSON.
-func sitemapPaths(basePath string, collections []*schema.Collection) Object {
+func sitemapPaths(basePath string, collections []*schema.Collection, sitePages bool) Object {
 	tags := []string{"Search engines"}
 	var names []string
 	for _, c := range collections {
 		names = append(names, c.Name)
+	}
+	if sitePages {
+		names = append(names, "site-pages")
 	}
 	after := Object{"name": "after", "in": "query", "description": "The ID the file starts after, as the index's links give it.", "schema": Object{"type": "string", "format": "uuid"}}
 	// document describes a GET that answers with a document of
@@ -232,6 +235,14 @@ func sitemapPaths(basePath string, collections []*schema.Collection) Object {
 	paths[basePath+"/seo/sitemaps/style.css"] = Object{"get": document("getSitemapStyle", "Get the sitemaps' stylesheet",
 		"The site's /sitemaps/style.css, which the sitemaps link to so that a person who opens one can read it.",
 		"text/css", []Object{}, "401", "403")}
+	if sitePages {
+		// The files of these start after a number of entries, not an ID.
+		number := Object{"name": "after", "in": "query", "description": "How many entries the file starts after, as the index's links give it.", "schema": Object{"type": "integer"}}
+		paths[basePath+"/seo/sitemaps/site-pages.xml"] = Object{"get": document("getSitemapOfSitePages", "Get a sitemap file of the pages that are not records",
+			"The site's /sitemaps/site-pages.xml: the pages Site.Pages lists.",
+			"application/xml", []Object{number}, "401", "403", "404")}
+		sitemap["parameters"].([]Object)[1] = Object{"name": "after", "in": "query", "description": "Where the file starts, as next gives it.", "schema": Object{"type": "string"}}
+	}
 	for _, c := range collections {
 		paths[basePath+"/seo/sitemaps/"+c.Name+".xml"] = Object{"get": document("getSitemap"+TypeName(c), "Get a sitemap file of "+c.Label,
 			"The site's /sitemaps/"+c.Name+".xml: its published records that search engines may index, after the ID after, one entry per locale each has.",

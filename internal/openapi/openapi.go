@@ -35,6 +35,9 @@ type Options struct {
 	// Sitemaps names the routed collections with sitemap files. It
 	// defaults to Routed.
 	Sitemaps []string
+	// SitePages says the site lists pages that are not records, which have
+	// a sitemap file of their own.
+	SitePages bool
 	// Redirects names the collection redirects.Collection gave, whose rules
 	// /seo/redirect and /seo/redirects answer with (ADR 0033), or "".
 	Redirects string
@@ -131,7 +134,7 @@ func Build(reg *schema.Registry, opts Options) Object {
 		maps.Copy(schemas, seoSchemas())
 		maps.Copy(paths, seoPaths(reg, opts.BasePath))
 	}
-	if len(opts.Routed) > 0 {
+	if len(opts.Routed) > 0 || opts.SitePages {
 		sitemaps := opts.Sitemaps
 		if sitemaps == nil {
 			sitemaps = opts.Routed
@@ -143,7 +146,7 @@ func Build(reg *schema.Registry, opts Options) Object {
 			}
 		}
 		maps.Copy(schemas, sitemapSchemas())
-		maps.Copy(paths, sitemapPaths(opts.BasePath, collections))
+		maps.Copy(paths, sitemapPaths(opts.BasePath, collections, opts.SitePages))
 	}
 	if opts.Redirects != "" && reg.Collection(opts.Redirects) != nil {
 		maps.Copy(schemas, redirectSchemas())

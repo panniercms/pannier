@@ -209,6 +209,10 @@ func TestFeedsAndSitemaps(t *testing.T) {
 	client.Get("/sitemap.xml").AssertOK().AssertSee("http://example.com/sitemaps/articles.xml")
 	client.Get("/sitemaps/articles.xml").AssertOK().AssertSee("http://example.com/articles/notes-on-the-analytical-engine").
 		AssertDontSee("hreflang")
+	// So are the pages that are not records (content/pages.go).
+	client.Get("/sitemaps/site-pages.xml").AssertOK().AssertSee("<loc>http://example.com/</loc>").
+		AssertSee("<loc>http://example.com/articles</loc>").AssertSee("<loc>http://example.com/archive</loc>").
+		AssertDontSee("/search")
 	// A topic's and an author's own feeds.
 	client.Get("/tags/space/feed.xml").AssertOK().AssertSee("<title>Loom &amp; Lever: Space</title>").
 		AssertSee("<title>The computer that flew to the Moon</title>").AssertDontSee("<title>The loom that read cards</title>")

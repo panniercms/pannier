@@ -166,13 +166,27 @@ func (g *Pannier) robotsTxt() string {
 }
 
 // sitemapIndex returns the sitemap index: the files of every routed
-// collection p may read, each with when its records last changed.
+// collection p may read, each with when its records last changed, then those
+// of the pages that are not records (Site.Pages), which anyone may read.
 func (g *Pannier) sitemapIndex(ctx context.Context, p access.Principal) ([]byte, error) {
 	var b bytes.Buffer
 	b.WriteString(xml.Header)
 	b.WriteString(sitemapStyle("sitemaps/style.css"))
 	b.WriteString(`<sitemapindex xmlns="` + sitemapNS + `">` + "\n")
 	base := g.sitemapBase()
+	file := func(name, after string, lastmod time.Time) {
+		loc := base + "/sitemaps/" + url.PathEscape(name) + ".xml"
+		if after != "" {
+			loc += "?after=" + url.QueryEscape(after)
+		}
+		b.WriteString("<sitemap><loc>")
+		escapeXML(&b, loc)
+		b.WriteString("</loc>")
+		if !lastmod.IsZero() {
+			b.WriteString("<lastmod>" + w3cTime(lastmod) + "</lastmod>")
+		}
+		b.WriteString("</sitemap>\n")
+	}
 	for _, name := range g.routed() {
 		rt := g.sitemapRoute(name)
 		if base == "" || rt == nil || !g.store.Can(ctx, p, access.Read, name).Allowed {
@@ -183,18 +197,26 @@ func (g *Pannier) sitemapIndex(ctx context.Context, p access.Principal) ([]byte,
 			return nil, err
 		}
 		for _, f := range files {
-			loc := base + "/sitemaps/" + url.PathEscape(name) + ".xml"
-			if f.After != "" {
-				loc += "?after=" + url.QueryEscape(f.After)
-			}
-			b.WriteString("<sitemap><loc>")
-			escapeXML(&b, loc)
-			b.WriteString("</loc>")
-			if !f.LastMod.IsZero() {
-				b.WriteString("<lastmod>" + w3cTime(f.LastMod) + "</lastmod>")
-			}
-			b.WriteString("</sitemap>\n")
+			file(name, f.After, f.LastMod)
 		}
+	}
+	pages, err := g.sitePages(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for after, more := "", base != "" && len(pages) > 0; more; more = after != "" {
+		in, next, err := g.sitePagesFile(pages, after)
+		if err != nil {
+			return nil, err
+		}
+		var lastmod time.Time
+		for _, p := range in {
+			if p.updated.After(lastmod) {
+				lastmod = p.updated
+			}
+		}
+		file(sitePagesName, after, lastmod)
+		after = next
 	}
 	b.WriteString("</sitemapindex>\n")
 	return b.Bytes(), nil
@@ -202,46 +224,76 @@ func (g *Pannier) sitemapIndex(ctx context.Context, p access.Principal) ([]byte,
 
 // writeSitemapFile writes the file of c's records after the ID after.
 func (g *Pannier) writeSitemapFile(ctx context.Context, w io.Writer, p access.Principal, c *schema.Collection, after string) error {
-	bw := bufio.NewWriterSize(w, 32<<10)
-	// A bufio.Writer keeps its first error: the writes below are checked
-	// once per entry and by Flush.
-	put := func(s string) { _, _ = bw.WriteString(s) }
-	put(xml.Header)
-	put(sitemapStyle("style.css"))
-	put(`<urlset xmlns="` + sitemapNS + `" xmlns:xhtml="` + xhtmlNS + `" xmlns:image="` + imageNS + `">` + "\n")
-	_, err := g.sitemapEntries(ctx, p, c, after, g.sitemapSize(c), sitemapRead{}, func(e sitemapEntry) error {
-		put("<url><loc>")
-		escapeXML(bw, e.Loc)
-		put("</loc>")
-		if e.LastMod != "" {
-			put("<lastmod>" + e.LastMod + "</lastmod>")
-		}
-		for _, a := range e.Alternates {
-			put("\n  <xhtml:link rel=\"alternate\" hreflang=\"")
-			escapeXML(bw, a.HrefLang)
-			put("\" href=\"")
-			escapeXML(bw, a.URL)
-			put("\"/>")
-		}
-		for _, img := range e.Images {
-			put("\n  <image:image><image:loc>")
-			escapeXML(bw, img)
-			put("</image:loc></image:image>")
-		}
-		_, err := bw.WriteString("</url>\n")
-		return err
-	})
-	if err != nil {
+	out := newSitemapWriter(w)
+	if _, err := g.sitemapEntries(ctx, p, c, after, g.sitemapSize(c), sitemapRead{}, out.entry); err != nil {
 		return err
 	}
-	put("</urlset>\n")
-	return bw.Flush()
+	return out.close()
+}
+
+// sitemapWriter writes a sitemap file, an entry at a time.
+type sitemapWriter struct{ *bufio.Writer }
+
+// newSitemapWriter starts a file on w.
+func newSitemapWriter(w io.Writer) sitemapWriter {
+	out := sitemapWriter{bufio.NewWriterSize(w, 32<<10)}
+	out.put(xml.Header)
+	out.put(sitemapStyle("style.css"))
+	out.put(`<urlset xmlns="` + sitemapNS + `" xmlns:xhtml="` + xhtmlNS + `" xmlns:image="` + imageNS + `">` + "\n")
+	return out
+}
+
+// put writes s. A bufio.Writer keeps its first error, so entry and close
+// check for all of theirs.
+func (w sitemapWriter) put(s string) { _, _ = w.WriteString(s) }
+
+func (w sitemapWriter) entry(e sitemapEntry) error {
+	w.put("<url><loc>")
+	escapeXML(w, e.Loc)
+	w.put("</loc>")
+	if e.LastMod != "" {
+		w.put("<lastmod>" + e.LastMod + "</lastmod>")
+	}
+	for _, a := range e.Alternates {
+		w.put("\n  <xhtml:link rel=\"alternate\" hreflang=\"")
+		escapeXML(w, a.HrefLang)
+		w.put("\" href=\"")
+		escapeXML(w, a.URL)
+		w.put("\"/>")
+	}
+	for _, img := range e.Images {
+		w.put("\n  <image:image><image:loc>")
+		escapeXML(w, img)
+		w.put("</image:loc></image:image>")
+	}
+	_, err := w.WriteString("</url>\n")
+	return err
+}
+
+// close ends the file.
+func (w sitemapWriter) close() error {
+	w.put("</urlset>\n")
+	return w.Flush()
 }
 
 // sitemapJSON returns the file of collection's records after the ID after
 // as JSON, with where the next file starts.
 func (g *Pannier) sitemapJSON(ctx context.Context, p access.Principal, collection, after string) (sitemapPage, error) {
 	page := sitemapPage{Data: []sitemapEntry{}}
+	if collection == sitePagesName && g.cfg.Site.Pages != nil {
+		pages, err := g.sitePages(ctx)
+		if err != nil {
+			return page, err
+		}
+		file, next, err := g.sitePagesFile(pages, after)
+		for _, p := range file {
+			page.Data = append(page.Data, p.sitemapEntry)
+		}
+		if next != "" {
+			page.Next = &next
+		}
+		return page, err
+	}
 	rt := g.sitemapRoute(collection)
 	if rt == nil {
 		return page, store.ErrUnknownCollection
@@ -598,6 +650,9 @@ func (g *Pannier) serveDocument(r *web.Request, public bool, contentType string,
 // ?after=: a 304 when its ETag matches, the copy kept in the cache store
 // under its ETag, or the file streamed and kept.
 func (g *Pannier) serveSitemapFile(r *web.Request, p access.Principal, public bool, name string) *web.Response {
+	if name == sitePagesName {
+		return g.serveSitePages(r, public)
+	}
 	rt := g.sitemapRoute(name)
 	if rt == nil {
 		return web.Abort(http.StatusNotFound)
@@ -699,7 +754,7 @@ func (s seoFiles) SitemapIndex(r *web.Request, p access.Principal) *web.Response
 
 func (s seoFiles) SitemapStyle(r *web.Request) *web.Response { return serveSitemapStyle(r) }
 
-func (s seoFiles) Sitemaps() []string { return s.g.sitemapNames() }
+func (s seoFiles) Sitemaps() []string { return s.g.sitemapFileNames() }
 
 func (s seoFiles) LLMs(r *web.Request, p access.Principal) *web.Response {
 	return s.g.serveLLMs(r, p, p.Kind == access.Guest)
@@ -726,7 +781,7 @@ func (s seoFiles) Sitemap(r *web.Request, p access.Principal, collection, after 
 // same path is a conflict it refuses at startup (docs/seo.md).
 func (g *Pannier) siteFiles(route *routing.Router, cfg *config.Config) {
 	g.served = map[string]bool{}
-	if g.siteURL == "" || len(g.routes) == 0 {
+	if g.siteURL == "" || !g.hasSite() {
 		return
 	}
 	routes := route.Routes()
@@ -768,7 +823,7 @@ func (g *Pannier) siteFiles(route *routing.Router, cfg *config.Config) {
 		return gets && rt.Domain == "" && strings.HasPrefix(rt.URI, "/sitemaps/") && strings.Contains(rt.URI, "{")
 	})
 	if !patterned {
-		for _, name := range g.sitemapNames() {
+		for _, name := range g.sitemapFileNames() {
 			if owned("/sitemaps/" + name + ".xml") {
 				continue
 			}
@@ -798,6 +853,16 @@ func (g *Pannier) sitemapNames() []string {
 		if g.sitemapRoute(name) != nil {
 			names = append(names, name)
 		}
+	}
+	return names
+}
+
+// sitemapFileNames is sitemapNames and, when the site lists pages that are not
+// records, the name of theirs.
+func (g *Pannier) sitemapFileNames() []string {
+	names := g.sitemapNames()
+	if g.cfg.Site.Pages != nil {
+		names = append(names, sitePagesName)
 	}
 	return names
 }

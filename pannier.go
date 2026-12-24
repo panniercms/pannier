@@ -621,7 +621,7 @@ func (g *Pannier) Registry() *schema.Registry { return g.store.Registry() }
 
 // OpenAPI returns the OpenAPI document for the collections.
 func (g *Pannier) OpenAPI() map[string]any {
-	return openapi.Build(g.Registry(), openapi.Options{Version: g.cfg.APIVersion, ImagePresets: g.presetNames(), Routed: g.routed(), Sitemaps: g.sitemapNames(), Redirects: g.redirectsName, Menus: g.menusName, Forms: g.hasForms, Actions: g.openAPIActions()})
+	return openapi.Build(g.Registry(), openapi.Options{Version: g.cfg.APIVersion, ImagePresets: g.presetNames(), Routed: g.routed(), Sitemaps: g.sitemapNames(), SitePages: g.cfg.Site.Pages != nil, Redirects: g.redirectsName, Menus: g.menusName, Forms: g.hasForms, Actions: g.openAPIActions()})
 }
 
 // routed lists the collections with a route on the site, by name.
@@ -812,7 +812,11 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 	// The site's sitemaps and robots.txt, unless the application has its
 	// own; bare routes come after the application's web routes, so it can tell.
 	app.Bare(bare(g.siteFiles))
-	if !g.indexed && len(g.routes) > 0 {
+	if g.hasSite() && !g.cfg.Site.VisitorSessions {
+		// A visitor who needs no session gets no cookie (site_visitors.go).
+		app.Middleware(g.visitorCookies)
+	}
+	if !g.indexed && g.hasSite() {
 		// Outside production, every page the application renders asks
 		// search engines to leave it out.
 		app.Middleware(func(m *laravel.Middleware) { m.Web.Append(api.RobotsTag{Value: "noindex"}) })
@@ -823,7 +827,7 @@ func (g *Pannier) Register(app *laravel.Registrar) error {
 		app.Middleware(func(m *laravel.Middleware) { m.Web.Append(editBar{g}) })
 	}
 	var files api.SEOFiles
-	if len(g.routes) > 0 {
+	if g.hasSite() {
 		files = seoFiles{g}
 	}
 	if len(g.routes) > 0 || g.cfg.Site.TrailingSlash {

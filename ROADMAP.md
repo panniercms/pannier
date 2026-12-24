@@ -1126,9 +1126,10 @@ site's own, media files' `Cache-Control`, icon names that are nearly right, a wa
 proxy is trusted, History's missing numbers, and the guides' mistakes. For 0.7, as each
 changes the API or what a site sees:
 
-- Every visitor gets a session cookie, with no way for a site to turn it off (proposed:
-  [ADR 0058](docs/adr/0058-cookies-and-pages-that-are-not-records.md)).
-- Pages that are not records cannot be in the sitemap or `llms.txt` (proposed: the same ADR).
+- ~~Every visitor gets a session cookie, with no way for a site to turn it off~~ (done
+  2026-12-24: [ADR 0058](docs/adr/0058-cookies-and-pages-that-are-not-records.md)).
+- ~~Pages that are not records cannot be in the sitemap or `llms.txt`~~ (done 2026-12-24:
+  `Site.Pages`, the same ADR).
 - ~~A menu entry to a path comes out as a full address, and is never active for pages under
   it~~ (done 2026-12-24: [ADR 0040](docs/adr/0040-site-structure.md), note of that day).
 - ~~A sitemap opened in a browser is unreadable~~ (done 2026-12-24: `/sitemaps/style.css`).

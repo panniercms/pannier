@@ -46,6 +46,21 @@ type Site struct {
 	// Routes gives the collections whose records are pages, by collection
 	// name, and the path of each record.
 	Routes map[string]Route
+	// Pages lists the site's pages that are not records, such as /articles or
+	// a guide read from a file, for the sitemap and llms.txt. A page is
+	// what its handler gives Content.SEOPage: its Path is required, and one
+	// with NoIndex is left out. With Locales and no Locale it is listed in
+	// each of them; to give each language a title of its own, list it once per
+	// Locale. It runs each time one of those files is asked for, with the
+	// request as ctx. See docs/seo.md#pages-that-are-not-records.
+	Pages func(ctx context.Context) ([]seo.Page, error)
+	// VisitorSessions gives every visitor a session cookie and XSRF-TOKEN
+	// with every page, as Laravel Go does by itself. Without it, a page of
+	// the site sends them only when it uses the session: it has a form
+	// with the session's token, or something was put in the session. Set it
+	// when a script of the site's reads the XSRF-TOKEN cookie to post from
+	// a page that has no form. See docs/application.md#cookies.
+	VisitorSessions bool
 	// TrailingSlash ends every page's path with a slash, /our-story/, as
 	// WordPress does. Without it, paths have none, /our-story. Either way,
 	// a request for a page in the other form is sent to this one with a

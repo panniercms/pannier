@@ -1,6 +1,9 @@
 package seo
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // Search engine metadata (ADR 0033). Pannier stores what editors write in
 // the seo_* fields and works out the rest when a record is read, into _seo,
@@ -173,6 +176,12 @@ type Page struct {
 	// this package, such as a Person on an author's page. The home page
 	// (Path "/") also gets the site's WebSite and Organization.
 	JSONLD []any
+
+	// Section and Updated are for a page Site.Pages lists: the heading it is
+	// under in llms.txt, which defaults to Pages, and when it last changed,
+	// for the sitemap.
+	Section string
+	Updated time.Time
 }
 
 // jsonOrNull writes no document as null.

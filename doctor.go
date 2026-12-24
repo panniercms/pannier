@@ -118,13 +118,25 @@ func (g *Pannier) checkLanguage(*doctor.Env) []doctor.Result {
 // who serves its robots.txt and sitemaps (ADR 0033): Pannier, or the
 // application's own route or public file, which wins.
 func (g *Pannier) checkSearchEngines(e *doctor.Env) []doctor.Result {
-	if len(g.routes) == 0 {
+	if !g.hasSite() {
 		return []doctor.Result{doctor.OK("search engines", "no site routes")}
 	}
 	var results []doctor.Result
 	// Where each collection's records are on the site.
 	for _, name := range slices.Sorted(maps.Keys(g.routes)) {
 		results = append(results, doctor.OK("route "+name, "%s", g.routes[name].describe()))
+	}
+	if g.cfg.Site.Pages != nil && e.Reach() == nil {
+		if pages, err := g.sitePages(e.Ctx); err != nil {
+			results = append(results, doctor.Fail("site pages", err.Error(), "correct Site.Pages: until then the sitemap and llms.txt answer with an error"))
+		} else {
+			results = append(results, doctor.OK("site pages", "%s listed in the sitemap and llms.txt that are not records", cli.Counted(len(pages), "page", "pages")))
+		}
+	}
+	if g.cfg.Site.VisitorSessions {
+		results = append(results, doctor.OK("visitors' cookies", "every page sends the session's (Site.VisitorSessions)"))
+	} else {
+		results = append(results, doctor.OK("visitors' cookies", "only on pages that use the session, such as one with a form"))
 	}
 	if g.cfg.Site.TrailingSlash {
 		results = append(results, doctor.OK("trailing slashes", "on: pages are at /our-story/, and /our-story answers with a 301 to it"))

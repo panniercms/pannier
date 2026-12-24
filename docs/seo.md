@@ -483,6 +483,36 @@ Site: pannier.Site{
 },
 ```
 
+### Pages that are not records
+
+A list at `/articles`, or a guide read from a file, is a route in Go and no record. `Site.Pages`
+lists such pages, for the sitemap and for `llms.txt`:
+
+```go
+Site: pannier.Site{
+	Pages: func(ctx context.Context) ([]seo.Page, error) {
+		return []seo.Page{
+			{Path: "/articles", Title: "Articles", Description: "Everything we have published."},
+			{Path: "/guides/forms", Title: "Forms", Section: "Guides", Updated: changed},
+		}, nil
+	},
+}
+```
+
+- **`seo.Page` is what the page's handler gives `SEOPage`** for its search tags, so both can use
+  one. `Path` is required. `Updated` is its `<lastmod>`, and `Section` its heading in `llms.txt`,
+  "Pages" by default; a collection's label puts it in that collection's section. A page with
+  `NoIndex` is left out.
+- **Languages.** `Path` is the page's path without a language, as in `LocalizedRoutes`.
+  `Locales` lists the languages it exists in, which its entries link to each other. Without a
+  `Locale` it is listed in each of them; to give each its own title, list the page once per
+  `Locale`, as the Journal starter does (`content/pages.go`).
+- **They have a file of their own**, `/sitemaps/site-pages.xml`, which the index links to, and
+  `site-pages` is its name in the API.
+- **The function runs each time** the sitemap's index, that file or `llms.txt` is asked for, so
+  keep it cheap. If it gives an error or a path or language that cannot be right, those
+  documents answer with an error rather than leave pages out, and `pannier:doctor` says why.
+
 ## `robots.txt`
 
 ```
@@ -527,6 +557,8 @@ way, as Markdown a model can read whole.
 - **A section per collection** the sitemap lists, labelled with the collection's `Label`,
   holds exactly the pages its sitemap does: published, indexable, not canonical elsewhere,
   not in a `NoSitemap` route. A collection with no such page has no section.
+- **Pages that are not records** ([above](#pages-that-are-not-records)) come after them, under
+  the heading each names.
 - **Locales.** The sitemap lists a page once per locale it has; `llms.txt` lists the
   default locale's pages under the collection's label, then each other locale's under the
   label and the locale's name, so each section is in one language.
@@ -546,7 +578,8 @@ way, as Markdown a model can read whole.
 
 ## On the site and for a front end elsewhere
 
-When the site has an address (`Site.URL`, or `APP_URL`) and at least one route, Pannier
+When the site has an address (`Site.URL`, or `APP_URL`) and at least one route, or
+`Site.Pages`, Pannier
 serves `GET /robots.txt`, `/llms.txt`, `/sitemap.xml` and `/sitemaps/{collection}.xml` on
 the application, read as the site reads (`Site()`). A route of the application's own at
 one of these paths, or a file there in `public/`, wins; `pannier:doctor` says which is

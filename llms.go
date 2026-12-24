@@ -17,8 +17,8 @@ import (
 )
 
 // llms.txt (ADR 0033, note of 2026-12-16; llmstxt.org): the site's name and
-// description, then the sitemap's pages, a section per routed collection,
-// each page a link with its title and description. It lists what the
+// description, then the sitemap's pages, a section per routed collection
+// and per section of Site.Pages, each page a link with its title and description. It lists what the
 // sitemap lists, read the same way (sitemapEntries), and is served only
 // while the site is indexed.
 
@@ -75,8 +75,9 @@ func (g *Pannier) llmsCollections(ctx context.Context, p access.Principal) ([]ll
 // llmsTxt writes the document: the site's name (its SiteSEO name, else
 // APP_NAME, else its host) and description, then a section per collection
 // with pages, in the default locale first and then a section per other
-// locale, as the sitemap lists them.
-func (g *Pannier) llmsTxt(ctx context.Context, p access.Principal, site siteDefaults, collections []llmsCollection) ([]byte, error) {
+// locale, as the sitemap lists them, then the pages that are not records,
+// under the headings they name: a collection's section when it is one's.
+func (g *Pannier) llmsTxt(ctx context.Context, p access.Principal, site siteDefaults, collections []llmsCollection, pages []sitePage) ([]byte, error) {
 	var b strings.Builder
 	name := site.Name
 	if name == "" {
@@ -97,6 +98,22 @@ func (g *Pannier) llmsTxt(ctx context.Context, p access.Principal, site siteDefa
 		labels[l.Code] = l.Label
 	}
 	def := g.defaultLocale()
+	var sections []*llmsPart
+	section := func(label, code string) *llmsPart {
+		heading := label
+		if code != def {
+			heading += " (" + cmpOr(labels[code], code) + ")"
+		}
+		heading = llmsText(heading, 0)
+		for _, s := range sections {
+			if s.heading == heading {
+				return s
+			}
+		}
+		s := &llmsPart{heading: heading}
+		sections = append(sections, s)
+		return s
+	}
 	for _, lc := range collections {
 		if lc.count == 0 {
 			continue
@@ -132,20 +149,38 @@ func (g *Pannier) llmsTxt(ctx context.Context, p access.Principal, site siteDefa
 			if len(lines[code]) == 0 {
 				continue
 			}
-			heading := label
-			if code != def {
-				heading += " (" + cmpOr(labels[code], code) + ")"
-			}
-			b.WriteString("\n## " + llmsText(heading, 0) + "\n\n")
-			if more {
-				b.WriteString("Only some of these pages are listed here; [the sitemap](" + llmsURL(g.sitemapBase()+"/sitemap.xml") + ") lists every one.\n\n")
-			}
-			for _, line := range lines[code] {
-				b.WriteString(line + "\n")
-			}
+			s := section(label, code)
+			s.lines = append(s.lines, lines[code]...)
+			s.more = s.more || more
+		}
+	}
+	listed := map[*llmsPart]int{}
+	for _, page := range pages {
+		s := section(page.section, page.locale)
+		if listed[s]++; listed[s] > llmsEntries {
+			s.more = true
+			continue
+		}
+		s.lines = append(s.lines, llmsItem(page.title, page.note, page.Loc))
+	}
+	for _, s := range sections {
+		b.WriteString("\n## " + s.heading + "\n\n")
+		if s.more {
+			b.WriteString("Only some of these pages are listed here; [the sitemap](" + llmsURL(g.sitemapBase()+"/sitemap.xml") + ") lists every one.\n\n")
+		}
+		for _, line := range s.lines {
+			b.WriteString(line + "\n")
 		}
 	}
 	return []byte(b.String()), nil
+}
+
+// llmsPart is a section of llms.txt as it is put together.
+type llmsPart struct {
+	heading string
+	lines   []string
+	// more says the sitemap lists pages of it that llms.txt does not.
+	more bool
 }
 
 // llmsFields returns the fields llms.txt reads of c's records besides the
@@ -181,11 +216,17 @@ func llmsLine(c *schema.Collection, e sitemapEntry) string {
 			note = summary(c.Field(c.SEO.Description), r[c.SEO.Description])
 		}
 	}
+	return llmsItem(title, note, e.Loc)
+}
+
+// llmsItem returns a list item: a link to loc titled title, else loc, then
+// note.
+func llmsItem(title, note, loc string) string {
 	title = llmsText(title, llmsTitleLength)
 	if title == "" {
-		title = llmsText(e.Loc, 0)
+		title = llmsText(loc, 0)
 	}
-	line := "- [" + llmsEscape(title) + "](" + llmsURL(e.Loc) + ")"
+	line := "- [" + llmsEscape(title) + "](" + llmsURL(loc) + ")"
 	if note = llmsText(note, llmsNoteLength); note != "" {
 		line += ": " + note
 	}
@@ -223,7 +264,14 @@ func (g *Pannier) serveLLMs(r *web.Request, p access.Principal, public bool) *we
 	if err != nil {
 		return web.Fail(err)
 	}
+	pages, err := g.sitePages(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	parts := []string{"llms", string(p.Kind), site.Name, site.Description}
+	for _, page := range pages {
+		parts = append(parts, page.Loc, page.section, page.title, page.note)
+	}
 	for _, lc := range collections {
 		parts = append(parts, lc.rt.collection.Name, strconv.Itoa(lc.count), lc.lastmod.Format(time.RFC3339Nano))
 	}
@@ -237,7 +285,7 @@ func (g *Pannier) serveLLMs(r *web.Request, p access.Principal, public bool) *we
 			return g.withCacheHeaders(web.Text(body).WithHeader("Content-Type", textType), public, etag)
 		}
 	}
-	body, err := g.llmsTxt(r, p, site, collections)
+	body, err := g.llmsTxt(r, p, site, collections, pages)
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -1201,6 +1201,7 @@ pannier: type Site struct, Locales map[string]string
 pannier: type Site struct, MaxRegexRedirects int
 pannier: type Site struct, NoLLMsTxt bool
 pannier: type Site struct, NoMissingPages bool
+pannier: type Site struct, Pages func(ctx context.Context) ([]seo.Page, error)
 pannier: type Site struct, Robots []string
 pannier: type Site struct, Routes map[string]pannier.Route
 pannier: type Site struct, SitemapImages bool
@@ -1208,6 +1209,7 @@ pannier: type Site struct, SitemapMaxAge time.Duration
 pannier: type Site struct, SitemapSize int
 pannier: type Site struct, TrailingSlash bool
 pannier: type Site struct, URL string
+pannier: type Site struct, VisitorSessions bool
 pannier: type Site struct, XDefault string
 pannier: type Submitted struct
 pannier: type Submitted struct, Form store.FormRef
@@ -2057,7 +2059,9 @@ seo: type Page struct, Locale string
 seo: type Page struct, Locales []string
 seo: type Page struct, NoIndex bool
 seo: type Page struct, Path string
+seo: type Page struct, Section string
 seo: type Page struct, Title string
+seo: type Page struct, Updated time.Time
 seo: type Person struct
 seo: type Person struct, Description string
 seo: type Person struct, ID string

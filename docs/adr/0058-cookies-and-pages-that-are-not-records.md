@@ -1,6 +1,6 @@
 # 58. Cookies, and pages that are not records
 
-Status: proposed, 2026-12-24, for 0.7.
+Status: accepted, 2026-12-24, and built for 0.7.
 
 ## Context
 
@@ -35,7 +35,9 @@ A page answers without the two cookies when all of these are true:
 - the page does not contain the session's token, as a page with a form does.
 
 So sites need no change: a page that uses the session still sets its cookies, and one that
-does not, no longer does. It is **on for every site**. `Site.VisitorSessions: true` brings the
+does not, no longer does. Nor is such a visitor's session saved: with no cookie to find it
+again, each page view would leave another in the database. It is **on for every site** Pannier
+renders (`Site.Routes` or `Site.Pages`). `Site.VisitorSessions: true` brings the
 old behaviour back, for a site whose own scripts read the `XSRF-TOKEN` cookie to post. (On
 https, browsers since 2023 are let through without it.)
 
@@ -60,9 +62,10 @@ Site: pannier.Site{
 - They are listed in `/sitemaps/site-pages.xml`, which the index links to; no collection can have
   that name. `Locales` gives a page's versions in other languages, and `NoIndex` leaves it
   out.
-- The function runs when one of the files is asked for, and the answer is kept as the other
-  files are.
-- The Journal and Fernhallow list their own: articles, topics, authors, archive; rooms, book.
+- The function runs each time one of the files is asked for: only the site knows when its pages
+  change. A wrong path or language is an error, not a page left out.
+- The Journal lists its own: the home page, articles, topics, authors, archive. In Studio and
+  Fernhallow every page a search engine should list is a record.
 
 ## Alternatives
 

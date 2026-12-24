@@ -62,4 +62,4 @@ Format: context, decision, consequences. Copy any record as a template.
 - [0055. What rebuilding a real site found](0055-what-rebuilding-a-real-site-found.md) (Accepted)
 - [0056. What 1.0 promises](0056-what-1-0-promises.md) (Accepted)
 - [0057. How a site goes online](0057-how-a-site-goes-online.md) (Accepted)
-- [0058. Cookies, and pages that are not records](0058-cookies-and-pages-that-are-not-records.md) (Proposed)
+- [0058. Cookies, and pages that are not records](0058-cookies-and-pages-that-are-not-records.md) (Accepted)

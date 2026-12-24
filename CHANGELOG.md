@@ -51,6 +51,11 @@ what it does not promise becomes private. The starters need no change for it.
 - **The names 0.6 deprecated are gone** from the root package, now in `seo`, `webhooks` and
   `forms`: run `go fix -inline ./...` on 0.6 first ([docs/upgrading.md](docs/upgrading.md)).
 
+- **A visitor gets no cookie from a page that needs none.** The session's cookie and
+  `XSRF-TOKEN` came with every page of a site; now only with one that uses the session, such as
+  a page with a form. If a script of yours reads the `XSRF-TOKEN` cookie to post from a page
+  without a form, put `{{csrfToken}}` in the page or set `Site.VisitorSessions: true`
+  ([docs/application.md](docs/application.md#cookies)). Check what your privacy page says.
 - **A menu entry to an address is active for the pages under it**: `/guides` on
   `/guides/forms`, as an entry to a page of a page tree already was. A home page's entry, the
   site's or a language's, is active only there. In templates its `URL` stays the path the
@@ -62,6 +67,11 @@ what it does not promise becomes private. The starters need no change for it.
 
 ### Added
 
+- **`Site.Pages` lists the pages that are not records**, such as `/articles` or a guide read from
+  a file, in the sitemap and `llms.txt`, with `Section` and `Updated` new on `seo.Page`
+  ([docs/seo.md](docs/seo.md#pages-that-are-not-records)). The Journal lists its home page and
+  its lists, which its sitemap left out; copy `content/pages.go` and the `Pages` line in
+  `content/content.go` into a site made from it.
 - **Sitemaps a person can read**: opened in a browser, they show an address on each line. The
   stylesheet is at `/sitemaps/style.css`, and at `/api/v1/seo/sitemaps/style.css` for a front
   end that proxies them.

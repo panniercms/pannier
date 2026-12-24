@@ -42,6 +42,7 @@ once.
 | Path | What |
 | --- | --- |
 | `content/content.go` | The collections (settings, authors, tags, articles, pages), the page blocks, the site strings with their English defaults, image sizes, languages and where each record lives on the site |
+| `content/pages.go` | The pages that are not records, the home page and the lists, for the sitemap and `llms.txt` |
 | `content/types_gen.go` | Go types for the collections; `make types` writes it again after a change |
 | `handlers/` | The pages (below), the feeds and the 404 page |
 | `handlers/messages.go` | The site strings Go reads; dates are written in the page's language by Pannier |

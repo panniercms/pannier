@@ -427,6 +427,7 @@ var Pannier = pannier.MustNew(pannier.Config{
 			// admin's Search engines card with "Use suggestion".
 			"pages": {Path: "/pages{_path}", Description: PageDescription, Image: PageImage},
 		},
+		Pages: SitePages, // the home page and the lists (pages.go)
 	},
 	Hooks: []pannier.Hook{dateArticles},
 	// The demo content that `go run . pannier:seed` loads, from seed/.
