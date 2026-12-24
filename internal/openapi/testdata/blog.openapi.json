@@ -27800,6 +27800,68 @@
         ]
       }
     },
+    "/api/v1/seo/sitemaps/style.css": {
+      "get": {
+        "description": "The site's /sitemaps/style.css, which the sitemaps link to so that a person who opens one can read it.",
+        "operationId": "getSitemapStyle",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "text/css": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The document."
+          },
+          "304": {
+            "description": "Not modified: the response still matches the ETag sent in If-None-Match."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The API token sent is wrong, revoked or expired, or its user is deactivated. Send none to read as a guest."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The role may not do this: the token's role or the Public role, or without a token the Public role alone."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many requests: without a token, from this IP address; with one, from this token when tokens are limited. Retry after the seconds in the Retry-After header."
+          }
+        },
+        "security": [
+          {},
+          {
+            "token": []
+          }
+        ],
+        "summary": "Get the sitemaps' stylesheet",
+        "tags": [
+          "Search engines"
+        ]
+      }
+    },
     "/api/v1/settings": {
       "get": {
         "description": "Site settings is a single collection: it holds at most one record, read through the list and changed by its ID. Works without a token: the Public role then decides what may be read, and private fields are left out.",

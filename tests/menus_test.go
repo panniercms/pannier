@@ -238,6 +238,7 @@ func TestMenuViewFunction(t *testing.T) {
 	client, _ := testkit.NewAppWith(t, menuSite(false), laravel.Options{
 		Views: views,
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/guides/{slug}", nav)
 			route.Get("/pages/{slug}", nav)
 			route.Get("/fr/pages/{slug}", nav)
 		}},
@@ -248,12 +249,17 @@ func TestMenuViewFunction(t *testing.T) {
 	team := api.PostJSON("/api/v1/pages", map[string]any{"title": "Team", "_publish": true}).AssertCreated().JSON[map[string]any]()["id"].(string)
 	api.PostJSON("/api/v1/menus", map[string]any{"title": "Main", "key": "main", "items": []any{
 		map[string]any{"link": pageLink(about), "children": []any{map[string]any{"link": pageLink(team)}}},
+		map[string]any{"link": map[string]any{"type": "url", "url": "/guides", "label": "Guides"}},
+		map[string]any{"link": map[string]any{"type": "url", "url": "/fr", "label": "Accueil"}},
 	}}).AssertCreated()
 
 	client.Get("/pages/team").AssertOK().
-		AssertSee(`<nav aria-label="Main"><a href="https://example.com/pages/about" class="active">About</a><a href="https://example.com/pages/team" aria-current="page">Team</a></nav>|About|`)
+		AssertSee(`<nav aria-label="Main"><a href="https://example.com/pages/about" class="active">About</a><a href="https://example.com/pages/team" aria-current="page">Team</a><a href="/guides">Guides</a><a href="/fr">Accueil</a></nav>|AboutGuidesAccueil|`)
+	// A page under an address an editor wrote is in its section.
+	client.Get("/guides/forms").AssertOK().AssertSee(`<a href="/guides" class="active">Guides</a><a href="/fr">Accueil</a>`)
 	// The page's language comes from its address.
 	client.Get("/fr/pages/qui-sommes-nous").AssertOK().
 		AssertSee(`<a href="https://example.com/fr/pages/qui-sommes-nous" aria-current="page" class="active">À propos</a>`).
-		AssertSee(`</nav>|About|`)
+		// The home page of a language is no section.
+		AssertSee(`<a href="/fr">Accueil</a></nav>|AboutGuidesAccueil|`)
 }

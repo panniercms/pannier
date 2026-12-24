@@ -89,7 +89,13 @@ func Provided(c *schema.Collection) bool {
 
 // Build returns a menu's entries as a reader sees them, a []menus.Item of
 // pannier/menus, from its items as a read returns them. pannier/menus sets
-// it when it loads: an entry that leads to a page of a page tree keeps
-// that in a field of its own, which only pannier/menus can set, and the
-// root, which imports pannier/menus, calls it for _menu.
-var Build func(items any, isTree func(collection string) bool) any
+// it when it loads: an entry that leads to a section of the site keeps that in
+// a field of its own, which only pannier/menus can set, and the root, which
+// imports pannier/menus, calls it for _menu. isTree reports whether a
+// collection is a page tree, and isHome whether an address is the home page of
+// one of the site's languages.
+var Build func(items any, isTree, isHome func(string) bool) any
+
+// Address returns where a menus.Item of pannier/menus leads from a page of
+// the site itself, for a menus.Link. pannier/menus sets it too.
+var Address func(item any) string

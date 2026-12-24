@@ -229,6 +229,9 @@ func sitemapPaths(basePath string, collections []*schema.Collection) Object {
 	})
 	sitemap["description"] = "The entries of a sitemap file, for a front end that renders its own. Follow next until it is null."
 	paths[basePath+"/seo/sitemap"] = Object{"get": sitemap}
+	paths[basePath+"/seo/sitemaps/style.css"] = Object{"get": document("getSitemapStyle", "Get the sitemaps' stylesheet",
+		"The site's /sitemaps/style.css, which the sitemaps link to so that a person who opens one can read it.",
+		"text/css", []Object{}, "401", "403")}
 	for _, c := range collections {
 		paths[basePath+"/seo/sitemaps/"+c.Name+".xml"] = Object{"get": document("getSitemap"+TypeName(c), "Get a sitemap file of "+c.Label,
 			"The site's /sitemaps/"+c.Name+".xml: its published records that search engines may index, after the ID after, one entry per locale each has.",

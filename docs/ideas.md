@@ -719,7 +719,7 @@ review before saving) is what a CMS needs whoever makes the call.
 
 ### 44. Call AI providers through Laravel Go's SDK
 
-- **Status:** a trial is planned for 0.7, once the SDK has had a fix release or two.
+- **Status:** a trial is planned for 0.8, once the SDK has had a fix release or two.
 - **Problem:** Pannier calls Anthropic with Anthropic's SDK and other services with its own
   HTTP code, and follows two APIs as they change.
 - **Idea:** `internal/ai` keeps its interface, settings, limits and usage, and calls providers

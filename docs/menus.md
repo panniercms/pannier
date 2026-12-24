@@ -102,19 +102,21 @@ Each entry is a `menus.Link`:
 
 | Field | |
 | --- | --- |
-| `Label`, `URL`, `NewTab` | As in `_menu`. |
+| `Label`, `NewTab` | As in `_menu`. |
+| `URL` | As in `_menu`, except that a path an editor wrote, such as `/guides`, stays a path, so it leads to the same page on whichever address the site is visited at. |
 | `Current` | The entry leads to the page being rendered: write `aria-current="page"`. |
-| `Active` | The entry, or one of the entries under it, is the current page, or the entry leads to a page of a page tree and the current page sits under it: mark the section the reader is in. |
+| `Active` | The current page is in the entry's section: mark it for the reader. It is the entry's page, that of an entry under it, or a page whose address is under the entry's. |
 | `Children` | The entries under it, as `Link`s. |
 
 A page is the current one when the entry's URL has the request's path (decoded, without a
 trailing slash; the query and fragment do not count), on the request's host or as a path.
-Pages under a page never make its entry current. They make it active only when the entry
-leads to a page of a page tree ([docs/trees.md](trees.md)): there a page's address is its
-parent's and one more segment, so `/pages/about/team` lies under the entry for
-`/pages/about`. An entry to an address, or to a page of a collection that is not a tree, is
-active only for its own page and its children's, since such a URL says nothing about
-where a page sits.
+Pages under a page never make its entry current. They make it active when the entry leads
+to an address (`/guides` on `/guides/forms`) or to a page of a page tree
+([docs/trees.md](trees.md)), where a page's address is its parent's and one more segment. An
+entry to a home page, the site's or a language's (`/fr`), is active only there, or it would
+be on every page. So is an entry to a record of any other collection, whose address says
+nothing about where other pages sit. When a menu has both `/guides` and `/guides/forms`,
+both are active on the second, and only the second is current.
 
 Two levels in a header, with no script, as the reference app and the Journal starter do:
 

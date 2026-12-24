@@ -593,3 +593,16 @@ Phase 4 (site strings) is built as decided, with these details settled in the co
   shows the other language's default where it has no text.
 - Without locales, the strings are plain text fields, and an empty one reads as its
   default (with no `_fallback` to say so).
+
+## Note, 2026-12-24: entries to an address
+
+Phase 3 made an entry to an address active only on its own page, since a URL says nothing
+about ancestry. Building panniercms.com showed what that costs: its menu's `/guides` was
+never marked on a guide, and the site worked the section out by itself. An address an editor
+puts in a menu is nearly always a section of the site, so such an entry is now active on the
+pages under it. A home page's entry, the site's or a language's, is not, and an entry to a
+record outside a page tree stays as it was.
+
+In a template the entry's URL is the path as written, as docs/menus.md's "a link to an address
+is used as written" says; `_menu` and `Content.Menu` keep the whole address, for a front end
+elsewhere.

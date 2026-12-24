@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -347,6 +348,30 @@ func TestSitemapListsPublishedIndexableRecords(t *testing.T) {
 	// A file of a collection without a sitemap is not there.
 	client.Get("/sitemaps/hidden.xml").AssertNotFound()
 	client.Get("/sitemaps/posts.xml?after=nope").AssertNotFound()
+}
+
+// A sitemap opened in a browser links to a stylesheet, by a path that works
+// on the site and through the API; Pannier's own is there.
+func TestSitemapsHaveAStylesheet(t *testing.T) {
+	site := newSitemapSite(t)
+	admin := site.client.WithToken(testkit.Token(t, site.client, "ada@example.com", "admin"))
+	style := regexp.MustCompile(`<\?xml-stylesheet type="text/css" href="([^"]+)"\?>\n<(?:sitemapindex|urlset) `)
+	for _, path := range []string{"/sitemap.xml", "/sitemaps/posts.xml", "/api/v1/seo/sitemap.xml", "/api/v1/seo/sitemaps/posts.xml"} {
+		found := style.FindStringSubmatch(admin.Get(path).AssertOK().Body)
+		if found == nil {
+			t.Errorf("%s has no stylesheet", path)
+			continue
+		}
+		base, _ := url.Parse(path)
+		href, err := base.Parse(found[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		admin.Get(href.String()).AssertOK().
+			AssertHeader("Content-Type", "text/css; charset=utf-8").
+			AssertSee("sitemapindex, urlset {")
+	}
+	site.client.Get("/sitemaps/style.css").AssertHeader("Cache-Control", "public, max-age=31536000, immutable")
 }
 
 func TestSitemapOverTheAPI(t *testing.T) {

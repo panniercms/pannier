@@ -112,6 +112,9 @@ type SEOFiles interface {
 	SitemapIndex(r *web.Request, p access.Principal) *web.Response
 	// LLMs answers GET /seo/llms.txt.
 	LLMs(r *web.Request, p access.Principal) *web.Response
+	// SitemapStyle answers GET /seo/sitemaps/style.css, which the sitemaps
+	// link to for a person who opens one.
+	SitemapStyle(r *web.Request) *web.Response
 	// Sitemaps names the collections that have sitemap files.
 	Sitemaps() []string
 	// SitemapFile answers GET /seo/sitemaps/{collection}.xml.
@@ -212,6 +215,7 @@ func (h Handlers) Routes(route *routing.Router) {
 				return h.SEOFiles.SitemapFile(r, principal(r), name)
 			}).Name("seo.sitemaps." + name)
 		}
+		read.Get("/seo/sitemaps/style.css", h.SEOFiles.SitemapStyle).Name("seo.sitemaps.style")
 		read.Get("/seo/sitemap", func(r *web.Request) *web.Response {
 			q := r.URL.Query()
 			if q.Get("collection") == "" {

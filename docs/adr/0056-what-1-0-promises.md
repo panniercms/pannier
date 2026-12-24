@@ -71,7 +71,7 @@ The old name works through 0.7 as a deprecated alias, and goes in 0.8.
 
 ### 4. Payments stay out of the promise for now
 
-`payments` and `payments/fakepay` are marked experimental: 0.7 adds payment models, partial
+`payments` and `payments/fakepay` are marked experimental: 0.8 adds payment models, partial
 refunds and providers without a list, which change `payments.Provider`. An interface that
 sites implement cannot gain a method after 1.0.
 

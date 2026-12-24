@@ -83,7 +83,7 @@ func (k computed) SiteURL() string { return k.g.siteURL }
 
 func (k computed) Compute(ctx context.Context, in store.ComputeInput, records []store.Record) error {
 	if slices.Contains(in.Keys, menus.Key) {
-		computeMenus(records, k.g.isTree)
+		k.g.computeMenus(records)
 	}
 	return k.g.computeKeys(ctx, in.Principal, in.Collection, in.Locale, in.Draft, in.Keys, records)
 }

@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
+	"slices"
+	"strings"
 
 	"go.laravel.com/web"
 
@@ -28,7 +31,7 @@ func menuLinks(items []menus.Item, r *http.Request) []menus.Link {
 	out := make([]menus.Link, len(items))
 	for i, it := range items {
 		out[i] = menus.Link{
-			Label: it.Label, URL: it.URL, NewTab: it.NewTab,
+			Label: it.Label, URL: internalmenus.Address(it), NewTab: it.NewTab,
 			Current: it.Current(r), Active: it.Active(r),
 			Children: menuLinks(it.Children, r),
 		}
@@ -37,10 +40,24 @@ func menuLinks(items []menus.Item, r *http.Request) []menus.Link {
 }
 
 // computeMenus sets _menu on menu records whose items a read resolved.
-func computeMenus(records []store.Record, isTree func(collection string) bool) {
+func (g *Pannier) computeMenus(records []store.Record) {
 	for _, r := range records {
-		r[menus.Key] = internalmenus.Build(r[internalmenus.FieldItems], isTree).([]menus.Item)
+		r[menus.Key] = internalmenus.Build(r[internalmenus.FieldItems], g.isTree, g.isLocaleHome).([]menus.Item)
 	}
+}
+
+// isLocaleHome reports whether address, a path or a whole address, is the
+// home page of one of the site's locales, such as /fr: every page in French
+// is under it, so it is no section of the site.
+func (g *Pannier) isLocaleHome(address string) bool {
+	u, err := url.Parse(address)
+	if err != nil {
+		return false
+	}
+	path := strings.TrimRight(u.EscapedPath(), "/")
+	return slices.ContainsFunc(g.localeBases(), func(b localeBase) bool {
+		return path == b.prefix && (u.Host == "" || strings.EqualFold(u.Host, b.host))
+	})
 }
 
 // isTree reports whether collection is a page tree (ADR 0040 phase 2),

@@ -100,13 +100,15 @@ func everyPage(t *testing.T, client *laraveltest.Client, theme string) {
 // The navigation is the menu with the key "main" (ADR 0040): the About
 // entry has no label, so it shows the page's title, and follows the page
 // when its address changes. The page being
-// shown is marked for assistive technology.
+// shown is marked for assistive technology, and on an article, its section.
 func TestTheMenu(t *testing.T) {
 	client := tests.Seeded(t)
 	client.Get("/pages/about").AssertOK().
 		AssertSee(`<nav class="primary" aria-label="Menu">`).
-		AssertSee(`<a href="http://example.com/articles">Articles</a>`).
+		AssertSee(`<a href="/articles">Articles</a>`).
 		AssertSee(`<a href="http://example.com/pages/about" aria-current="page">About</a>`)
+	client.Get("/articles/the-harvard-mark-i-a-calculator-fifty-one-feet-long").AssertOK().
+		AssertSee(`<a href="/articles" class="active">Articles</a>`)
 
 	ctx := client.Context()
 	pages := pannier.From(ctx).System("Feature test").Collection("pages")

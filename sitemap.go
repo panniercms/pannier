@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	_ "embed" // sitemapCSS
 	"encoding/hex"
 	"encoding/xml"
 	"errors"
@@ -61,6 +62,32 @@ const (
 	// sitemapMaxAge is how long caches may keep the files by default.
 	sitemapMaxAge = time.Hour
 )
+
+//go:embed assets/sitemap.css
+var sitemapCSS string
+
+// sitemapStylePath is where the sitemaps' stylesheet is, beside the files.
+const sitemapStylePath = "/sitemaps/style.css"
+
+// sitemapStyle is the processing instruction that makes a sitemap readable to
+// a person who opens it. path is the stylesheet as the document at hand links
+// to it: relative, so the API's copies work wherever a front end serves them.
+// ?v= names this version of it, which browsers may keep for good.
+func sitemapStyle(path string) string {
+	return `<?xml-stylesheet type="text/css" href="` + path + "?v=" + sitemapCSSVersion + `"?>` + "\n"
+}
+
+var sitemapCSSVersion = func() string {
+	sum := sha256.Sum256([]byte(sitemapCSS))
+	return hex.EncodeToString(sum[:6])
+}()
+
+// serveSitemapStyle answers with the sitemaps' stylesheet.
+func serveSitemapStyle(*web.Request) *web.Response {
+	return web.Text(sitemapCSS).
+		WithHeader("Content-Type", "text/css; charset=utf-8").
+		WithHeader("Cache-Control", "public, max-age=31536000, immutable")
+}
 
 // sitemapEntry is one page in a sitemap: a record in one locale.
 type sitemapEntry struct {
@@ -143,6 +170,7 @@ func (g *Pannier) robotsTxt() string {
 func (g *Pannier) sitemapIndex(ctx context.Context, p access.Principal) ([]byte, error) {
 	var b bytes.Buffer
 	b.WriteString(xml.Header)
+	b.WriteString(sitemapStyle("sitemaps/style.css"))
 	b.WriteString(`<sitemapindex xmlns="` + sitemapNS + `">` + "\n")
 	base := g.sitemapBase()
 	for _, name := range g.routed() {
@@ -179,6 +207,7 @@ func (g *Pannier) writeSitemapFile(ctx context.Context, w io.Writer, p access.Pr
 	// once per entry and by Flush.
 	put := func(s string) { _, _ = bw.WriteString(s) }
 	put(xml.Header)
+	put(sitemapStyle("style.css"))
 	put(`<urlset xmlns="` + sitemapNS + `" xmlns:xhtml="` + xhtmlNS + `" xmlns:image="` + imageNS + `">` + "\n")
 	_, err := g.sitemapEntries(ctx, p, c, after, g.sitemapSize(c), sitemapRead{}, func(e sitemapEntry) error {
 		put("<url><loc>")
@@ -524,7 +553,7 @@ func w3cTime(t time.Time) string {
 // which changes every URL when it changes.
 func (g *Pannier) sitemapTag(parts ...string) string {
 	h := sha256.New()
-	_, _ = fmt.Fprintf(h, "%s\x00%v\x00%d\x00%v\x00%s\x00%s\x00", g.siteURL, g.indexed, g.cfg.Site.SitemapSize, g.cfg.Site.SitemapImages, g.cfg.Site.XDefault, strings.Join(g.Registry().LocaleCodes(), ","))
+	_, _ = fmt.Fprintf(h, "%s\x00%s\x00%v\x00%d\x00%v\x00%s\x00%s\x00", sitemapCSSVersion, g.siteURL, g.indexed, g.cfg.Site.SitemapSize, g.cfg.Site.SitemapImages, g.cfg.Site.XDefault, strings.Join(g.Registry().LocaleCodes(), ","))
 	if g.cfg.Site.TrailingSlash {
 		// Every URL ends with a slash. Written only when on, so the tags
 		// of a site without it stay as they were.
@@ -668,6 +697,8 @@ func (s seoFiles) SitemapIndex(r *web.Request, p access.Principal) *web.Response
 	return s.g.serveDocument(r, p.Kind == access.Guest, xmlType, body)
 }
 
+func (s seoFiles) SitemapStyle(r *web.Request) *web.Response { return serveSitemapStyle(r) }
+
 func (s seoFiles) Sitemaps() []string { return s.g.sitemapNames() }
 
 func (s seoFiles) LLMs(r *web.Request, p access.Principal) *web.Response {
@@ -744,6 +775,9 @@ func (g *Pannier) siteFiles(route *routing.Router, cfg *config.Config) {
 			route.Get("/sitemaps/"+name+".xml", func(r *web.Request) *web.Response {
 				return g.serveSitemapFile(r, siteReader, true, name)
 			}).Name("pannier.sitemaps." + name)
+		}
+		if !owned(sitemapStylePath) {
+			route.Get(sitemapStylePath, serveSitemapStyle).Name("pannier.sitemaps.style")
 		}
 		g.served["/sitemaps"] = true
 	}

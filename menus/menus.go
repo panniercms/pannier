@@ -71,9 +71,23 @@ type Item struct {
 	NewTab   bool   `json:"new_tab"`
 	Children []Item `json:"children,omitempty"`
 
-	// tree is set when the entry leads to a page of a page tree: the
-	// pages under that page then make it active.
-	tree bool
+	// path is the address as an editor wrote it, when it is a path: URL has
+	// the site's own address before it, for a front end elsewhere.
+	path string
+	// section is set when the pages under the entry's address belong to it,
+	// and so make it active: it leads to a page of a page tree, or to an
+	// address an editor wrote, other than a home page.
+	section bool
+}
+
+// address is where the entry leads from a page of the site itself: the path an
+// editor wrote, such as /guides, which stays on whichever address the site is
+// being visited at, or else URL. The menu view function gives it as Link.URL.
+func (m Item) address() string {
+	if m.path != "" {
+		return m.path
+	}
+	return m.URL
 }
 
 // Current reports whether the entry leads to the page r asks for: the same
@@ -83,17 +97,19 @@ func (m Item) Current(r *http.Request) bool {
 	if r == nil || r.URL == nil {
 		return false
 	}
-	return samePage(m.URL, r.Host, r.URL.Path)
+	return samePage(m.address(), r.Host, r.URL.Path)
 }
 
-// Active reports whether the entry, or one of the entries under it, leads
-// to the page r asks for, as for the parent of the current page in a menu
-// that opens. A page that is not in the menu makes no entry active.
+// Active reports whether the page r asks for is in the entry's section: the
+// entry, or one of the entries under it, leads to that page, or the page's
+// address is under the entry's (/guides/forms under /guides). The second counts
+// for an entry to a page of a page tree and to an address, other than a home
+// page, and not for one to any other record.
 func (m Item) Active(r *http.Request) bool {
 	if m.Current(r) {
 		return true
 	}
-	if m.tree && r != nil && r.URL != nil && underPage(m.URL, r.Host, r.URL.Path) {
+	if m.section && r != nil && r.URL != nil && underPage(m.address(), r.Host, r.URL.Path) {
 		return true
 	}
 	for _, c := range m.Children {
@@ -106,7 +122,8 @@ func (m Item) Active(r *http.Request) bool {
 
 // Link is an entry of a menu as the menu view function gives it to a
 // template: the entry, whether it is the page being rendered (Current, for
-// aria-current="page"), and whether it or an entry under it is (Active).
+// aria-current="page"), and whether that page is in its section (Active).
+// URL is a path for an entry an editor wrote as one.
 type Link struct {
 	Label    string
 	URL      string
@@ -119,11 +136,6 @@ type Link struct {
 // samePage reports whether link leads to path on host: a path, or an
 // address on host, whose path is path once both are decoded and lose a
 // trailing slash.
-//
-// An entry that leads to a page of a page tree (ADR 0040 phase 2) is also
-// active on the pages under it (underPage): a tree page's address is its
-// parent's address and one more segment. Other addresses say nothing about
-// ancestry, so for them only the page itself and the entry's children count.
 func samePage(link, host, path string) bool {
 	u, err := url.Parse(link)
 	if err != nil || link == "" {
@@ -172,9 +184,10 @@ func canonicalPath(p string) string {
 }
 
 func init() {
-	internalmenus.Build = func(items any, isTree func(collection string) bool) any {
-		return build(items, 0, isTree)
+	internalmenus.Build = func(items any, isTree, isHome func(string) bool) any {
+		return build(items, 0, isTree, isHome)
 	}
+	internalmenus.Address = func(item any) string { return item.(Item).address() }
 }
 
 // build returns a menu's entries as a reader sees them, from its items as
@@ -182,8 +195,8 @@ func init() {
 // whose link does not resolve (no _url) is left out with its children, and
 // an empty list of children is left out. The root sets _menu with it
 // (internalmenus.Build), since only this package can mark an entry that
-// leads to a page of a page tree.
-func build(items any, depth int, isTree func(collection string) bool) []Item {
+// leads to a section.
+func build(items any, depth int, isTree, isHome func(string) bool) []Item {
 	out := []Item{}
 	for _, item := range listItems(items) {
 		link, _ := item[internalmenus.FieldLink].(map[string]any)
@@ -197,12 +210,19 @@ func build(items any, depth int, isTree func(collection string) bool) []Item {
 		}
 		newTab, _ := link["new_tab"].(bool)
 		entry := Item{Label: label, URL: href, NewTab: newTab}
-		if link["type"] == "record" && isTree != nil {
+		switch kind, _ := link["type"].(string); schema.LinkKind(kind) {
+		case schema.LinkRecord:
 			collection, _ := link["collection"].(string)
-			entry.tree = isTree(collection)
+			entry.section = isTree(collection)
+		case schema.LinkURL:
+			written, _ := link["url"].(string)
+			if strings.HasPrefix(written, "/") && !strings.HasPrefix(written, "//") {
+				entry.path = written
+			}
+			entry.section = !isHome(written)
 		}
 		if depth == 0 {
-			if children := build(item[internalmenus.FieldChildren], depth+1, isTree); len(children) > 0 {
+			if children := build(item[internalmenus.FieldChildren], depth+1, isTree, isHome); len(children) > 0 {
 				entry.Children = children
 			}
 		}

@@ -51,8 +51,20 @@ what it does not promise becomes private. The starters need no change for it.
 - **The names 0.6 deprecated are gone** from the root package, now in `seo`, `webhooks` and
   `forms`: run `go fix -inline ./...` on 0.6 first ([docs/upgrading.md](docs/upgrading.md)).
 
+- **A menu entry to an address is active for the pages under it**: `/guides` on
+  `/guides/forms`, as an entry to a page of a page tree already was. A home page's entry, the
+  site's or a language's, is active only there. In templates its `URL` stays the path the
+  editor wrote (`/guides`, not `https://example.com/guides`); `_menu` in the API and
+  `Content.Menu` still give the whole address. If your template compares `.URL` with an
+  address, or works out the section itself, use `.Active` ([docs/menus.md](docs/menus.md)).
+  A site made from the Journal has a test of its menu, `TestTheMenu`, to change:
+  `<a href="/articles">Articles</a>`.
+
 ### Added
 
+- **Sitemaps a person can read**: opened in a browser, they show an address on each line. The
+  stylesheet is at `/sitemaps/style.css`, and at `/api/v1/seo/sitemaps/style.css` for a front
+  end that proxies them.
 - `Content.Media()`, with `List`, `Get`, `Folders`, `Update`, `Delete` and `Versions`;
   `Versions` on a query; and `Content.Submit`, for a form filled in by code.
 - **A new site comes with its own container image.** `pannier-new` copies a `Dockerfile` that

@@ -1,0 +1,16 @@
+/* A sitemap opened in a browser: an address on each line. Without a style some
+   browsers run the addresses together. Search engines pass over it. */
+@namespace image url("http://www.google.com/schemas/sitemap-image/1.1");
+sitemapindex, urlset { display: block; max-width: 60rem; margin: 0 auto; padding: 2.5rem 1.25rem; font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #17191c; background: #fff; }
+sitemapindex::before, urlset::before { display: block; margin-bottom: 1.25rem; font-size: 1.5rem; font-weight: 600; }
+sitemapindex::before { content: "Sitemap: the files that list this site's pages"; }
+urlset::before { content: "Sitemap: pages, and when each last changed"; }
+sitemap, url { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; padding: 0.5rem 0; border-top: 1px solid #e3e5e8; }
+loc { overflow-wrap: anywhere; }
+lastmod { color: #5c636b; font-variant-numeric: tabular-nums; }
+image|image { display: none; }
+@media (prefers-color-scheme: dark) {
+  sitemapindex, urlset { color: #eceef0; background: #16181b; }
+  sitemap, url { border-color: #33373c; }
+  lastmod { color: #a2a9b1; }
+}

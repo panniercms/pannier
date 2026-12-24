@@ -463,6 +463,8 @@ lists one or more files for each routed collection:
   per locale, each listing every alternate): 2,000 for ten. `Site.SitemapSize` lowers it.
   A file starts after an ID; IDs grow with time, so a new record changes only the last
   file. The index finds where files start with one query.
+- **For a person who opens one**, the index and the files link to a small stylesheet,
+  `/sitemaps/style.css`, that puts each address on a line. Search engines pass over it.
 - **Caching.** Each file has an ETag made from its records' count and latest change and
   the site's configuration, so an unchanged file is a 304, and a file under 4 MB is kept
   in the application's cache store under its ETag. Larger files are streamed every time.
@@ -562,6 +564,7 @@ GET /api/v1/seo/robots.txt
 GET /api/v1/seo/llms.txt
 GET /api/v1/seo/sitemap.xml
 GET /api/v1/seo/sitemaps/articles.xml?after=…
+GET /api/v1/seo/sitemaps/style.css
 GET /api/v1/seo/sitemap?collection=articles&after=…   {"data": [{loc, lastmod, alternates, images}], "next": …}
 ```
 
