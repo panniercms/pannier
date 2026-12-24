@@ -3,6 +3,7 @@
 A site made with `pannier-new` comes with a `Dockerfile`, so any host that runs a container
 can run it: Coolify, Dokploy, a server of your own with Docker, and most platforms that take
 a Git repository. The image is about 100 MB, and a small site uses about 60 MB of memory.
+Building it takes more: see [Building the image](#building-the-image).
 
 One container is the whole site. It runs the server, the scheduler (scheduled publishing,
 clean-ups) and the queue's worker (emails), with a SQLite database, and keeps everything that
@@ -21,6 +22,40 @@ docker run --rm -p 8000:8000 -v site:/data -e APP_URL=http://localhost:8000 site
 Open <http://localhost:8000/admin/>. A new site has no accounts and no content: the log shows
 a link, valid for 30 minutes, that creates the first admin.
 [Bringing your content](#bringing-your-content) puts online what you made on your computer.
+
+## Building the image
+
+Compiling a site needs about **4 GB of memory**, far more than running it, so let GitHub do it
+and have the server only download the result. Nothing slows down on the server, and the
+smallest one is enough. Add `.github/workflows/image.yml` to the site:
+
+```yaml
+name: Image
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest # ubuntu-24.04-arm for a server with an ARM processor
+    steps:
+      - uses: actions/checkout@v5
+      - run: go vet ./... && go test ./...
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image:latest" -t "$image:$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
+          docker push --all-tags "$image"
+```
+
+Each push to `main` then tests the site and publishes `ghcr.io/<you>/<repository>:latest`, in
+about four minutes. For a private repository the image is private too: on the server, run
+`docker login ghcr.io` once, with a GitHub token that may read packages.
 
 ## What to set
 
@@ -45,12 +80,13 @@ admin, such as your mail server's, must be typed again.
 
 A server with [Docker](https://docs.docker.com/engine/install/), and a domain whose A record
 is the server's address. [Caddy](https://caddyserver.com) gets the certificate and does the
-https. Beside the site's `Dockerfile`, write `compose.yaml`, with your domain in both places:
+https. On the server, write `compose.yaml`, with your image, and your domain in
+both places:
 
 ```yaml
 services:
   site:
-    build: .
+    image: ghcr.io/you/site:latest
     restart: unless-stopped
     environment:
       APP_URL: https://example.com
@@ -81,12 +117,29 @@ volumes:
   caddy:
 ```
 
-Then, on the server, in the repository:
+Then, beside it:
 
 ```sh
-docker compose up -d --build     # again after each change
-docker compose logs site         # the link that creates the first admin
+docker compose up -d
+docker compose logs site                          # the link that creates the first admin
+docker compose pull && docker compose up -d       # later: a new version
 ```
+
+## Coolify
+
+Tried on Coolify Cloud with a server on Hetzner, on 24 December 2026.
+
+1. Build the image with GitHub, as [above](#building-the-image). Coolify can also build from
+   the repository, on your server, which then needs the 4 GB beside what already runs there.
+2. In your project, add a **Docker Image** resource: `ghcr.io/you/site`, tag `latest`.
+3. Set **Domains** to `https://example.com` and **Ports Exposes** to `8000`. The domain's A
+   record is the server's address; Coolify gets the certificate.
+4. Under **Persistent Storage**, add a volume with the destination `/data`.
+5. Under **Environment Variables**, set `APP_URL` and `TRUSTED_PROXIES` as above.
+6. Click **Deploy**. The first admin's link is in the application's **Logs**.
+
+**Deploy** again brings a new version. Coolify starts it beside the old one and moves visitors
+over when it answers, so nobody sees the site down.
 
 ## Bringing your content
 
@@ -96,17 +149,21 @@ What you made on your computer goes online as a backup. On your computer:
 go run . pannier:backup --output restore.tar.gz
 ```
 
-Put the file at `/data/restore.tar.gz` in the container, and restart it:
+Copy the file to the server, and hand it to the running site there:
 
 ```sh
-docker cp restore.tar.gz <container>:/data/restore.tar.gz
-docker restart <container>
+docker exec -i <container> site restore < restore.tar.gz
 ```
 
-The site restores it before it answers visitors, accounts included, so you sign in as you do
-on your computer. **It replaces what the site had.** The file then moves to the backups. If it
-cannot be restored, the log says why, the file becomes `/data/restore-failed.tar.gz`, and the
-site starts as it was. Restoring a backup of the live site works the same way.
+The site stops for a few seconds, restores it and starts again, accounts included, so you sign
+in as you do on your computer. **It replaces what the site had.** The file is kept with the
+backups. If it cannot be restored, the log says why, the file becomes
+`/data/restore-failed.tar.gz`, and the site goes on as it was. For a backup of the site itself,
+name the file: `docker exec <container> site restore /data/storage/backups/<file>`.
+
+Where a host gives you only a terminal in the container, such as Coolify's **Terminal**, put
+the file at an address for a moment: `wget -O- https://… | site restore`. A backup holds
+password hashes and everything not yet published, so nobody else may learn that address.
 
 A backup of SQLite restores into SQLite, and one of PostgreSQL into PostgreSQL. Passwords
 saved in the admin need the key they were saved with ([What to set](#what-to-set)).

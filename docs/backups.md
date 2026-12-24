@@ -96,7 +96,7 @@ docker exec <container> site pannier:backup                    # /data/storage/b
 docker exec <container> site pannier:backup --output=- > pannier-backup.tar.gz
 ```
 
-To restore, put the archive at `/data/restore.tar.gz` and restart the container
+To restore, `docker exec <container> site restore <file>`, with the site running
 ([Bringing your content](deploy.md#bringing-your-content)).
 
 With PostgreSQL, add `postgresql18-client` to the image first
@@ -221,8 +221,9 @@ Every server and queue worker writes a row to `pannier_processes` every 30 secon
 PID, kind, start time, last seen), and removes it when it shuts down cleanly. The
 scheduler runs no background ticks, so each run of `pannier:publish-due` updates one row
 per host instead. Restore refuses while any row was seen in the last 90 seconds. This
-works across hosts and with both databases; a row left by a crash ages out after 90
-seconds.
+works across hosts and with both databases; a row left by a crash, and the scheduler's, age
+out after 90 seconds. `--stopped-here` skips that wait for this machine's own rows: use it
+only when every process on it is stopped, as a starter's container does.
 
 The heartbeat sees processes; it cannot stop one from starting during a restore. Stop
 the scheduler and any process manager that restarts Pannier before you restore.

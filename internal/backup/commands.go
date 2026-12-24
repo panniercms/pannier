@@ -454,8 +454,9 @@ type RestoreCommand struct {
 	PauseWebhooks func(ctx context.Context, at time.Time) (int, error)
 	Reapply       func(ctx context.Context, since []audit.Event) (int, error)
 
-	yes      bool
-	noSafety bool
+	yes         bool
+	noSafety    bool
+	stoppedHere bool
 }
 
 func (*RestoreCommand) Name() string { return brand.Slug + ":restore" }
@@ -470,6 +471,7 @@ func (*RestoreCommand) Arguments() []laravel.Argument {
 func (r *RestoreCommand) Flags(flags *flag.FlagSet) {
 	flags.BoolVar(&r.yes, "yes", false, "Restore without asking for confirmation")
 	flags.BoolVar(&r.noSafety, "no-safety-backup", false, "PostgreSQL: do not dump the current database to storage/backups before restoring")
+	flags.BoolVar(&r.stoppedHere, "stopped-here", false, "This machine's own processes are stopped: do not wait for the 90 seconds in which they still count as running. Others still do")
 }
 
 func (r *RestoreCommand) Run(ctx context.Context, c *console.Console) error {
@@ -533,6 +535,9 @@ func (r *RestoreCommand) Run(ctx context.Context, c *console.Console) error {
 	running, err := Running(ctx, clock.Now(ctx))
 	if err != nil {
 		return err
+	}
+	if r.stoppedHere {
+		running = slices.DeleteFunc(running, func(p Process) bool { return p.Host == hostname() })
 	}
 	if len(running) > 0 {
 		var lines []string

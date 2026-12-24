@@ -36,6 +36,13 @@ up() {
 	done
 	fail "the site does not answer"
 }
+logged() {
+	for _ in $(seq 1 100); do
+		docker logs "$box" 2>&1 | grep -q "$1" && return
+		sleep 0.2
+	done
+	return 1
+}
 page() {
 	status=$(curl -s -o /dev/null -w '%{http_code}' "$url$1")
 	echo "$status $1"
@@ -72,28 +79,36 @@ docker logs "$box" 2>&1 | grep -q "$url/admin/setup/" || fail "no setup link in 
 docker exec "$box" site pannier:doctor >"$work/doctor.txt" || true
 grep -Eq '^ok +storage directory +/data/storage' "$work/doctor.txt" || { cat "$work/doctor.txt"; fail "pannier:doctor"; }
 
-echo "==> The content made on this computer goes online"
+echo "==> The content made on this computer goes online, with the site running"
 key=$(docker exec "$box" cat /data/app.key)
-docker cp -q "$work/restore.tar.gz" "$box:/data/restore.tar.gz"
+case $name in
+journal) theirs=/authors ;;
+studio) theirs=/services/websites ;;
+fernhallow) theirs=/rooms/orchard ;;
+esac
+docker exec -i "$box" site restore <"$work/restore.tar.gz"
+logged "Restored" || fail "the backup was not restored"
+up
+page /
+page "$theirs"
+[ -z "$(docker exec "$box" find /data -maxdepth 1 -name 'restore*')" ] || fail "a backup was left in /data"
+
+echo "==> It stops when asked, and keeps its key and content"
 docker stop -t 30 "$box" >/dev/null
 [ "$(docker inspect -f '{{.State.ExitCode}}' "$box")" = 0 ] || fail "it did not stop cleanly"
 docker start "$box" >/dev/null
 up
+page "$theirs"
 [ "$key" = "$(docker exec "$box" cat /data/app.key)" ] || fail "the key changed"
-page /
-case $name in
-journal) page /articles ;;
-studio) page /services/websites ;;
-fernhallow) page /rooms/orchard ;;
-esac
-[ -z "$(docker exec "$box" find /data -maxdepth 1 -name 'restore*')" ] || fail "the backup was not restored"
 
-echo "==> A backup that cannot be restored leaves the site as it was"
-docker exec "$box" sh -c 'echo no backup >/data/restore.tar.gz'
-docker restart -t 30 "$box" >/dev/null
+echo "==> What is not a backup changes nothing"
+if echo "no backup" | docker exec -i "$box" site restore 2>/dev/null; then
+	fail "it took a file that is not a backup"
+fi
+echo "no backup" | gzip | docker exec -i "$box" site restore
+logged "The backup was not restored" || fail "the log does not say so"
 up
-page /
-docker exec "$box" test -e /data/restore-failed.tar.gz || fail "the bad backup is gone"
+page "$theirs"
 
 echo "==> A field taken out waits for a yes"
 docker rm -f "$box" >/dev/null

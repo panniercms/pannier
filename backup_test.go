@@ -582,6 +582,31 @@ func TestHeartbeatTickRecordsAndForgetsTheProcess(t *testing.T) {
 	}
 }
 
+// A container that stopped its own processes restores at once, and still not
+// while the site runs on another machine.
+func TestRestoreWithThisMachineStopped(t *testing.T) {
+	e := newBackupEnv(t)
+	e.addAuthor("Ada")
+	archive := e.backup()
+	ctx := e.client.Context()
+	e.client.Command("pannier:publish-due").AssertSuccessful() // the scheduler's row, which nothing removes
+	restore := []string{"pannier:restore", "--yes", "--stopped-here", archive}
+
+	e.client.CommandArgs(slices.DeleteFunc(slices.Clone(restore), func(s string) bool { return s == "--stopped-here" })).
+		AssertExitCode(1).AssertErrorOutputContains("is running on")
+	now := time.Now().UTC()
+	if err := db.Table(backup.ProcessTable).Insert(ctx, db.Values{
+		"id": "web-2/7", "host": "web-2", "pid": 7, "kind": backup.KindServe, "started_at": now, "seen_at": now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	e.client.CommandArgs(restore).AssertExitCode(1).AssertErrorOutputContains("is running on web-2 (serve")
+	if _, err := db.Table(backup.ProcessTable).WhereEq("host", "web-2").Delete(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.client.CommandArgs(restore).AssertSuccessful()
+}
+
 func TestMigrateRecordsTheSchemaItApplied(t *testing.T) {
 	e := newBackupEnv(t)
 	ctx := e.client.Context()

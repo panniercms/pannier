@@ -25,10 +25,18 @@ trusting a proxy meant editing Go.
   delete data stops there with the plan in the log, until `ALLOW_DATA_LOSS=yes`.
 - It starts as root only to give `/data` to an ordinary user, since many hosts mount volumes as
   root's, and runs nothing else as root.
-- **`/data/restore.tar.gz` is restored on the next start.** A restore needs the site stopped,
-  and on a host that restarts containers there is no such moment from outside.
+- **`site restore` replaces the running site's content with a backup**: the container stops its
+  own processes, restores and starts them again. From outside there is no moment to do it: a
+  host restarts what stops, and Coolify starts the new container before it stops the old one.
+  `pannier:restore --stopped-here` is for this: it does not wait for the 90 seconds in which
+  this machine's own processes still count as running.
 - `TRUSTED_PROXIES` names the proxies. It has no default: trusting private networks unasked
   would let visitors of a container published without a proxy choose their own address.
+
+- **Images are built by GitHub, not on the server.** Compiling a site takes about 4 GB of memory
+  (measured: 3 GB is not enough) and running it about 60 MB, so building on a small server
+  fails, and on a busy one starves its other sites. The guide has the workflow; `pannier-new`
+  does not add it, since it would publish an image unasked.
 
 ### 2. One published image, for trying Pannier
 
@@ -46,9 +54,10 @@ version is never replaced. It is not a base for sites, and says so.
 ### 3. Guides are for hosts we have tried
 
 `docs/deploy.md` names a host only after a starter has run there, been deployed a second time
-with its content kept, and been brought its content from a backup. The first four: Coolify, a
-server with Docker Compose, Laravel Cloud (which builds Go itself and has no disk, so
-PostgreSQL and a bucket), and Railway.
+with its content kept, and been brought its content from a backup. Coolify was tried so on
+2026-12-24; a server with Docker Compose and Caddy was tried on a developer's computer only.
+Laravel Cloud (which builds Go itself and has no disk, so PostgreSQL and a bucket), Railway and
+others can follow.
 
 ## Consequences
 

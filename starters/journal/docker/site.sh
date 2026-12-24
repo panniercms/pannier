@@ -2,15 +2,15 @@
 # What the container runs. With no arguments it brings the database up to date,
 # then keeps the server, the scheduler (scheduled publishing, clean-ups) and
 # the queue's worker (emails) going. With arguments it runs that command of the
-# site: `docker exec <container> site pannier:doctor`.
+# site: `docker exec <container> site pannier:doctor`. One command is its own:
+# `docker exec -i <container> site restore <backup.tar.gz` replaces the running
+# site's content with a backup's (pannier:backup makes one).
 set -eu
 
-# Hosts mount a volume as root's, and a backup copied in is still its
-# sender's. Their owner is put right, and nothing after this runs as root.
+# Hosts mount a volume as root's. Its owner is put right, and nothing after
+# this runs as root.
 if [ "$(id -u)" = 0 ]; then
-    for path in /data /data/restore.tar.gz; do
-        [ ! -e "$path" ] || [ "$(stat -c %u "$path")" = 65532 ] || chown -R 65532:65532 "$path"
-    done
+    [ "$(stat -c %u /data)" = 65532 ] || chown -R 65532:65532 /data
     exec su-exec 65532:65532 sh "$0" "$@"
 fi
 
@@ -31,6 +31,19 @@ if [ -z "${APP_KEY:-}" ]; then
     export APP_KEY
 fi
 
+# The backup comes on standard input, or is named: a file in /data/storage/backups.
+# The running site finds it below.
+if [ "${1:-}" = restore ]; then
+    if ! cat "${2:--}" >/data/restore.part || ! gzip -t /data/restore.part; then
+        rm -f /data/restore.part
+        echo "That is not a whole backup; nothing was changed." >&2
+        exit 1
+    fi
+    mv /data/restore.part /data/restore.tar.gz
+    echo "The site restores it in a few seconds. Its log says how it went."
+    exit
+fi
+
 [ $# -gt 0 ] && exec /app/site "$@"
 
 # A change that deletes data, such as a field taken out, waits for a yes.
@@ -43,47 +56,69 @@ update() {
         exit 1
     fi
 }
-update
 
-# A backup left at /data/restore.tar.gz (pannier:backup makes one) replaces the
-# site's content, before anything serves it. The file is then moved to the
-# backups; if it cannot be restored, the site starts as it was.
-if [ -f /data/restore.tar.gz ]; then
-    mkdir -p /data/storage/backups
-    kept=/data/storage/backups/restored-$(date -u +%Y%m%dT%H%M%SZ).tar.gz
-    mv /data/restore.tar.gz "$kept"
-    if /app/site pannier:restore --yes "$kept"; then
-        update
-    else
-        mv "$kept" /data/restore-failed.tar.gz
-        echo "The backup was not restored, for the reason above. It is now /data/restore-failed.tar.gz." >&2
-    fi
-fi
-
-/app/site serve &
-pids=$!
-/app/site schedule:work --quiet &
-pids="$pids $!"
-if [ "${QUEUE_CONNECTION:-sync}" != sync ]; then
-    /app/site queue:work &
+start() {
+    /app/site serve &
+    pids=$!
+    /app/site schedule:work --quiet &
     pids="$pids $!"
-fi
+    if [ "${QUEUE_CONNECTION:-sync}" != sync ]; then
+        /app/site queue:work &
+        pids="$pids $!"
+    fi
+}
 
-# When the host stops the container, each finishes what it is doing. When one
-# ends by itself, so does the container, for the host to start it again.
+# Each process finishes what it is doing.
+# shellcheck disable=SC2086 # one process per word
+stop() {
+    kill -TERM $pids 2>/dev/null || true
+    wait $pids || true
+}
+
 running() {
     for pid in $pids; do kill -0 "$pid" 2>/dev/null || return 1; done
 }
+
+restore() {
+    mkdir -p /data/storage/backups
+    kept=/data/storage/backups/restored-$(date -u +%Y%m%dT%H%M%SZ).tar.gz
+    mv /data/restore.tar.gz "$kept" || return 0
+    tries=0
+    while ! /app/site pannier:restore --yes --stopped-here "$kept" >/tmp/restore.txt 2>&1; do
+        # Another container of this site counts as running until 90 seconds
+        # after it was last seen: a host may still be stopping the old one.
+        tries=$((tries + 1))
+        if [ $tries -lt 20 ] && grep -q 'Stop it first' /tmp/restore.txt; then
+            sleep 5
+            continue
+        fi
+        cat /tmp/restore.txt >&2
+        mv "$kept" /data/restore-failed.tar.gz
+        echo "The backup was not restored, for the reason above. It is now /data/restore-failed.tar.gz." >&2
+        return 0
+    done
+    cat /tmp/restore.txt
+    update
+}
+
+update
+start
+
+# When the host stops the container, all of them stop. When one ends by
+# itself, so does the container, for the host to start it again.
 stopped=
 trap 'stopped=1' TERM INT
 while [ -z "$stopped" ] && running; do
+    if [ -f /data/restore.tar.gz ]; then
+        echo "Restoring a backup. The site is back in a moment."
+        stop
+        restore
+        start
+    fi
     sleep 2 &
     wait $! || true
 done
-# shellcheck disable=SC2086 # one process per word
-kill -TERM $pids 2>/dev/null || true
-# shellcheck disable=SC2086
-wait $pids || true
+stop
 [ -n "$stopped" ] && exit 0
 echo "One of the site's processes ended by itself, so the container ends too." >&2
 exit 1
