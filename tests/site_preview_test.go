@@ -22,6 +22,7 @@ import (
 	"github.com/panniercms/pannier/internal/engine"
 	"github.com/panniercms/pannier/internal/preview"
 	"github.com/panniercms/pannier/internal/store"
+	"github.com/panniercms/pannier/internal/testkit"
 	"github.com/panniercms/pannier/schema"
 )
 
@@ -51,6 +52,7 @@ func newSiteClient(t *testing.T, configure ...func(*pannier.Config)) (*laravelte
 	if url == "" {
 		url = "sqlite::memory:"
 	}
+	testkit.OnlySite(t)
 	client := laraveltest.New(t, laravel.Options{
 		Packages: []laravel.Package{cms},
 		Drivers:  []db.Driver{sqlite.Driver, postgres.Driver},

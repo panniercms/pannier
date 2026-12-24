@@ -72,6 +72,7 @@ func newLocalClient(t *testing.T) (*laraveltest.Client, *pannier.Pannier) {
 	if url == "" {
 		url = "sqlite::memory:"
 	}
+	testkit.OnlySite(t)
 	client := laraveltest.New(t, laravel.Options{
 		Packages: []laravel.Package{cms},
 		Drivers:  []db.Driver{sqlite.Driver, postgres.Driver},

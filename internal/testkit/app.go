@@ -83,6 +83,7 @@ func NewAppFor(t *testing.T, cms *pannier.Pannier, options laravel.Options, env 
 		"OTEL_SDK_DISABLED": "true",
 	}
 	maps.Copy(vars, env)
+	OnlySite(t)
 	client := laraveltest.New(t, options,
 		laraveltest.Env(vars),
 		laraveltest.RefreshDatabase,

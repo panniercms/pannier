@@ -139,6 +139,7 @@ jobs:
           --health-retries 30
     env:
       PANNIER_TEST_DATABASE_URL: postgres://pannier:pannier@127.0.0.1:5432/pannier_test?sslmode=disable
+      PGOPTIONS: -c lock_timeout=20s # a test stuck behind another fails, and says so
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -192,6 +193,7 @@ jobs:
           --health-retries 30
     env:
       PANNIER_TEST_DATABASE_URL: postgres://pannier:pannier@127.0.0.1:5432/pannier_test?sslmode=disable
+      PGOPTIONS: -c lock_timeout=20s # a test stuck behind another fails, and says so
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:

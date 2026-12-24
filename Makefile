@@ -116,6 +116,9 @@ studio-themes: ## Check Studio's themes in Chromium: axe on every page at 390 an
 fernhallow-check: ## Check Fernhallow House in Chromium: axe on every page and booking step at 390 and 1440 px, and page weights
 	scripts/fernhallow-check.sh
 
+# A test that waits this long for a lock is stuck behind another's: it fails
+# with "canceling statement due to lock timeout" rather than time out.
+test-postgres: export PGOPTIONS ?= -c lock_timeout=20s
 .PHONY: test-postgres
 test-postgres: ## Run the Go tests on PostgreSQL (Compose db, or POSTGRES_TEST_URL's server)
 ifeq ($(origin POSTGRES_TEST_URL),file)
