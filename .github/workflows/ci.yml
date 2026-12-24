@@ -310,11 +310,20 @@ jobs:
 
   # A starter's own image, built from this commit and run as a host runs it.
   # The files are the same in every starter (scripts/starters_test.go), so
-  # the one with a queue, a schedule and payments stands for all.
+  # the one with a queue, a schedule and payments stands for all. And the
+  # image for trying Pannier (docker/try), which try-image.yml publishes.
   starter-image:
-    name: Starter image
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Starter image
+            run: scripts/check-image.sh fernhallow
+          - name: Try image
+            run: scripts/try-image.sh
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -328,7 +337,7 @@ jobs:
             docker pull -q "mirror.gcr.io/library/$image"
             docker tag "mirror.gcr.io/library/$image" "$image"
           done
-      - run: scripts/check-image.sh fernhallow
+      - run: ${{ matrix.run }}
 
   # One check that is always reported, for branch protection: it fails when
   # any job above failed or was cancelled. The browser tests are skipped on

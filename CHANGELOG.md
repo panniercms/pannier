@@ -64,6 +64,9 @@ what it does not promise becomes private. The starters need no change for it.
   also says what to copy into a site you already have.
 - **`TRUSTED_PROXIES`** in the starters: the networks of the proxies in front of the site,
   without editing code.
+- **Pannier can be tried without Go**, from this release on: `docker run --rm -p 8000:8000
+  ghcr.io/panniercms/pannier` is the Studio starter with its demo content, and prints the
+  admin's address, email and password. It is for looking around, not a base for a site.
 - `pannier:restore --stopped-here`, when this machine's own processes are already stopped.
 
 ## [0.6.2] - 2026-12-23

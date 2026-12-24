@@ -92,6 +92,10 @@ starters: ## Install each starter from this checkout with pannier-new, then buil
 images: ## Build each starter's container image from this checkout and try it as a host would (Docker)
 	for s in $(STARTERS); do scripts/check-image.sh $$s || exit 1; done
 
+.PHONY: try-image
+try-image: ## Build the image for trying Pannier from this checkout, as pannier:try, and try it (Docker)
+	scripts/try-image.sh
+
 .PHONY: release-prepare
 release-prepare: ## Start a release: CHANGELOG's Unreleased becomes VERSION (make release-prepare VERSION=v0.1.0)
 	scripts/release.sh --prepare '$(VERSION)'

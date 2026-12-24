@@ -1,6 +1,7 @@
 # 57. How a site goes online
 
-Status: proposed, 2026-12-24. Section 1 is built; sections 2 and 3 wait for the owner.
+Status: accepted, 2026-12-24. Sections 1 and 2 are built; the first image of section 2 is
+published with 0.7.
 
 ## Context
 
@@ -44,11 +45,18 @@ trusting a proxy meant editing Go.
 It is for someone who has Docker and not Go, and wants the admin on their own computer:
 
 ```sh
-docker run -p 8000:8000 ghcr.io/panniercms/pannier
+docker run --rm -p 8000:8000 ghcr.io/panniercms/pannier
 ```
 
-It is built from the released starter, as `pannier-new` gives it, so it also proves that the
-release and its `Dockerfile` work. Tags: the version (`0.7.0`) and `latest`; a published
+On its first start it loads the content and makes an admin with a password of its own, and
+prints the address, the email and the password. `--rm` forgets everything afterwards; `-v
+pannier:/data` keeps it. It runs with `APP_ENV=local`: emails go to the log, and search engines
+are told to stay away.
+
+It is the released starter's own image, made with `pannier-new`, with one script in front
+(`docker/try`), so it also proves that the release and its `Dockerfile` work.
+`.github/workflows/try-image.yml` builds it when a release is published on GitHub, on a machine
+of each kind, and `scripts/try-image.sh` tries it before anything is published. Tags: the version (`0.7.0`) and `latest`; a published
 version is never replaced. It is not a base for sites, and says so.
 
 ### 3. Guides are for hosts we have tried

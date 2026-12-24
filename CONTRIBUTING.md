@@ -126,8 +126,12 @@ the tag.
 3. The script never pushes. Push the tags with the command it prints, such as
    `git push origin v0.1.0 starters/journal/v0.1.0 starters/studio/v0.1.0 starters/fernhallow/v0.1.0`, all in one push.
 4. Check the release as users get it, outside the checkout: `go run
-   github.com/panniercms/pannier/cmd/pannier-new@v0.1.0 /tmp/try-site`. No Docker image is published yet;
-   CI only checks that the image builds.
+   github.com/panniercms/pannier/cmd/pannier-new@v0.1.0 /tmp/try-site`.
+5. Publish the release on GitHub, from the tag, with the CHANGELOG's section. That starts
+   `.github/workflows/try-image.yml`, which builds the image for trying Pannier from the
+   released Studio starter, tries it, and publishes it as `ghcr.io/panniercms/pannier:0.1.0`,
+   and `latest` when no release is newer (ADR 0057). If it fails, run it again from the Actions
+   page with the version; it never replaces a version that is there.
 
 A tag that was pushed is never moved or deleted: the module proxy and checksum database
 keep the first version they saw. Fix a bad release with the next patch release.

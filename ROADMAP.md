@@ -1108,7 +1108,9 @@ waits for Laravel Go's (ADR 0017). In this order:
 5. **Deployment**: a published Docker image and guides tried on a few hosts. Done so far
    (2026-12-24): every starter has a `Dockerfile` and `TRUSTED_PROXIES`, tried by
    `scripts/check-image.sh` in CI, and [docs/deploy.md](docs/deploy.md) covers a server of
-   one's own and Coolify, tried there for real. Next: an image to try Pannier with
+   one's own and Coolify, tried there for real. An image to try Pannier with, without Go
+   (`docker/try`, `make try-image`), is built and tried in CI; the first is published with
+   0.7, and the README names it then
    ([ADR 0057](docs/adr/0057-how-a-site-goes-online.md)).
 6. **Telling people**: a launch post, for the owner to publish.
 

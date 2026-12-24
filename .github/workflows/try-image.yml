@@ -1,0 +1,88 @@
+name: Try image
+
+# Publishes ghcr.io/panniercms/pannier, a demo site for trying Pannier without
+# Go (ADR 0057), when a release is published. It is built from the released
+# starter, and tried, on a machine of each kind. By hand: a version whose run
+# failed.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A released version, such as v0.7.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-image
+
+env:
+  IMAGE: ghcr.io/panniercms/pannier
+  VERSION: ${{ inputs.version || github.event.release.tag_name }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: refs/tags/${{ env.VERSION }}
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: A published version is never replaced
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE:${VERSION#v}" >/dev/null 2>&1; then
+            echo "::error::$IMAGE:${VERSION#v} is there already."
+            exit 1
+          fi
+      # Docker Hub refuses GitHub's runners at times; this is its mirror.
+      - run: |
+          for image in golang:1.27-alpine alpine:3.23; do
+            docker pull -q "mirror.gcr.io/library/$image"
+            docker tag "mirror.gcr.io/library/$image" "$image"
+          done
+      - run: scripts/try-image.sh "$VERSION"
+      - run: |
+          docker tag pannier:try "$IMAGE:${VERSION#v}-$ARCH"
+          docker push "$IMAGE:${VERSION#v}-$ARCH"
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: One image for both, and latest when no release is newer
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          new=${VERSION#v}
+          newest=$(git ls-remote --tags --refs "https://github.com/$GITHUB_REPOSITORY" 'v*' |
+            sed -n 's,.*refs/tags/\(v[0-9]*\.[0-9]*\.[0-9]*\)$,\1,p' | sort -V | tail -1)
+          set -- --tag "$IMAGE:$new"
+          [ "$newest" = "$VERSION" ] && set -- "$@" --tag "$IMAGE:latest"
+          docker buildx imagetools create "$@" "$IMAGE:$new-amd64" "$IMAGE:$new-arm64"
