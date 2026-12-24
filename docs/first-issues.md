@@ -52,11 +52,10 @@ render. Start in `tests/pannier_test.go` and `internal/adminui/adminui.go` (`pag
 Every admin string goes through `t()`; adding or reviewing a language is described in
 [docs/translating.md](translating.md).
 
-### 9. Document deploying behind a reverse proxy — Docs
+### 9. ~~Document deploying behind a reverse proxy~~ — done
 
-Write `docs/deploy.md`: running the Docker image behind Caddy or nginx with HTTPS,
-which variables to set (`APP_URL`, trusted proxies), where the data and key live, and
-how to back up SQLite safely. Test the steps yourself and say which versions you used.
+See [docs/deploy.md](deploy.md). A guide for a host it does not name is welcome: test the
+steps yourself and say when.
 
 ### 10. A product catalogue example — Go, Docs
 

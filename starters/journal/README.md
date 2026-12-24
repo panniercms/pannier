@@ -138,6 +138,10 @@ After changing a collection, run `go run . pannier:migrate` and `make types`.
 
 ## Production
 
+The `Dockerfile` makes an image any host can run, with the server, the scheduler and the
+queue's worker in one container and everything that changes in `/data`:
+[Putting a site online](https://panniercms.com/guides/deploy). Without it:
+
 Set `APP_ENV=production`, `APP_DEBUG=false` (`.env.example` turns debugging on for your own
 computer, and its error pages show code and settings), `APP_URL` to the site's address
 (canonical links, hreflang, sitemaps and the feed use it) and `DATABASE_URL`. Search engines may index the site only

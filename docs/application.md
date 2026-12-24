@@ -124,7 +124,8 @@ laravel.Options{
 
 Name only networks where nobody but your proxy can reach the application. `"*"` trusts
 whoever connects: use it only when the application's port is not open to anyone else.
-`pannier:doctor` warns when `APP_URL` is https and no proxy is trusted.
+`pannier:doctor` warns when `APP_URL` is https and no proxy is trusted. The starters read the
+networks from `TRUSTED_PROXIES` ([deploy.md](deploy.md#what-to-set)).
 
 Laravel Go does not compress what it sends, so let the proxy do it: `encode zstd gzip` in
 Caddy, the `compress` middleware in Traefik, `gzip on` in nginx, or a CDN. A guide-length

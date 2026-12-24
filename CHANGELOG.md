@@ -55,6 +55,15 @@ what it does not promise becomes private. The starters need no change for it.
 
 - `Content.Media()`, with `List`, `Get`, `Folders`, `Update`, `Delete` and `Versions`;
   `Versions` on a query; and `Content.Submit`, for a form filled in by code.
+- **A new site comes with its own container image.** `pannier-new` copies a `Dockerfile` that
+  any host can run: the server, the scheduler and the queue's worker in one container that is
+  never root, tables brought up to date on each start (a change that would delete data stops
+  and asks for `ALLOW_DATA_LOSS=yes`), everything that changes in `/data`. A
+  backup left at `/data/restore.tar.gz` is restored on the next start, which is how content
+  made on your computer goes online. New guide: [Putting a site online](docs/deploy.md), which
+  also says what to copy into a site you already have.
+- **`TRUSTED_PROXIES`** in the starters: the networks of the proxies in front of the site,
+  without editing code.
 
 ## [0.6.2] - 2026-12-23
 

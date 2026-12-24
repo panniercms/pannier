@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# The official image: the reference application as a static binary on a
-# distroless base. Build it with `docker build -t pannier .`
+# The reference application (app/) as a static binary on a distroless base,
+# for compose.yaml and CI. Build it with `docker build -t pannier .` A site's
+# own image is the Dockerfile every starter has (docs/deploy.md).
 #
 # Data lives in /data: the SQLite database (unless DATABASE_URL points at
 # PostgreSQL) and the encryption key, created on first start.

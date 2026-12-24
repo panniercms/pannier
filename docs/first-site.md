@@ -268,7 +268,8 @@ You have used most of what a site is made of. From here:
 - [Starter sites](starters.md): the other starters, Journal and Fernhallow, and seeding
   content.
 - [Search engines](seo.md) and [Menus](menus.md): titles, sitemaps, redirects and menus.
-- [Backups](backups.md) and [Upgrading Pannier](upgrading.md), before you put a site online.
+- [Putting a site online](deploy.md), then [Backups](backups.md) and
+  [Upgrading Pannier](upgrading.md).
 
 `go run . pannier:doctor` checks the site and names anything that needs attention, such as
 email that is not set up yet.

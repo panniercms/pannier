@@ -51,6 +51,8 @@ go run .
 | `--list` | List the starters. |
 | `--from <dir>` | Copy from a starter directory in a Pannier checkout, such as `./starters/journal`, and build against that checkout; the directory names the starter, so `--starter` is not needed. CI and contributors use it. |
 
+The copy has a `Dockerfile` for putting it online ([deploy.md](deploy.md)).
+
 `pannier-new` never runs `git init` and never pushes anything.
 
 **Which version.** `pannier-new` reads its own version from Go's build information: `go run
@@ -285,6 +287,9 @@ starters/journal/
   public/previews/      block preview pictures (SVG)
   seed/                 demo content (above)
   tests/feature/        every page answers; the seed is idempotent
+  Dockerfile, .dockerignore, docker/site.sh
+                        the container image; the same files in every starter (a test
+                        checks), tried with scripts/check-image.sh <name>
   README.md, CREDITS.md
 ```
 

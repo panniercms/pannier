@@ -308,13 +308,35 @@ jobs:
           cache-from: type=gha
           cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
 
+  # A starter's own image, built from this commit and run as a host runs it.
+  # The files are the same in every starter (scripts/starters_test.go), so
+  # the one with a queue, a schedule and payments stands for all.
+  starter-image:
+    name: Starter image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go
+        with:
+          kind: plain
+      # Docker Hub refuses GitHub's runners at times; this is its mirror.
+      - run: |
+          for image in golang:1.27-alpine alpine:3.23; do
+            docker pull -q "mirror.gcr.io/library/$image"
+            docker tag "mirror.gcr.io/library/$image" "$image"
+          done
+      - run: scripts/check-image.sh fernhallow
+
   # One check that is always reported, for branch protection: it fails when
   # any job above failed or was cancelled. The browser tests are skipped on
   # pushes to main, which passes.
   result:
     name: CI result
     if: always()
-    needs: [lint, test-sqlite-tests, test-sqlite-other, test-postgres, starters, build, e2e, docker]
+    needs: [lint, test-sqlite-tests, test-sqlite-other, test-postgres, starters, build, e2e, docker, starter-image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

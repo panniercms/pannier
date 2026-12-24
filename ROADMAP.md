@@ -1105,7 +1105,11 @@ waits for Laravel Go's (ADR 0017). In this order:
    seed every hour.
 4. **A stable base**: every exported name, the REST API, commands and tables reviewed for what
    1.0 promises; what should not be is hidden or renamed in 0.7, under Breaking.
-5. **Deployment**: a published Docker image and guides tried on a few hosts.
+5. **Deployment**: a published Docker image and guides tried on a few hosts. Done so far
+   (2026-12-24): every starter has a `Dockerfile` and `TRUSTED_PROXIES`, tried by
+   `scripts/check-image.sh` in CI, and [docs/deploy.md](docs/deploy.md) covers a server of
+   one's own. Next: an image to try Pannier with, and hosts one by one
+   ([ADR 0057](docs/adr/0057-how-a-site-goes-online.md)).
 6. **Telling people**: a launch post, for the owner to publish.
 
 **What building panniercms.com found** in 0.6.0. What breaks nothing is fixed for 0.6.1: the

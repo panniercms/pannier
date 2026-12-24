@@ -88,16 +88,21 @@ The scheduler must be running (`schedule:work`, or `schedule:run` from cron).
 
 ### In Docker
 
-The official image keeps its data in `/data`, so a backup lands in the same volume:
+A starter's image ([deploy.md](deploy.md)) keeps its data in `/data`, so a backup lands in the
+same volume, and `site` runs any command:
 
 ```sh
-docker compose exec pannier pannier pannier:backup                    # /data/storage/backups
-docker compose exec -T pannier pannier pannier:backup --output=- > pannier-backup.tar.gz
+docker exec <container> site pannier:backup                    # /data/storage/backups
+docker exec <container> site pannier:backup --output=- > pannier-backup.tar.gz
 ```
 
-This works with SQLite. With PostgreSQL, as in the repository's `compose.yaml`, the
-official image has no `pg_dump`: run backups and restores from the small image under
-[PostgreSQL](#postgresql) instead.
+To restore, put the archive at `/data/restore.tar.gz` and restart the container
+([Bringing your content](deploy.md#bringing-your-content)).
+
+With PostgreSQL, add `postgresql18-client` to the image first
+([deploy.md](deploy.md#postgresql)). This repository's `compose.yaml` runs the reference app,
+whose image has no shell and no `pg_dump`: use the small image under
+[PostgreSQL](#postgresql).
 
 Copy the archives off the machine: a backup in the same volume as the database does not
 survive the loss of the disk.
@@ -110,8 +115,8 @@ least as new as the server: Pannier compares `pg_dump --version` with the server
 major version first and says what to install. The password goes to them in
 `PGPASSWORD`, never in their arguments. `pannier:doctor` checks both tools.
 
-The official image is distroless and has no `pg_dump`. Pannier is a static binary, so a
-small image puts it next to PostgreSQL's own tools for backup jobs:
+The reference app's image (this repository's `Dockerfile`) is distroless and has no
+`pg_dump`. Pannier is a static binary, so a small image puts it next to PostgreSQL's own tools for backup jobs:
 
 ```dockerfile
 FROM postgres:18-alpine
@@ -120,8 +125,8 @@ USER 65532:65532
 ENTRYPOINT ["pannier"]
 ```
 
-`pannier` is the official image (`docker build -t pannier .`); match the `postgres:<major>`
-tag to your server. The user is the official image's `nonroot`, so files in `/data`
+`pannier` is that image (`docker build -t pannier .`); match the `postgres:<major>`
+tag to your server. The user is that image's `nonroot`, so files in `/data`
 keep their owner. Give the job the same environment as the server (`DATABASE_URL`,
 `APP_BASE_PATH=/data`, the disks), then run it with `pannier:backup` as its command.
 

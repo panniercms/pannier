@@ -2,6 +2,8 @@
 package bootstrap
 
 import (
+	"os"
+	"strings"
 	"time"
 
 	laravel "go.laravel.com"
@@ -41,11 +43,21 @@ func Options() laravel.Options {
 			Web:    routes.Web,
 			Health: "/up",
 		},
+		Middleware: middleware,
 		Views:      resources.Views,
 		ViewFuncs:  handlers.ViewFuncs,
 		Configure:  configure,
 		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver},
 		Migrations: migrations.All,
+	}
+}
+
+// middleware trusts the proxies TRUSTED_PROXIES names, by address or network
+// with commas between. Without it, a site behind a proxy takes every visitor
+// for the proxy, and https for http.
+func middleware(m *laravel.Middleware, _ *config.Config) {
+	if proxies := os.Getenv("TRUSTED_PROXIES"); proxies != "" {
+		m.Proxies = strings.Split(proxies, ",")
 	}
 }
 

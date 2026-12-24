@@ -88,6 +88,10 @@ test-e2e: admin ## Run the admin's browser tests: axe and keyboard checks in Chr
 starters: ## Install each starter from this checkout with pannier-new, then build, test, seed and serve it
 	for s in $(STARTERS); do scripts/check-starter.sh $$s || exit 1; done
 
+.PHONY: images
+images: ## Build each starter's container image from this checkout and try it as a host would (Docker)
+	for s in $(STARTERS); do scripts/check-image.sh $$s || exit 1; done
+
 .PHONY: release-prepare
 release-prepare: ## Start a release: CHANGELOG's Unreleased becomes VERSION (make release-prepare VERSION=v0.1.0)
 	scripts/release.sh --prepare '$(VERSION)'

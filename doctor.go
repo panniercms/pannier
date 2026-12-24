@@ -89,7 +89,7 @@ func (g *Pannier) checkProxies(e *doctor.Env) []doctor.Result {
 	}
 	if len(g.middleware.Proxies) == 0 {
 		return []doctor.Result{doctor.Warn(name, "APP_URL is https and no proxy is trusted: addresses the site writes may be http, cookies are not Secure, and sign-in limits count every visitor as the proxy",
-			"set Proxies in laravel.Options.Middleware to the proxy's network, such as 10.0.0.0/8 (docs/application.md#behind-a-proxy)")}
+			"set TRUSTED_PROXIES, which the starters read, or Proxies in laravel.Options.Middleware, to the proxy's network, such as 10.0.0.0/8 (docs/application.md#behind-a-proxy)")}
 	}
 	return []doctor.Result{doctor.OK(name, "%s", strings.Join(g.middleware.Proxies, ", "))}
 }

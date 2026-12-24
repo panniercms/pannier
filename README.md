@@ -195,6 +195,7 @@ The admin and teams:
 
 Running it:
 
+- [docs/deploy.md](docs/deploy.md): putting a site online with its own container image, on a host or a server of your own.
 - [docs/system.md](docs/system.md): the System page and index suggestions.
 - [docs/backups.md](docs/backups.md): backups, restores and Litestream.
 - [docs/audit.md](docs/audit.md): the audit log, the Activity view, export and retention.
