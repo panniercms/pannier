@@ -8,6 +8,10 @@ release may break the public API; a patch release never does. See
 
 ## Unreleased
 
+## [0.7.0] - 2026-12-26
+
+Starters: what changed in them since v0.6.2 is `git diff v0.6.2 v0.7.0 -- starters/`.
+
 ### Breaking
 
 What 1.0 promises to keep is decided ([ADR 0056](docs/adr/0056-what-1-0-promises.md)), and
