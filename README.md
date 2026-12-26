@@ -51,7 +51,16 @@ document and TypeScript types, and pages of your own, from the same binary:
 
 ## Run it yourself
 
-You need [Go 1.27](https://go.dev/dl/) and `make`, which macOS and Linux have.
+**To look around**, with Docker and nothing else:
+
+```sh
+docker run --rm -p 8000:8000 ghcr.io/panniercms/pannier
+```
+
+That is a small demo site; the terminal prints where its admin is, with an email and password.
+It is gone when you stop it.
+
+**To make a site**, you need [Go 1.27](https://go.dev/dl/) and `make`, which macOS and Linux have.
 
 ```sh
 go run github.com/panniercms/pannier/cmd/pannier-new@latest mysite
