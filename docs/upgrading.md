@@ -318,6 +318,25 @@ a site in Greek first with `APP_LOCALE=en` would write its jobs' emails in Engli
   working until it moves, and then `route "article.de"` becomes `localroute "article"`. A
   route registered both ways stops the site at start-up, naming it.
 
+## Laravel Go v0.6.0 (0.7)
+
+Pannier 0.7 needs Laravel Go v0.6.0. Two of its changes can reach a site:
+
+- **`Middleware.Proxies` is `TrustedProxies`.** A site made from a starter sets it in
+  `bootstrap/app.go`; rename `m.Proxies` to `m.TrustedProxies`. The build names the line.
+- **Some default table names changed**, and the build says nothing: a model of your own
+  called `Feedback` now reads `feedback` where it read `feedbacks`. Only models without a
+  `TableName` method are concerned. To keep the table, name it:
+
+  ```go
+  func (Feedback) TableName() string { return "feedbacks" }
+  ```
+
+Pannier's own tables and your collections' keep their names. If your site has a sign-in of its
+own, `auth.Attempt` and `auth.Validate` now refuse a sixth try within a minute. Laravel Go's
+[upgrade guide](https://github.com/laravel/go-framework/blob/v0.6.0/docs/upgrade.md) lists the
+rest.
+
 ## Rolling back
 
 Keep the previous binary until you are sure. To go back, stop the site, put the previous

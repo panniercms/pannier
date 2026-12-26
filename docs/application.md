@@ -44,7 +44,7 @@ func main() {
 ```sh
 go mod init example.com/site
 go get github.com/panniercms/pannier@latest
-go get go.laravel.com@v0.5.0 && go mod tidy
+go get go.laravel.com@v0.6.0 && go mod tidy
 go run . key:generate          # writes .env with APP_KEY
 ```
 
@@ -117,7 +117,7 @@ as one address.
 ```go
 laravel.Options{
 	Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-		m.Proxies = []string{"10.0.0.0/8", "172.16.0.0/12"} // the proxy's network
+		m.TrustedProxies = []string{"10.0.0.0/8", "172.16.0.0/12"} // the proxy's network
 	},
 }
 ```

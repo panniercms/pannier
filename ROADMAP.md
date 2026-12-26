@@ -895,10 +895,11 @@ Done so far:
 Released as v0.4.0 on 2026-12-19. Left for later: a full Stripe example once it has run
 against a Stripe test account, partial refunds, and payments that were imported.
 
-## 0.7 (planned)
+## 0.7 (released 2026-12-26)
 
 What 1.0 promises, deployment, and what building panniercms.com found (below), so that all of
-it is settled before 1.0.
+it is settled before 1.0. On Laravel Go v0.6.0
+([ADR 0001](docs/adr/0001-laravel-go-at-the-edges.md), note of 2026-12-26).
 
 ## 0.8 (planned)
 

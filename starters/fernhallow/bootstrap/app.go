@@ -57,7 +57,7 @@ func Options() laravel.Options {
 // for the proxy, and https for http.
 func middleware(m *laravel.Middleware, _ *config.Config) {
 	if proxies := os.Getenv("TRUSTED_PROXIES"); proxies != "" {
-		m.Proxies = strings.Split(proxies, ",")
+		m.TrustedProxies = strings.Split(proxies, ",")
 	}
 }
 

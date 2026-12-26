@@ -140,3 +140,20 @@ What the upgrade needed:
   admin's own words have their catalogues. Its current language, which jobs and emails
   carry, bears on ADR 0055, sections 1 to 3; see the note there.
 - **The AI SDK** is not used: `internal/ai` stays (ADR 0053).
+
+## Note, 2026-12-26: upgraded to v0.6.0
+
+Pannier now pins v0.6.0, taken the day it was tagged; read `go.laravel.com@v0.6.0/docs`.
+What the upgrade needed:
+
+- **`Middleware.Proxies` is `TrustedProxies`** in `pannier:doctor` and the starters.
+- **`auth.Validate` counts attempts**, five a minute for a login and network, as the admin's
+  sign-in does. Checked: the admin's own limit has the same size and is counted first, so its
+  message and its audit event stay; and both counts are cleared by a right password.
+- **Table names follow new plurals.** Pannier names its own tables, and a collection's comes
+  from its schema.
+- **A unique job already waiting gives an empty ID.** Fernhallow's pre-arrival email is the
+  only one, and does not read it.
+- **Personal access tokens, two-factor authentication and password confirmation** are new in
+  Laravel Go. They replace nothing: Pannier has its own (ADR 0038), and they stay off unless a
+  site turns them on.

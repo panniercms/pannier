@@ -101,7 +101,7 @@ own](docs/application.md).
 
 ## Where it stands
 
-**Pannier is in beta (0.6), and so is Laravel Go.** Until 1.0 a minor release may change the
+**Pannier is in beta (0.7), and so is Laravel Go.** Until 1.0 a minor release may change the
 public API. Each one says what to change in the [CHANGELOG](CHANGELOG.md), and
 [docs/upgrading.md](docs/upgrading.md) takes you through it. Every change runs the tests on
 SQLite and PostgreSQL. Keep backups of anything you care about (`pannier:backup`).

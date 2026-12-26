@@ -123,7 +123,7 @@ func TestDoctorChecksTheTrustedProxies(t *testing.T) {
 	if r := find(e.g.checkProxies(e.sync()), "trusted proxies"); r == nil || r.Status != doctor.StatusWarn {
 		t.Fatalf("https and no proxy: %+v, want a warning", r)
 	}
-	m.Proxies = []string{"10.0.0.0/8"}
+	m.TrustedProxies = []string{"10.0.0.0/8"}
 	if r := find(e.g.checkProxies(e.sync()), "trusted proxies"); r == nil || r.Status != doctor.StatusOK || r.Message != "10.0.0.0/8" {
 		t.Fatalf("a trusted proxy: %+v", r)
 	}

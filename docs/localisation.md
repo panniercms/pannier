@@ -316,7 +316,7 @@ locale's at `Site.URL`, every other under its code (`/el/rooms/oak`) or at the a
 
 Pannier's language for a page is Laravel Go's current language: `lang.WithLocale(ctx,
 "el")` sets it and `lang.Locale(ctx)` reads it ([Laravel Go's
-localization](https://github.com/laravel/go-framework/blob/v0.5.0/docs/localization.md)). On a site with
+localization](https://github.com/laravel/go-framework/blob/v0.6.0/docs/localization.md)). On a site with
 locales, Pannier's global middleware sets it for every page of the site to the locale of the
 page's address, host and path, so the page's `str`, `menu`, `form` and `localdate`, Laravel
 Go's own messages and `{{htmlLang}}` are all in it. It runs in the global stack after

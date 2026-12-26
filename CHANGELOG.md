@@ -64,6 +64,11 @@ what it does not promise becomes private. The starters need no change for it.
   address, or works out the section itself, use `.Active` ([docs/menus.md](docs/menus.md)).
   A site made from the Journal has a test of its menu, `TestTheMenu`, to change:
   `<a href="/articles">Articles</a>`.
+- **Laravel Go v0.6.0** is needed. If your `bootstrap/app.go` lists its proxies, rename
+  `m.Proxies` to `m.TrustedProxies`; the build names the line. Models of your own without a
+  `TableName` may read another table, such as `feedback` for `feedbacks`, and the build does
+  **not** say so: check them before you deploy
+  ([docs/upgrading.md](docs/upgrading.md#laravel-go-v060-07)).
 
 ### Added
 
